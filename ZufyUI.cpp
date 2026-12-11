@@ -884,6 +884,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     titleBar->SetIcon(appIcon);   // 自定义标题栏图标也来自同一个 appIcon
     titleBar->SetHeight(34);
     win.SetCustomTitleBar(titleBar);
+    win.AddKeyHandler([w = &win](int vk) {
+        if (vk == VK_F11) { w->ToggleFullscreen(); return true; }
+        if (vk == VK_ESCAPE && w->IsFullscreen()) { w->ExitFullscreen(); return true; }
+        return false;
+    });
 
     // 创建全局右键菜单（与信号无关）
     auto globalMenu = std::make_shared<Menu>();
@@ -2787,6 +2792,42 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto tclose = std::make_shared<Button>(L"关闭主窗口");
         tclose->Connect(tclose->Clicked, [w = &win]() { w->Close(); });
 
+        auto privacyStatus = std::make_shared<Label>(L"当前窗口允许捕获；未进入全屏。");
+        auto windowPrivacy = std::make_shared<ComboBox>();
+        windowPrivacy->AddItem(L"当前窗口：允许捕获");
+        windowPrivacy->AddItem(L"当前窗口：排除截屏（WDA_EXCLUDEFROMCAPTURE）");
+        windowPrivacy->AddItem(L"当前窗口：受保护监视器（WDA_MONITOR）");
+        windowPrivacy->SetSelectedIndex(0);
+        windowPrivacy->Connect(windowPrivacy->SelectionChanged,
+            [w = &win, privacyStatus](int idx) {
+                Window::DisplayAffinity affinity = Window::DisplayAffinity::Allow;
+                if (idx == 1) affinity = Window::DisplayAffinity::ExcludeFromCapture;
+                else if (idx == 2) affinity = Window::DisplayAffinity::MonitorOnly;
+                bool ok = w->SetDisplayAffinity(affinity);
+                privacyStatus->SetText(ok ? L"当前窗口隐私策略已应用。" : L"当前系统不支持该隐私策略。");
+            });
+        auto appPrivacy = std::make_shared<ComboBox>();
+        appPrivacy->AddItem(L"整个应用：允许捕获");
+        appPrivacy->AddItem(L"整个应用：排除截屏");
+        appPrivacy->AddItem(L"整个应用：受保护监视器");
+        appPrivacy->SetSelectedIndex(0);
+        appPrivacy->Connect(appPrivacy->SelectionChanged,
+            [privacyStatus](int idx) {
+                Window::DisplayAffinity affinity = Window::DisplayAffinity::Allow;
+                if (idx == 1) affinity = Window::DisplayAffinity::ExcludeFromCapture;
+                else if (idx == 2) affinity = Window::DisplayAffinity::MonitorOnly;
+                bool ok = Window::SetApplicationDisplayAffinity(affinity);
+                privacyStatus->SetText(ok ? L"应用级隐私策略已应用到全部窗口。" : L"部分窗口或当前系统不支持该策略。");
+            });
+        auto fullscreenBtn = std::make_shared<Button>(L"切换无边框全屏（F11）");
+        fullscreenBtn->Connect(fullscreenBtn->Clicked, [w = &win, privacyStatus]() {
+            bool entered = w->ToggleFullscreen();
+            privacyStatus->SetText(entered ? L"已切换到当前显示器全屏。" : L"全屏切换要求窗口已创建。");
+        });
+        win.Connect(win.FullscreenChanged, [privacyStatus](bool entered) {
+            privacyStatus->SetText(entered ? L"当前窗口已覆盖显示器；按 F11 / Esc 退出。" : L"已恢复窗口位置、样式和标题栏。");
+        });
+
         // ---- 按功能分节改成多张可折叠卡片（原来是一大块平铺，看着很乱）----
         auto addCard = [&col](const std::wstring& title, const std::wstring& sub, bool expanded, const Ref<ColumnBox>& body) {
             col->AddChild(ZExpander(title, sub).fillWidth(true)
@@ -2801,6 +2842,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                      .add(ZRow(tshowBtn, tmodalBtn).spacing(8.0f).shared())
                      .add(tclose)
                      .add(mbResult));
+
+        addCard(L"窗口隐私 / 系统全屏", L"Win32 截屏保护；应用级或单窗口；无边框覆盖当前显示器", true,
+                ZCol().spacing(8.0f)
+                     .add(windowPrivacy)
+                     .add(appPrivacy)
+                     .add(fullscreenBtn)
+                     .add(privacyStatus));
 
         addCard(L"消息框与自定义内容弹窗", L"预设按钮 / 输入框 / 三个开关 / 密集交叉", true,
                 ZCol().spacing(8.0f)

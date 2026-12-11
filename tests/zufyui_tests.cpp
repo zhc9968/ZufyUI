@@ -1440,6 +1440,12 @@ static void test_button_animations() {
 
 static void test_backdrop_defaults() {
     Window w;
+    CHECK(w.GetDisplayAffinity() == Window::DisplayAffinity::Allow);
+    CHECK(w.SetDisplayAffinity(Window::DisplayAffinity::ExcludeFromCapture));
+    CHECK(w.GetDisplayAffinity() == Window::DisplayAffinity::ExcludeFromCapture);
+    CHECK(!w.IsDisplayAffinityApplied());   // no HWND yet: cached for Create
+    CHECK(!w.SetFullscreen(true));          // fullscreen requires a created HWND
+    CHECK(!w.IsFullscreen());
     w.SetBackdrop(Backdrop::Acrylic);
     CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0);
     w.SetBackdrop(Backdrop::Mica);
@@ -1450,6 +1456,34 @@ static void test_backdrop_defaults() {
     CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0x80);
     w.SetBackdrop(Backdrop::Mica);
     CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0x80);
+}
+
+static void test_window_platform_features() {
+    Window w;
+    if (!w.Create(320, 200, L"window-platform-test")) {
+        std::printf("窗口平台功能：当前桌面不支持隐藏 HWND，跳过\n");
+        return;
+    }
+    auto titleBar = std::make_shared<Label>(L"test-title");
+    w.SetCustomTitleBar(titleBar);
+    CHECK(w.IsTitleBarVisible());
+    CHECK(w.SetDisplayAffinity(Window::DisplayAffinity::Allow));
+    CHECK(w.IsDisplayAffinityApplied());
+    if (w.SetDisplayAffinity(Window::DisplayAffinity::ExcludeFromCapture))
+        CHECK(w.IsDisplayAffinityApplied());
+    else
+        std::printf("窗口截屏保护：当前系统/后端不支持 WDA_EXCLUDEFROMCAPTURE\n");
+    CHECK(w.SetDisplayAffinity(Window::DisplayAffinity::Allow));
+
+    const LONG_PTR originalStyle = (LONG_PTR)w.GetStyle();
+    CHECK(w.EnterFullscreen());
+    CHECK(w.IsFullscreen());
+    CHECK((w.GetStyle() & WS_POPUP) != 0);
+    CHECK(!w.IsTitleBarVisible());
+    CHECK(w.ExitFullscreen());
+    CHECK(!w.IsFullscreen());
+    CHECK((LONG_PTR)w.GetStyle() == originalStyle);
+    CHECK(w.IsTitleBarVisible());
 }
 
 struct SignalProbe : Label {
@@ -3450,6 +3484,7 @@ int main() {
     test_combo_dropdown_geometry();
     test_pagehost_animation();
     test_backdrop_defaults();
+    test_window_platform_features();
     test_style_layers_v2();
     test_signal_lifetime();
     test_signal_reentrancy_and_exception();

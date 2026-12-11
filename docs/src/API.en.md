@@ -763,6 +763,33 @@ inline static std::function<void(Window&)> DefaultWindowSetup;
 - `Create` does **not** auto-`Show` (since v1.8.0). `RunModal` disables the owner (`EnableWindow(FALSE)`) and deliberately does **not** use `IsDialogMessage`.
 ###block_red_end
 
+## Window privacy and borderless fullscreen (v2.0.1)
+
+```cpp
+enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
+inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
+bool Window::SetDisplayAffinity(DisplayAffinity);
+Window::DisplayAffinity Window::GetDisplayAffinity() const;
+bool Window::IsDisplayAffinityApplied() const;
+bool Window::SetApplicationDisplayAffinity(DisplayAffinity);
+bool Window::SetFullscreen(bool);   bool Window::EnterFullscreen();   bool Window::ExitFullscreen();
+bool Window::ToggleFullscreen();    bool Window::IsFullscreen() const;
+ZSignal<DisplayAffinity, bool> Window::DisplayAffinityChanged;
+ZSignal<bool> Window::FullscreenChanged;
+```
+- `ExcludeFromCapture` maps to `WDA_EXCLUDEFROMCAPTURE` and requires Windows 10 2004+; `MonitorOnly` maps to the compatible `WDA_MONITOR` protected-content behaviour. `Allow` restores capture.
+- A per-window setting applies immediately to an existing HWND; if set before creation it is cached and applied during `Create` / first show. `SetApplicationDisplayAffinity` updates every current window and becomes the default for future windows.
+- The setter return value reports whether the system accepted the policy; failure does not close the window. Inspect `IsDisplayAffinityApplied()` and `DisplayAffinityChanged` for the actual state.
+- Fullscreen is a borderless cover of the current monitor; it does not change display resolution or take exclusive display ownership. Entering saves window style, placement and title-bar state; exiting restores them, and DPI/display changes refit the monitor.
+- Fullscreen hides the custom title bar by default. Menu bars, status bars and page content remain application-controlled.
+
+###block_red_start
+**Pitfall**
+
+- Capture protection is Win32 `SetWindowDisplayAffinity`, not a DWM corner/material attribute; support varies by Windows version and graphics capture backend, so always check the result.
+- Fullscreen requires a created HWND. Do not call the same direction repeatedly from `FullscreenChanged`; query `IsFullscreen()` first.
+###block_red_end
+
 
 ## Temporary key handlers (v1.25.0)
 
@@ -2215,7 +2242,7 @@ WindowApp ZApp();
 - Usage: `using namespace ZufyUI::dsl;` then `ZRow(ZBtn(L"OK").size(100,36).on<&Button::Clicked>([]{...}), ...)`. Every short factory uses a `Z` prefix, so combining it with `using namespace ZufyUI;` no longer collides with class names.
 - **`add()` dispatches on the container's real API**: `ColumnBox`/`RowBox`/`Label` → `AddChild`; `PageHost` → `AddPage` (non-`Page` arguments are skipped); `GridLayout` needs coordinates, so use `.cell(row,col,child[,rowSpan,colSpan])` or `dsl::ZCell(...)`. Null children (`nullptr` / empty `Ref`) are always ignored — no null dereference.
 - **ZGrid coordinates**: `ZGrid(ZCell(1,2,ZLbl(L"x")), ZCell(0,0,btn,1,2))` places cells explicitly; bare children are still accepted (old behaviour: `(i,0)` in order), so existing code is unaffected.
-- **Window builder**: `dsl::ZApp()` → `WindowApp` (chain `size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/root/titleBar/menuBar/statusBar/hidden`; signals via `on<&Window::Closed>(...)`). `root()` accepts **any `Layout` subclass** (`ZCol`/`ZRow`/`ZGrid`), and `titleBar/menuBar/statusBar` take a `Ref<T>` directly.
+- **Window builder**: `dsl::ZApp()` → `WindowApp` (chain `size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/fullscreen/displayAffinity/root/titleBar/menuBar/statusBar/hidden`; signals via `on<&Window::Closed>(...)`). `root()` accepts **any `Layout` subclass** (`ZCol`/`ZRow`/`ZGrid`), and `titleBar/menuBar/statusBar` take a `Ref<T>` directly.
 - **Per-control sugar** (**SFINAE-gated**: exists only when the control has the method): `text/checked/value/placeholder/padding(float and Thickness)/category/series/slice/item/menu/separator/submenu/items/rows/cols/header/cell/root(s)/background/textColor/spacing(f and h,v)/align/image/imageFit`; extra short factories: `ZPage()`/`ZMenu()`/`ZSettings()`/`ZRadioGroup()`/`ZScrollBar()`/`ZGlyph()`.
 
 ###block_red_start
@@ -2273,7 +2300,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - send commands with a timeout (`SendMessageTimeout` without `SMTO_BLOCK`), or the debugger hangs when the target is busy. `ZUFYUI_DEBUG` is a **compile-time** switch (logging); `SetDebugEnabled` is a **runtime** switch (channel/stats) — do not conflate.
 ###block_red_end
 
-###chapter: Version digest | v1.15.0 → v2.0.0
+###chapter: Version digest | v1.15.0 → v2.0.1
 
 > Only the changes that affect your code are listed.
 
@@ -2388,9 +2415,10 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
   - **New · `Drawer`**: left/right/top/bottom × Overlay / Push / Permanent; rounded scrim, rounded panel/border/outer shadow, Esc and outside-click dismiss.
   - **New · `Window::AddKeyHandler / RemoveKeyHandler`**: temporary window-level key handlers.
   - **Improvement**: `ScrollViewer` clip bleed follows the content `GetBleed()`; tests renamed to `zufyui_tests`, signal-focused and Drawer tests added (213 assertions).
-- **v1.30.0**: context menus support horizontal `MenuItem::Type::Row` rows (2–6 columns, Inline/IconTop, Equal/ContentFit, in-row dividers, independent states, glyph/image icons, shortcuts and submenus); menu-bar placement again honors the content root's margins.
-- **v1.31.0**: `TableView` gains precise cell hit-testing, no-scroll selection restore and scroll-offset access; `Label::SetText` invalidates its cache explicitly; `ComboBox` drawing, hit-testing, animation and width clamping share the final popup geometry; Home/End and in-row arrow navigation skip unusable menu items.
+- **v2.0.1**: added per-window/app-wide `DisplayAffinity` capture protection, the app default, applied-state reporting and change signal; added borderless monitor fullscreen that restores style, placement and title-bar state, refits after DPI/display changes, and is demonstrated with F11 / Esc.
 - **v2.0.0**: adds the resource/template/state three-layer `StyleProvider` with app, window, element and part cascades; the built-in Fluent baseline plus Gallery, vendor-gradient and compact examples; 40% translucent large surfaces with global/per-element overrides; whole-card interaction, no default card cache and `Filled/Outer/OuterInner` shadows; unified Row/ComboBox/ScrollViewer width constraints, scrollbar-axis routing, post-wheel Hover refresh and frame-wise exponential scrolling.
+- **v1.31.0**: `TableView` gains precise cell hit-testing, no-scroll selection restore and scroll-offset access; `Label::SetText` invalidates its cache explicitly; `ComboBox` drawing, hit-testing, animation and width clamping share the final popup geometry; Home/End and in-row arrow navigation skip unusable menu items.
+- **v1.30.0**: context menus support horizontal `MenuItem::Type::Row` rows (2–6 columns, Inline/IconTop, Equal/ContentFit, in-row dividers, independent states, glyph/image icons, shortcuts and submenus); menu-bar placement again honors the content root's margins.
 - **v1.29.1**: fixed PageHost EaseOut reverse progress, animated hit-test transforms and page-removal indices; `OnPointerCancel` is wired to `WM_CANCELMODE/WM_CAPTURECHANGED` with an OLE drag-out exemption; `Opening`/`Opened` work again for menus and non-DWM windows.
 - **v1.29.0**: pointer/focus/input feedback (cursor states, pointer cancel, TextBox focus styling/caret/password eye, ComboBox keyboard, Slider release, data-view/scrollbar/Expander cursors); window transitions (`SetTransitionDurations` / `PresentationState` / `DefaultWindowSetup`); menu `QueueToUIThread` and PageHost reverse navigation; Expander/SettingsList/chart font inheritance, MenuBar/Button/EnsureVisible fixes; API doc mojibake and chapter 8 title fixes.
 - **v1.28.0**: nonblocking Present / high-refresh pacing (`SetNonBlockingPresent` / `SetDisplayFramePacing` / `GetDisplayRefreshHz`); private `IDWriteFontCollection`; UIA root/child provider teardown and `WM_DESTROY` event-map cleanup; menus opt into the same presentation policy by default.

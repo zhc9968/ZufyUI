@@ -2,7 +2,15 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.0.0**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.0.1**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-11 — 窗口隐私与无边框全屏（v2.0.1）
+- **截屏保护**：新增 `Window::DisplayAffinity::{Allow, ExcludeFromCapture, MonitorOnly}`；`SetDisplayAffinity()` 控制当前窗口，`SetApplicationDisplayAffinity()` 覆盖现有全部窗口并成为后续窗口默认值。
+- **隐私状态**：新增 `DisplayAffinityChanged`；`SetDisplayAffinity` 返回系统是否接受该策略，`IsDisplayAffinityApplied()` 可查询实际应用状态。`ExcludeFromCapture` 依赖 Windows 10 2004+，不支持时明确返回 false。
+- **无边框全屏**：新增 `SetFullscreen / EnterFullscreen / ExitFullscreen / ToggleFullscreen / IsFullscreen`；进入时保存窗口样式、位置和标题栏状态，覆盖当前显示器，退出时完整恢复；DPI/显示器变化时重新贴合。
+- **输入与演示**：全屏期间不暴露缩放边；演示“多窗口”页新增应用级/窗口级隐私三态选择和无边框全屏按钮，F11 切换、Esc 退出。
+- **DSL**：`WindowApp` 新增 `fullscreen(bool)` 与 `displayAffinity(...)`。
+- **验证**：x64/x86 的 Release 与 Debug、ZufyUIDebugger、API 中英一致性全部通过；隐藏 HWND 集成测试实际切换捕获策略与全屏样式并验证恢复；x64 Release 7631 项、x86 Release 7593 项，0 失败。
 
 ### 2026-12-11 — 三层 StyleProvider 与默认 Fluent 保真（v2.0.0）
 - **Provider 架构**：新增 `ZufyUIStyle.h`，提供资源层、模板层、状态层；控件行为、动画、命中、布局、滚动和裁剪保持原逻辑，绘制时只向 Provider 查询可替换视觉值。

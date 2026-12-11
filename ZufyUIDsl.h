@@ -347,6 +347,8 @@ namespace dsl {
         WindowApp& titleBarVisible(bool on = true) { titleBarVisible_ = on; titleBarVisibleSet_ = true; return *this; }
         WindowApp& showTitleText(bool on = true) { showTitleText_ = on; showTitleTextSet_ = true; return *this; }
         WindowApp& menuBarInTitleBar(bool on = true) { menuBarInTitleBar_ = on; menuBarInTitleBarSet_ = true; return *this; }
+        WindowApp& fullscreen(bool on) { fullscreen_ = on; fullscreenSet_ = true; return *this; }
+        WindowApp& displayAffinity(ZufyUI::Window::DisplayAffinity value) { displayAffinity_ = value; displayAffinitySet_ = true; return *this; }
 
         // 窗口信号（与 Ref::on 同形）：dsl::ZApp().on<&ZufyUI::Window::Closed>([]{ ... })
         template<auto SigMem, class F> WindowApp& on(F&& f,
@@ -371,10 +373,12 @@ namespace dsl {
             if (titleBarVisibleSet_) win_->SetTitleBarVisible(titleBarVisible_);
             if (showTitleTextSet_) win_->SetShowTitleText(showTitleText_);
             if (menuBarInTitleBarSet_) win_->SetMenuBarInTitleBar(menuBarInTitleBar_);
+            if (displayAffinitySet_) win_->SetDisplayAffinity(displayAffinity_);
             if (titleBar_) win_->SetCustomTitleBar(titleBar_);
             if (menuBar_) win_->SetMenuBar(menuBar_);
             if (statusBar_) win_->SetStatusBar(statusBar_);
             if (root_) win_->SetRootLayout(root_);
+            if (fullscreenSet_) win_->SetFullscreen(fullscreen_);
             // Window::Create 不显示窗口（何时显示由应用决定），所以这里必须补 Show()，
             // 否则 run() 会跑一个没有窗口的消息循环（表现为“卡死”）。
             if (!hidden_) win_->Show();
@@ -396,6 +400,9 @@ namespace dsl {
         bool titleBarVisible_ = true, titleBarVisibleSet_ = false;
         bool showTitleText_ = true, showTitleTextSet_ = false;
         bool menuBarInTitleBar_ = false, menuBarInTitleBarSet_ = false;
+        bool fullscreen_ = false, fullscreenSet_ = false;
+        ZufyUI::Window::DisplayAffinity displayAffinity_ = ZufyUI::Window::DisplayAffinity::Allow;
+        bool displayAffinitySet_ = false;
         HICON bigIcon_ = nullptr, smallIcon_ = nullptr; bool iconSet_ = false;
         ZufyUI::Theme theme_; bool themeSet_ = false;
         ZufyUI::Backdrop backdrop_ = ZufyUI::Backdrop::None; DWORD tint_ = 0; bool backdropSet_ = false; bool backdropTintSet_ = false;

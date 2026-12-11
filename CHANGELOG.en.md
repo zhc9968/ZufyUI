@@ -2,7 +2,15 @@
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.0.0** (source of truth is `ZufyUI_VERSION_STRING` in `ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.0.1** (source of truth is `ZufyUI_VERSION_STRING` in `ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-11 — Window privacy and borderless fullscreen (v2.0.1)
+- **Capture protection**: added `Window::DisplayAffinity::{Allow, ExcludeFromCapture, MonitorOnly}`. `SetDisplayAffinity()` controls one window; `SetApplicationDisplayAffinity()` updates every existing window and becomes the default for future windows.
+- **Privacy state**: added `DisplayAffinityChanged`; the setter reports whether the system accepted the policy and `IsDisplayAffinityApplied()` exposes the applied state. `ExcludeFromCapture` requires Windows 10 2004+ and returns false when unsupported.
+- **Borderless fullscreen**: added `SetFullscreen / EnterFullscreen / ExitFullscreen / ToggleFullscreen / IsFullscreen`. Entering saves style, placement and title-bar state, covers the current monitor, and restores everything on exit; DPI/display changes refit the monitor.
+- **Input and demo**: fullscreen exposes no resize edges. The Multi-window demo now has app/window privacy selectors and a fullscreen button; F11 toggles and Esc exits.
+- **DSL**: `WindowApp` gains `fullscreen(bool)` and `displayAffinity(...)`.
+- **Verification**: x64/x86 Release and Debug, ZufyUIDebugger and bilingual API parity all pass; the hidden-HWND integration test toggles capture affinity and fullscreen style and verifies restoration; x64 Release executes 7,631 checks and x86 Release 7,593, with zero failures.
 
 ### 2026-12-11 — Three-layer StyleProvider with exact Fluent baseline (v2.0.0)
 - **Provider architecture**: added `ZufyUIStyle.h` with resource, template and visual-state layers. Control behavior, animation, hit-testing, layout, scrolling and clipping remain unchanged; paint code only requests replaceable visual values.

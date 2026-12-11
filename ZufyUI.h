@@ -93,8 +93,8 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 // ---------- ZufyUI 版本 ----------
 #define ZufyUI_VERSION_MAJOR 2
 #define ZufyUI_VERSION_MINOR 0
-#define ZufyUI_VERSION_PATCH 0
-#define ZufyUI_VERSION_STRING L"2.0.0"
+#define ZufyUI_VERSION_PATCH 1
+#define ZufyUI_VERSION_STRING L"2.0.1"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入
@@ -179,6 +179,15 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 #endif
 #ifndef DWMWCP_ROUNDSMALL
 #define DWMWCP_ROUNDSMALL 3
+#endif
+#ifndef WDA_NONE
+#define WDA_NONE 0x00000000
+#endif
+#ifndef WDA_MONITOR
+#define WDA_MONITOR 0x00000001
+#endif
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
 #endif
 
 namespace ZufyUI {
@@ -5088,7 +5097,9 @@ StyleSnapshot ResolveElementStyle(
         enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
         enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
         enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
+        enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
         inline static std::function<void(Window&)> DefaultWindowSetup;
+        inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
         inline static Backdrop DefaultBackdrop = Backdrop::None;
         inline static DWORD DefaultBackdropColor = 0xFFFFFFFF;   // 默认纯白背景（Backdrop::None + 不透明白）
         inline static bool DefaultBackdropTintSet = false;      // 是否通过 SetDefaultBackdrop 显式设过 tint
@@ -5273,6 +5284,30 @@ StyleSnapshot ResolveElementStyle(
     private:
         friend class Timer;
         friend class detail::RenderHost;   // 独立渲染线程可调 RenderOnThread/NeedsRenderFrame
+        bool ApplyDisplayAffinity() {
+            displayAffinityApplied_ = false;
+            if (!hwnd_) return true;
+            DWORD value = WDA_NONE;
+            if (displayAffinity_ == DisplayAffinity::ExcludeFromCapture) value = WDA_EXCLUDEFROMCAPTURE;
+            else if (displayAffinity_ == DisplayAffinity::MonitorOnly) value = WDA_MONITOR;
+            displayAffinityApplied_ = SetWindowDisplayAffinity(hwnd_, value) != FALSE;
+            if (!displayAffinityApplied_)
+                detail::ReportError(L"Window::SetDisplayAffinity failed (system or capture backend unsupported)");
+            DisplayAffinityChanged.Fire(displayAffinity_, displayAffinityApplied_);
+            return displayAffinityApplied_;
+        }
+        void FitFullscreenToMonitor() {
+            if (!hwnd_ || !fullscreen_) return;
+            HMONITOR mon = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
+            MONITORINFO mi = { sizeof(mi) };
+            if (!mon || !GetMonitorInfoW(mon, &mi)) return;
+            SetWindowPos(hwnd_, HWND_TOP,
+                mi.rcMonitor.left, mi.rcMonitor.top,
+                mi.rcMonitor.right - mi.rcMonitor.left,
+                mi.rcMonitor.bottom - mi.rcMonitor.top,
+                SWP_FRAMECHANGED | SWP_NOOWNERZORDER | SWP_NOACTIVATE |
+                (fullscreenWasVisible_ ? SWP_SHOWWINDOW : 0));
+        }
         UINT_PTR AllocFrameworkTimerId() { return nextFrameworkTimerId_++; }
         void RegisterFrameworkTimer(UINT_PTR id, Timer* t) { frameworkTimers_[id] = t; }
         void UnregisterFrameworkTimer(UINT_PTR id, Timer* t) {
@@ -5512,6 +5547,7 @@ StyleSnapshot ResolveElementStyle(
                 if (HMENU menu = GetSystemMenu(hwnd_, FALSE))
                     EnableMenuItem(menu, SC_CLOSE, MF_BYCOMMAND | MF_GRAYED);
             }
+            ApplyDisplayAffinity();   // 应用级默认策略在 HWND 已存在后落到真实窗口
 
             dpi_ = GetDpiForWindow(hwnd_);
             if (dpi_ == 0) dpi_ = 96;
@@ -5655,6 +5691,72 @@ StyleSnapshot ResolveElementStyle(
         }
         void Hide() { if (hwnd_) ShowWindow(hwnd_, SW_HIDE); }
         void Raise() { if (hwnd_) SetWindowPos(hwnd_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
+
+        // ---- 系统隐私 / 全屏 ----
+        // ExcludeFromCapture = WDA_EXCLUDEFROMCAPTURE（Windows 10 2004+；截图中完全不可见）。
+        // MonitorOnly       = WDA_MONITOR（旧系统兼容的受保护内容语义）。
+        bool SetDisplayAffinity(DisplayAffinity affinity) {
+            displayAffinity_ = affinity;
+            return ApplyDisplayAffinity();
+        }
+        DisplayAffinity GetDisplayAffinity() const { return displayAffinity_; }
+        bool IsDisplayAffinityApplied() const { return displayAffinityApplied_; }
+        // 应用级策略会同时覆盖当前所有窗口，并成为后续新窗口的默认值。
+        static bool SetApplicationDisplayAffinity(DisplayAffinity affinity) {
+            DefaultDisplayAffinity = affinity;
+            bool allApplied = true;
+            for (Window* w : detail::AppCore::Instance().Windows()) {
+                if (!w) continue;
+                allApplied = w->SetDisplayAffinity(affinity) && allApplied;
+            }
+            return allApplied;
+        }
+
+        // 无边框覆盖当前显示器；进入时隐藏自定义标题栏，退出时恢复原样式、位置和标题栏状态。
+        // 这是窗口级全屏，不改变显示器分辨率、不独占显示设备。
+        bool SetFullscreen(bool enabled) {
+            return enabled ? EnterFullscreen() : ExitFullscreen();
+        }
+        bool EnterFullscreen() {
+            if (!hwnd_) return false;
+            if (fullscreen_) return true;
+            fullscreenPlacement_ = {};
+            fullscreenPlacement_.length = sizeof(fullscreenPlacement_);
+            if (!GetWindowPlacement(hwnd_, &fullscreenPlacement_)) return false;
+            fullscreenStyleSaved_ = GetWindowLongPtr(hwnd_, GWL_STYLE);
+            fullscreenExStyleSaved_ = GetWindowLongPtr(hwnd_, GWL_EXSTYLE);
+            fullscreenTitleBarVisibleSaved_ = titleBarVisible_;
+            fullscreenWasVisible_ = IsWindowVisible(hwnd_) != FALSE;
+            fullscreen_ = true;
+            SetTitleBarVisible(false);
+            LONG_PTR style = (fullscreenStyleSaved_ & ~(LONG_PTR)WS_OVERLAPPEDWINDOW) | WS_POPUP;
+            SetWindowLongPtr(hwnd_, GWL_STYLE, style);
+            SetWindowLongPtr(hwnd_, GWL_EXSTYLE, fullscreenExStyleSaved_);
+            FitFullscreenToMonitor();
+            FullscreenChanged.Fire(true);
+            return true;
+        }
+        bool ExitFullscreen() {
+            if (!hwnd_ || !fullscreen_) return false;
+            fullscreen_ = false;
+            SetWindowLongPtr(hwnd_, GWL_STYLE, fullscreenStyleSaved_);
+            SetWindowLongPtr(hwnd_, GWL_EXSTYLE, fullscreenExStyleSaved_);
+            SetWindowPlacement(hwnd_, &fullscreenPlacement_);
+            if (!fullscreenWasVisible_) ShowWindow(hwnd_, SW_HIDE);
+            SetTitleBarVisible(fullscreenTitleBarVisibleSaved_);
+            SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER |
+                SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            RefreshWindowFrameState();
+            layoutNeeded_ = true;
+            layoutInvalidated_ = true;
+            SyncOverlays();
+            InvalidateRect(hwnd_, nullptr, TRUE);
+            FullscreenChanged.Fire(false);
+            return true;
+        }
+        bool ToggleFullscreen() { return SetFullscreen(!fullscreen_); }
+        bool IsFullscreen() const { return fullscreen_; }
 
         // 整窗内容不透明度（0..1）；弹出层渐显/淡出用（改 DComp 内容视觉的 opacity，立即生效）
         void SetContentOpacity(float opacity) {
@@ -6250,8 +6352,8 @@ StyleSnapshot ResolveElementStyle(
 
         // 窗口动作（供自定义标题栏的按钮调用）
         void Minimize() { if (hwnd_) ShowWindow(hwnd_, SW_MINIMIZE); }
-        void Maximize() { if (hwnd_ && moveBounds_ != MoveBounds::OwnerClient) ShowWindow(hwnd_, SW_MAXIMIZE); }
-        void Restore() { if (hwnd_) ShowWindow(hwnd_, SW_RESTORE); }
+        void Maximize() { if (hwnd_ && !fullscreen_ && moveBounds_ != MoveBounds::OwnerClient) ShowWindow(hwnd_, SW_MAXIMIZE); }
+        void Restore() { if (hwnd_) { if (fullscreen_) { if (IsIconic(hwnd_)) ShowWindow(hwnd_, SW_RESTORE); } else ShowWindow(hwnd_, SW_RESTORE); } }
         void MaximizeRestore() { if (hwnd_) { if (IsZoomed(hwnd_)) Restore(); else Maximize(); } }
         bool IsMaximizedWindow() const { return hwnd_ && IsZoomed(hwnd_) != FALSE; }
         // 发起系统级拖动：拖动 / Aero Snap / 双击最大化全部交给系统
@@ -6541,6 +6643,7 @@ StyleSnapshot ResolveElementStyle(
         }
         // 自定义边框下的非客户区命中测试（缩放边 + 拖动区）
         LRESULT HitTestNonClient(POINT clientPtPx) {
+            if (fullscreen_) return HTCLIENT;   // 全屏不暴露缩放边/标题栏热区
             float x = clientPtPx.x * 96.0f / dpi_;
             float y = clientPtPx.y * 96.0f / dpi_;
             RECT rc; GetClientRect(hwnd_, &rc);
@@ -6638,6 +6741,8 @@ StyleSnapshot ResolveElementStyle(
         ZSignal<CloseReason> CloseAccepted;
         ZSignal<CloseReason> CloseCancelled;
         ZSignal<> BehaviorChanged;
+        ZSignal<DisplayAffinity, bool> DisplayAffinityChanged;
+        ZSignal<bool> FullscreenChanged;
         // 请求关闭时触发（点关闭按钮 / Close() / 系统关闭菜单）。槽把 *cancel 置 true 可阻止关闭，
         // 用于“关闭前询问保存”等。
         ZSignal<bool*> Closing;
@@ -7041,11 +7146,13 @@ StyleSnapshot ResolveElementStyle(
                 layoutNeeded_ = true;
                 layoutInvalidated_ = true;
                 InvalidateRect(hwnd_, nullptr, FALSE);
+                if (fullscreen_) FitFullscreenToMonitor();
                 SyncOverlays();           // DPI 变化 → 浮窗按新 DPI 重新定位
                 return 0;
             }
             case WM_DISPLAYCHANGE:
                 if (displayClock_.Running()) displayClock_.UpdateMonitor(true);
+                if (fullscreen_) FitFullscreenToMonitor();
                 InvalidateRect(hwnd_, nullptr, FALSE); UpdateTimerState(); return 0;
 #if ZUFYUI_VBLANK_CLOCK
             case detail::WM_RENDER_TICK: {   // A1：render 线程驱动的动画推进（替代 WM_PAINT 续帧）
@@ -7269,6 +7376,7 @@ StyleSnapshot ResolveElementStyle(
                 UpdateTimerState();
                 // 窗口显示后再应用一次背景（创建时 DWM 可能尚未就绪 → Mica/Acrylic 偶尔不生效）
                 if (wParam) ApplyBackdrop();
+                if (wParam && displayAffinity_ != DisplayAffinity::Allow) ApplyDisplayAffinity();
                 return 0;
             case WM_CANCELMODE:
             case WM_CAPTURECHANGED: {
@@ -7288,6 +7396,7 @@ StyleSnapshot ResolveElementStyle(
                 return 0;
             }
             case WM_SYSCOMMAND:
+                if (fullscreen_ && ((wParam & 0xFFF0) == SC_MOVE || (wParam & 0xFFF0) == SC_SIZE || (wParam & 0xFFF0) == SC_MAXIMIZE)) return 0;
                 if ((wParam & 0xFFF0) == SC_MAXIMIZE && moveBounds_ == MoveBounds::OwnerClient) return 0;
                 if ((wParam & 0xFFF0) == SC_MOVE && !movable_) return 0;
                 if ((wParam & 0xFFF0) == SC_CLOSE) { RequestClose(CloseReason::System); return 0; }
@@ -9224,6 +9333,14 @@ StyleSnapshot ResolveElementStyle(
         bool titleBarVisible_ = true;
         bool resizable_ = true;
         bool suspendAnimationsWhileResizing_ = true;
+        DisplayAffinity displayAffinity_ = DefaultDisplayAffinity;
+        bool displayAffinityApplied_ = false;
+        bool fullscreen_ = false;
+        bool fullscreenWasVisible_ = false;
+        bool fullscreenTitleBarVisibleSaved_ = true;
+        LONG_PTR fullscreenStyleSaved_ = 0;
+        LONG_PTR fullscreenExStyleSaved_ = 0;
+        WINDOWPLACEMENT fullscreenPlacement_{};
         bool maximizeStateInitialized_ = false;
         bool lastMaximizedState_ = false;
         bool customFrame_ = false;          // 是否处于自定义边框模式
