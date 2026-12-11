@@ -1,12 +1,12 @@
-﻿# ZufyUI
+# ZufyUI
 
 **轻量到几 MB，快到原生合成。** 纯头文件、零第三方依赖的 C++20 Windows 自绘 UI 框架，直接构建在 Direct2D 1.1 + DirectComposition 之上。
 
 - **没有 Qt 的打包包袱，没有 Electron 的内存税。** 几个头文件，`#include` 即用；应用工程不链接任何第三方库。
 - **WinUI 3 / Fluent Design 风格。** 亚克力 / 云母、圆角、层次阴影、强调色与动效，接近 Windows 11 原生观感。
+- **不只限于 Fluent。** 资源 / 模板 / 状态三层 `StyleProvider` 可在应用、窗口、控件和 part 级替换颜色、渐变、圆角、边框、字体与模板，同时保留原有动画、命中、布局、滚动和裁剪逻辑。
 - **能嵌原生内容。** `HwndView` 把 WebView2、摄像头、第三方控件甚至进程外 HWND 嵌进布局（跨进程、区域裁剪、随窗口移动）。
 
-> 适合：仅限 Windows 的系统工具、工控上位机、需要 WebView2 / 视频窗口的桌面客户端，以及想摆脱 MFC / Qt 体积与授权问题的团队。
 
 **👉 [下载 Release Demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [在线 API](https://zhc9968.github.io/ZufyUI/docs/API.html) · [English](README.en.md) · MIT
 
@@ -125,6 +125,9 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 - **元素级离屏缓存**：默认开启、可逐个关闭；带出血（bleed）避免裁掉阴影/边框；`ReleaseDeviceResourcesRecursive()` 整树释放；设备丢失后自动重建。
 - **高 DPI**：Per-Monitor V2、`WM_DPICHANGED`、全 DIP 坐标、`Snap()` 吸附物理像素；光标/悬停/IME 候选框同口径。
 - **帧率上限**：窗口级 `SetFrameRateLimit` + 全局默认值。
+
+- **非阻塞 Present / 高刷新帧节拍**：`SetNonBlockingPresent` + `SetDisplayFramePacing`；默认关，菜单默认开。
+- **私有字体**：`FontManager::SetAppFontCollection` 安装 DirectWrite 字体集合（须在任何 format/layout 之前）。
 - **内建诊断**：帧统计、repaint / layout / cache / draw TopN、统一日志 `detail::Log`、`UIZSignals::Error`。
 
 ### 布局
@@ -138,7 +141,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 
 ### 基础控件
 
-- **Label**：多行/换行/省略号/最大行数、水平/垂直对齐、字体与颜色、内联子控件、前导图标、图片 + `SetImageFit`、省略时自动 ToolTip。
+- **Label**：多行/换行/省略号/最大行数、水平/垂直对齐、字体与颜色、内联子控件、前导图标、图片 + `SetImageFit`、省略时自动 ToolTip。 省略号判断使用 0.5 DIP 容差。
 - **Button**：文本/图标、悬停/按下/禁用、`Clicked`；按文案自动撑宽（可关）；富文本/任意内容（`GetLabel()->AddChild` / `SetContent`）；下拉 2×2（`SetDropWriteBack` × `SetDropOpenOnClick`，单选菜单，`DropSelected` / `DropMenuOpened`）；`CaptionButton` 提供最小化/最大化/关闭/Pin。
 - **TextBox**：placeholder、密码模式、最大长度、只读、选区/光标、复制/剪切/粘贴、撤销、IME 组合输入与候选框定位、UTF-16 代理对、拖放、Shift+点击。
 - **TextEdit**：多行编辑器 / 只读查看器、标准撤销/重做（还原选区与光标）、Tab 缩进、滚动、只读富文本 `TextRun`。
@@ -201,6 +204,8 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 ### 主题
 
 - **Theme / ThemeRole / ThemeManager**：语义色板；Light / Dark / HighContrast；应用级与窗口级切换。
+- **StyleProvider v2**：应用 / 窗口样式表、class 与状态匹配、线性渐变、元素与 part 覆盖、ComboBox 项模板；默认 `FluentStyleProvider` 原样返回旧值。
+- **大表面透明度**：Card、List/Table/Tree、Tab 内容、Expander、Drawer 默认使用主题 `surfaceOpacity = 0.40`，让窗口亚克力透出；可用 `ThemeManager::SetSurfaceOpacity()` 全局调整，或用元素 `SetSurfaceOpacity()` / Provider `Surface.Opacity` 单独覆盖。
 - **跟随系统**：深浅色 + 强调色，监听 `WM_SETTINGCHANGE` / `WM_THEMECHANGED` / `WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SYSCOLORCHANGE`。
 - **显式设色优先**：`MarkUserColor` 标记后主题不再覆盖；`ThemeManager::Map` 做色差重映射。
 - **RAII 钩子**：`RegisterHook` / `RegisterSubtreeApplier` 返回 `HookHandle`（析构自动断开）；切页/切标签自动重套可见子树。
@@ -229,15 +234,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 - `Ref<T>`：`with / on / add / apply`；`Make / Wrap / Col / Row / Grid`；`Cell(row,col,...)` 坐标。
 - 各控件短工厂 + `make_*` 无歧义别名；SFINAE 门控的尺寸/权重/配色/间距/对齐/数据视图/菜单糖。
 - `dsl::App()` / `WindowApp`：链式配置、`hidden`、窗口信号、自动 `Show()`、`run()`。
-- `tests/zufyui_tests.cpp`：175 项编译期+运行期断言；不建可见窗口（`UIThread` 取消测试用隐藏 dispatcher）。
+- `tests/zufyui_tests.cpp`：约 680 个断言点，覆盖动画与异步循环后 x64 Release 共执行 7582 项检查、x86 Release 共执行 7586 项检查；不建可见窗口（`UIThread` 取消测试用隐藏 dispatcher）。
 
 ### 工程、工具与示例
 
 - Visual Studio 解决方案/工程；任意工具集，C++20；支持 x64 / x86。
 - `tools/build.ps1`（补 BOM → 构建 demo + Debugger → 跑自检）、`ensure_bom.ps1`、`run_tests.ps1`、`check_api_parity.py`、`colorscan.py`。
 - `ZufyUIDebugger`：进程外调试器（UIA + 调试通道）。
-- `ZufyUI.cpp`：26 页综合 demo（布局/控件/数据视图/图表/主题/多窗口/原生 HWND/进程外生产者/DSL/全控件总览…），兼作冒烟测试。
-- 双语文档 23 章 + 易错点总表 + 完整 CHANGELOG。
+- `ZufyUI.cpp`：28 页综合 demo（布局/控件/数据视图/图表/主题/多窗口/原生 HWND/进程外生产者/DSL/全控件总览…），兼作冒烟测试。
+- 双语文档 24 章 + 易错点总表 + 完整 CHANGELOG。
 
 </details>
 
@@ -333,9 +338,18 @@ ZufyUI/
 
 ## 版本历史
 
-> 当前版本：**1.27.1**（以 `ZufyUI.h` 的 `ZUFYUI_VERSION_STRING` 为准）。
+> 当前版本：**2.0.0**（以 `ZufyUI.h` 的 `ZUFYUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.0.0**：新增资源 / 模板 / 状态三层 `StyleProvider` 与 Fluent/Gallery/厂商渐变示例；Card 支持整卡交互、默认不缓存和 `Filled/Outer/OuterInner` 三种阴影；大表面默认 40% 透明度；Row/ComboBox/ScrollViewer 的宽度约束、滚动条特判、滚轮后 Hover 刷新与旧式指数平滑统一修复。
+- **1.31.0**：TableView 精确单元格命中、无滚动恢复选择和滚动偏移读写；Label 动态文本缓存失效修复；ComboBox 下拉几何/命中/宽度统一；菜单 Home/End 与行内方向键跳过不可用项。
+- **1.30.0**：右键菜单支持 Row 横向行（2–6 列、Inline/IconTop、Equal/ContentFit、独立图标/禁用/danger/快捷键/子菜单），新增“右键菜单行”压力测试页。
+- **1.29.2**：自定义标题栏默认显示标题文字和图标（`SetIcon` 同步自定义栏，`SetAppIcon` 补窗口类图标）；Card 默认不再播放悬停动画（需显式启用）；ComboBox 展开层按覆盖层优先命中；正常释放捕获不再误触发指针取消；数据视图列宽变化会失效缓存。
+- **1.29.1**：修复 PageHost EaseOut 反向跳动、动画中命中错位、动画中删页旧索引；接线 `OnPointerCancel`（OLE 拖出豁免）；菜单等非标准窗口恢复 `Opening/Opened`。
+- **1.29.0**：窗口过渡与指针/焦点反馈（光标状态、TextBox/ComboBox/Slider、数据视图滚动条）、菜单回调排队与 PageHost 反向导航、字体继承与布局修正；API 文档清理第 8 章标题和乱码。
+- **1.28.0**：非阻塞 Present / 高刷新帧节拍（opt-in）、私有 DirectWrite 字体集合、UIA provider 生命周期收口（根 provider 断开、WM_DESTROY 清理事件映射）、菜单默认同步非阻塞与帧节拍。
+- **1.27.3**：窗口弹出行为（居中 owner/屏幕、owner 跟随移动、移动边界、关闭原因/拦截、标题栏按钮同步、首帧稳定）。
+- **1.27.2**：窗口裸指针/UIA 崩溃修复；TreeView 末列自动补宽；SplitView 按钮方向/禁用态与全页面滑动切换；托盘点击回退；Drawer 关闭刷新；Card margin；密码框眼睛按钮；MessageBox 高度修复。
 - **1.27.1**：停用实验性独立渲染线程；右键菜单适配非 DWM chrome；修复菜单栏残留 hover、标题栏隐藏/原生标题栏切换后的菜单位置；resize 时同步出帧，避免布局已更新但画面透明；文档清理。
 - **1.27.0**：Win10 Acrylic host backdrop；Win10/Win11 自定义边框与 Snap 阴影修复；`RenderDriver` / WARP 切换与状态栏设备显示；删除公开圆角 API；标题栏字形/最大化状态/拖动动画优化。
 - **1.26.0**：布局测量契约（Grid/Row/Column/Card/Page/ScrollViewer、显式尺寸与 Fill）；ToggleSwitch 拖动切换；Slider 拖动跟手/吸附缓动；Expander 首次展开与折叠再展开修复；UIA provider 生命周期/CFG 崩溃修复；全控件总览页与 280 项自检。
@@ -371,9 +385,14 @@ ZufyUI/
 ## 文档
 
 - 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
-- API 参考（中文，23 章）：<https://zhc9968.github.io/ZufyUI/docs/API.html>
+- API 参考（中文，24 章）：<https://zhc9968.github.io/ZufyUI/docs/API.html>
 - API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/API.en.html>
 - 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（入口：[docs/README.md](docs/README.md)）
+
+## 第三方代码与致谢
+
+- 窗口弹窗行为（`Placement`/`MoveBounds`/`CloseReason`、owner 跟随与移动边界、关闭拦截、`DefaultTitleBar` 按钮联动、弹窗首帧）参考并适配自 **whrct22** 的 ZufyUI 分支（MIT，commit `33c9d7e`，<https://gitee.com/whrct22/ZufyUI>）。
+- 完整来源、作者与许可证声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 关于
 

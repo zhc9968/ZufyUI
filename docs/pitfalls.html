@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pitfalls</title>
+    <link rel="icon" href="icon.ico" type="image/x-icon">
+
+    <style>
+
+:root {
+    --primary-color: #3498db;
+    --secondary-color: #2980b9;
+    --text-color: #333;
+    --bg-color: #f9f9f9;
+    --code-bg: #f0f0f0;
+    --border-color: #ddd;
+    --success-color: #2ecc71;
+    --warning-color: #f39c12;
+    --error-color: #e74c3c;
+    --muted-color: #6b7785;
+    --hover-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    --active-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    --toc-active-bg: rgba(52,152,219,0.10);
+    --panel-bg: #ffffff;
+}
+html[data-theme="dark"] {
+    --primary-color: #5dade2;
+    --secondary-color: #3498db;
+    --text-color: #e6e6e6;
+    --bg-color: #1b2631;
+    --code-bg: #2c3e50;
+    --border-color: #4a5a68;
+    --muted-color: #9aa7b4;
+    --hover-shadow: 0 8px 16px rgba(0,0,0,0.4);
+    --active-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    --toc-active-bg: rgba(93,173,226,0.15);
+    --panel-bg: #22303c;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: 'Noto Sans SC', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.8; color: var(--text-color); background-color: var(--bg-color);
+    margin: 0; padding: 0; text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+.layout { display: flex; align-items: flex-start; gap: 32px; max-width: 1440px; margin: 0 auto; padding: 74px 24px 90px; }
+.content { flex: 1 1 auto; min-width: 0; max-width: 1080px; }
+
+/* ---------- 侧栏 ---------- */
+.toc-sidebar {
+    position: sticky; top: 44px; flex: 0 0 260px; width: 260px;
+    max-height: calc(100vh - 100px); overflow-y: auto; font-size: 0.85rem;
+    padding-right: 4px;
+}
+.sidebar-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; padding: 0 0 8px 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 10px; }
+.toc-collapse { background: none; border: 1px solid var(--border-color); color: var(--muted-color); cursor: pointer; font-size: 1.25rem; line-height: 1; padding: 2px 12px; border-radius: 6px; transition: all .2s ease; }
+.toc-collapse:hover { background: var(--toc-active-bg); color: var(--primary-color); }
+.sidebar-section { margin-bottom: 20px; }
+.sidebar-heading { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; padding: 4px 0 6px 12px; }
+
+/* ---------- 章节列表 ---------- */
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list a { display: flex; gap: 8px; align-items: baseline; color: var(--muted-color); text-decoration: none; font-size: 0.85rem; line-height: 1.5; padding: 5px 8px 5px 12px; border-left: 2px solid transparent; transition: all .2s ease; word-break: break-word; }
+.chapter-list a:hover { color: var(--primary-color); }
+.chapter-list li.active > a { color: var(--primary-color); border-left-color: var(--primary-color); background: var(--toc-active-bg); font-weight: 600; }
+.chapter-list .chapter-index { font-size: 0.72rem; opacity: 0.65; min-width: 15px; text-align: center; }
+
+/* ---------- 大纲 ---------- */
+.toc-list, .toc-sublist { list-style: none; margin: 0; padding: 0; }
+.toc-sublist { padding-left: 14px; border-left: 1px solid var(--border-color); margin-left: 6px; }
+.toc-row { display: flex; align-items: center; gap: 4px; }
+.toc-row > a { flex: 1 1 auto; min-width: 0; }
+.toc-caret { flex: 0 0 auto; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: none; background: none; cursor: pointer; color: var(--muted-color); font-size: 0.95rem; line-height: 1; padding: 0; border-radius: 4px; }
+.toc-caret:hover { color: var(--primary-color); background: var(--toc-active-bg); }
+.toc-caret-space { flex: 0 0 auto; width: 24px; }
+.toc-caret .arrow { display: inline-block; transition: transform .2s ease; }
+.toc-item.collapsed > .toc-row .arrow { transform: rotate(-90deg); }
+.toc-item.collapsed > .toc-sublist { display: none; }
+.toc-list a { display: block; flex: 1 1 auto; color: var(--muted-color); text-decoration: none; line-height: 1.5; padding: 4px 4px; border-left: 2px solid transparent; transition: color .2s ease, border-color .2s ease, background .2s ease; word-break: break-word; }
+.toc-list a:hover { color: var(--primary-color); }
+.toc-list a.active { color: var(--primary-color); border-left-color: var(--primary-color); background: var(--toc-active-bg); font-weight: 600; }
+
+/* ---------- 折叠整栏 ---------- */
+.toc-toggle { position: fixed; top: 14px; left: 14px; z-index: 200; display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-size: 1.15rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.15); transition: transform .2s ease; }
+.toc-toggle:hover { transform: scale(1.08); color: var(--primary-color); }
+body.toc-collapsed .toc-sidebar { display: none; }
+body.toc-collapsed .toc-toggle { display: flex; }
+body.no-sidebar .toc-sidebar { display: none; }
+body.no-sidebar .toc-toggle { display: none; }
+
+/* ---------- 主题切换 ---------- */
+.theme-toggle { position: fixed; top: 14px; right: 18px; z-index: 200; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-size: 1.15rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.15); transition: transform .2s ease; }
+.theme-toggle:hover { transform: scale(1.08) rotate(15deg); color: var(--primary-color); }
+
+/* ---------- 面包屑 ---------- */
+.breadcrumb { font-size: 0.85rem; color: var(--muted-color); margin-bottom: 14px; }
+.breadcrumb a { color: var(--primary-color); text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb .sep { margin: 0 8px; opacity: .5; }
+
+/* ---------- 阅读辅助 ---------- */
+.reading-aid { margin: 0 0 16px; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.reading-aid-toggle { width: 100%; text-align: left; background: var(--panel-bg); border: none; padding: 10px 14px; cursor: pointer; color: var(--muted-color); font-size: 0.86rem; display: flex; align-items: center; gap: 8px; transition: background .2s ease, color .2s ease; }
+.reading-aid-toggle:hover { background: var(--toc-active-bg); color: var(--primary-color); }
+.reading-aid-toggle .ra-icon { display: inline-block; transition: transform .2s ease; }
+.reading-aid.open .ra-icon { transform: rotate(90deg); }
+.reading-aid-body { display: none; border-top: 1px solid var(--border-color); background: var(--code-bg); max-height: 520px; overflow: auto; }
+.reading-aid.open .reading-aid-body { display: block; }
+.reading-aid-body pre { margin: 0; border-radius: 0; border-left: 4px solid var(--primary-color); background: var(--code-bg); white-space: pre-wrap; word-break: break-word; font-size: 0.85em; }
+.ai-read-hint { display: none; }
+
+/* ---------- 章节页头 ---------- */
+.chapter-header { margin: 0 0 8px; padding-bottom: 12px; border-bottom: 2px solid var(--primary-color); }
+.chapter-header .chapter-eyebrow { font-size: 0.78rem; letter-spacing: 0.1em; color: var(--muted-color); text-transform: uppercase; }
+.chapter-header h1 { margin: 0.15em 0 0.2em; border: none; padding: 0; }
+.chapter-header .chapter-summary { margin: 0; color: var(--muted-color); font-size: 0.95rem; }
+
+/* ---------- 章节预览卡片 ---------- */
+.chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin: 24px 0; }
+.chapter-card { display: block; text-decoration: none; color: inherit; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px 18px; transition: all .25s ease; }
+.chapter-card:hover { transform: translateY(-4px); border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
+.chapter-card .card-no { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; }
+.chapter-card h3 { margin: 0.2em 0 0.4em; color: var(--primary-color); border: none; font-size: 1.1rem; }
+.chapter-card p { margin: 0; font-size: 0.85rem; color: var(--muted-color); text-align: left; }
+
+/* ---------- 上一章 / 下一章 跳转框 ---------- */
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 52px 0 8px; }
+.chapter-nav a { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 18px; background: var(--panel-bg); transition: all .25s ease; }
+.chapter-nav a:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); transform: translateY(-2px); }
+.chapter-nav .nav-label { font-size: 0.75rem; color: var(--muted-color); }
+.chapter-nav .nav-title { display: block; color: var(--primary-color); font-weight: 600; margin: 2px 0; font-size: 1rem; }
+.chapter-nav .nav-desc { font-size: 0.82rem; color: var(--muted-color); display: block; }
+.chapter-nav .next { text-align: right; }
+
+/* ---------- 正文排版 ---------- */
+p { margin: 1.2em 0; text-align: justify; letter-spacing: 0.02em; }
+img { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: all 0.3s ease; margin: 15px 0; display: block; }
+img:hover { transform: scale(1.02); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+.code-header { display: flex; justify-content: space-between; align-items: center; background-color: rgba(0,0,0,0.1); padding: 5px 10px; border-radius: 5px 5px 0 0; font-size: 0.8em; }
+.code-language { color: var(--text-color); opacity: 0.8; font-weight: bold; }
+.copy-btn { background-color: var(--primary-color); color: white; border: none; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-size: 0.7em; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, filter .18s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transform: scale(1); }
+.copy-btn.hover, .copy-btn:hover { transform: scale(1.12); filter: brightness(1.15); box-shadow: 0 3px 10px rgba(0,0,0,0.28); }
+.copy-btn:active { transform: scale(0.96); }
+.copy-btn.copied { background-color: #2ecc71; transform: scale(1.12); }
+pre, code, .highlight { font-family: 'Fira Code', 'Consolas', 'Monaco', 'Andale Mono', 'Noto Sans SC', monospace; font-size: 0.95em; line-height: 1.5; }
+pre { padding: 15px; overflow-x: auto; border-radius: 0 0 5px 5px; border-left: 4px solid var(--primary-color); tab-size: 4; background-color: var(--code-bg); margin: 0; }
+.highlight { background-color: var(--code-bg); border-radius: 0 0 5px 5px; padding: 0; margin: 0; }
+.code-container { position: relative; margin: 20px 0; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); background-color: var(--code-bg); overflow: hidden; }
+.back-to-top { position: fixed; bottom: 30px; right: 30px; background-color: var(--primary-color); color: white; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; visibility: hidden; transition: all 0.3s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 100; }
+.back-to-top.show { opacity: 1; visibility: visible; }
+.back-to-top:hover { transform: scale(1.1); }
+h1, h2, h3, h4 { color: var(--primary-color); margin-top: 1.5em; transition: color 0.3s ease; scroll-margin-top: 78px; }
+h1 { border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; }
+code { font-family: 'Consolas', 'Courier New', monospace; background-color: var(--code-bg); padding: 2px 5px; border-radius: 3px; }
+.green { background-color: #e8f8f5; border-left: 4px solid var(--success-color); padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+.orange { background-color: #fff8e6; border-left: 4px solid var(--warning-color); padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+.red { background-color: #ffebee; border-left: 4px solid var(--error-color); padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+th, td { border: 1px solid var(--border-color); padding: 8px 12px; text-align: left; }
+tr:hover td { background-color: rgba(0,0,0,0.05); }
+th { background-color: var(--primary-color); color: white; }
+.feature-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin: 20px 0; }
+.feature-item { background-color: rgba(127,127,127,0.08); padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.3s ease; cursor: pointer; border: 1px solid rgba(127,127,127,0.12); }
+.feature-item:hover { transform: translateY(-5px) scale(1.02); box-shadow: var(--hover-shadow); z-index: 2; }
+ul { padding-left: 20px; }
+li { margin: 5px 0; }
+pre { line-height: 125%; }
+.highlight { background: #f8f8f8; }
+.highlight .hll { background-color: #ffffcc }
+.highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #3D7B7B; font-style: italic }
+.highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kr, .highlight .nb, .highlight .bp { color: #008000; font-weight: bold }
+.highlight .o, .highlight .ow { color: #666 }
+.highlight .s, .highlight .sa, .highlight .sb, .highlight .sc, .highlight .dl, .highlight .sd, .highlight .s2, .highlight .sh, .highlight .sx, .highlight .s1, .highlight .sr { color: #BA2121 }
+.highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #666 }
+.highlight .nc, .highlight .nn, .highlight .nf, .highlight .fm { color: #0000FF }
+.highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .vm { color: #19177C }
+
+/* ---------- 顶部统一搜索 ---------- */
+.doc-search { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 210; width: min(520px, calc(100vw - 180px)); }
+.doc-search input { width: 100%; height: 42px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 999px; background: var(--panel-bg); color: var(--text-color); padding: 0 18px; font-size: 0.92rem; outline: none; box-shadow: 0 2px 10px rgba(0,0,0,0.10); }
+.doc-search input:focus { border-color: var(--primary-color); box-shadow: 0 2px 16px rgba(52,152,219,0.22); }
+.search-results { display: none; position: absolute; top: 48px; left: 0; right: 0; max-height: 62vh; overflow: auto; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); padding: 6px; }
+.search-results.open { display: block; }
+.search-results .search-empty { padding: 12px 14px; color: var(--muted-color); font-size: 0.88rem; }
+.search-result { display: block; padding: 9px 11px; border-radius: 6px; text-decoration: none; color: inherit; border-bottom: 1px solid var(--border-color); }
+.search-result:last-child { border-bottom: none; }
+.search-result:hover, .search-result.active { background: var(--toc-active-bg); text-decoration: none; }
+.search-result .sr-title { display: block; color: var(--primary-color); font-weight: 600; font-size: 0.9rem; }
+.search-result .sr-chapter { display: block; color: var(--muted-color); font-size: 0.75rem; margin: 1px 0 3px; }
+.search-result .sr-snippet { display: block; color: var(--muted-color); font-size: 0.8rem; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.raw-md-entry { margin: 0 0 20px; padding: 10px 14px; border: 1px dashed var(--border-color); border-radius: 8px; color: var(--muted-color); font-size: 0.86rem; }
+.raw-md-entry a { color: var(--primary-color); font-weight: 600; text-decoration: none; }
+.raw-md-entry a:hover { text-decoration: underline; }
+
+@media (max-width: 1000px) {
+    .layout { flex-direction: column; gap: 0; padding: 74px 14px 80px; }
+    .doc-search { width: min(520px, calc(100vw - 100px)); }
+    .toc-sidebar { position: static; width: auto; flex: none; max-height: none; margin-bottom: 20px; }
+    .content { max-width: 100%; }
+    .chapter-nav { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+    .feature-list, .chapter-grid { grid-template-columns: 1fr; }
+    .back-to-top { width: 40px; height: 40px; bottom: 20px; right: 20px; }
+}
+
+    </style>
+</head>
+<body class="">
+    <div class="ai-read-hint">
+面向 AI 智能体：本页的「阅读辅助」区块内含有与正文完全一致的原始 Markdown 源码，已去除 HTML 标签与动画特效。建议 AI 直接读取该区块，以更低的噪声快速理解内容。
+    </div>
+    <!-- AI-READ: the .reading-aid element contains this page's raw Markdown source, identical to the rendered content but without HTML/animations. -->
+    <div class="doc-search" id="docSearch" data-index="pitfalls.search.json">
+        <input id="docSearchInput" type="search" placeholder="搜索全部文档…" autocomplete="off" aria-label="搜索全部文档…">
+        <div class="search-results" id="docSearchResults"></div>
+    </div>
+    <button class="toc-toggle" id="tocToggle" title="显示目录">&#9776;</button>
+    <button class="theme-toggle" id="themeToggle" title="切换主题（浅色/深色）">&#9789;</button>
+
+    <div class="layout">
+        <aside class="toc-sidebar" id="tocSidebar">
+            <div class="sidebar-head"><span>目录</span><button class="toc-collapse" id="tocCollapse" title="折叠目录">&laquo;</button></div>
+<div class="sidebar-section"><div class="sidebar-heading">本页总览</div><ul class="toc-list"><li class="toc-item" data-toc="1-链式构造-dslzufyuidslh"><div class="toc-row"><a href="#1-链式构造-dslzufyuidslh" data-target="1-链式构造-dslzufyuidslh">1. 链式构造 DSL（ZufyUIDsl.h）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="2-布局-测量"><div class="toc-row"><a href="#2-布局-测量" data-target="2-布局-测量">2. 布局 / 测量</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="3-绘制-缓存"><div class="toc-row"><a href="#3-绘制-缓存" data-target="3-绘制-缓存">3. 绘制 / 缓存</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="4-控件-窗口"><div class="toc-row"><a href="#4-控件-窗口" data-target="4-控件-窗口">4. 控件 / 窗口</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="5-信号-生命周期"><div class="toc-row"><a href="#5-信号-生命周期" data-target="5-信号-生命周期">5. 信号 / 生命周期</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="6-主题"><div class="toc-row"><a href="#6-主题" data-target="6-主题">6. 主题</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="7-平台-工程"><div class="toc-row"><a href="#7-平台-工程" data-target="7-平台-工程">7. 平台 / 工程</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="8-drawer-浮层v1250"><div class="toc-row"><a href="#8-drawer-浮层v1250" data-target="8-drawer-浮层v1250">8. Drawer / 浮层（v1.25.0）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="9-窗口边框-dwm-渲染驱动v1270"><div class="toc-row"><a href="#9-窗口边框-dwm-渲染驱动v1270" data-target="9-窗口边框-dwm-渲染驱动v1270">9. 窗口边框 / DWM / 渲染驱动（v1.27.0）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="10-明确不做不要提这些-feature-request"><div class="toc-row"><a href="#10-明确不做不要提这些-feature-request" data-target="10-明确不做不要提这些-feature-request">10. 明确不做（不要提这些 feature request）</a><span class="toc-caret-space"></span></div></li></ul></div>
+        </aside>
+        <main class="content">
+<div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>﻿# ZufyUI 易错点总表（Pitfalls）
+
+&gt; 这份文件把散落在代码注释、`HANDOFF.md`、`TODO.md` 里的“坑”集中到一处。**接手/使用前先扫一遍**。
+&gt; 优先级：`易错` = 违反必踩；`注意` = 契约/限制，违反易出问题；`约定` = 库的取向；`不要` = 明确不做。
+
+---
+
+## 1. 链式构造 DSL（`ZufyUIDsl.h`）
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 1.1 | 易错 | **`.with(&amp;T::Method, args...)` 只适用于“无默认参数、无重载、非初始化列表”的成员函数**。带默认参数的成员函数，其成员指针类型包含全部形参 → `.with(&amp;X::F, a)` 会报“参数太少”。这类函数已拆成**无默认参数的重载**（见下），直接单/多参调用即可；实在不行用 `.apply([](X&amp; x){ x.F(...); })`。 |
+| 1.2 | 易错 | 已拆分的历史函数（P0-1）：`TreeView::SetCheckable(bool)` + `SetCheckableShallow(bool)`；`SetNodeCheckable(node,bool)` + `SetNodeCheckableRecursive`；`SetNodeEnabled(node,bool)` + `SetNodeEnabledRecursive`；`SetNodeCheckState(node,state)` + `SetNodeCheckStateFull(...,updateChildren,updateParent)`；`ListView::AddItem(text)` 与 `AddItemWidget(shared_ptr&lt;Label&gt;)`；`RadioGroup::AddItem(text)` / `AddItemSelected(text,bool)` / `AddButton(rb)` / `AddButtonSelected(rb,bool)`；`Menu::AddCheckItem(text,checked)` / `AddCheckItemCb(text,checked,onToggle)` / `AddCheckItemRadio(...)`。 |
+| 1.3 | 约定 | DSL 短工厂统一 `Z` 前缀（`ZSlider`/`ZCard`/`ZPage`/`ZMenu`…），同时 `using namespace ZufyUI;` + `using namespace ZufyUI::dsl;` 不再和类名冲突。 |
+| 1.4 | 约定 | 短工厂作模板实参时写 `::ZufyUI::dsl::ZSlider` 等限定名。 |
+| 1.5 | 约定 | `GridLayout` 无单参 `AddChild`；用 `.cell(row,col,child)` 或 `ZGrid(ZCell(r,c,child), ...)`。 |
+| 1.6 | 易错 | `.with(&amp;T::Method, ...)` 里方法有重载时需 `static_cast` 消歧。 |
+| 1.7 | 约定 | `Ref::minWidth/maxWidth` 是**给父容器的夹取下限**，控件自身不夹；单独对控件 `Measure()` 后断言 `desired &gt;= minWidth` 会失败（要断言就放进容器）。 |
+| 1.8 | 约定 | `Ref::padding()` 需要 `T::SetPadding`；`ColumnBox`/`ScrollViewer` 没有 `SetPadding`（用 `.margin`）；`Card` 有。 |
+| 1.9 | 易错 | `Ref&lt;T&gt;()` 是**空句柄，不是工厂**：不会创建控件；`ZRow/ZCol` 会忽略它，`-&gt;` 得到空指针。普通 UI 用 `ZTxt()` / `ZLbl()` / `ZBtn()` / `ZMake&lt;T&gt;()`；空 Ref 只用于“类成员先声明、后赋值”或显式可空引用。 |
+| 1.10 | 易错 | 事件绑定是信号槽：DSL 用 `.on&lt;&amp;Button::Clicked&gt;(...)`，核心用 `btn-&gt;Connect(btn-&gt;Clicked, ...)`。不存在 `Button::OnClicked`、`ToggleSwitch::OnToggled` 或链式 `.On(...)`；`Button::Clicked` 只作为成员指针时合法。 |
+| 1.11 | 易错 | `WindowApp` 的链式方法返回 `WindowApp&amp;`，且拷贝构造被删除：`auto app = ZApp().title(...)` **编译失败**。直接链到 `.run()`，或先 `WindowApp app = ZApp();` 再分步调用；不要写 `app = app.title(...)`。 |
+| 1.12 | 易错 | DSL 命名空间是小写 `ZufyUI::dsl`，短工厂是 `ZCol/ZRow/ZLbl/ZBtn/ZTxt`，不是 `ZufyUI::Dsl` / `Col` / `Row`。同时 `using namespace ZufyUI;` 和 `using namespace ZufyUI::dsl;` 是允许的。 |
+| 1.13 | 约定 | 常用 API 名不要凭 Qt 猜：占位符是 `SetPlaceholder` / `.placeholder()`，不是 `SetPlaceholderText`；`ZToggle(bool)` 只接收开关状态，不带文字标签（标签另用 `ZLbl`）。 |
+
+## 2. 布局 / 测量
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 2.1 | 易错 | `ColumnBox`/`RowBox` 里**没有显式宽度的子元素按可用宽摆**（横向不吃拉伸权值）。“让卡片按内容收窄”不能靠 `hWeight(0)`，要放进 `Row` 或给显式宽。 |
+| 2.2 | 易错 | `Row` 里的内容**不理会可用宽**（返回自然宽）→ 内容过宽时出现横向滚动。 |
+| 2.3 | 约定 | `SettingsList` 在无父约束且自身未设宽时回退到 `DefaultWidth`（240），不会再把 `Card` 的自动列压成 0；要横向填满仍可用 `SetFillWidth(true)`。 |
+| 2.4 | 易错 | `ScrollViewer` 内容按**视口宽**测、**两遍测**（竖条出现后按变窄宽度重测）、尊重内容自身 `margin`、裁剪留 **1px 出血**。 |
+| 2.5 | 易错 | `D2D1::RectF(l,t,r,b)` 的 3/4 参是**右/下**（不是宽/高）；传反直接不画。 |
+| 2.6 | 约定 | `Measure`/`Arrange` 是**非虚包装器**；子类只实现 `MeasureOverride`（**纯虚**，漏实现编译失败）/`ArrangeOverride`。Arrange 里用 `GetDesiredSize()`，别在 Arrange 里再 Measure。 |
+| 2.7 | 易错 | `GridLayout` 的行/列数现在由 `SetColumnCount/SetRowCount` 或 `SetColumnStretch/SetRowStretch` 明确建立；空轨道仍然存在，**不要再用 Label/ColumnBox 占位**。`SetColumnStretch(2, ...)` 会建立第 3 列。 |
+| 2.8 | 约定 | `GridLayout::SetCellAlignment` 管“子元素在 cell 内”；`SetHorizontalAlignment/SetVerticalAlignment` 管“整个 Grid 内容在剩余空间里”。两者不是一回事。 |
+| 2.9 | 约定 | `ColumnBox/RowBox::SetJustify` 分配主轴剩余空间；`SetCrossAlign` 默认 `Stretch` 保持旧行为，设成 `Center/Start/End` 时按子元素 desiredSize 摆放，不再强制拉满。 |
+| 2.10 | 约定 | `Page/Card::SetContentAlignment` 默认 `Stretch`；需要整页内容居中时设 `Center/Center`，不要再用外层 Grid 占位。 |
+| 2.11 | 约定 | `UIElement::Arrange` 只在最终矩形小于 `desiredSize`（父级压缩）时重测；容器不要在对齐后的 Arrange 里再次 Measure 子元素。 |
+| 2.12 | 约定 | 两级脏位：`InvalidateLayout()` **冒泡到根**；`InvalidateLayoutSelf()` 不冒泡（池化/virtual rebind 用）。 |
+| 2.13 | ?? | GridLayout rowSpan ????????? hPerRow = height / rowSpan ???????????????????? FillHeight ???????????????????????????????????? rowSpan ??????????? |
+
+## 3. 绘制 / 缓存
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 3.1 | 易错 | `FontManager::GetFormat` 的 format 是 `PARAGRAPH_ALIGNMENT_CENTER`：**多行文本必须显式 `SetParagraphAlignment(NEAR)`**，否则被居中到巨高盒“看不见”。 |
+| 3.2 | 易错 | **缓存是逐控件的，不是整平**：父缓存只含父自身绘制，子变化不动父缓存。 |
+| 3.3 | 易错 | `Arrange` 里 `cacheValid_=false` **只由尺寸变化驱动**（纯位置变化位图照 blit）。 |
+| 3.4 | 易错 | 默认缓存开 → 动画子元素的缓存要主动失效（改内容/属性后 `RequestRepaint`）；`RequestRepaint()` **只标脏、不排帧**。 |
+| 3.5 | 易错 | 任何内容/size 变化的 setter 必须调 `RequestRepaint`/`InvalidateLayout`；改子元素列表的路径都要置 `childrenDirty_`。 |
+| 3.6 | 易错 | **父元素先画、子元素后画**（按 `GetChildren()` 顺序）→ “画在内容之上”的覆盖层必须做成**排在最后的子元素**（如 `SplitView::Overlay`）。 |
+| 3.7 | 约定 | CJK 行高用**拉丁度量**（拿“中文国”取 max 会把行高撑到 ~2 倍）。`Snap()` 后偏移算 firstVisible。 |
+| 3.8 | 约定 | Windows 宏：`max/min` 是宏（用 `max(...)`，别 `std::max`）；`far` 是宏（用 `farEnd`）。 |
+| 3.9 | 约定 | `Label()` 默认文本已改为空字符串；不要再用无参 Label 当占位/Spacer，布局空白请用空容器或专用 Spacer。 |
+
+## 4. 控件 / 窗口
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 4.1 | 易错 | `Window::Run()` 返回 `void`；无公开 `SetContent`，根内容走 `SetRootLayout(Layout)` 或 `GetRootColumnBox()`。 |
+| 4.2 | 易错 | `Window` 现在继承 `ConnectionOwner`，有 `Connect`；仍**没有尺寸/DPI 变化信号**。成员函数指针用自由 `Connect` / `ConnectWeak`。 |
+| 4.3 | 易错 | 自定义标题栏**不参与布局**；菜单栏/状态栏默认 chrome。 |
+| 4.4 | 易错 | 隐藏页/池化控件**不在 `GetChildren()`**；主题等“遍历可见子树”覆盖不到 → 用 `UIZSignals::ThemeReapply`（切页触发）懒套用。 |
+| 4.5 | 易错 | **动画 `deltaTime` 已被钳到 ≤0.033s**；自定义动画别用“指数收敛到阈值”（要爬 ~6τ），用**时长驱动** `detail::EaseOutCubic/EaseInOutCubic`（到点精确结束）。 |
+| 4.6 | 易错 | 改 `isOn_`/`value_` 这类状态**别绕开 setter**（会漏掉动画启动/信号/上报）。 |
+| 4.7 | 易错 | **模态框要在 `RunModal` 里先 `ReleaseCapture()`**：若模态是在 `Window::OnMouseUp` 的槽里弹出，函数末尾的 `ReleaseCapture()` 要等模态结束才执行 → 整个模态期间主窗口持捕获 → 弹窗**首次点击穿透**。（已在 `RunModal` 内处理。） |
+| 4.8 | 约定 | `Button::AutoSizeToText`（static，默认 true）：按钮按文案撑开；要固定宽用 `SetAutoSizeToText(false)`。 |
+| 4.9 | 约定 | 图表默认拉伸权值 0：`SetFill*` 有约束时生效、无约束回退 420×260。 |
+| 4.10 | 易错 | `AddKeyHandler` 每次按键先复制 handler 快照；回调里 `RemoveKeyHandler` 不取消当前轮，刚移除的 handler 仍可能执行一次。返回 true 会吞键；handler 捕获裸 `this` 时必须在宿主析构前移除（`Drawer` 已自动做）。 |
+| 4.11 | 约定 | `Window` **没有尺寸/DPI 变化信号**；StatusBar 等依赖实时客户区的面板只能在 Activated/主题/切页时刷新，拖边框不会自动更新。 |
+| 4.12 | 约定 | `StatusBar::AddPanel` 只有文本/图标，**没有点击回调**；要点某一段触发动作请用按钮/自定义行。 |
+| 4.13 | 注意 | 任务栏 COM 调用失败**静默 no-op**；`FLASHW_CAPTION` 对自绘标题栏无效，要连任务栏一起闪用 `FLASHW_ALL`。 |
+
+## 5. 信号 / 生命周期
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 5.1 | 易错 | `GetChildren()` 返回内部缓冲引用，**遍历期不得对同一元素再次调 `GetChildren()`**。 |
+| 5.2 | 易错 | `Connect(signal, slot)` 返回 `Connection`；连接随**接收者**析构断开。可忽略返回值；手动断开用 `Connection::disconnect()`。 |
+| 5.3 | 易错 | 全局 `UIZSignals::*` 带 `Window*`，订阅者**必须按 `GetWindow()` 过滤**。 |
+| 5.4 | 易错 | `ZSignal::Fire` 的异步/重入分支要用**左值**（`std::apply(slot, tuple)` 右值绑不到 `T&amp;`）；信号参数不要写 `T&amp;&amp;`。 |
+| 5.5 | 易错 | `~UIElement` 会从窗口的 `pendingRepaint_`/`lastActiveAnimElements_`/UIA 表**反向注销**；新增“窗口持裸元素指针”的集合时，析构里必须擦除，否则随机 UAF。 |
+| 5.6 | 约定 | 裸 `this` 捕获安全的前提是连接登记在**正确的接收者** `ConnectionGroup`；直接 `signal.connect(slot)` 不自动断开。 |
+| 5.7 | 易错 | 池只增不减（`ListView/TableView` 数据骤降不收缩）。 |
+| 5.8 | 约定 | 成员函数指针用自由 `Connect(receiver, signal, &amp;Class::Method)` 或 `ConnectWeak`；`elem-&gt;Connect(sig, &amp;Class::Method)` 已不支持。 |
+| 5.9 | 易错 | `disconnect()` 只逻辑取消**已排队**的 `UIThread`/`NewThread` 任务；**不中断已开始执行**的槽。 |
+| 5.10 | 易错 | `NewThread` 槽里不能碰 UI；裸 `this` + 接收者可能死亡 = UAF。用 `ConnectWeak` 保活，改 UI 用 `UIThread`。 |
+| 5.11 | 易错 | `Fire` 与 `ZSignal` 析构并发是 **UB**；`ZSignal` 不可拷贝/移动，不要放进可移动容器。 |
+| 5.12 | 易错 | `Connection` **不是 RAII 守卫**；临时句柄析构不会断连，必须显式 `disconnect()` 或依赖接收者 group。 |
+| 5.13 | 易错 | `Fire` 默认应在 UI 线程；后台 Fire + `CurrentThread` 槽会直接在后台执行 UI 槽，属于调用方违约。 |
+| 5.14 | 易错 | 槽抛异常会直接穿出 `Fire`，后续槽不再执行；信号槽内不建议抛异常。 |
+| 5.15 | 约定 | `NewThread` 每次 Fire 起一个 detached 线程，不适合高频信号；高频用 `UIThread` 或线程池。 |
+| 5.16 | 易错 | `ListView/TableView/TreeView` 行高必须 &gt; 0。`ListView::SetItemHeight` 会夹到 ≥1，但 `TableView::SetRowHeight` / `TreeView::SetRowHeight` **不夹**；传 0 会破坏行高计算/命中测试。`SetRowHeightAt` 夹到 ≥8。 |
+| 5.17 | 易错 | `SetFilter` / `SetViewComparator` 把 `std::function` 存在控件里；按引用捕获外部变量会悬空。虚拟模式比较器每次调 `GetItemText`，大表先快照文本；批量改动用 `BeginUpdate/EndUpdate`。 |
+| 5.18 | 易错 | `TreeView::MoveNode` 不能移到自己的后代（返回 `false`，树不变）；忽略返回值会误以为成功。 |
+
+## 6. 主题
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 6.1 | 约定 | **实例显式设色优先**：控件被 `Set*Color` 后标 `themeManaged_=false`，主题不再覆盖它。想跟主题就别手动设色。 |
+| 6.2 | 约定 | `ThemeManager::RegisterHook/RegisterSubtreeApplier` 返回 **RAII `HookHandle`**：析构自动断开。要长期有效就**持有**它（库内部用 `RegisterHookPermanent`）。 |
+| 6.3 | 约定 | `Backdrop` = 窗口基色；`SetBackdrop(Backdrop)` 跟随主题、`SetBackdrop(Backdrop,tint)` 锁定。 |
+
+## 7. 平台 / 工程
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 7.1 | 易错 | 含中文的 `.h/.cpp` **必须 UTF-8 带 BOM**（否则 MSVC 按 GBK 解析报一堆 `C2143/C2259/C2888`）；`.md/.tex` 无 BOM；`tools/*.ps1` 故意纯 ASCII 无 BOM。 |
+| 7.2 | 约定 | DComp 桌面窗口目标视觉坐标是**物理像素**（DPI=96）。 |
+| 7.3 | 约定 | `CreateSwapChainForComposition` + `FLIP_SEQUENTIAL` 要求 `BufferCount&gt;=2`（写 1 静默失败→全透明）。 |
+| 7.4 | 约定 | `Measure` 缓存安全前提：`FontManager::formatCache_` 永不淘汰。 |
+
+## 8. Drawer / 浮层（v1.25.0）
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 8.1 | 易错 | `SetContent` 是主内容（会被遮住/让位），`SetPanel` 才是抽屉面板。面板内容塞进 `SetContent` 不会得到面板背景、内边距、圆角和阴影。 |
+| 8.2 | 易错 | `SetPanelSize` 是面板**外框**尺寸；默认 16px 内边距先从面板内容扣除（外宽 200 → 内容 168）。需要更宽内容时调大外框或减小 `SetPanelPadding`。 |
+| 8.3 | 易错 | `Drawer` 是布局控件，只覆盖自己的 arranged rect（根布局或 `GridLayout` cell），**不覆盖**自定义标题栏/菜单栏；要压暗整个内容区就放在该区域最外层。 |
+| 8.4 | 易错 | `Open()` 立即改目标状态并触发 `OpenChanged`；`Opened/Closed` 等动画结束才触发。`IsOpen()` 返回目标状态，不是进度；动画中用 `IsAnimating()/GetOpenProgress()`。 |
+| 8.5 | 易错 | `Permanent` 强制打开、进度 1、无动画/遮罩，`Close()/SetOpen(false)` 无效；从 Permanent 切回 Overlay/Push **不会自动关闭**，要再调 `Close()`。 |
+| 8.6 | 易错 | Scrim 只在 Overlay 存在；`SetDismissOnScrimClick`/`ScrimClicked` 仅在 `SetModal(true)` 且进度 &gt;0 时生效。`SetModal(false)` 后点击落到内容上，`ScrimClicked` 不触发。 |
+| 8.7 | 易错 | `SetScrimOpacity(0)` 只把遮罩画成透明，**模态命中仍拦截点击**；要穿透必须 `SetModal(false)`。 |
+| 8.8 | 约定 | `SetContentBorder` 只在 Overlay 绘制；Push/Permanent 没有内容边框。`SetPanelShadow` 的内层被不透明背景覆盖，只有外侧阴影可见，边框最后画。 |
+| 8.9 | 易错 | Esc 拦截和 `SetFocusOnOpen` 要求 `Drawer` 已挂到 `Window`；未 attach 时不会注册 Esc，也不会执行聚焦。 |
+
+## 9. 窗口边框 / DWM / 渲染驱动（v1.27.0）
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 9.1 | 易错 | Win10 自定义标题栏**不要设置** `DWMWA_WINDOW_CORNER_PREFERENCE`，也不要用 `SetWindowRgn` 裁圆角；会丢 DWM 边框/阴影，`SetWindowRgn` 还会产生硬裁剪锯齿。 |
+| 9.2 | 约定 | Win10 和 Win11 的自定义边框都保留 `DwmExtendFrameIntoClientArea({1,1,1,1})`；Win11 在此之外仍由 DWM 处理圆角。 |
+| 9.3 | 易错 | Snap 会重新计算 DWM frame；必须在 `WM_SIZE`、`WM_WINDOWPOSCHANGED` 和背景重载后重新挂 frame 状态，否则 Snap 1/2、1/4 会丢边框/阴影。 |
+| 9.4 | 破坏性 | `WindowCorner` / `SetWindowCorner()` / `GetWindowCorner()` / DSL `corner()` 已删除；需要自定义圆角请自行调用 Win32 DWM API，并承担 Win10/Snap 风险。 |
+| 9.5 | 易错 | `SetRenderDriver()` 必须在第一次 `Window::Create` / D3D 设备创建之前调用；设备已创建后不会热切换。 |
+| 9.6 | 约定 | `Auto` = 硬件优先、失败回退 WARP；WARP 只改变应用自己的 D3D11/D2D 内容渲染，WinRT Compositor、DWM 合成和 Acrylic 效果仍可能使用 GPU；“省内存”不等于“零 GPU”。 |
+| 9.7 | 易错 | 任务管理器的“内存”列不是 `PrivateMemorySize64`；比较 WARP/硬件时应同时看 Private Bytes、Working Set、Commit Size，并在 Win10/Win11 分开记录。 |
+| 9.8 | 易错 | `DWMWA_VISIBLE_FRAME_BORDER_THICKNESS` 只支持 Win11 22000+；Win10 上应使用 `DWMWA_EXTENDED_FRAME_BOUNDS` + `GetWindowRect/GetClientRect` 诊断 DWM 几何。 |
+
+## 10. 明确不做（不要提这些 feature request）
+
+1. **页级“整平”缓存**（子树合成到一张位图）——单控件动画会整张重画、内存巨大、收益低。
+2. **事件驱动 `CollectActiveAnimations`**（pull→push）——“是否在动”是派生量，条件触发的 bug 极难测，收益仅 1%~3%。
+3. **合并 `UpdateAnimation` + `CollectActiveAnimations`**——容器 `UpdateAnimation` 自带递归，外部再遍历子元素会被调两次。
+4. **数据控件里的 Label 走离屏缓存**——项多/滚动频繁，每项一张 GPU 位图是负优化。
+5. **数据绑定 / MVVM**——信号槽已覆盖 90%，抽象税太高。
+6. **NavigationView 做成控件**——做成示例即可，别把导航策略焊进库。
+7. **放弃纯头文件**——单/少 TU 编译快；大规模 TU 会撞编译墙，属已知取舍。
+</pre></div></div>
+
+<p>﻿# ZufyUI 易错点总表（Pitfalls）</p>
+<blockquote>
+<p>这份文件把散落在代码注释、<code>HANDOFF.md</code>、<code>TODO.md</code> 里的“坑”集中到一处。<strong>接手/使用前先扫一遍</strong>。
+优先级：<code>易错</code> = 违反必踩；<code>注意</code> = 契约/限制，违反易出问题；<code>约定</code> = 库的取向；<code>不要</code> = 明确不做。</p>
+</blockquote>
+<hr/>
+<h2 id="1-链式构造-dslzufyuidslh">1. 链式构造 DSL（<code>ZufyUIDsl.h</code>）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1</td>
+<td>易错</td>
+<td><strong><code>.with(&amp;T::Method, args...)</code> 只适用于“无默认参数、无重载、非初始化列表”的成员函数</strong>。带默认参数的成员函数，其成员指针类型包含全部形参 → <code>.with(&amp;X::F, a)</code> 会报“参数太少”。这类函数已拆成<strong>无默认参数的重载</strong>（见下），直接单/多参调用即可；实在不行用 <code>.apply([](X&amp; x){ x.F(...); })</code>。</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>易错</td>
+<td>已拆分的历史函数（P0-1）：<code>TreeView::SetCheckable(bool)</code> + <code>SetCheckableShallow(bool)</code>；<code>SetNodeCheckable(node,bool)</code> + <code>SetNodeCheckableRecursive</code>；<code>SetNodeEnabled(node,bool)</code> + <code>SetNodeEnabledRecursive</code>；<code>SetNodeCheckState(node,state)</code> + <code>SetNodeCheckStateFull(...,updateChildren,updateParent)</code>；<code>ListView::AddItem(text)</code> 与 <code>AddItemWidget(shared_ptr&lt;Label&gt;)</code>；<code>RadioGroup::AddItem(text)</code> / <code>AddItemSelected(text,bool)</code> / <code>AddButton(rb)</code> / <code>AddButtonSelected(rb,bool)</code>；<code>Menu::AddCheckItem(text,checked)</code> / <code>AddCheckItemCb(text,checked,onToggle)</code> / <code>AddCheckItemRadio(...)</code>。</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>约定</td>
+<td>DSL 短工厂统一 <code>Z</code> 前缀（<code>ZSlider</code>/<code>ZCard</code>/<code>ZPage</code>/<code>ZMenu</code>…），同时 <code>using namespace ZufyUI;</code> + <code>using namespace ZufyUI::dsl;</code> 不再和类名冲突。</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>约定</td>
+<td>短工厂作模板实参时写 <code>::ZufyUI::dsl::ZSlider</code> 等限定名。</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>约定</td>
+<td><code>GridLayout</code> 无单参 <code>AddChild</code>；用 <code>.cell(row,col,child)</code> 或 <code>ZGrid(ZCell(r,c,child), ...)</code>。</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>易错</td>
+<td><code>.with(&amp;T::Method, ...)</code> 里方法有重载时需 <code>static_cast</code> 消歧。</td>
+</tr>
+<tr>
+<td>1.7</td>
+<td>约定</td>
+<td><code>Ref::minWidth/maxWidth</code> 是<strong>给父容器的夹取下限</strong>，控件自身不夹；单独对控件 <code>Measure()</code> 后断言 <code>desired &gt;= minWidth</code> 会失败（要断言就放进容器）。</td>
+</tr>
+<tr>
+<td>1.8</td>
+<td>约定</td>
+<td><code>Ref::padding()</code> 需要 <code>T::SetPadding</code>；<code>ColumnBox</code>/<code>ScrollViewer</code> 没有 <code>SetPadding</code>（用 <code>.margin</code>）；<code>Card</code> 有。</td>
+</tr>
+<tr>
+<td>1.9</td>
+<td>易错</td>
+<td><code>Ref&lt;T&gt;()</code> 是<strong>空句柄，不是工厂</strong>：不会创建控件；<code>ZRow/ZCol</code> 会忽略它，<code>-&gt;</code> 得到空指针。普通 UI 用 <code>ZTxt()</code> / <code>ZLbl()</code> / <code>ZBtn()</code> / <code>ZMake&lt;T&gt;()</code>；空 Ref 只用于“类成员先声明、后赋值”或显式可空引用。</td>
+</tr>
+<tr>
+<td>1.10</td>
+<td>易错</td>
+<td>事件绑定是信号槽：DSL 用 <code>.on&lt;&amp;Button::Clicked&gt;(...)</code>，核心用 <code>btn-&gt;Connect(btn-&gt;Clicked, ...)</code>。不存在 <code>Button::OnClicked</code>、<code>ToggleSwitch::OnToggled</code> 或链式 <code>.On(...)</code>；<code>Button::Clicked</code> 只作为成员指针时合法。</td>
+</tr>
+<tr>
+<td>1.11</td>
+<td>易错</td>
+<td><code>WindowApp</code> 的链式方法返回 <code>WindowApp&amp;</code>，且拷贝构造被删除：<code>auto app = ZApp().title(...)</code> <strong>编译失败</strong>。直接链到 <code>.run()</code>，或先 <code>WindowApp app = ZApp();</code> 再分步调用；不要写 <code>app = app.title(...)</code>。</td>
+</tr>
+<tr>
+<td>1.12</td>
+<td>易错</td>
+<td>DSL 命名空间是小写 <code>ZufyUI::dsl</code>，短工厂是 <code>ZCol/ZRow/ZLbl/ZBtn/ZTxt</code>，不是 <code>ZufyUI::Dsl</code> / <code>Col</code> / <code>Row</code>。同时 <code>using namespace ZufyUI;</code> 和 <code>using namespace ZufyUI::dsl;</code> 是允许的。</td>
+</tr>
+<tr>
+<td>1.13</td>
+<td>约定</td>
+<td>常用 API 名不要凭 Qt 猜：占位符是 <code>SetPlaceholder</code> / <code>.placeholder()</code>，不是 <code>SetPlaceholderText</code>；<code>ZToggle(bool)</code> 只接收开关状态，不带文字标签（标签另用 <code>ZLbl</code>）。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-布局-测量">2. 布局 / 测量</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1</td>
+<td>易错</td>
+<td><code>ColumnBox</code>/<code>RowBox</code> 里<strong>没有显式宽度的子元素按可用宽摆</strong>（横向不吃拉伸权值）。“让卡片按内容收窄”不能靠 <code>hWeight(0)</code>，要放进 <code>Row</code> 或给显式宽。</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>易错</td>
+<td><code>Row</code> 里的内容<strong>不理会可用宽</strong>（返回自然宽）→ 内容过宽时出现横向滚动。</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td>约定</td>
+<td><code>SettingsList</code> 在无父约束且自身未设宽时回退到 <code>DefaultWidth</code>（240），不会再把 <code>Card</code> 的自动列压成 0；要横向填满仍可用 <code>SetFillWidth(true)</code>。</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td>易错</td>
+<td><code>ScrollViewer</code> 内容按<strong>视口宽</strong>测、<strong>两遍测</strong>（竖条出现后按变窄宽度重测）、尊重内容自身 <code>margin</code>、裁剪留 <strong>1px 出血</strong>。</td>
+</tr>
+<tr>
+<td>2.5</td>
+<td>易错</td>
+<td><code>D2D1::RectF(l,t,r,b)</code> 的 3/4 参是<strong>右/下</strong>（不是宽/高）；传反直接不画。</td>
+</tr>
+<tr>
+<td>2.6</td>
+<td>约定</td>
+<td><code>Measure</code>/<code>Arrange</code> 是<strong>非虚包装器</strong>；子类只实现 <code>MeasureOverride</code>（<strong>纯虚</strong>，漏实现编译失败）/<code>ArrangeOverride</code>。Arrange 里用 <code>GetDesiredSize()</code>，别在 Arrange 里再 Measure。</td>
+</tr>
+<tr>
+<td>2.7</td>
+<td>易错</td>
+<td><code>GridLayout</code> 的行/列数现在由 <code>SetColumnCount/SetRowCount</code> 或 <code>SetColumnStretch/SetRowStretch</code> 明确建立；空轨道仍然存在，<strong>不要再用 Label/ColumnBox 占位</strong>。<code>SetColumnStretch(2, ...)</code> 会建立第 3 列。</td>
+</tr>
+<tr>
+<td>2.8</td>
+<td>约定</td>
+<td><code>GridLayout::SetCellAlignment</code> 管“子元素在 cell 内”；<code>SetHorizontalAlignment/SetVerticalAlignment</code> 管“整个 Grid 内容在剩余空间里”。两者不是一回事。</td>
+</tr>
+<tr>
+<td>2.9</td>
+<td>约定</td>
+<td><code>ColumnBox/RowBox::SetJustify</code> 分配主轴剩余空间；<code>SetCrossAlign</code> 默认 <code>Stretch</code> 保持旧行为，设成 <code>Center/Start/End</code> 时按子元素 desiredSize 摆放，不再强制拉满。</td>
+</tr>
+<tr>
+<td>2.10</td>
+<td>约定</td>
+<td><code>Page/Card::SetContentAlignment</code> 默认 <code>Stretch</code>；需要整页内容居中时设 <code>Center/Center</code>，不要再用外层 Grid 占位。</td>
+</tr>
+<tr>
+<td>2.11</td>
+<td>约定</td>
+<td><code>UIElement::Arrange</code> 只在最终矩形小于 <code>desiredSize</code>（父级压缩）时重测；容器不要在对齐后的 Arrange 里再次 Measure 子元素。</td>
+</tr>
+<tr>
+<td>2.12</td>
+<td>约定</td>
+<td>两级脏位：<code>InvalidateLayout()</code> <strong>冒泡到根</strong>；<code>InvalidateLayoutSelf()</code> 不冒泡（池化/virtual rebind 用）。</td>
+</tr>
+<tr>
+<td>2.13</td>
+<td>??</td>
+<td>GridLayout rowSpan ????????? hPerRow = height / rowSpan ???????????????????? FillHeight ???????????????????????????????????? rowSpan ???????????</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-绘制-缓存">3. 绘制 / 缓存</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td>易错</td>
+<td><code>FontManager::GetFormat</code> 的 format 是 <code>PARAGRAPH_ALIGNMENT_CENTER</code>：<strong>多行文本必须显式 <code>SetParagraphAlignment(NEAR)</code></strong>，否则被居中到巨高盒“看不见”。</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>易错</td>
+<td><strong>缓存是逐控件的，不是整平</strong>：父缓存只含父自身绘制，子变化不动父缓存。</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>易错</td>
+<td><code>Arrange</code> 里 <code>cacheValid_=false</code> <strong>只由尺寸变化驱动</strong>（纯位置变化位图照 blit）。</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td>易错</td>
+<td>默认缓存开 → 动画子元素的缓存要主动失效（改内容/属性后 <code>RequestRepaint</code>）；<code>RequestRepaint()</code> <strong>只标脏、不排帧</strong>。</td>
+</tr>
+<tr>
+<td>3.5</td>
+<td>易错</td>
+<td>任何内容/size 变化的 setter 必须调 <code>RequestRepaint</code>/<code>InvalidateLayout</code>；改子元素列表的路径都要置 <code>childrenDirty_</code>。</td>
+</tr>
+<tr>
+<td>3.6</td>
+<td>易错</td>
+<td><strong>父元素先画、子元素后画</strong>（按 <code>GetChildren()</code> 顺序）→ “画在内容之上”的覆盖层必须做成<strong>排在最后的子元素</strong>（如 <code>SplitView::Overlay</code>）。</td>
+</tr>
+<tr>
+<td>3.7</td>
+<td>约定</td>
+<td>CJK 行高用<strong>拉丁度量</strong>（拿“中文国”取 max 会把行高撑到 ~2 倍）。<code>Snap()</code> 后偏移算 firstVisible。</td>
+</tr>
+<tr>
+<td>3.8</td>
+<td>约定</td>
+<td>Windows 宏：<code>max/min</code> 是宏（用 <code>max(...)</code>，别 <code>std::max</code>）；<code>far</code> 是宏（用 <code>farEnd</code>）。</td>
+</tr>
+<tr>
+<td>3.9</td>
+<td>约定</td>
+<td><code>Label()</code> 默认文本已改为空字符串；不要再用无参 Label 当占位/Spacer，布局空白请用空容器或专用 Spacer。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-控件-窗口">4. 控件 / 窗口</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td>易错</td>
+<td><code>Window::Run()</code> 返回 <code>void</code>；无公开 <code>SetContent</code>，根内容走 <code>SetRootLayout(Layout)</code> 或 <code>GetRootColumnBox()</code>。</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>易错</td>
+<td><code>Window</code> 现在继承 <code>ConnectionOwner</code>，有 <code>Connect</code>；仍<strong>没有尺寸/DPI 变化信号</strong>。成员函数指针用自由 <code>Connect</code> / <code>ConnectWeak</code>。</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>易错</td>
+<td>自定义标题栏<strong>不参与布局</strong>；菜单栏/状态栏默认 chrome。</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td>易错</td>
+<td>隐藏页/池化控件<strong>不在 <code>GetChildren()</code></strong>；主题等“遍历可见子树”覆盖不到 → 用 <code>UIZSignals::ThemeReapply</code>（切页触发）懒套用。</td>
+</tr>
+<tr>
+<td>4.5</td>
+<td>易错</td>
+<td><strong>动画 <code>deltaTime</code> 已被钳到 ≤0.033s</strong>；自定义动画别用“指数收敛到阈值”（要爬 ~6τ），用<strong>时长驱动</strong> <code>detail::EaseOutCubic/EaseInOutCubic</code>（到点精确结束）。</td>
+</tr>
+<tr>
+<td>4.6</td>
+<td>易错</td>
+<td>改 <code>isOn_</code>/<code>value_</code> 这类状态<strong>别绕开 setter</strong>（会漏掉动画启动/信号/上报）。</td>
+</tr>
+<tr>
+<td>4.7</td>
+<td>易错</td>
+<td><strong>模态框要在 <code>RunModal</code> 里先 <code>ReleaseCapture()</code></strong>：若模态是在 <code>Window::OnMouseUp</code> 的槽里弹出，函数末尾的 <code>ReleaseCapture()</code> 要等模态结束才执行 → 整个模态期间主窗口持捕获 → 弹窗<strong>首次点击穿透</strong>。（已在 <code>RunModal</code> 内处理。）</td>
+</tr>
+<tr>
+<td>4.8</td>
+<td>约定</td>
+<td><code>Button::AutoSizeToText</code>（static，默认 true）：按钮按文案撑开；要固定宽用 <code>SetAutoSizeToText(false)</code>。</td>
+</tr>
+<tr>
+<td>4.9</td>
+<td>约定</td>
+<td>图表默认拉伸权值 0：<code>SetFill*</code> 有约束时生效、无约束回退 420×260。</td>
+</tr>
+<tr>
+<td>4.10</td>
+<td>易错</td>
+<td><code>AddKeyHandler</code> 每次按键先复制 handler 快照；回调里 <code>RemoveKeyHandler</code> 不取消当前轮，刚移除的 handler 仍可能执行一次。返回 true 会吞键；handler 捕获裸 <code>this</code> 时必须在宿主析构前移除（<code>Drawer</code> 已自动做）。</td>
+</tr>
+<tr>
+<td>4.11</td>
+<td>约定</td>
+<td><code>Window</code> <strong>没有尺寸/DPI 变化信号</strong>；StatusBar 等依赖实时客户区的面板只能在 Activated/主题/切页时刷新，拖边框不会自动更新。</td>
+</tr>
+<tr>
+<td>4.12</td>
+<td>约定</td>
+<td><code>StatusBar::AddPanel</code> 只有文本/图标，<strong>没有点击回调</strong>；要点某一段触发动作请用按钮/自定义行。</td>
+</tr>
+<tr>
+<td>4.13</td>
+<td>注意</td>
+<td>任务栏 COM 调用失败<strong>静默 no-op</strong>；<code>FLASHW_CAPTION</code> 对自绘标题栏无效，要连任务栏一起闪用 <code>FLASHW_ALL</code>。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-信号-生命周期">5. 信号 / 生命周期</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.1</td>
+<td>易错</td>
+<td><code>GetChildren()</code> 返回内部缓冲引用，<strong>遍历期不得对同一元素再次调 <code>GetChildren()</code></strong>。</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td>易错</td>
+<td><code>Connect(signal, slot)</code> 返回 <code>Connection</code>；连接随<strong>接收者</strong>析构断开。可忽略返回值；手动断开用 <code>Connection::disconnect()</code>。</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td>易错</td>
+<td>全局 <code>UIZSignals::*</code> 带 <code>Window*</code>，订阅者<strong>必须按 <code>GetWindow()</code> 过滤</strong>。</td>
+</tr>
+<tr>
+<td>5.4</td>
+<td>易错</td>
+<td><code>ZSignal::Fire</code> 的异步/重入分支要用<strong>左值</strong>（<code>std::apply(slot, tuple)</code> 右值绑不到 <code>T&amp;</code>）；信号参数不要写 <code>T&amp;&amp;</code>。</td>
+</tr>
+<tr>
+<td>5.5</td>
+<td>易错</td>
+<td><code>~UIElement</code> 会从窗口的 <code>pendingRepaint_</code>/<code>lastActiveAnimElements_</code>/UIA 表<strong>反向注销</strong>；新增“窗口持裸元素指针”的集合时，析构里必须擦除，否则随机 UAF。</td>
+</tr>
+<tr>
+<td>5.6</td>
+<td>约定</td>
+<td>裸 <code>this</code> 捕获安全的前提是连接登记在<strong>正确的接收者</strong> <code>ConnectionGroup</code>；直接 <code>signal.connect(slot)</code> 不自动断开。</td>
+</tr>
+<tr>
+<td>5.7</td>
+<td>易错</td>
+<td>池只增不减（<code>ListView/TableView</code> 数据骤降不收缩）。</td>
+</tr>
+<tr>
+<td>5.8</td>
+<td>约定</td>
+<td>成员函数指针用自由 <code>Connect(receiver, signal, &amp;Class::Method)</code> 或 <code>ConnectWeak</code>；<code>elem-&gt;Connect(sig, &amp;Class::Method)</code> 已不支持。</td>
+</tr>
+<tr>
+<td>5.9</td>
+<td>易错</td>
+<td><code>disconnect()</code> 只逻辑取消<strong>已排队</strong>的 <code>UIThread</code>/<code>NewThread</code> 任务；<strong>不中断已开始执行</strong>的槽。</td>
+</tr>
+<tr>
+<td>5.10</td>
+<td>易错</td>
+<td><code>NewThread</code> 槽里不能碰 UI；裸 <code>this</code> + 接收者可能死亡 = UAF。用 <code>ConnectWeak</code> 保活，改 UI 用 <code>UIThread</code>。</td>
+</tr>
+<tr>
+<td>5.11</td>
+<td>易错</td>
+<td><code>Fire</code> 与 <code>ZSignal</code> 析构并发是 <strong>UB</strong>；<code>ZSignal</code> 不可拷贝/移动，不要放进可移动容器。</td>
+</tr>
+<tr>
+<td>5.12</td>
+<td>易错</td>
+<td><code>Connection</code> <strong>不是 RAII 守卫</strong>；临时句柄析构不会断连，必须显式 <code>disconnect()</code> 或依赖接收者 group。</td>
+</tr>
+<tr>
+<td>5.13</td>
+<td>易错</td>
+<td><code>Fire</code> 默认应在 UI 线程；后台 Fire + <code>CurrentThread</code> 槽会直接在后台执行 UI 槽，属于调用方违约。</td>
+</tr>
+<tr>
+<td>5.14</td>
+<td>易错</td>
+<td>槽抛异常会直接穿出 <code>Fire</code>，后续槽不再执行；信号槽内不建议抛异常。</td>
+</tr>
+<tr>
+<td>5.15</td>
+<td>约定</td>
+<td><code>NewThread</code> 每次 Fire 起一个 detached 线程，不适合高频信号；高频用 <code>UIThread</code> 或线程池。</td>
+</tr>
+<tr>
+<td>5.16</td>
+<td>易错</td>
+<td><code>ListView/TableView/TreeView</code> 行高必须 &gt; 0。<code>ListView::SetItemHeight</code> 会夹到 ≥1，但 <code>TableView::SetRowHeight</code> / <code>TreeView::SetRowHeight</code> <strong>不夹</strong>；传 0 会破坏行高计算/命中测试。<code>SetRowHeightAt</code> 夹到 ≥8。</td>
+</tr>
+<tr>
+<td>5.17</td>
+<td>易错</td>
+<td><code>SetFilter</code> / <code>SetViewComparator</code> 把 <code>std::function</code> 存在控件里；按引用捕获外部变量会悬空。虚拟模式比较器每次调 <code>GetItemText</code>，大表先快照文本；批量改动用 <code>BeginUpdate/EndUpdate</code>。</td>
+</tr>
+<tr>
+<td>5.18</td>
+<td>易错</td>
+<td><code>TreeView::MoveNode</code> 不能移到自己的后代（返回 <code>false</code>，树不变）；忽略返回值会误以为成功。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-主题">6. 主题</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6.1</td>
+<td>约定</td>
+<td><strong>实例显式设色优先</strong>：控件被 <code>Set*Color</code> 后标 <code>themeManaged_=false</code>，主题不再覆盖它。想跟主题就别手动设色。</td>
+</tr>
+<tr>
+<td>6.2</td>
+<td>约定</td>
+<td><code>ThemeManager::RegisterHook/RegisterSubtreeApplier</code> 返回 <strong>RAII <code>HookHandle</code></strong>：析构自动断开。要长期有效就<strong>持有</strong>它（库内部用 <code>RegisterHookPermanent</code>）。</td>
+</tr>
+<tr>
+<td>6.3</td>
+<td>约定</td>
+<td><code>Backdrop</code> = 窗口基色；<code>SetBackdrop(Backdrop)</code> 跟随主题、<code>SetBackdrop(Backdrop,tint)</code> 锁定。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-平台-工程">7. 平台 / 工程</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.1</td>
+<td>易错</td>
+<td>含中文的 <code>.h/.cpp</code> <strong>必须 UTF-8 带 BOM</strong>（否则 MSVC 按 GBK 解析报一堆 <code>C2143/C2259/C2888</code>）；<code>.md/.tex</code> 无 BOM；<code>tools/*.ps1</code> 故意纯 ASCII 无 BOM。</td>
+</tr>
+<tr>
+<td>7.2</td>
+<td>约定</td>
+<td>DComp 桌面窗口目标视觉坐标是<strong>物理像素</strong>（DPI=96）。</td>
+</tr>
+<tr>
+<td>7.3</td>
+<td>约定</td>
+<td><code>CreateSwapChainForComposition</code> + <code>FLIP_SEQUENTIAL</code> 要求 <code>BufferCount&gt;=2</code>（写 1 静默失败→全透明）。</td>
+</tr>
+<tr>
+<td>7.4</td>
+<td>约定</td>
+<td><code>Measure</code> 缓存安全前提：<code>FontManager::formatCache_</code> 永不淘汰。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-drawer-浮层v1250">8. Drawer / 浮层（v1.25.0）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8.1</td>
+<td>易错</td>
+<td><code>SetContent</code> 是主内容（会被遮住/让位），<code>SetPanel</code> 才是抽屉面板。面板内容塞进 <code>SetContent</code> 不会得到面板背景、内边距、圆角和阴影。</td>
+</tr>
+<tr>
+<td>8.2</td>
+<td>易错</td>
+<td><code>SetPanelSize</code> 是面板<strong>外框</strong>尺寸；默认 16px 内边距先从面板内容扣除（外宽 200 → 内容 168）。需要更宽内容时调大外框或减小 <code>SetPanelPadding</code>。</td>
+</tr>
+<tr>
+<td>8.3</td>
+<td>易错</td>
+<td><code>Drawer</code> 是布局控件，只覆盖自己的 arranged rect（根布局或 <code>GridLayout</code> cell），<strong>不覆盖</strong>自定义标题栏/菜单栏；要压暗整个内容区就放在该区域最外层。</td>
+</tr>
+<tr>
+<td>8.4</td>
+<td>易错</td>
+<td><code>Open()</code> 立即改目标状态并触发 <code>OpenChanged</code>；<code>Opened/Closed</code> 等动画结束才触发。<code>IsOpen()</code> 返回目标状态，不是进度；动画中用 <code>IsAnimating()/GetOpenProgress()</code>。</td>
+</tr>
+<tr>
+<td>8.5</td>
+<td>易错</td>
+<td><code>Permanent</code> 强制打开、进度 1、无动画/遮罩，<code>Close()/SetOpen(false)</code> 无效；从 Permanent 切回 Overlay/Push <strong>不会自动关闭</strong>，要再调 <code>Close()</code>。</td>
+</tr>
+<tr>
+<td>8.6</td>
+<td>易错</td>
+<td>Scrim 只在 Overlay 存在；<code>SetDismissOnScrimClick</code>/<code>ScrimClicked</code> 仅在 <code>SetModal(true)</code> 且进度 &gt;0 时生效。<code>SetModal(false)</code> 后点击落到内容上，<code>ScrimClicked</code> 不触发。</td>
+</tr>
+<tr>
+<td>8.7</td>
+<td>易错</td>
+<td><code>SetScrimOpacity(0)</code> 只把遮罩画成透明，<strong>模态命中仍拦截点击</strong>；要穿透必须 <code>SetModal(false)</code>。</td>
+</tr>
+<tr>
+<td>8.8</td>
+<td>约定</td>
+<td><code>SetContentBorder</code> 只在 Overlay 绘制；Push/Permanent 没有内容边框。<code>SetPanelShadow</code> 的内层被不透明背景覆盖，只有外侧阴影可见，边框最后画。</td>
+</tr>
+<tr>
+<td>8.9</td>
+<td>易错</td>
+<td>Esc 拦截和 <code>SetFocusOnOpen</code> 要求 <code>Drawer</code> 已挂到 <code>Window</code>；未 attach 时不会注册 Esc，也不会执行聚焦。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-窗口边框-dwm-渲染驱动v1270">9. 窗口边框 / DWM / 渲染驱动（v1.27.0）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.1</td>
+<td>易错</td>
+<td>Win10 自定义标题栏<strong>不要设置</strong> <code>DWMWA_WINDOW_CORNER_PREFERENCE</code>，也不要用 <code>SetWindowRgn</code> 裁圆角；会丢 DWM 边框/阴影，<code>SetWindowRgn</code> 还会产生硬裁剪锯齿。</td>
+</tr>
+<tr>
+<td>9.2</td>
+<td>约定</td>
+<td>Win10 和 Win11 的自定义边框都保留 <code>DwmExtendFrameIntoClientArea({1,1,1,1})</code>；Win11 在此之外仍由 DWM 处理圆角。</td>
+</tr>
+<tr>
+<td>9.3</td>
+<td>易错</td>
+<td>Snap 会重新计算 DWM frame；必须在 <code>WM_SIZE</code>、<code>WM_WINDOWPOSCHANGED</code> 和背景重载后重新挂 frame 状态，否则 Snap 1/2、1/4 会丢边框/阴影。</td>
+</tr>
+<tr>
+<td>9.4</td>
+<td>破坏性</td>
+<td><code>WindowCorner</code> / <code>SetWindowCorner()</code> / <code>GetWindowCorner()</code> / DSL <code>corner()</code> 已删除；需要自定义圆角请自行调用 Win32 DWM API，并承担 Win10/Snap 风险。</td>
+</tr>
+<tr>
+<td>9.5</td>
+<td>易错</td>
+<td><code>SetRenderDriver()</code> 必须在第一次 <code>Window::Create</code> / D3D 设备创建之前调用；设备已创建后不会热切换。</td>
+</tr>
+<tr>
+<td>9.6</td>
+<td>约定</td>
+<td><code>Auto</code> = 硬件优先、失败回退 WARP；WARP 只改变应用自己的 D3D11/D2D 内容渲染，WinRT Compositor、DWM 合成和 Acrylic 效果仍可能使用 GPU；“省内存”不等于“零 GPU”。</td>
+</tr>
+<tr>
+<td>9.7</td>
+<td>易错</td>
+<td>任务管理器的“内存”列不是 <code>PrivateMemorySize64</code>；比较 WARP/硬件时应同时看 Private Bytes、Working Set、Commit Size，并在 Win10/Win11 分开记录。</td>
+</tr>
+<tr>
+<td>9.8</td>
+<td>易错</td>
+<td><code>DWMWA_VISIBLE_FRAME_BORDER_THICKNESS</code> 只支持 Win11 22000+；Win10 上应使用 <code>DWMWA_EXTENDED_FRAME_BOUNDS</code> + <code>GetWindowRect/GetClientRect</code> 诊断 DWM 几何。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-明确不做不要提这些-feature-request">10. 明确不做（不要提这些 feature request）</h2>
+<ol>
+<li><strong>页级“整平”缓存</strong>（子树合成到一张位图）——单控件动画会整张重画、内存巨大、收益低。</li>
+<li><strong>事件驱动 <code>CollectActiveAnimations</code></strong>（pull→push）——“是否在动”是派生量，条件触发的 bug 极难测，收益仅 1%~3%。</li>
+<li><strong>合并 <code>UpdateAnimation</code> + <code>CollectActiveAnimations</code></strong>——容器 <code>UpdateAnimation</code> 自带递归，外部再遍历子元素会被调两次。</li>
+<li><strong>数据控件里的 Label 走离屏缓存</strong>——项多/滚动频繁，每项一张 GPU 位图是负优化。</li>
+<li><strong>数据绑定 / MVVM</strong>——信号槽已覆盖 90%，抽象税太高。</li>
+<li><strong>NavigationView 做成控件</strong>——做成示例即可，别把导航策略焊进库。</li>
+<li><strong>放弃纯头文件</strong>——单/少 TU 编译快；大规模 TU 会撞编译墙，属已知取舍。</li>
+</ol>
+
+        </main>
+    </div>
+
+    <div class="back-to-top" id="backToTop" title="返回顶部">&#8593;</div>
+
+    <script>
+
+(function () {
+    var root = document.documentElement;
+
+    // -------- 主题切换 --------
+    var themeBtn = document.getElementById('themeToggle');
+    var saved = null;
+    try { saved = localStorage.getItem('md2html-theme'); } catch (e) {}
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var initial = root.getAttribute('data-theme');
+    var theme = saved || ((initial && initial !== 'auto') ? initial : (prefersDark ? 'dark' : 'light'));
+    function applyTheme(t) {
+        root.setAttribute('data-theme', t);
+        if (themeBtn) themeBtn.textContent = (t === 'dark') ? '\u2600' : '\u263D';
+    }
+    applyTheme(theme);
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+        theme = (root.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+        try { localStorage.setItem('md2html-theme', theme); } catch (e) {}
+        applyTheme(theme);
+    });
+
+    // -------- 整栏折叠 --------
+    var collapseBtn = document.getElementById('tocCollapse');
+    var showBtn = document.getElementById('tocToggle');
+    var collapsed = false;
+    try { collapsed = localStorage.getItem('md2html-sidebar-collapsed') === '1'; } catch (e) {}
+    function applyCollapse(c) {
+        document.body.classList.toggle('toc-collapsed', c);
+        try { localStorage.setItem('md2html-sidebar-collapsed', c ? '1' : '0'); } catch (e) {}
+    }
+    applyCollapse(collapsed);
+    if (collapseBtn) collapseBtn.addEventListener('click', function () { applyCollapse(true); });
+    if (showBtn) showBtn.addEventListener('click', function () { applyCollapse(false); });
+
+    // -------- 大纲逐级折叠（记忆） --------
+    var tocState = {};
+    try { tocState = JSON.parse(localStorage.getItem('md2html-toc-state') || '{}'); } catch (e) { tocState = {}; }
+    document.querySelectorAll('.toc-caret[data-toc]').forEach(function (btn) {
+        var slug = btn.getAttribute('data-toc');
+        var li = btn.closest('li');
+        if (tocState[slug]) li.classList.add('collapsed');
+        btn.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            li.classList.toggle('collapsed');
+            tocState[slug] = li.classList.contains('collapsed');
+            try { localStorage.setItem('md2html-toc-state', JSON.stringify(tocState)); } catch (err) {}
+        });
+    });
+
+    // -------- 大纲滚动高亮 + 点击跳转 --------
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc-list a[data-target]'));
+    var targets = links.map(function (a) { return document.getElementById(a.getAttribute('data-target')); });
+    var sidebar = document.getElementById('tocSidebar');
+    function spy() {
+        var pos = window.scrollY + 140;
+        var current = -1;
+        for (var i = 0; i < targets.length; i++) {
+            var t = targets[i];
+            if (t && t.offsetParent !== null && t.offsetTop <= pos) current = i;
+        }
+        links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
+        // 让高亮项保持在目录可视区域内
+        if (current >= 0 && sidebar && !document.body.classList.contains('toc-collapsed')) {
+            var link = links[current];
+            var lr = link.getBoundingClientRect();
+            var sr = sidebar.getBoundingClientRect();
+            if (lr.top < sr.top + 8 || lr.bottom > sr.bottom - 8) {
+                sidebar.scrollTop += (lr.top - sr.top) - sidebar.clientHeight / 2 + lr.height / 2;
+            }
+        }
+    }
+    window.addEventListener('scroll', spy, { passive: true });
+    window.addEventListener('resize', spy);
+    spy();
+    links.forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            var el = document.getElementById(this.getAttribute('data-target'));
+            if (el) {
+                e.preventDefault();
+                var y = el.getBoundingClientRect().top + window.scrollY - 80;
+                window.scrollTo({ top: y, behavior: 'smooth' });
+                if (history.replaceState) history.replaceState(null, '', '#' + this.getAttribute('data-target'));
+            }
+        });
+    });
+
+    // -------- 返回顶部 --------
+    var backToTopBtn = document.getElementById('backToTop');
+    if (backToTopBtn) {
+        window.addEventListener('scroll', function () {
+            backToTopBtn.classList.toggle('show', window.pageYOffset > 300);
+        });
+        backToTopBtn.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    // -------- 阅读辅助 ----------
+    var raToggle = document.getElementById('readingAidToggle');
+    if (raToggle) raToggle.addEventListener('click', function () {
+        raToggle.closest('.reading-aid').classList.toggle('open');
+    });
+
+    // -------- 顶部统一搜索 ----------
+    var searchBox = document.getElementById('docSearch');
+    var searchInput = document.getElementById('docSearchInput');
+    var searchResults = document.getElementById('docSearchResults');
+    if (searchBox && searchInput && searchResults) {
+        var searchIndexUrl = searchBox.getAttribute('data-index');
+        var searchItems = null;
+        var searchLoading = false;
+        var searchTimer = null;
+
+        function closeSearch() {
+            searchResults.classList.remove('open');
+            searchResults.innerHTML = '';
+        }
+        function searchSnippet(text, q) {
+            if (!text) return '';
+            var lower = text.toLowerCase();
+            var pos = lower.indexOf(q);
+            if (pos < 0) return text.slice(0, 150) + (text.length > 150 ? '…' : '');
+            var start = Math.max(0, pos - 50);
+            var end = Math.min(text.length, pos + q.length + 110);
+            return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+        }
+        function renderSearch(q) {
+            q = q.trim().toLowerCase();
+            if (!q) { closeSearch(); return; }
+            if (!searchItems) {
+                if (!searchIndexUrl) return;
+                if (searchLoading) return;
+                searchLoading = true;
+                searchResults.innerHTML = '<div class="search-empty">' + '正在加载搜索索引…' + '</div>';
+                searchResults.classList.add('open');
+                fetch(searchIndexUrl).then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                }).then(function (data) {
+                    searchItems = data;
+                    searchLoading = false;
+                    renderSearch(searchInput.value);
+                }).catch(function () {
+                    searchLoading = false;
+                    searchItems = [];
+                    searchResults.innerHTML = '<div class="search-empty">' + '搜索索引加载失败' + '</div>';
+                    searchResults.classList.add('open');
+                });
+                return;
+            }
+            var matches = [];
+            for (var i = 0; i < searchItems.length; i++) {
+                var item = searchItems[i];
+                var hay = ((item.title || '') + ' ' + (item.chapter || '') + ' ' + (item.desc || '') + ' ' + (item.text || '')).toLowerCase();
+                if (hay.indexOf(q) >= 0) matches.push(item);
+                if (matches.length >= 20) break;
+            }
+            searchResults.innerHTML = '';
+            if (!matches.length) {
+                searchResults.innerHTML = '<div class="search-empty">' + '没有匹配项' + '</div>';
+            } else {
+                matches.forEach(function (item) {
+                    var a = document.createElement('a');
+                    a.className = 'search-result';
+                    a.href = item.url + (item.anchor ? '#' + item.anchor : '');
+                    var t1 = document.createElement('span');
+                    t1.className = 'sr-title';
+                    t1.textContent = item.title || item.url;
+                    var t2 = document.createElement('span');
+                    t2.className = 'sr-chapter';
+                    t2.textContent = item.chapter || '';
+                    var t3 = document.createElement('span');
+                    t3.className = 'sr-snippet';
+                    t3.textContent = searchSnippet(item.text || item.desc || '', q);
+                    a.appendChild(t1); a.appendChild(t2); a.appendChild(t3);
+                    a.addEventListener('click', closeSearch);
+                    searchResults.appendChild(a);
+                });
+            }
+            searchResults.classList.add('open');
+        }
+        searchInput.addEventListener('focus', function () { if (searchInput.value.trim()) renderSearch(searchInput.value); });
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () { renderSearch(searchInput.value); }, 100);
+        });
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { searchInput.blur(); closeSearch(); }
+        });
+        document.addEventListener('click', function (e) {
+            if (!searchBox.contains(e.target)) closeSearch();
+        });
+    }
+
+    // -------- 窄屏自动折叠大纲 ----------
+    var narrow = window.matchMedia('(max-width: 1024px)');
+    function applyResponsive() {
+        if (narrow.matches) document.body.classList.add('toc-collapsed');
+        else applyCollapse(collapsed);
+    }
+    applyResponsive();
+    if (narrow.addEventListener) narrow.addEventListener('change', applyResponsive);
+})();
+
+// -------- 代码复制：悬停放大高亮，不移位 --------
+function copyCode(id, btn) {
+    var codeElement = document.getElementById(id);
+    var textArea = document.createElement('textarea');
+    textArea.value = codeElement.textContent;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+        if (document.execCommand('copy')) {
+            btn.classList.add('copied');
+            btn.textContent = '已复制!';
+            setTimeout(function () {
+                btn.classList.remove('copied');
+                btn.textContent = '复制';
+            }, 2000);
+        }
+    } catch (err) { console.error('复制失败:', err); }
+    document.body.removeChild(textArea);
+}
+function animateButton(btn) { btn.classList.add('hover'); }
+function resetButton(btn) { btn.classList.remove('hover'); }
+function animateFeature(item) { item.style.transform = 'translateY(-5px) scale(1.02)'; item.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)'; item.style.zIndex = '2'; }
+function resetFeature(item) { item.style.transform = ''; item.style.boxShadow = ''; item.style.zIndex = ''; }
+
+    </script>
+</body>
+</html>

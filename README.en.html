@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>README.en</title>
+    <title>ZufyUI</title>
     <link rel="icon" href="icon.ico" type="image/x-icon">
 
     <style>
@@ -222,18 +222,18 @@ For AI agents: the "Reading aid" section on this page contains the raw Markdown 
     <div class="layout">
         <aside class="toc-sidebar" id="tocSidebar">
             <div class="sidebar-head"><span>Contents</span><button class="toc-collapse" id="tocCollapse" title="Collapse contents">&laquo;</button></div>
-<div class="sidebar-section"><div class="sidebar-heading">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="quick-start"><div class="toc-row"><a href="#quick-start" data-target="quick-start">Quick start</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="feature-overview"><div class="toc-row"><a href="#feature-overview" data-target="feature-overview">Feature overview</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="requirements"><div class="toc-row"><a href="#requirements" data-target="requirements">Requirements</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="build"><div class="toc-row"><a href="#build" data-target="build">Build</a><button class="toc-caret" data-toc="build" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="ascii-only-export"><div class="toc-row"><a href="#ascii-only-export" data-target="ascii-only-export">ASCII-only export</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="project-structure"><div class="toc-row"><a href="#project-structure" data-target="project-structure">Project structure</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="version-history"><div class="toc-row"><a href="#version-history" data-target="version-history">Version history</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="roadmap"><div class="toc-row"><a href="#roadmap" data-target="roadmap">Roadmap</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="documentation"><div class="toc-row"><a href="#documentation" data-target="documentation">Documentation</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="about"><div class="toc-row"><a href="#about" data-target="about">About</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="license"><div class="toc-row"><a href="#license" data-target="license">License</a><span class="toc-caret-space"></span></div></li></ul></div>
+<div class="sidebar-section"><div class="sidebar-heading">On this page</div><ul class="toc-list"><li class="toc-item has-children" data-toc="zufyui"><div class="toc-row"><a href="#zufyui" data-target="zufyui">ZufyUI</a><button class="toc-caret" data-toc="zufyui" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="quick-start"><div class="toc-row"><a href="#quick-start" data-target="quick-start">Quick start</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="feature-overview"><div class="toc-row"><a href="#feature-overview" data-target="feature-overview">Feature overview</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="requirements"><div class="toc-row"><a href="#requirements" data-target="requirements">Requirements</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="build"><div class="toc-row"><a href="#build" data-target="build">Build</a><button class="toc-caret" data-toc="build" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="ascii-only-export"><div class="toc-row"><a href="#ascii-only-export" data-target="ascii-only-export">ASCII-only export</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="project-structure"><div class="toc-row"><a href="#project-structure" data-target="project-structure">Project structure</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="version-history"><div class="toc-row"><a href="#version-history" data-target="version-history">Version history</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="roadmap"><div class="toc-row"><a href="#roadmap" data-target="roadmap">Roadmap</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="documentation"><div class="toc-row"><a href="#documentation" data-target="documentation">Documentation</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="third-party-code-and-acknowledgements"><div class="toc-row"><a href="#third-party-code-and-acknowledgements" data-target="third-party-code-and-acknowledgements">Third-party code and acknowledgements</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="about"><div class="toc-row"><a href="#about" data-target="about">About</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="license"><div class="toc-row"><a href="#license" data-target="license">License</a><span class="toc-caret-space"></span></div></li></ul></li></ul></div>
         </aside>
         <main class="content">
-<div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>﻿# ZufyUI
+<div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre># ZufyUI
 
 **A few MB light, native-composition fast.** A header-only, zero-dependency C++20 Windows UI framework built directly on Direct2D 1.1 + DirectComposition.
 
 - **No Qt packaging baggage, no Electron memory tax.** A handful of headers; `#include` and go — application projects link no third-party libraries.
 - **WinUI 3 / Fluent Design language.** Acrylic / Mica, rounded corners, layered shadows, accent colour and motion for a native Windows 11 look.
+- **Not limited to Fluent.** A three-layer resource/template/state `StyleProvider` can replace colours, gradients, corners, borders, fonts and templates at app, window, control and part scope while preserving the original animation, hit-testing, layout, scrolling and clipping logic.
 - **Embed native content.** `HwndView` hosts WebView2, cameras, third-party controls and even out-of-process HWNDs inside the layout (cross-process, region-clipped, moves with the window).
 
-&gt; Built for Windows-only tools, industrial HMI/SCADA, desktop clients that need WebView2 or a video window, and teams escaping MFC/Qt size and licensing.
 
 **👉 [Download the release demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [Online API](https://zhc9968.github.io/ZufyUI/docs/API.en.html) · [简体中文](README.md) · MIT
 
@@ -352,6 +352,9 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - **Per-element offscreen caching**: on by default, can be disabled per element; bleed keeps shadows/borders from being clipped; `ReleaseDeviceResourcesRecursive()` releases a whole subtree; automatic recovery after device loss.
 - **High DPI**: Per-Monitor V2, `WM_DPICHANGED`, DIP coordinates, `Snap()` to physical pixels; cursor/hover/IME candidate geometry use the same scale.
 - **Frame-rate limit**: per-window `SetFrameRateLimit` plus a global default.
+
+- **Nonblocking Present / high-refresh pacing**: `SetNonBlockingPresent` + `SetDisplayFramePacing`; off by default, on for menus by default.
+- **Private fonts**: `FontManager::SetAppFontCollection` installs a DirectWrite collection before any format/layout is created.
 - **Built-in diagnostics**: frame stats, repaint / layout / cache / draw TopN, unified `detail::Log`, `UIZSignals::Error`.
 
 ### Layout
@@ -365,7 +368,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 ### Basic controls
 
-- **Label**: multi-line/wrap/ellipsis/max lines, horizontal &amp; vertical alignment, font and colours, inline child controls, leading icon, image + `SetImageFit`, automatic tooltip when elided.
+- **Label**: multi-line/wrap/ellipsis/max lines, horizontal &amp; vertical alignment, font and colours, inline child controls, leading icon, image + `SetImageFit`, automatic tooltip when elided. Ellipsis decisions use a 0.5 DIP tolerance.
 - **Button**: text/icon, hover/pressed/disabled, `Clicked`; auto-widens to its text (can be disabled); rich/arbitrary content (`GetLabel()-&gt;AddChild` / `SetContent`); drop 2x2 (`SetDropWriteBack` x `SetDropOpenOnClick`, single-select menu, `DropSelected` / `DropMenuOpened`); `CaptionButton` for minimize/maximize/close/Pin.
 - **TextBox**: placeholder, password mode, max length, read-only, selection/caret, copy/cut/paste, undo, IME composition &amp; candidate positioning, UTF-16 surrogate pairs, drag &amp; drop, shift+click.
 - **TextEdit**: multi-line editor / read-only viewer, standard undo/redo (restores selection and caret), Tab indentation, scrolling, read-only rich text `TextRun`.
@@ -428,6 +431,8 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 ### Theming
 
 - **Theme / ThemeRole / ThemeManager**: semantic palette; Light / Dark / HighContrast; app-level and window-level switching.
+- **StyleProvider v2**: app/window stylesheets, class and state matching, linear gradients, element and part overrides, and ComboBox item templates; the default `FluentStyleProvider` returns the original values unchanged.
+- **Large-surface opacity**: Card, List/Table/Tree, Tab content, Expander and Drawer use theme `surfaceOpacity = 0.40` by default so window Acrylic shows through; adjust globally with `ThemeManager::SetSurfaceOpacity()` or per element with `SetSurfaceOpacity()` / `Surface.Opacity`.
 - **Follow system**: light/dark + accent colour, listening to `WM_SETTINGCHANGE` / `WM_THEMECHANGED` / `WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SYSCOLORCHANGE`.
 - **Explicit colours win**: `MarkUserColor` prevents later theme overrides; `ThemeManager::Map` remaps colour differences.
 - **RAII hooks**: `RegisterHook` / `RegisterSubtreeApplier` return a `HookHandle` (auto-disconnect on destruction); page/tab switches re-apply the theme to the visible subtree.
@@ -456,15 +461,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - `Ref&lt;T&gt;`: `with / on / add / apply`; `Make / Wrap / Col / Row / Grid`; `Cell(row,col,...)`.
 - All short factories use a `Z` prefix (`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` ...), so they no longer collide with class names; SFINAE-gated sugar for size/weights/colours/spacing/alignment/data views/menus.
 - `dsl::ZApp()` / `WindowApp`: fluent configuration, `hidden`, window signals, automatic `Show()`, `run()`.
-- `tests/zufyui_tests.cpp`: 175 compile-time + runtime assertions; no visible window (the UIThread cancellation test uses a hidden dispatcher).
+- `tests/zufyui_tests.cpp`: about 680 assertion sites; animated/asynchronous loops execute 7,582 checks in x64 Release and 7,586 in x86 Release; no visible window (the UIThread cancellation test uses a hidden dispatcher).
 
 ### Engineering, tools &amp; demo
 
 - Visual Studio solution/project; any toolset, C++20; x64 / x86.
 - `tools/build.ps1` (BOM → build demo + Debugger → run self-tests), `ensure_bom.ps1`, `run_tests.ps1`, `check_api_parity.py`, `colorscan.py`.
 - `ZufyUIDebugger`: out-of-process debugger (UIA + debug channel).
-- `ZufyUI.cpp`: 26-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
-- Bilingual 23-chapter docs + pitfall index + full CHANGELOG.
+- `ZufyUI.cpp`: 28-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
+- Bilingual 24-chapter docs + pitfall index + full CHANGELOG.
 
 &lt;/details&gt;
 
@@ -560,9 +565,18 @@ ZufyUI/
 
 ## Version history
 
-&gt; Current version: **1.27.1** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
+&gt; Current version: **2.0.0** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
 &gt; Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.0.0**: adds the three-layer resource/template/state `StyleProvider` with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and `Filled/Outer/OuterInner` shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.
+- **1.31.0**: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.
+- **1.30.0**: context menus support Row layouts (2–6 columns, Inline/IconTop, Equal/ContentFit, independent icon/disabled/danger/shortcut/submenu), plus a "Menu Rows" stress-test page.
+- **1.29.2**: custom title bars now show title text and icon by default (`SetIcon` syncs the custom bar; `SetAppIcon` also updates the class icon); Card no longer animates on hover by default (opt in explicitly); ComboBox dropdown lists hit-test as overlays; normal `ReleaseCapture` no longer fires a spurious pointer cancel; data-view column-width changes invalidate the element cache.
+- **1.29.1**: fixed PageHost EaseOut reverse jump, animated hit-test offsets and stale indices after page removal; wired `OnPointerCancel` with an OLE drag-out exemption; restored `Opening/Opened` for menus and other non-DWM windows.
+- **1.29.0**: window transitions and pointer/focus feedback (cursor states, TextBox/ComboBox/Slider, data-view scrollbars), menu callback queueing and PageHost reverse navigation, font inheritance/layout fixes; API doc chapter 8 title and mojibake cleanup.
+- **1.28.0**: opt-in nonblocking Present / high-refresh frame pacing, private DirectWrite font collections, UIA provider lifecycle hardening (root disconnect + WM_DESTROY event-map cleanup), and menus using the same presentation policy by default.
+- **1.27.3**: popup window behavior (center on owner/screen, follow owner movement, move bounds, close reasons/veto, title-bar button sync, reliable first frame).
+- **1.27.2**: window raw-pointer/UIA crash fixes; TreeView last-column auto-stretch; SplitView button direction/disabled state and full-pane slide transition; TrayIcon click fallbacks; Drawer close refresh; Card margins; password eye button; MessageBox height fix.
 - **1.27.1**: disabled the experimental independent render thread; adapted the context menu to non-DWM chrome; fixed stale menu-bar hover and menu placement after title-bar hide/native-frame switches; resize now presents a frame immediately instead of leaving stale/transparent content; docs cleanup.
 - **1.27.0**: Windows 10 Acrylic host backdrop; custom-frame/Snap shadow fixes on Windows 10/11; `RenderDriver` / WARP switching with status-bar device reporting; public corner API removed; title-bar glyph/maximize-state/drag-animation fixes.
 - **1.26.0**: layout measurement contract (Grid/Row/Column/Card/Page/ScrollViewer, explicit sizing and Fill); ToggleSwitch press-drag; Slider immediate drag/snap easing; Expander first-expand and collapse/re-expand fixes; UIA provider lifetime/CFG crash fix; all-controls overlay page and 280 self-tests.
@@ -599,9 +613,14 @@ If you need something (a control, platform integration, performance/compatibilit
 
 - Repository: GitHub &lt;https://github.com/zhc9968/ZufyUI&gt; · Gitee &lt;https://gitee.com/zhc9968/ZufyUI&gt;
 - Online documentation: &lt;https://zhc9968.github.io/ZufyUI/&gt;
-- API Reference (English, 23 chapters): &lt;https://zhc9968.github.io/ZufyUI/docs/API.en.html&gt;
+- API Reference (English, 24 chapters): &lt;https://zhc9968.github.io/ZufyUI/docs/API.en.html&gt;
 - API 参考（中文）: &lt;https://zhc9968.github.io/ZufyUI/docs/API.html&gt;
 - Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (entry: [docs/README.md](docs/README.md))
+
+## Third-party code and acknowledgements
+
+- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22**'s ZufyUI fork (MIT, commit `33c9d7e`, &lt;https://gitee.com/whrct22/ZufyUI&gt;).
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the source, author, and license details.
 
 ## About
 
@@ -614,16 +633,14 @@ ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the s
 This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for details.
 </pre></div></div>
 
-<p>﻿# ZufyUI</p>
+<h1 id="zufyui">ZufyUI</h1>
 <p><strong>A few MB light, native-composition fast.</strong> A header-only, zero-dependency C++20 Windows UI framework built directly on Direct2D 1.1 + DirectComposition.</p>
 <ul>
 <li><strong>No Qt packaging baggage, no Electron memory tax.</strong> A handful of headers; <code>#include</code> and go — application projects link no third-party libraries.</li>
 <li><strong>WinUI 3 / Fluent Design language.</strong> Acrylic / Mica, rounded corners, layered shadows, accent colour and motion for a native Windows 11 look.</li>
+<li><strong>Not limited to Fluent.</strong> A three-layer resource/template/state <code>StyleProvider</code> can replace colours, gradients, corners, borders, fonts and templates at app, window, control and part scope while preserving the original animation, hit-testing, layout, scrolling and clipping logic.</li>
 <li><strong>Embed native content.</strong> <code>HwndView</code> hosts WebView2, cameras, third-party controls and even out-of-process HWNDs inside the layout (cross-process, region-clipped, moves with the window).</li>
 </ul>
-<blockquote>
-<p>Built for Windows-only tools, industrial HMI/SCADA, desktop clients that need WebView2 or a video window, and teams escaping MFC/Qt size and licensing.</p>
-</blockquote>
 <p><strong>👉 <a href="https://github.com/zhc9968/ZufyUI/releases">Download the release demo</a></strong> · <a href="https://gitee.com/zhc9968/ZufyUI/releases">Gitee Releases</a> · <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">Online API</a> · <a href="README.html">简体中文</a> · MIT</p>
 <p><img alt="ZufyUI Demo" src="docs/images/demo-main.png"/></p>
 <h2 id="quick-start">Quick start</h2>
@@ -640,7 +657,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3fbf3fb4', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-a1d6b28f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -676,7 +693,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-3fbf3fb4" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-a1d6b28f" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -725,18 +742,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-fa29af69', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-e9ec2364', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// Mica + fully transparent tint</span>
 </pre></div>
-<pre id="code-fa29af69" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
+<pre id="code-e9ec2364" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
 </div>
 <p><img alt="Backdrop: manual Mica" src="docs/images/backdrop-mica.png"/></p>
 <p><strong>Step 3: a custom title bar.</strong> Swap the title bar (plus switch to Mica so it stands out):</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-efeea60e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-d5dcef52', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWindowTool.h"</span><span class="w">   </span><span class="c1">// DefaultTitleBar lives here</span>
 
@@ -744,7 +761,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <span class="n">win</span><span class="p">.</span><span class="n">SetCustomTitleBar</span><span class="p">(</span><span class="n">bar</span><span class="p">);</span>
 <span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// also switch to Mica</span>
 </pre></div>
-<pre id="code-efeea60e" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
+<pre id="code-d5dcef52" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
 
 auto bar = std::make_shared&lt;DefaultTitleBar&gt;();
 win.SetCustomTitleBar(bar);
@@ -777,6 +794,9 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 - **Per-element offscreen caching**: on by default, can be disabled per element; bleed keeps shadows/borders from being clipped; `ReleaseDeviceResourcesRecursive()` releases a whole subtree; automatic recovery after device loss.
 - **High DPI**: Per-Monitor V2, `WM_DPICHANGED`, DIP coordinates, `Snap()` to physical pixels; cursor/hover/IME candidate geometry use the same scale.
 - **Frame-rate limit**: per-window `SetFrameRateLimit` plus a global default.
+
+- **Nonblocking Present / high-refresh pacing**: `SetNonBlockingPresent` + `SetDisplayFramePacing`; off by default, on for menus by default.
+- **Private fonts**: `FontManager::SetAppFontCollection` installs a DirectWrite collection before any format/layout is created.
 - **Built-in diagnostics**: frame stats, repaint / layout / cache / draw TopN, unified `detail::Log`, `UIZSignals::Error`.
 
 ### Layout
@@ -790,7 +810,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 
 ### Basic controls
 
-- **Label**: multi-line/wrap/ellipsis/max lines, horizontal &amp; vertical alignment, font and colours, inline child controls, leading icon, image + `SetImageFit`, automatic tooltip when elided.
+- **Label**: multi-line/wrap/ellipsis/max lines, horizontal &amp; vertical alignment, font and colours, inline child controls, leading icon, image + `SetImageFit`, automatic tooltip when elided. Ellipsis decisions use a 0.5 DIP tolerance.
 - **Button**: text/icon, hover/pressed/disabled, `Clicked`; auto-widens to its text (can be disabled); rich/arbitrary content (`GetLabel()-&gt;AddChild` / `SetContent`); drop 2x2 (`SetDropWriteBack` x `SetDropOpenOnClick`, single-select menu, `DropSelected` / `DropMenuOpened`); `CaptionButton` for minimize/maximize/close/Pin.
 - **TextBox**: placeholder, password mode, max length, read-only, selection/caret, copy/cut/paste, undo, IME composition &amp; candidate positioning, UTF-16 surrogate pairs, drag &amp; drop, shift+click.
 - **TextEdit**: multi-line editor / read-only viewer, standard undo/redo (restores selection and caret), Tab indentation, scrolling, read-only rich text `TextRun`.
@@ -853,6 +873,8 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 ### Theming
 
 - **Theme / ThemeRole / ThemeManager**: semantic palette; Light / Dark / HighContrast; app-level and window-level switching.
+- **StyleProvider v2**: app/window stylesheets, class and state matching, linear gradients, element and part overrides, and ComboBox item templates; the default `FluentStyleProvider` returns the original values unchanged.
+- **Large-surface opacity**: Card, List/Table/Tree, Tab content, Expander and Drawer use theme `surfaceOpacity = 0.40` by default so window Acrylic shows through; adjust globally with `ThemeManager::SetSurfaceOpacity()` or per element with `SetSurfaceOpacity()` / `Surface.Opacity`.
 - **Follow system**: light/dark + accent colour, listening to `WM_SETTINGCHANGE` / `WM_THEMECHANGED` / `WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SYSCOLORCHANGE`.
 - **Explicit colours win**: `MarkUserColor` prevents later theme overrides; `ThemeManager::Map` remaps colour differences.
 - **RAII hooks**: `RegisterHook` / `RegisterSubtreeApplier` return a `HookHandle` (auto-disconnect on destruction); page/tab switches re-apply the theme to the visible subtree.
@@ -881,15 +903,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 - `Ref<t>`: `with / on / add / apply`; `Make / Wrap / Col / Row / Grid`; `Cell(row,col,...)`.
 - All short factories use a `Z` prefix (`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` ...), so they no longer collide with class names; SFINAE-gated sugar for size/weights/colours/spacing/alignment/data views/menus.
 - `dsl::ZApp()` / `WindowApp`: fluent configuration, `hidden`, window signals, automatic `Show()`, `run()`.
-- `tests/zufyui_tests.cpp`: 175 compile-time + runtime assertions; no visible window (the UIThread cancellation test uses a hidden dispatcher).
+- `tests/zufyui_tests.cpp`: about 680 assertion sites; animated/asynchronous loops execute 7,582 checks in x64 Release and 7,586 in x86 Release; no visible window (the UIThread cancellation test uses a hidden dispatcher).
 
 ### Engineering, tools &amp; demo
 
 - Visual Studio solution/project; any toolset, C++20; x64 / x86.
 - `tools/build.ps1` (BOM → build demo + Debugger → run self-tests), `ensure_bom.ps1`, `run_tests.ps1`, `check_api_parity.py`, `colorscan.py`.
 - `ZufyUIDebugger`: out-of-process debugger (UIA + debug channel).
-- `ZufyUI.cpp`: 26-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
-- Bilingual 23-chapter docs + pitfall index + full CHANGELOG.
+- `ZufyUI.cpp`: 28-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
+- Bilingual 24-chapter docs + pitfall index + full CHANGELOG.
 
 </t></details>
 <blockquote>
@@ -947,11 +969,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">bash</span>
-<button class="copy-btn" onclick="copyCode('code-39494dab', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-60a34de7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>msbuild<span class="w"> </span>ZufyUI.slnx<span class="w"> </span>/p:Configuration<span class="o">=</span>Release<span class="w"> </span>/p:Platform<span class="o">=</span>x64
 </pre></div>
-<pre id="code-39494dab" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
+<pre id="code-60a34de7" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
 </div>
 <blockquote>
 <p><code>ZufyUI.cpp</code> is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own <code>WinMain</code>.</p>
@@ -961,11 +983,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-50f0a1c1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-f3c1823e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-50f0a1c1" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-f3c1823e" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <ul>
 <li>Output goes to <code>dist/ascii/</code> (already excluded by <code>.gitignore</code>, never committed).</li>
@@ -978,7 +1000,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-69e1a975', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-ae968dc6', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
@@ -1018,7 +1040,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
     ├── vs_tools.ps1      # Auto-detect VS / MSBuild (no hard-coded paths)
     └── colorscan.py      # Hard-coded colour audit
 </pre></div>
-<pre id="code-69e1a975" style="display: none;">ZufyUI/
+<pre id="code-ae968dc6" style="display: none;">ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
 ├── ZufyUIWidgets.h       # Basic controls: Label / Button / TextBox / TextEdit / ComboBox / ToggleSwitch / ScrollViewer / ProgressBar / Slider / MenuBar / StatusBar …
 ├── ZDataViewer.h         # Data views: ListView / TableView / TreeView
@@ -1058,10 +1080,19 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 </div>
 <h2 id="version-history">Version history</h2>
 <blockquote>
-<p>Current version: <strong>1.27.1</strong> (source of truth: <code>ZUFYUI_VERSION_STRING</code> in <code>ZufyUI.h</code>).
+<p>Current version: <strong>2.0.0</strong> (source of truth: <code>ZUFYUI_VERSION_STRING</code> in <code>ZufyUI.h</code>).
 Only "roughly what changed/fixed" (noun level); full per-item details are in <a href="CHANGELOG.en.html">CHANGELOG.en.md</a>.</p>
 </blockquote>
 <ul>
+<li><strong>2.0.0</strong>: adds the three-layer resource/template/state <code>StyleProvider</code> with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and <code>Filled/Outer/OuterInner</code> shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.</li>
+<li><strong>1.31.0</strong>: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.</li>
+<li><strong>1.30.0</strong>: context menus support Row layouts (2–6 columns, Inline/IconTop, Equal/ContentFit, independent icon/disabled/danger/shortcut/submenu), plus a "Menu Rows" stress-test page.</li>
+<li><strong>1.29.2</strong>: custom title bars now show title text and icon by default (<code>SetIcon</code> syncs the custom bar; <code>SetAppIcon</code> also updates the class icon); Card no longer animates on hover by default (opt in explicitly); ComboBox dropdown lists hit-test as overlays; normal <code>ReleaseCapture</code> no longer fires a spurious pointer cancel; data-view column-width changes invalidate the element cache.</li>
+<li><strong>1.29.1</strong>: fixed PageHost EaseOut reverse jump, animated hit-test offsets and stale indices after page removal; wired <code>OnPointerCancel</code> with an OLE drag-out exemption; restored <code>Opening/Opened</code> for menus and other non-DWM windows.</li>
+<li><strong>1.29.0</strong>: window transitions and pointer/focus feedback (cursor states, TextBox/ComboBox/Slider, data-view scrollbars), menu callback queueing and PageHost reverse navigation, font inheritance/layout fixes; API doc chapter 8 title and mojibake cleanup.</li>
+<li><strong>1.28.0</strong>: opt-in nonblocking Present / high-refresh frame pacing, private DirectWrite font collections, UIA provider lifecycle hardening (root disconnect + WM_DESTROY event-map cleanup), and menus using the same presentation policy by default.</li>
+<li><strong>1.27.3</strong>: popup window behavior (center on owner/screen, follow owner movement, move bounds, close reasons/veto, title-bar button sync, reliable first frame).</li>
+<li><strong>1.27.2</strong>: window raw-pointer/UIA crash fixes; TreeView last-column auto-stretch; SplitView button direction/disabled state and full-pane slide transition; TrayIcon click fallbacks; Drawer close refresh; Card margins; password eye button; MessageBox height fix.</li>
 <li><strong>1.27.1</strong>: disabled the experimental independent render thread; adapted the context menu to non-DWM chrome; fixed stale menu-bar hover and menu placement after title-bar hide/native-frame switches; resize now presents a frame immediately instead of leaving stale/transparent content; docs cleanup.</li>
 <li><strong>1.27.0</strong>: Windows 10 Acrylic host backdrop; custom-frame/Snap shadow fixes on Windows 10/11; <code>RenderDriver</code> / WARP switching with status-bar device reporting; public corner API removed; title-bar glyph/maximize-state/drag-animation fixes.</li>
 <li><strong>1.26.0</strong>: layout measurement contract (Grid/Row/Column/Card/Page/ScrollViewer, explicit sizing and Fill); ToggleSwitch press-drag; Slider immediate drag/snap easing; Expander first-expand and collapse/re-expand fixes; UIA provider lifetime/CFG crash fix; all-controls overlay page and 280 self-tests.</li>
@@ -1097,9 +1128,14 @@ Only "roughly what changed/fixed" (noun level); full per-item details are in <a 
 <ul>
 <li>Repository: GitHub <a href="https://github.com/zhc9968/ZufyUI">https://github.com/zhc9968/ZufyUI</a> · Gitee <a href="https://gitee.com/zhc9968/ZufyUI">https://gitee.com/zhc9968/ZufyUI</a></li>
 <li>Online documentation: <a href="https://zhc9968.github.io/ZufyUI/">https://zhc9968.github.io/ZufyUI/</a></li>
-<li>API Reference (English, 23 chapters): <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">https://zhc9968.github.io/ZufyUI/docs/API.en.html</a></li>
+<li>API Reference (English, 24 chapters): <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">https://zhc9968.github.io/ZufyUI/docs/API.en.html</a></li>
 <li>API 参考（中文）: <a href="https://zhc9968.github.io/ZufyUI/docs/API.html">https://zhc9968.github.io/ZufyUI/docs/API.html</a></li>
 <li>Sources: <a href="docs/src/API.en.html">docs/src/API.en.md</a> / <a href="docs/src/API.html">docs/src/API.md</a> (entry: <a href="docs/README.html">docs/README.md</a>)</li>
+</ul>
+<h2 id="third-party-code-and-acknowledgements">Third-party code and acknowledgements</h2>
+<ul>
+<li>The window popup behavior (<code>Placement</code> / <code>MoveBounds</code> / <code>CloseReason</code>, owner following and move bounds, close veto, <code>DefaultTitleBar</code> button sync, popup first frame) was adapted from <strong>whrct22</strong>'s ZufyUI fork (MIT, commit <code>33c9d7e</code>, <a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a>).</li>
+<li>See <a href="THIRD_PARTY_NOTICES.html">THIRD_PARTY_NOTICES.md</a> for the source, author, and license details.</li>
 </ul>
 <h2 id="about">About</h2>
 <p>ZufyUI was originally named <code>ZUI</code> (to avoid clashes with other projects of the same name).</p>

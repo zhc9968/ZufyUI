@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>主题系统 · API</title>
+    <title>主题系统 · ZufyUI API 参考</title>
     <link rel="icon" href="icon.ico" type="image/x-icon">
 
     <style>
@@ -222,7 +222,7 @@ pre { line-height: 125%; }
     <div class="layout">
         <aside class="toc-sidebar" id="tocSidebar">
             <div class="sidebar-head"><span>目录</span><button class="toc-collapse" id="tocCollapse" title="折叠目录">&laquo;</button></div>
-<div class="sidebar-section"><div class="sidebar-heading">章节</div><ul class="chapter-list"><li class=""><a href="API.html"><span class="chapter-index">&#8962;</span>API</a></li><li class=""><a href="API.1.html"><span class="chapter-index">1</span>约定</a></li><li class=""><a href="API.2.html"><span class="chapter-index">2</span>快速开始</a></li><li class=""><a href="API.3.html"><span class="chapter-index">3</span>基础类型</a></li><li class=""><a href="API.4.html"><span class="chapter-index">4</span>事件与信号</a></li><li class=""><a href="API.5.html"><span class="chapter-index">5</span>字体与图标</a></li><li class=""><a href="API.6.html"><span class="chapter-index">6</span>元素基类</a></li><li class=""><a href="API.7.html"><span class="chapter-index">7</span>布局系统</a></li><li class=""><a href="API.8.html"><span class="chapter-index">8</span>窗口</a></li><li class=""><a href="API.9.html"><span class="chapter-index">9</span>基础控件</a></li><li class=""><a href="API.10.html"><span class="chapter-index">10</span>选择与输入</a></li><li class=""><a href="API.11.html"><span class="chapter-index">11</span>进度</a></li><li class=""><a href="API.12.html"><span class="chapter-index">12</span>容器与滚动</a></li><li class=""><a href="API.13.html"><span class="chapter-index">13</span>菜单与弹窗</a></li><li class=""><a href="API.14.html"><span class="chapter-index">14</span>数据视图</a></li><li class=""><a href="API.15.html"><span class="chapter-index">15</span>图表</a></li><li class=""><a href="API.16.html"><span class="chapter-index">16</span>窗口周边</a></li><li class=""><a href="API.17.html"><span class="chapter-index">17</span>拖放与卡片组件</a></li><li class="active"><a href="API.18.html"><span class="chapter-index">18</span>主题系统</a></li><li class=""><a href="API.19.html"><span class="chapter-index">19</span>DSL</a></li><li class=""><a href="API.20.html"><span class="chapter-index">20</span>无障碍与调试通道</a></li><li class=""><a href="API.21.html"><span class="chapter-index">21</span>版本变化摘录</a></li><li class=""><a href="API.22.html"><span class="chapter-index">22</span>易错点总表</a></li><li class=""><a href="API.23.html"><span class="chapter-index">23</span>附录</a></li></ul></div>
+<div class="sidebar-section"><div class="sidebar-heading">章节</div><ul class="chapter-list"><li class=""><a href="API.html"><span class="chapter-index">&#8962;</span>ZufyUI API 参考</a></li><li class=""><a href="API.1.html"><span class="chapter-index">1</span>约定</a></li><li class=""><a href="API.2.html"><span class="chapter-index">2</span>快速开始</a></li><li class=""><a href="API.3.html"><span class="chapter-index">3</span>基础类型</a></li><li class=""><a href="API.4.html"><span class="chapter-index">4</span>事件与信号</a></li><li class=""><a href="API.5.html"><span class="chapter-index">5</span>字体与图标</a></li><li class=""><a href="API.6.html"><span class="chapter-index">6</span>元素基类</a></li><li class=""><a href="API.7.html"><span class="chapter-index">7</span>布局系统</a></li><li class=""><a href="API.8.html"><span class="chapter-index">8</span>窗口</a></li><li class=""><a href="API.9.html"><span class="chapter-index">9</span>基础控件</a></li><li class=""><a href="API.10.html"><span class="chapter-index">10</span>选择与输入</a></li><li class=""><a href="API.11.html"><span class="chapter-index">11</span>进度</a></li><li class=""><a href="API.12.html"><span class="chapter-index">12</span>容器与滚动</a></li><li class=""><a href="API.13.html"><span class="chapter-index">13</span>菜单与弹窗</a></li><li class=""><a href="API.14.html"><span class="chapter-index">14</span>数据视图</a></li><li class=""><a href="API.15.html"><span class="chapter-index">15</span>图表</a></li><li class=""><a href="API.16.html"><span class="chapter-index">16</span>窗口周边</a></li><li class=""><a href="API.17.html"><span class="chapter-index">17</span>拖放与卡片组件</a></li><li class="active"><a href="API.18.html"><span class="chapter-index">18</span>主题系统</a></li><li class=""><a href="API.19.html"><span class="chapter-index">19</span>样式 Provider</a></li><li class=""><a href="API.20.html"><span class="chapter-index">20</span>DSL</a></li><li class=""><a href="API.21.html"><span class="chapter-index">21</span>无障碍与调试通道</a></li><li class=""><a href="API.22.html"><span class="chapter-index">22</span>版本变化摘录</a></li><li class=""><a href="API.23.html"><span class="chapter-index">23</span>易错点总表</a></li><li class=""><a href="API.24.html"><span class="chapter-index">24</span>附录</a></li></ul></div>
         </aside>
         <main class="content">
 <div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>```cpp
@@ -235,13 +235,14 @@ enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
     ScrollTrack, ScrollThumb, ScrollThumbHover,
     Danger, Warning, Success, Info, Shadow, Count };
 struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
-    float cornerRadius; bool isDark; std::wstring name;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
     Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
     static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
 
 // 应用级
 void ThemeManager::SetAppTheme(const Theme&amp;);   void ThemeManager::SetLight/DarkAppTheme();
 Theme&amp; ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
 // 跟随系统（注册表 AppsUseLightTheme + DWM AccentColor；WM_SETTINGCHANGE 等自动重解析）
 void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
 bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
@@ -262,6 +263,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeChanged;   // nullptr=应用级
 ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重套可见子树
 ```
 - 取色优先级：**实例显式设色 &gt; 窗口主题 &gt; 应用主题**。控件只要被显式调用过任何 `Set*Color`，就标记为“用户设色”，主题切换**不再覆盖它**；其余控件跟随主题。
+- `Theme::surfaceOpacity` 默认 `0.40`，用于 Card、List/Table/Tree、Tab 内容、Expander、Drawer 等大表面，让窗口 Acrylic/Mica 透出；高对比度默认 `1.0`。可通过 `ThemeManager::SetSurfaceOpacity()` 全局调整，或用元素 `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity` 局部覆盖。
 
 ###block_red_start
 **易错**
@@ -270,11 +272,11 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 ###block_red_end
 
 - **`版本`**：`v1.19.0` 引入；窗口周边（标题栏三件套）跟随**系统**主题而非窗口主题；`WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` 自动重解析。</pre></div></div>
-<div class="breadcrumb"><a href="API.html">API</a><span class="sep">/</span><span>第 18 章 · 主题系统</span></div>
+<div class="breadcrumb"><a href="API.html">ZufyUI API 参考</a><span class="sep">/</span><span>第 18 章 · 主题系统</span></div>
 <header class="chapter-header"><span class="chapter-eyebrow">第 18 章</span><h1>主题系统</h1><p class="chapter-summary">Theme（v1.19.0+）</p></header><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3bec1b8e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-ddfa7a01', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="c1">// 语义色角色（按“角色”取色，而不是按控件）</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ThemeRole</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">,</span><span class="w"> </span><span class="n">TextSecondary</span><span class="p">,</span><span class="w"> </span><span class="n">TextDisabled</span><span class="p">,</span><span class="w"> </span><span class="n">TextOnAccent</span><span class="p">,</span>
@@ -285,13 +287,14 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 <span class="w">    </span><span class="n">ScrollTrack</span><span class="p">,</span><span class="w"> </span><span class="n">ScrollThumb</span><span class="p">,</span><span class="w"> </span><span class="n">ScrollThumbHover</span><span class="p">,</span>
 <span class="w">    </span><span class="n">Danger</span><span class="p">,</span><span class="w"> </span><span class="n">Warning</span><span class="p">,</span><span class="w"> </span><span class="n">Success</span><span class="p">,</span><span class="w"> </span><span class="n">Info</span><span class="p">,</span><span class="w"> </span><span class="n">Shadow</span><span class="p">,</span><span class="w"> </span><span class="n">Count</span><span class="w"> </span><span class="p">};</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">Theme</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">colors</span><span class="p">[(</span><span class="kt">int</span><span class="p">)</span><span class="n">ThemeRole</span><span class="o">::</span><span class="n">Count</span><span class="p">];</span><span class="w"> </span><span class="n">FontSpec</span><span class="w"> </span><span class="n">font</span><span class="p">,</span><span class="w"> </span><span class="n">fontCaption</span><span class="p">,</span><span class="w"> </span><span class="n">fontMono</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">cornerRadius</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">isDark</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">name</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">cornerRadius</span><span class="p">;</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">surfaceOpacity</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">isDark</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">name</span><span class="p">;</span>
 <span class="w">    </span><span class="n">Color</span><span class="w"> </span><span class="nf">Get</span><span class="p">(</span><span class="n">ThemeRole</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">Set</span><span class="p">(</span><span class="n">ThemeRole</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="p">);</span>
 <span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">Theme</span><span class="w"> </span><span class="nf">Light</span><span class="p">();</span><span class="w">   </span><span class="k">static</span><span class="w"> </span><span class="n">Theme</span><span class="w"> </span><span class="nf">Dark</span><span class="p">();</span><span class="w">   </span><span class="k">static</span><span class="w"> </span><span class="n">Theme</span><span class="w"> </span><span class="nf">HighContrast</span><span class="p">();</span><span class="w"> </span><span class="p">};</span>
 
 <span class="c1">// 应用级</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetAppTheme</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Theme</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="n">ThemeManager</span><span class="o">::</span><span class="n">SetLight</span><span class="o">/</span><span class="n">DarkAppTheme</span><span class="p">();</span>
 <span class="n">Theme</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">ThemeManager::AppTheme</span><span class="p">();</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">ThemeManager::IsDark</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetSurfaceOpacity</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="nf">ThemeManager::GetSurfaceOpacity</span><span class="p">();</span>
 <span class="c1">// 跟随系统（注册表 AppsUseLightTheme + DWM AccentColor；WM_SETTINGCHANGE 等自动重解析）</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetFollowSystem</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">ThemeManager::IsFollowingSystem</span><span class="p">();</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">ThemeManager::SystemPrefersDark</span><span class="p">();</span><span class="w">   </span><span class="n">Color</span><span class="w"> </span><span class="nf">ThemeManager::SystemAccent</span><span class="p">();</span><span class="w">   </span><span class="n">Theme</span><span class="w"> </span><span class="nf">ThemeManager::SystemTheme</span><span class="p">();</span>
@@ -311,7 +314,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">UIZSignals</span><span class="o">::</span><span class="n">ThemeChanged</span><span class="p">;</span><span class="w">   </span><span class="c1">// nullptr=应用级</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">UIZSignals</span><span class="o">::</span><span class="n">ThemeReapply</span><span class="p">;</span><span class="w">   </span><span class="c1">// 页面/标签切换后重套可见子树</span>
 </pre></div>
-<pre id="code-3bec1b8e" style="display: none;">// 语义色角色（按“角色”取色，而不是按控件）
+<pre id="code-ddfa7a01" style="display: none;">// 语义色角色（按“角色”取色，而不是按控件）
 enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
     Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
     Control, ControlHover, ControlPressed, ControlDisabled,
@@ -320,13 +323,14 @@ enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
     ScrollTrack, ScrollThumb, ScrollThumbHover,
     Danger, Warning, Success, Info, Shadow, Count };
 struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
-    float cornerRadius; bool isDark; std::wstring name;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
     Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
     static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
 
 // 应用级
 void ThemeManager::SetAppTheme(const Theme&amp;);   void ThemeManager::SetLight/DarkAppTheme();
 Theme&amp; ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
 // 跟随系统（注册表 AppsUseLightTheme + DWM AccentColor；WM_SETTINGCHANGE 等自动重解析）
 void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
 bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
@@ -348,6 +352,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 </div>
 <ul>
 <li>取色优先级：<strong>实例显式设色 &gt; 窗口主题 &gt; 应用主题</strong>。控件只要被显式调用过任何 <code>Set*Color</code>，就标记为“用户设色”，主题切换<strong>不再覆盖它</strong>；其余控件跟随主题。</li>
+<li><code>Theme::surfaceOpacity</code> 默认 <code>0.40</code>，用于 Card、List/Table/Tree、Tab 内容、Expander、Drawer 等大表面，让窗口 Acrylic/Mica 透出；高对比度默认 <code>1.0</code>。可通过 <code>ThemeManager::SetSurfaceOpacity()</code> 全局调整，或用元素 <code>SetSurfaceOpacity()</code> / <code>StyleTokens::SurfaceOpacity</code> 局部覆盖。</li>
 </ul>
 <div class="red">
 <p><strong>易错</strong></p>
@@ -358,7 +363,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 <ul>
 <li><strong><code>版本</code></strong>：<code>v1.19.0</code> 引入；窗口周边（标题栏三件套）跟随<strong>系统</strong>主题而非窗口主题；<code>WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE</code> 自动重解析。</li>
 </ul>
-<nav class="chapter-nav"><a class="prev" href="API.17.html"><span class="nav-label">&#8592; 上一章</span><span class="nav-title">拖放与卡片组件</span><span class="nav-desc">Drag &amp; Drop、Expander、SettingsList（v1.19.0）</span></a><a class="next" href="API.19.html"><span class="nav-label">下一章 &#8594;</span><span class="nav-title">DSL</span><span class="nav-desc">链式构造（ZufyUIDsl.h，v1.19.4；v1.20.0 扩充）</span></a></nav>
+<nav class="chapter-nav"><a class="prev" href="API.17.html"><span class="nav-label">&#8592; 上一章</span><span class="nav-title">拖放与卡片组件</span><span class="nav-desc">Drag &amp; Drop、Expander、SettingsList（v1.19.0）</span></a><a class="next" href="API.19.html"><span class="nav-label">下一章 &#8594;</span><span class="nav-title">样式 Provider</span><span class="nav-desc">资源、模板、状态（v2.0.0）</span></a></nav>
         </main>
     </div>
 

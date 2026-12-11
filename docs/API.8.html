@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>窗口 · API</title>
+    <title>窗口 · ZufyUI API 参考</title>
     <link rel="icon" href="icon.ico" type="image/x-icon">
 
     <style>
@@ -222,7 +222,7 @@ pre { line-height: 125%; }
     <div class="layout">
         <aside class="toc-sidebar" id="tocSidebar">
             <div class="sidebar-head"><span>目录</span><button class="toc-collapse" id="tocCollapse" title="折叠目录">&laquo;</button></div>
-<div class="sidebar-section"><div class="sidebar-heading">章节</div><ul class="chapter-list"><li class=""><a href="API.html"><span class="chapter-index">&#8962;</span>API</a></li><li class=""><a href="API.1.html"><span class="chapter-index">1</span>约定</a></li><li class=""><a href="API.2.html"><span class="chapter-index">2</span>快速开始</a></li><li class=""><a href="API.3.html"><span class="chapter-index">3</span>基础类型</a></li><li class=""><a href="API.4.html"><span class="chapter-index">4</span>事件与信号</a></li><li class=""><a href="API.5.html"><span class="chapter-index">5</span>字体与图标</a></li><li class=""><a href="API.6.html"><span class="chapter-index">6</span>元素基类</a></li><li class=""><a href="API.7.html"><span class="chapter-index">7</span>布局系统</a></li><li class="active"><a href="API.8.html"><span class="chapter-index">8</span>窗口</a></li><li class=""><a href="API.9.html"><span class="chapter-index">9</span>基础控件</a></li><li class=""><a href="API.10.html"><span class="chapter-index">10</span>选择与输入</a></li><li class=""><a href="API.11.html"><span class="chapter-index">11</span>进度</a></li><li class=""><a href="API.12.html"><span class="chapter-index">12</span>容器与滚动</a></li><li class=""><a href="API.13.html"><span class="chapter-index">13</span>菜单与弹窗</a></li><li class=""><a href="API.14.html"><span class="chapter-index">14</span>数据视图</a></li><li class=""><a href="API.15.html"><span class="chapter-index">15</span>图表</a></li><li class=""><a href="API.16.html"><span class="chapter-index">16</span>窗口周边</a></li><li class=""><a href="API.17.html"><span class="chapter-index">17</span>拖放与卡片组件</a></li><li class=""><a href="API.18.html"><span class="chapter-index">18</span>主题系统</a></li><li class=""><a href="API.19.html"><span class="chapter-index">19</span>DSL</a></li><li class=""><a href="API.20.html"><span class="chapter-index">20</span>无障碍与调试通道</a></li><li class=""><a href="API.21.html"><span class="chapter-index">21</span>版本变化摘录</a></li><li class=""><a href="API.22.html"><span class="chapter-index">22</span>易错点总表</a></li><li class=""><a href="API.23.html"><span class="chapter-index">23</span>附录</a></li></ul></div><div class="sidebar-section"><div class="sidebar-heading">本页总览</div><ul class="toc-list"><li class="toc-item" data-toc="嵌套公开类型"><div class="toc-row"><a href="#嵌套公开类型" data-target="嵌套公开类型">嵌套公开类型</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="静态配置"><div class="toc-row"><a href="#静态配置" data-target="静态配置">静态配置</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="渲染驱动v1270"><div class="toc-row"><a href="#渲染驱动v1270" data-target="渲染驱动v1270">渲染驱动（v1.27.0）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="创建-生命周期"><div class="toc-row"><a href="#创建-生命周期" data-target="创建-生命周期">创建 / 生命周期</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="临时键处理器v1250"><div class="toc-row"><a href="#临时键处理器v1250" data-target="临时键处理器v1250">临时键处理器（v1.25.0）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="三种建窗方式选哪个"><div class="toc-row"><a href="#三种建窗方式选哪个" data-target="三种建窗方式选哪个">三种建窗方式（选哪个）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="所有权-多窗口-尺寸"><div class="toc-row"><a href="#所有权-多窗口-尺寸" data-target="所有权-多窗口-尺寸">所有权 / 多窗口 / 尺寸</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="根内容-捕获"><div class="toc-row"><a href="#根内容-捕获" data-target="根内容-捕获">根内容 / 捕获</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="外观-背景"><div class="toc-row"><a href="#外观-背景" data-target="外观-背景">外观 / 背景</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="自定义标题栏"><div class="toc-row"><a href="#自定义标题栏" data-target="自定义标题栏">自定义标题栏</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="任务栏-缩略图-跳转列表"><div class="toc-row"><a href="#任务栏-缩略图-跳转列表" data-target="任务栏-缩略图-跳转列表">任务栏 / 缩略图 / 跳转列表</a><button class="toc-caret" data-toc="任务栏-缩略图-跳转列表" title="折叠/展开"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="dpi"><div class="toc-row"><a href="#dpi" data-target="dpi">DPI</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="无障碍-信号"><div class="toc-row"><a href="#无障碍-信号" data-target="无障碍-信号">无障碍 / 信号</a><button class="toc-caret" data-toc="无障碍-信号" title="折叠/展开"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start-2"><div class="toc-row"><a href="#block_orange_start-2" data-target="block_orange_start-2">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="弹窗窗口行为v1273"><div class="toc-row"><a href="#弹窗窗口行为v1273" data-target="弹窗窗口行为v1273">弹窗窗口行为（v1.27.3）</a><span class="toc-caret-space"></span></div></li></ul></div>
+<div class="sidebar-section"><div class="sidebar-heading">章节</div><ul class="chapter-list"><li class=""><a href="API.html"><span class="chapter-index">&#8962;</span>ZufyUI API 参考</a></li><li class=""><a href="API.1.html"><span class="chapter-index">1</span>约定</a></li><li class=""><a href="API.2.html"><span class="chapter-index">2</span>快速开始</a></li><li class=""><a href="API.3.html"><span class="chapter-index">3</span>基础类型</a></li><li class=""><a href="API.4.html"><span class="chapter-index">4</span>事件与信号</a></li><li class=""><a href="API.5.html"><span class="chapter-index">5</span>字体与图标</a></li><li class=""><a href="API.6.html"><span class="chapter-index">6</span>元素基类</a></li><li class=""><a href="API.7.html"><span class="chapter-index">7</span>布局系统</a></li><li class="active"><a href="API.8.html"><span class="chapter-index">8</span>窗口</a></li><li class=""><a href="API.9.html"><span class="chapter-index">9</span>基础控件</a></li><li class=""><a href="API.10.html"><span class="chapter-index">10</span>选择与输入</a></li><li class=""><a href="API.11.html"><span class="chapter-index">11</span>进度</a></li><li class=""><a href="API.12.html"><span class="chapter-index">12</span>容器与滚动</a></li><li class=""><a href="API.13.html"><span class="chapter-index">13</span>菜单与弹窗</a></li><li class=""><a href="API.14.html"><span class="chapter-index">14</span>数据视图</a></li><li class=""><a href="API.15.html"><span class="chapter-index">15</span>图表</a></li><li class=""><a href="API.16.html"><span class="chapter-index">16</span>窗口周边</a></li><li class=""><a href="API.17.html"><span class="chapter-index">17</span>拖放与卡片组件</a></li><li class=""><a href="API.18.html"><span class="chapter-index">18</span>主题系统</a></li><li class=""><a href="API.19.html"><span class="chapter-index">19</span>样式 Provider</a></li><li class=""><a href="API.20.html"><span class="chapter-index">20</span>DSL</a></li><li class=""><a href="API.21.html"><span class="chapter-index">21</span>无障碍与调试通道</a></li><li class=""><a href="API.22.html"><span class="chapter-index">22</span>版本变化摘录</a></li><li class=""><a href="API.23.html"><span class="chapter-index">23</span>易错点总表</a></li><li class=""><a href="API.24.html"><span class="chapter-index">24</span>附录</a></li></ul></div><div class="sidebar-section"><div class="sidebar-heading">本页总览</div><ul class="toc-list"><li class="toc-item" data-toc="嵌套公开类型"><div class="toc-row"><a href="#嵌套公开类型" data-target="嵌套公开类型">嵌套公开类型</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="静态配置"><div class="toc-row"><a href="#静态配置" data-target="静态配置">静态配置</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="渲染驱动v1270"><div class="toc-row"><a href="#渲染驱动v1270" data-target="渲染驱动v1270">渲染驱动（v1.27.0）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="创建-生命周期"><div class="toc-row"><a href="#创建-生命周期" data-target="创建-生命周期">创建 / 生命周期</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="临时键处理器v1250"><div class="toc-row"><a href="#临时键处理器v1250" data-target="临时键处理器v1250">临时键处理器（v1.25.0）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="三种建窗方式选哪个"><div class="toc-row"><a href="#三种建窗方式选哪个" data-target="三种建窗方式选哪个">三种建窗方式（选哪个）</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="所有权-多窗口-尺寸"><div class="toc-row"><a href="#所有权-多窗口-尺寸" data-target="所有权-多窗口-尺寸">所有权 / 多窗口 / 尺寸</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="根内容-捕获"><div class="toc-row"><a href="#根内容-捕获" data-target="根内容-捕获">根内容 / 捕获</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="外观-背景"><div class="toc-row"><a href="#外观-背景" data-target="外观-背景">外观 / 背景</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="自定义标题栏"><div class="toc-row"><a href="#自定义标题栏" data-target="自定义标题栏">自定义标题栏</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="任务栏-缩略图-跳转列表"><div class="toc-row"><a href="#任务栏-缩略图-跳转列表" data-target="任务栏-缩略图-跳转列表">任务栏 / 缩略图 / 跳转列表</a><button class="toc-caret" data-toc="任务栏-缩略图-跳转列表" title="折叠/展开"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="dpi"><div class="toc-row"><a href="#dpi" data-target="dpi">DPI</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="无障碍-信号"><div class="toc-row"><a href="#无障碍-信号" data-target="无障碍-信号">无障碍 / 信号</a><button class="toc-caret" data-toc="无障碍-信号" title="折叠/展开"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start-2"><div class="toc-row"><a href="#block_orange_start-2" data-target="block_orange_start-2">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="弹窗窗口行为v1273"><div class="toc-row"><a href="#弹窗窗口行为v1273" data-target="弹窗窗口行为v1273">弹窗窗口行为（v1.27.3）</a><span class="toc-caret-space"></span></div></li></ul></div>
         </aside>
         <main class="content">
 <div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>## 嵌套公开类型
@@ -477,12 +477,12 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 - `FollowOwner` 让 owned 子窗口在 owner 移动时跟随；`MoveBounds` 同时用于拖动和屏幕/工作区裁剪。
 - 关闭优先级：`CloseRequested` 可拦截；`ForceClose` 跳过拦截但仍走正常 HWND 清理。
 - 首次 `Show` 前会推进一帧，减少弹窗首帧空白。</pre></div></div>
-<div class="breadcrumb"><a href="API.html">API</a><span class="sep">/</span><span>第 8 章 · 窗口</span></div>
+<div class="breadcrumb"><a href="API.html">ZufyUI API 参考</a><span class="sep">/</span><span>第 8 章 · 窗口</span></div>
 <header class="chapter-header"><span class="chapter-eyebrow">第 8 章</span><h1>窗口</h1><p class="chapter-summary">Window（创建、显示、背景、标题栏、任务栏、DPI、帧率）</p></header><h2 id="嵌套公开类型">嵌套公开类型</h2>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-94377e8f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-58ae8226', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">BackgroundParams</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">blurAmount</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">saturation</span><span class="o">=</span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">D2D1_COLOR_F</span><span class="w"> </span><span class="n">tint</span><span class="p">,</span><span class="w"> </span><span class="n">luminosity</span><span class="p">;</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">noiseOpacity</span><span class="o">=</span><span class="mf">0.02f</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AcrylicPreset</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Legacy</span><span class="p">,</span><span class="w"> </span><span class="n">Luminosity</span><span class="p">,</span><span class="w"> </span><span class="n">Base</span><span class="p">,</span><span class="w"> </span><span class="n">Thin</span><span class="w"> </span><span class="p">};</span>
@@ -493,7 +493,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ActivateMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Raise</span><span class="p">,</span><span class="w"> </span><span class="n">Activate</span><span class="p">,</span><span class="w"> </span><span class="n">Foreground</span><span class="p">,</span><span class="w"> </span><span class="n">All</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OwnedMinimizePolicy</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Hide</span><span class="p">,</span><span class="w"> </span><span class="n">DisableMinimize</span><span class="w"> </span><span class="p">};</span>
 </pre></div>
-<pre id="code-94377e8f" style="display: none;">struct BackgroundParams { float blurAmount=30, saturation=1; D2D1_COLOR_F tint, luminosity; float noiseOpacity=0.02f; };
+<pre id="code-58ae8226" style="display: none;">struct BackgroundParams { float blurAmount=30, saturation=1; D2D1_COLOR_F tint, luminosity; float noiseOpacity=0.02f; };
 enum class AcrylicPreset { Legacy, Luminosity, Base, Thin };
 struct CaptionMetrics { bool valid; float rightMargin, top, height, width; };
 enum class TaskbarProgress { None=0, Indeterminate=1, Normal=2, Error=4, Paused=8 };
@@ -506,7 +506,7 @@ enum class OwnedMinimizePolicy { None, Hide, DisableMinimize };</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-2f7d5a41', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-42bea90b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">Backdrop</span><span class="w"> </span><span class="n">DefaultBackdrop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Backdrop</span><span class="o">::</span><span class="n">None</span><span class="p">;</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">DWORD</span><span class="w">     </span><span class="n">DefaultBackdropColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">;</span><span class="w">   </span><span class="c1">// 默认纯白，v1.17.0</span>
@@ -517,7 +517,7 @@ enum class OwnedMinimizePolicy { None, Hide, DisableMinimize };</pre>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDefaultAppIcon</span><span class="p">(</span><span class="n">HICON</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">HICON</span><span class="w"> </span><span class="n">small</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetProcessAppUserModelID</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
 </pre></div>
-<pre id="code-2f7d5a41" style="display: none;">inline static Backdrop DefaultBackdrop = Backdrop::None;
+<pre id="code-42bea90b" style="display: none;">inline static Backdrop DefaultBackdrop = Backdrop::None;
 inline static DWORD     DefaultBackdropColor = 0xFFFFFFFF;   // 默认纯白，v1.17.0
 static void SetDefaultBackdrop(Backdrop, DWORD tint = 0);
 static void SetBackgroundParams(Backdrop which, const BackgroundParams&amp;);
@@ -530,7 +530,7 @@ static void SetProcessAppUserModelID(const std::wstring&amp; id);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-dc6537a0', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-9431e094', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RenderDriver</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Auto</span><span class="p">,</span><span class="w"> </span><span class="n">Hardware</span><span class="p">,</span><span class="w"> </span><span class="n">WARP</span><span class="p">,</span><span class="w"> </span><span class="n">Unknown</span><span class="w"> </span><span class="p">};</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetRenderDriver</span><span class="p">(</span><span class="n">RenderDriver</span><span class="p">);</span>
@@ -539,7 +539,7 @@ static void SetProcessAppUserModelID(const std::wstring&amp; id);</pre>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">IsRenderDriverReady</span><span class="p">();</span>
 <span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">GetRenderDeviceName</span><span class="p">();</span>
 </pre></div>
-<pre id="code-dc6537a0" style="display: none;">enum class RenderDriver { Auto, Hardware, WARP, Unknown };
+<pre id="code-9431e094" style="display: none;">enum class RenderDriver { Auto, Hardware, WARP, Unknown };
 void SetRenderDriver(RenderDriver);
 RenderDriver GetRequestedRenderDriver();
 RenderDriver GetActiveRenderDriver();
@@ -558,7 +558,7 @@ std::wstring GetRenderDeviceName();</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-e2a37c5e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-a0b859f9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">bool</span><span class="w"> </span><span class="nf">Create</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="o">=</span><span class="n">CW_USEDEFAULT</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="o">=</span><span class="n">CW_USEDEFAULT</span><span class="p">);</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">IsValid</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="n">HWND</span><span class="w"> </span><span class="nf">GetHwnd</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetId</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -574,7 +574,7 @@ std::wstring GetRenderDeviceName();</pre>
 <span class="n">PresentationState</span><span class="w"> </span><span class="nf">GetPresentationState</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetPresentationProgress</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsTransitionActive</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">Window</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">DefaultWindowSetup</span><span class="p">;</span>
 </pre></div>
-<pre id="code-e2a37c5e" style="display: none;">bool Create(int w, int h, const std::wstring&amp; title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
+<pre id="code-a0b859f9" style="display: none;">bool Create(int w, int h, const std::wstring&amp; title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
 bool IsValid() const;   HWND GetHwnd() const;   int GetId() const;
 void Show(); void ShowNoActivate(); void Hide(); void Raise(); void Close();
 void Run();  int RunModal(Window* owner = nullptr);
@@ -601,13 +601,13 @@ inline static std::function&lt;void(Window&amp;)&gt; DefaultWindowSetup;</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-e7dee819', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-60c5adaa', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">KeyHandler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">bool</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="o">&gt;</span><span class="p">;</span>
 <span class="kt">int</span><span class="w">  </span><span class="nf">AddKeyHandler</span><span class="p">(</span><span class="n">KeyHandler</span><span class="w"> </span><span class="n">handler</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">RemoveKeyHandler</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
 </pre></div>
-<pre id="code-e7dee819" style="display: none;">using KeyHandler = std::function&lt;bool(int)&gt;;
+<pre id="code-60c5adaa" style="display: none;">using KeyHandler = std::function&lt;bool(int)&gt;;
 int  AddKeyHandler(KeyHandler handler);
 void RemoveKeyHandler(int id);</pre>
 </div>
@@ -672,7 +672,7 @@ void RemoveKeyHandler(int id);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-5e3e8045', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-3f7a7971', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetOwner</span><span class="p">(</span><span class="n">Window</span><span class="o">*</span><span class="p">);</span><span class="w">  </span><span class="n">Window</span><span class="o">*</span><span class="w"> </span><span class="nf">GetOwner</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">GetOwnedWindows</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -681,7 +681,7 @@ void RemoveKeyHandler(int id);</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetMinSize</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetOwnedMinimizePolicy</span><span class="p">(</span><span class="n">OwnedMinimizePolicy</span><span class="p">);</span>
 </pre></div>
-<pre id="code-5e3e8045" style="display: none;">void SetOwner(Window*);  Window* GetOwner() const;
+<pre id="code-3f7a7971" style="display: none;">void SetOwner(Window*);  Window* GetOwner() const;
 std::vector&lt;Window*&gt; GetOwnedWindows() const;
 void HideOwnedWindows(); void ShowOwnedWindows();
 void SetPosition(int x, int y);  void SetSize(int w, int h);   // DIP
@@ -699,7 +699,7 @@ void SetOwnedMinimizePolicy(OwnedMinimizePolicy);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-ef32db39', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-ca0789c3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetRootLayout</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Layout</span><span class="o">&gt;</span><span class="p">);</span>
 <span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">ColumnBox</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetRootColumnBox</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// 默认根：ColumnBox margin(20) spacing 10</span>
@@ -709,7 +709,7 @@ void SetOwnedMinimizePolicy(OwnedMinimizePolicy);</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">MarkRepaint</span><span class="p">(</span><span class="n">UIElement</span><span class="o">*</span><span class="p">);</span><span class="w">   </span><span class="c1">// 标脏；只记录，不定帧（帧由定时器/动画驱动）</span>
 <span class="kt">float</span><span class="w"> </span><span class="nf">GetDpiScale</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="n">GetClientWidthDip</span><span class="o">/</span><span class="n">HeightDip</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-ef32db39" style="display: none;">void SetRootLayout(std::shared_ptr&lt;Layout&gt;);
+<pre id="code-ca0789c3" style="display: none;">void SetRootLayout(std::shared_ptr&lt;Layout&gt;);
 std::shared_ptr&lt;ColumnBox&gt; GetRootColumnBox() const;   // 默认根：ColumnBox margin(20) spacing 10
 void SetContextMenu(std::shared_ptr&lt;Menu&gt;);  void CloseContextMenu();
 UIElement* HitTestElement(float x, float y);
@@ -728,7 +728,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-07354169', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-c7cf338a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="p">,</span><span class="w"> </span><span class="n">DWORD</span><span class="w"> </span><span class="n">tint</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">Backdrop</span><span class="w"> </span><span class="nf">GetBackdrop</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetBackgroundColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">            </span><span class="c1">// 叠加在背景（空/亚克力/云母）之上的颜色</span>
@@ -738,7 +738,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetIcon</span><span class="p">(</span><span class="n">HICON</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">HICON</span><span class="w"> </span><span class="n">small</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAppIcon</span><span class="p">(</span><span class="n">HICON</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">HICON</span><span class="w"> </span><span class="n">small</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetSuspendAnimationsWhileResizing</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">GetSuspendAnimationsWhileResizing</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-07354169" style="display: none;">void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
+<pre id="code-c7cf338a" style="display: none;">void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
 void SetBackgroundColor(Color);            // 叠加在背景（空/亚克力/云母）之上的颜色
 void SetContentOpacity(float opacity);     // 弹窗淡入
 void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
@@ -757,7 +757,7 @@ void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileRe
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-068a6383', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-cd481beb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetCustomTitleBar</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetCustomTitleBar</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">HasCustomTitleBar</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTitleBarVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
@@ -770,7 +770,7 @@ void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileRe
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetMenuBarInTitleBar</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">on</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w">      </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsMenuBarInTitleBar</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetShowTitleText</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">on</span><span class="p">);</span><span class="w">                 </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsShowTitleText</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-068a6383" style="display: none;">void SetCustomTitleBar(std::shared_ptr&lt;UIElement&gt;);  std::shared_ptr&lt;UIElement&gt; GetCustomTitleBar() const;
+<pre id="code-cd481beb" style="display: none;">void SetCustomTitleBar(std::shared_ptr&lt;UIElement&gt;);  std::shared_ptr&lt;UIElement&gt; GetCustomTitleBar() const;
 bool HasCustomTitleBar() const;   void SetTitleBarVisible(bool);
 CaptionMetrics QueryCaptionMetrics() const;
 void Minimize(); void Maximize(); void Restore(); void MaximizeRestore();
@@ -797,7 +797,7 @@ void SetShowTitleText(bool on);                 bool IsShowTitleText() const;</p
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-b6286e71', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-9be98a45', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTaskbarProgress</span><span class="p">(</span><span class="n">TaskbarProgress</span><span class="p">,</span><span class="w"> </span><span class="n">ULONGLONG</span><span class="w"> </span><span class="n">done</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">ULONGLONG</span><span class="w"> </span><span class="n">total</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearTaskbarProgress</span><span class="p">();</span>
 <span class="kt">void</span><span class="w"> </span><span class="n">SetTaskbarOverlayIcon</span><span class="p">(</span><span class="n">HICON</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sa">L</span><span class="s">""</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearTaskbarOverlayIcon</span><span class="p">();</span>
@@ -806,7 +806,7 @@ void SetShowTitleText(bool on);                 bool IsShowTitleText() const;</p
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetJumpList</span><span class="p">(...);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Flash</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">times</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">alsoTaskbar</span><span class="o">=</span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">FlashUntilForeground</span><span class="p">();</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetAppUserModelID</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span>
 </pre></div>
-<pre id="code-b6286e71" style="display: none;">void SetTaskbarProgress(TaskbarProgress, ULONGLONG done=0, ULONGLONG total=0);  void ClearTaskbarProgress();
+<pre id="code-9be98a45" style="display: none;">void SetTaskbarProgress(TaskbarProgress, ULONGLONG done=0, ULONGLONG total=0);  void ClearTaskbarProgress();
 void SetTaskbarOverlayIcon(HICON, const std::wstring&amp; = L"");  void ClearTaskbarOverlayIcon();
 ZSignal&lt;ThumbButtonId&gt; ThumbButtonClicked;
 void SetThumbButtons(...);   void UpdateThumbButton(ThumbButtonId, bool enabled);
@@ -832,7 +832,7 @@ void SetAppUserModelID(const std::wstring&amp;);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-7c766060', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-2d88f60e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAccessibilityEnabled</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsAccessibilityEnabled</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// 默认开，v1.17.0</span>
 <span class="n">UIElement</span><span class="o">*</span><span class="w"> </span><span class="n">GetFocusedElement</span><span class="o">/</span><span class="n">HoveredElement</span><span class="o">/</span><span class="n">PressedElement</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -843,7 +843,7 @@ void SetAppUserModelID(const std::wstring&amp;);</pre>
 <span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">BackdropUnsupported</span><span class="p">,</span><span class="w"> </span><span class="n">DeviceLost</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">HRESULT</span><span class="o">&gt;</span><span class="w"> </span><span class="n">RenderingError</span><span class="p">;</span>
 <span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Timer</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CreateTimer</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">intervalMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="p">);</span>
 </pre></div>
-<pre id="code-7c766060" style="display: none;">void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // 默认开，v1.17.0
+<pre id="code-2d88f60e" style="display: none;">void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // 默认开，v1.17.0
 UIElement* GetFocusedElement/HoveredElement/PressedElement() const;
 void FocusElement(UIElement*);
 ZSignal&lt;&gt; Activated, Deactivated;   ZSignal&lt;bool*&gt; Closing;   ZSignal&lt;&gt; Closed;
@@ -866,7 +866,7 @@ std::shared_ptr&lt;Timer&gt; CreateTimer(int intervalMs = 1000);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a189df40', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-ff2a842c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Placement</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SystemDefault</span><span class="p">,</span><span class="w"> </span><span class="n">CenterOwner</span><span class="p">,</span><span class="w"> </span><span class="n">CenterScreen</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MoveBounds</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unrestricted</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerClient</span><span class="p">,</span><span class="w"> </span><span class="n">MonitorWorkArea</span><span class="w"> </span><span class="p">};</span>
@@ -882,7 +882,7 @@ std::shared_ptr&lt;Timer&gt; CreateTimer(int intervalMs = 1000);</pre>
 <span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Opening</span><span class="p">,</span><span class="w"> </span><span class="n">Opened</span><span class="p">,</span><span class="w"> </span><span class="n">BehaviorChanged</span><span class="p">;</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">CloseRequested</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CloseAccepted</span><span class="p">,</span><span class="w"> </span><span class="n">CloseCancelled</span><span class="p">;</span>
 </pre></div>
-<pre id="code-a189df40" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
+<pre id="code-ff2a842c" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
 enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
 enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
 void SetPlacement(Placement);   Placement GetPlacement() const;

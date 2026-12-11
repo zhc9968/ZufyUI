@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>易错点总表 · API</title>
+    <title>版本变化摘录 · ZufyUI API 参考</title>
     <link rel="icon" href="icon.ico" type="image/x-icon">
 
     <style>
@@ -222,48 +222,284 @@ pre { line-height: 125%; }
     <div class="layout">
         <aside class="toc-sidebar" id="tocSidebar">
             <div class="sidebar-head"><span>目录</span><button class="toc-collapse" id="tocCollapse" title="折叠目录">&laquo;</button></div>
-<div class="sidebar-section"><div class="sidebar-heading">章节</div><ul class="chapter-list"><li class=""><a href="API.html"><span class="chapter-index">&#8962;</span>API</a></li><li class=""><a href="API.1.html"><span class="chapter-index">1</span>约定</a></li><li class=""><a href="API.2.html"><span class="chapter-index">2</span>快速开始</a></li><li class=""><a href="API.3.html"><span class="chapter-index">3</span>基础类型</a></li><li class=""><a href="API.4.html"><span class="chapter-index">4</span>事件与信号</a></li><li class=""><a href="API.5.html"><span class="chapter-index">5</span>字体与图标</a></li><li class=""><a href="API.6.html"><span class="chapter-index">6</span>元素基类</a></li><li class=""><a href="API.7.html"><span class="chapter-index">7</span>布局系统</a></li><li class=""><a href="API.8.html"><span class="chapter-index">8</span>窗口</a></li><li class=""><a href="API.9.html"><span class="chapter-index">9</span>基础控件</a></li><li class=""><a href="API.10.html"><span class="chapter-index">10</span>选择与输入</a></li><li class=""><a href="API.11.html"><span class="chapter-index">11</span>进度</a></li><li class=""><a href="API.12.html"><span class="chapter-index">12</span>容器与滚动</a></li><li class=""><a href="API.13.html"><span class="chapter-index">13</span>菜单与弹窗</a></li><li class=""><a href="API.14.html"><span class="chapter-index">14</span>数据视图</a></li><li class=""><a href="API.15.html"><span class="chapter-index">15</span>图表</a></li><li class=""><a href="API.16.html"><span class="chapter-index">16</span>窗口周边</a></li><li class=""><a href="API.17.html"><span class="chapter-index">17</span>拖放与卡片组件</a></li><li class=""><a href="API.18.html"><span class="chapter-index">18</span>主题系统</a></li><li class=""><a href="API.19.html"><span class="chapter-index">19</span>DSL</a></li><li class=""><a href="API.20.html"><span class="chapter-index">20</span>无障碍与调试通道</a></li><li class=""><a href="API.21.html"><span class="chapter-index">21</span>版本变化摘录</a></li><li class="active"><a href="API.22.html"><span class="chapter-index">22</span>易错点总表</a></li><li class=""><a href="API.23.html"><span class="chapter-index">23</span>附录</a></li></ul></div>
+<div class="sidebar-section"><div class="sidebar-heading">章节</div><ul class="chapter-list"><li class=""><a href="API.html"><span class="chapter-index">&#8962;</span>ZufyUI API 参考</a></li><li class=""><a href="API.1.html"><span class="chapter-index">1</span>约定</a></li><li class=""><a href="API.2.html"><span class="chapter-index">2</span>快速开始</a></li><li class=""><a href="API.3.html"><span class="chapter-index">3</span>基础类型</a></li><li class=""><a href="API.4.html"><span class="chapter-index">4</span>事件与信号</a></li><li class=""><a href="API.5.html"><span class="chapter-index">5</span>字体与图标</a></li><li class=""><a href="API.6.html"><span class="chapter-index">6</span>元素基类</a></li><li class=""><a href="API.7.html"><span class="chapter-index">7</span>布局系统</a></li><li class=""><a href="API.8.html"><span class="chapter-index">8</span>窗口</a></li><li class=""><a href="API.9.html"><span class="chapter-index">9</span>基础控件</a></li><li class=""><a href="API.10.html"><span class="chapter-index">10</span>选择与输入</a></li><li class=""><a href="API.11.html"><span class="chapter-index">11</span>进度</a></li><li class=""><a href="API.12.html"><span class="chapter-index">12</span>容器与滚动</a></li><li class=""><a href="API.13.html"><span class="chapter-index">13</span>菜单与弹窗</a></li><li class=""><a href="API.14.html"><span class="chapter-index">14</span>数据视图</a></li><li class=""><a href="API.15.html"><span class="chapter-index">15</span>图表</a></li><li class=""><a href="API.16.html"><span class="chapter-index">16</span>窗口周边</a></li><li class=""><a href="API.17.html"><span class="chapter-index">17</span>拖放与卡片组件</a></li><li class=""><a href="API.18.html"><span class="chapter-index">18</span>主题系统</a></li><li class=""><a href="API.19.html"><span class="chapter-index">19</span>样式 Provider</a></li><li class=""><a href="API.20.html"><span class="chapter-index">20</span>DSL</a></li><li class=""><a href="API.21.html"><span class="chapter-index">21</span>无障碍与调试通道</a></li><li class="active"><a href="API.22.html"><span class="chapter-index">22</span>版本变化摘录</a></li><li class=""><a href="API.23.html"><span class="chapter-index">23</span>易错点总表</a></li><li class=""><a href="API.24.html"><span class="chapter-index">24</span>附录</a></li></ul></div>
         </aside>
         <main class="content">
-<div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>###block_red_start
-**易错点总表**
+<div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>&gt; 只列**对你写代码有影响**的显著变化。
 
-- **颜色**：`Color` 分量是 [0,1]；整数用 `Color::FromArgb`。
-- **尺寸/布局**：`SetWidth/Height` 是固定尺寸；`SetFill*` 是填满父轴；拉伸权值分配**剩余**空间（v1.17.0）；图表默认权值 0，`SetFill*` 在父级有约束时生效、无约束时回退 `420×260`（v1.19.4）。
-- **窗口最小尺寸**：含长文本/图表的窗口建议显式 `SetMinSize`，否则会被内容测量结果撑大。
-- **重绘**：`RequestRepaint()` 只标脏、**不排帧**；不要试图在标脏处强制出帧（会持续重渲染卡顿）。`InvalidateLayout()` 冒泡，`InvalidateLayoutSelf()` 不冒泡（池化/虚拟 rebind 用）。
-- **缓存**：默认开；每帧内容变化/实例极多的控件 `SetUseCache(false)`；释放整棵子树用 `ReleaseDeviceResourcesRecursive()`。
-- **文本**：`SetTextFast` 不重绘（池化专用）；`FontManager` 返回的 layout/format 共享只读，勿改；`GetFormat` 的共享 format 是 `ParagraphAlignment=CENTER`，多行自绘要自己设 `NEAR` 或走 `GetStyledLayout`。
-- **信号**：`Fire` 快照遍历、可安全 disconnect；`Connection` 析构不断开；`DrawOverlay` 必须按窗口过滤；别用捕获自身 `shared_ptr` 的 lambda 连自己；`AddKeyHandler` 的 handler 是快照调用，移除不取消当前轮。
-- **数据视图**：源行号 vs 可见序两套坐标；`SortItems` 重排并清多选，`SortView` 只改可见序；`parent` 是 `weak_ptr`；行背景用 `node-&gt;bgColor`；`SetFilter`/`SetViewComparator` 会保存 lambda；行高必须 &gt;0。
-- **多行编辑**：`AcceptsTab` 为真时 Tab 是缩进；富文本只读；换行宽度变化重建全部行 layout。
-- **滚动条**：宿主用 `ShrunkWidthRatio` 预留槽位；空闲缩小是**惰性**的。
-- **Drawer**：`SetContent` 是主内容、`SetPanel` 是抽屉面板；`SetPanelSize` 是外框且默认 16px padding 会扣内容；Permanent 下 `Close` 无效；Scrim 只在 Overlay+Modal 生效，`SetScrimOpacity(0)` 仍拦点击。
-- **窗口周边**：`Window` 没有尺寸/DPI 变化信号；`StatusBar::AddPanel` 没有点击回调；任务栏 COM 失败静默，`FLASHW_CAPTION` 对自绘标题栏无效。
-- **无障碍/调试**：角色决定暴露的 UIA Pattern；调试命令发送要带超时。
-- **DSL（`ZufyUIDsl.h`，可选）**：`root()` 收任意 `Layout` 子类；`add()` 按容器真实接口分派（`GridLayout` 必须用 `.cell(row,col,child)` 或 `dsl::Cell(...)`）；空元素（`nullptr` / 空 `Ref`）一律被忽略；`with()` 只接成员函数指针，多步逻辑用 `apply(lambda)`；`WindowApp::run()` 会 `Show()`（`Window::Create` 不显示窗口），隐藏启动用 `.hidden()`。
-###block_red_end</pre></div></div>
-<div class="breadcrumb"><a href="API.html">API</a><span class="sep">/</span><span>第 22 章 · 易错点总表</span></div>
-<header class="chapter-header"><span class="chapter-eyebrow">第 22 章</span><h1>易错点总表</h1><p class="chapter-summary">按主题速查</p></header><div class="red">
-<p><strong>易错点总表</strong></p>
+- **v1.15.0**：数据视图虚拟化（`SetItemCount` 等）+ 隐藏/筛选/可见序排序（源行号 vs 可见序两套坐标）；跨线程/锁语义收口；`ComboBox` 源索引 API；`TreeView::BeginUpdate/SetNodeText`。
+- **v1.17.0**：**UIA 无障碍**（默认开）；**外部调试/自动化通道**（`SetDebugEnabled`，默认关，命令 1~22）；**布局拉伸权值**（`ColumnBox`/`RowBox`/`GridLayout` 按权值分配剩余空间）；**省略文本自动 ToolTip**（Label/Button）；`CaptionButton::Kind::Pin`；`TreeView` 节点 `bgColor`/`Get/SetScrollOffsetY`/`ScrollToNode`；`Window::DefaultBackdropColor` 默认纯白。
+- **v1.18.0**：
+  - 新增 `ZufyUICharts.h`：`ChartBase` / `BarChart` / `LineChart` / `PieChart`；`BarChart` 补全横向方向；`PieChart` 滚轮缩放。
+  - 新增 `TextEdit` 多行编辑器 / 只读查看器；`TextRun`；基类新增 `AcceptsTab()`。
+  - `UIElement::ReleaseDeviceResourcesRecursive()`；`PageHost` 隐藏页缓存**延迟释放**（约 1.2s）；`ScrollViewer::UseCache()=false`；`SetUseCache(false)` 立即释放位图。
+  - 库层修复：`Snap` 的 DPI 上下文在 UI 线程也设置；`ZSignal::Fire` RAII 异常安全；`TextBox` shift+点击语义；`Slider` 0 宽 NaN 守卫；`ListView` 池宽度变化重测（`poolW_`）。
+- **v1.19.0**：
+  - 新增**拖放**（`ZufyUIDragDrop.h`）：`Window::BeginDrag` + `DragDataBuilder`；元素 `SetDropTargetEnabled`/`OnDragEnter/Over/Leave/Drop` + 信号；`Label`/`Button`/`TextBox`/`TextEdit`/`ComboBox` 支持拖入/拖出；跨应用文件拖出。
+  - 新增 `Expander`（可折叠卡片：smoothstep 缓动 + 箭头旋转 + 标题悬停高亮）、`SettingsList`（设置行列表）；图片展示用 `Label::SetImage` + `SetImageFit`（等比缩放至完整可见）。
+  - `ComboBox` 下拉箭头改为随展开旋转的 chevron。
+  - 文本拖动为**移动**语义：源端先删原选区再按落点插入（同控件用私有格式去重）。
+- **v1.19.1**：
+  - `TextEdit` 撤销/重做改为**标准方案**（栈顶=当前态）：撤销/重做都**还原当时的选区与光标**；Backspace/Delete/输入/粘贴各一步；拖放插入/移动均可撤销、可重做。
+  - `ScrollViewer`：内容改按**视口宽度**测量（修复 FillWidth/换行内容期望宽度无穷大导致的“卡片被裁剪”与滚动范围错乱）；内容**两遍测量**（出现竖滚动条后按变窄宽度重量）；**尊重内容元素自身的 `margin`**；裁剪四周留 **1px 出血**，避免内容边缘边框被切掉一半。
+  - 拖放落点光标在目标**未聚焦**时也显示；拖动期间**保留源选区**并在落点显示预览光标；落点落在原选区内 → 不变更。
+  - `Expander`：标题条悬停高亮（不再遮挡卡片边框）、箭头随折叠缓动旋转、`SetIcon` 标题图标。
+  - 整窗拖放：`Window::SetDropTargetEnabled` + 窗口级 `DragEnter/DragOver/DragLeave/Drop`。
+  - 图片展示并入 `Label`（新增 `SetImageFit`），移除独立的 `ImageView`。
+- **v1.19.2**：
+  - 新增顶部**菜单栏** `MenuBar`（VS 风格：点击弹 `Menu`；悬停仅高亮**不自动展开**；菜单打开期间条目**保持按下**、关闭复原；默认叠在自定义标题栏上、空白处放行以便拖动标题栏）。
+  - 新增底部**状态栏** `StatusBar`（左右面板：可选图标 + 文本）。
+  - `Window`：`SetMenuBar` / `SetStatusBar` / `SetMenuBarInTitleBar` / `SetShowTitleText`（标题文字与标题栏上的菜单**互斥**）。
+  - `Menu` 新增 `onClosed` 回调；`MenuWindow::OnPopupClosed`。
+- **v1.19.3**：
+  - 新增**主题系统**（`ThemeRole` / `Theme` / `ThemeManager`；`Light/Dark/HighContrast`；窗口级 `SetTheme`；`UIZSignals::ThemeChanged/ThemeReapply`）——按角色统一配色；切页/切标签自动重套可见子树。
+  - **跟随系统**：读注册表深/浅色 + 系统强调色，处理 `WM_SETTINGCHANGE`/`WM_THEMECHANGED`/`WM_DWMCOLORIZATIONCOLORCHANGED`/`WM_SYSCOLORCHANGE`；`ThemeManager::SetFollowSystem(bool)`。
+  - **实例显式色优先**：控件被显式 `Set*Color` 后标记“用户设色”，主题不再覆盖；ListView 单项 / TableView 单格与富格 / TreeView 单元格 / 表头 / 交叉行 / Tab 选中与悬停 / 单选框 / NumberBox 悬停 / CheckBox 悬停等全部接入主题。
+  - `Backdrop` 令牌（窗口基色白/黑）；窗口周边（标题栏三件套）跟随**系统**主题；`ThemeManager::Map` 色差重映射。
+  - 修复：`ThemeReapply` 连接未断开的 UAF；`SyncThemeBackdrop` 吞用户 tint；ListView/TableView/TreeView 主题覆盖单项色。
+- **v1.19.4**：
+  - 新增 **DSL**（`ZufyUIDsl.h`）：`Ref&lt;T&gt;`（`with/on/add` + 布局快捷）、`Make&lt;T&gt;`、`Col/Row/Grid` 与各控件短工厂——链式构造 / 组子树 / 连信号；demo 新增「DSL」页压测。
+  - 修复：`CheckBox` 构造写死 `width_/height_` → 带标签时在 `RowBox/ColumnBox` 里被当**固定宽度**、**标签被裁**。
+  - `ListView/TableView` 的 `RefreshChildren` 缓存判据改为**单一签名** `ChildrenSig()`（判据集中一处，防将来漏加）；与 `TreeView` 一致。
+  - `ChartBase::MeasureOverride`：`fill` 但无约束/未设尺寸时回退 `420×260`（不再塌成 0）。
+  - `Window::SetMinSize` 默认内容测量给 **600 DIP** 宽度下限；`pch.h` 的 `ZufyUI_DEBUG` 改为 `#ifdef _DEBUG`；`Theme::HighContrast` 语义色区分（不再全黄）。
+- **v1.19.5**：
+  - DSL 增强：`dsl::App()` / `WindowApp` 窗口构建器（链式配置 + `run()`）；`Page()/Menu()/Settings()` 短工厂；**SFINAE 门控**的控件专属糖（`text/checked/value/placeholder/padding/category/series/slice/item/menu`）。
+  - demo「DSL」页用上糖与图表组合（`Pie().slice(...)`、`Bar().category(...).series(...)`、`Progress().value(...)`）。
+- **v1.19.6**：
+  - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
+  - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.0.0`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+- **v1.19.7**：
+  - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
+  - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。
+  - 新增 `TODO.md`（合并原 `FEATURE_PLAN.md`/`OPTIMIZATION_PLAN.md`，唯一权威待办清单）。
+- **v1.20.0**：
+  - **DSL**：`root()` 改为接受**任意 `Layout` 子类**（原先只有 `Col` 有专门重载，`Row`/`Grid` 会因「`Ref` → `shared_ptr&lt;Layout&gt;` 需要**两次用户定义转换**」而编译失败）；`titleBar/menuBar/statusBar` 同样可直接收 `Ref&lt;T&gt;`。
+  - **DSL**：`add()` 按容器的真实接口分派（`ColumnBox`/`RowBox`/`Label` → `AddChild`；`PageHost` → `AddPage`，非 `Page` 实参跳过；`GridLayout` 改走坐标 API）。新增 `dsl::Cell(row,col,child[,rowSpan,colSpan])` 与 `Ref::cell`、`apply()` 逃生口、`Wrap()`。
+  - **DSL**：补齐快捷——尺寸上下限（`minWidth/minHeight/maxWidth/maxHeight/minSize/maxSize`）、拉伸权重（`weight/hWeight/vWeight`）、`cache/bleed/clipRect/noClip/cursor/dropTarget/contextMenuEnabled/accessible`、`spacing`（`Col`/`Row` 单参、`GridLayout` 双参）、`padding(Thickness)`、`background/textColor`、`align`（GridLayout）；控件糖新增 `image/imageFit/items/rows/cols/header/cell/root(s)/separator/submenu`；工厂新增 `RadioGroup()/ScrollBar()/Glyph()`（`Image` 是资源对象而非 `UIElement`，故不做工厂，走 `Label::SetImage` 糖）。
+  - **DSL**：`WindowApp::run()` **补上 `Show()`**——`Window::Create` 本身不显示窗口，原实现会跑一个**没有窗口的消息循环**（表现为卡死）；新增 `hidden/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar` 与窗口信号 `on&lt;&amp;Window::Closed&gt;`（`Window` 的信号是裸成员、没有 `Connect`）；`WindowApp` 改为**可移动**（内部改持 `unique_ptr&lt;Window&gt;`，因为 `Window` 自身既不可拷贝也不可移动）。
+  - **修复**：`ColumnBox`/`RowBox`/`GridLayout::AddChild` 补**空值守卫**——DSL 的 variadic 转发可能送来 `nullptr`，原实现会解引用空指针。
+  - **修复**：`ZufyUIWindowTool.h` **自身不完整**——它用到 `Label`/`Button`/`ColumnBox::AddChild` 却未 include `ZufyUIWidgets.h`，一直依赖调用方先包含（`pch.h` 恰好是这个顺序）；已补上，该头现在可单独包含。
+  - **工程**：新增 `tools/build.ps1`（一键：**构建前自动补 BOM** → 杀占用进程 → 构建 demo + `ZufyUIDebugger` → 跑自检）、`tools/ensure_bom.ps1`（只对「含非 ASCII 且缺 BOM」的 C++ 源文件补 BOM，顺带挡下 GBK 误解析导致的 `C2143/C2259/C2888/C4819`）、`tests/zufyui_tests.cpp` + `tools/run_tests.ps1`（47 项编译期/运行期断言，不创建窗口，可在命令行 / CI 直接跑）。
+- **v1.21.0**：
+  - **修复**：`Card` 悬停**闪出蓝色边框**——主题套用器给卡片设了 `SetHoverBorderColor(Accent)`，而卡片本没有这个行为；已移除（悬停仍改背景色）。
+  - **修复**：`ProgressBar` **拉伸后内填充圆角与外框对不上**——轨道、裁剪几何、边框三处用的仍是成员 `height_`（初始高度），只有填充用了实际高度；三处统一为 `arrangedRect_.height / 2`。
+  - **修复**：`Button` 文案**有空间却被省略号裁掉**——`MeasureOverride` 直接返回恒定 `width_`（构造时 `DefaultWidth=120`）；改为按文案撑开（`max(width_, 文案宽 + 2*padding)`），新增 `Button::AutoSizeToText`（静态，默认 `true`）与 `SetAutoSizeToText(false)`。**这是布局行为变更**。
+  - **新增**：`ToggleSwitch` 改**时长驱动 ease-in-out** 缓动（`DefaultAnimationDuration=0.25s`，到点精确结束）；修鼠标点击/键盘路径绕过 `SetOn` 导致动画不启动（表现为"瞬间开关"）。
+  - **新增**：`ProgressBar` 数值**缓动**（`DefaultValueAnimDuration=0.22s`，填充条与百分比文字同步）；同版本修 `ProgressBar` 悬停/数值在长空闲后一帧跳到位的观感问题（动画一律时长驱动）。
+  - **新增**：`SplitView` **折叠**能力——拖到边缘阈值内先出"即将折叠"覆盖层（半透明强调色 + 方向箭头，alpha 渐入渐出，**不改内容**），松手才折叠（尺寸带缓动到 0）；折叠后该侧显示小按钮（画在内容**之上**，圆角浅灰 + 指向展开方向的箭头 + 悬停缓动），点击后带缓动展开到最小极限值；`SetCollapseEnabled(false)` 可整体关闭。公开 API：`SetCollapseEnabled/IsCollapseEnabled/SetCollapseThreshold/CollapseFirst/CollapseSecond/Expand/IsFirstCollapsed/IsSecondCollapsed/GetCollapsedSide/IsCollapsing/GetCollapseProgress/SetExpandButtonColors/SetExpandButtonSize` + 信号 `CollapsedChanged(int)`。
+  - **新增**：`detail::EaseOutCubic` / `detail::EaseInOutCubic`（时长驱动缓动，库内动画统一口径）。
+  - **新增**：`ThemeRole::Shadow`（**追加在枚举末尾**，避免改动既有枚举值）+ 浅色/深色/高对比度取值；`UIElement::DefaultShadowColor`/`SetDefaultShadowColor`；`Window::SetBackdrop(Backdrop)` 跟随主题（带 `tint` 的重载表示锁定）+ `ApplyThemeToBackdropParams` 钩子。
+  - **修复**：`PieChart` Ctrl+滚轮**缩放无效**——`PieChart` 自己的 `zoom_` 遮蔽了 `ChartBase::zoom_`（委派基类只改基类那份）；现由饼图自己处理 Ctrl 并走 `SetZoom`。语义明确为 **Ctrl+滚轮 = 缩放 / 普通滚轮 = 只平移**。
+  - **修复**：图表滚轮平移"画面不动"——平移路径缺 `SyncScrollPositions()`（只改了 `scrollX_/scrollY_`，未重算 `baseX_/baseY_`）。
+  - **修复**：`ColumnBox` 会把**没有显式宽度的子元素**按可用宽度摆（横向不吃拉伸权值）→ 文档补充"想让卡片按内容收窄要放进 `Row`"；`SettingsList` 被放进 `Card` 自带 `GridLayout`（自动列给 `FLT_MAX`）时会退化成 0 宽 → 文档补充正确用法（`SetLayout(Col(...))` + `SetFillWidth(true)`）。
+  - **工程**：`tests/zufyui_tests.cpp` 62 → **85** 项断言（新增本批修复的回归断言：按钮自动撑宽/可关闭、Label 宽度跟随文本、进度条与开关缓动收敛、SplitView 折叠与展开到最小状态）。
+- **v1.22.0**（**含破坏性 API 变更**）：
+  - **修复**：`MessageBox`（及一切模态框）**首次点击穿透到后面的主窗口**——模态若在 `Window::OnMouseUp` 的槽里弹出，该函数末尾的 `ReleaseCapture()` 要等模态循环结束才执行 → 整段模态期间主窗口仍持 `SetCapture`，系统把鼠标消息优先给捕获窗口；`Window::RunModal` 现于进入循环前 `if (GetCapture()) ReleaseCapture();`。
+  - **修复**：`ScrollViewer` **滚动链**——滚到顶/底后不再吞掉滚轮（该方向不能再滚则返回 `false` 沿父链冒泡），外层页面可继续滚动。
+  - **修复**：`SplitView` **展开无缓动 + 小按钮跳侧**——旧 `Expand()` 在动画开始前就清掉折叠标志，而 `PaneLengths` 正靠它做插值 → 尺寸瞬跳；改用贯穿折叠/展开的 `collapseSide_`，动画收尾才清零；按钮位置/箭头也按其判断。
+  - **破坏性 · P0-1**：**带默认参数的成员函数拆成无默认参数的重载**（让 `.with()` 可用）：`TreeView::SetCheckable(bool)` + `SetCheckableShallow(bool)`；`SetNodeCheckable(node,bool)` + `SetNodeCheckableRecursive`；`SetNodeEnabled(node,bool)` + `SetNodeEnabledRecursive`；`SetNodeCheckState(node,state)` + `SetNodeCheckStateFull(...,updateChildren,updateParent)`；`ListView::AddItem(text)` 与富项 **`AddItemWidget(shared_ptr&lt;Label&gt;)`**（原名弃用）；`RadioGroup::AddItem` / **`AddItemSelected`** / `AddButton` / **`AddButtonSelected`**；`Menu::AddCheckItem(text,checked)` / **`AddCheckItemCb`** / **`AddCheckItemRadio`**。
+  - **新增 · P0-2**：同名 dsl 工厂的**无歧义别名** `make_slider/make_card/make_page/make_menu/make_menu_bar/make_status_bar/make_radio_group/make_scroll_bar/make_expander`（避开 `using namespace` 同时命中两类时的 C2872）。
+  - **新增 · P1-2**：`Page::SetScrollableContent(content)`——一行把整页内容套进 `ScrollViewer` + 边距。
+  - **新增 · P1-4**：`ThemeManager::RegisterHook` / `RegisterSubtreeApplier` 返回 **RAII `HookHandle`**（析构自动断开）；库内部固定钩子改用 `RegisterHookPermanent` / `RegisterSubtreeApplierPermanent`。
+  - **文档 · P3**：新增 `docs/pitfalls.md`（易错点总表）；`AGENTS.md` 增补「链式构造 / API 约定」。
+- **v1.22.1**：
+  - **修复（布局）**：`RowBox` / `ColumnBox` 的 `ArrangeOverride` 里子元素 `base` **未先夹到 min/max** → 带 `SetMinWidth/Height` 的子元素会把多余空间错误地分给拉伸兄弟，导致整行/列**溢出容器**（典型：标签 `SetMinWidth` + 滑条 `SetFillWidth` → 滑条超长、越出卡片）。现 `base = clamp(base, min, max)` 后再算 leftover。
+  - **行为**：`ColumnBox` / `RowBox` / `GridLayout` **不再“缩小”内容**——空间不足即**溢出**，交由外层 `ScrollViewer` 滚动（桌面 UI 不压缩内容）。`GridLayout` 移除了行高/列宽不足时的等比压缩。
+  - **修复（对齐）**：`GridLayout` 的 `SetHorizontalAlignment/SetVerticalAlignment` 此前因判据 `colStretchWeights.empty()` 恒为空而**永不生效**；改为判“全为 0”，`Center/End` 现在生效（仅在无列/行拉伸权值时）。
+  - **修复（文本/IME）**：`TextBox` / `TextEdit` 合并 **UTF-16 代理对**（emoji/超 BMP）后整段插入；光标 `←/→`、`Backspace`、`Delete` 跨整对。**失焦时**控件清自身组合态，`Window` 统一取消 IME 组合（`ResetImeState()`）——程序/控件两侧输入法状态一起复位。`TextBox::SetImeEnabled(false)` 也清组合态。
+  - **修复（无障碍）**：`GetAutomationIdOrAuto()` 自动编号改为**每窗口**计数（`Window::NextAccessibleAutoId()`），多窗口/多根不再撞号；`ElementProviderFromPoint` **先子后父**下潜到最深命中后代（Label 内嵌控件也能拿到）。
+  - **修复**：数据视图 ListView/TableView/TreeView 的项/单元格摆放 `bleedY` 由固定 `3.0f` 改为读元素自身 `GetBleed()`（阴影/出血不再被切）；`indicatorY_` 初始化改为 `-1`，首帧选中指示条直接就位。
+  - **修复（外观）**：焦点框颜色改用 `ThemeRole::FocusRing`、圆角改用 `Theme::cornerRadius`（原硬编码蓝 + 固定 4）；`WM_NCHITTEST` 里自定义标题栏按钮**优先于缩放边框**（最大化按钮角落不再被 `HTTOPRIGHT` 抢走 → Win11 Snap Layouts 可弹）。
+  - **工程**：`pch.h` 不再包含本库头（改库头不再整份重建 PCH）；新增 `UIElement::MarkUserColor()` 统一 40+ 处“用户设色”标记；删除死代码 `ListView::FindEnabledFrom`。
+  - **文档**：`docs/pitfalls.md` / `AGENTS.md` 持续维护。
+- **v1.23.0**：
+  - **新增 · `ZufyUIHwndView.h`（`HwndView`）**：原生 HWND 内容宿主。主窗口是 NRB+DComp（子 HWND 不合成），故用**顶层 owned 弹窗**作宿主；`SetContentHwnd` 把外部窗口 `SetParent` 成宿主的 `WS_CHILD`（可跨进程）并显式显示。宿主移动时子窗口由系统一起走；裁剪 = 宿主客户区 + `SetWindowRgn`（元素矩形 ∩ 主窗口 ∩ 祖先 `GetClipRect`，含 `ScrollViewer` 视口）。支持 `SetObscured`、`SetOnBoundsChanged`、`SetFill*`。
+  - **新增 · `Window` 外部视觉挂载**：`CreateExternalVisual()`（WinRT `ContainerVisual`，插根视觉最上层，供 WebView2 `put_RootVisualTarget`）、`SetExternalVisualBounds`（DIP→物理像素）、`RemoveExternalVisual`；`AddOverlaySync/RemoveOverlaySync/SyncOverlays`（浮窗统一同步）。
+  - **性能**：浮窗同步改为**窗口级单点**（`WM_MOVE/WM_SIZE/WM_DPICHANGED` 立即同步 + 共享 16ms 兜底），去掉每实例定时器；缓存 DPI/客户区；跳过冗余 `SetWindowPos`、按变化带 `SWP_NOSIZE/NOMOVE`；demo 全色图静态部分缓存 DIB。
+  - **修复 · `NumberBox`**：空文本错误态在文本恢复为**合法数值**时清除；`ResetToDefault` 在通知应用后强制清错误；步进/清除按钮改为**按下即触发**（不再用会变化的矩形二次判定，修复点 × 后仍红）。
+  - **修复 · 数据视图填充**：`ListView`/`TableView`/`TreeView` 的 `MeasureOverride` 认 `SetFillWidth/SetFillHeight`（与图表一致），不再固定返回默认 200/400。
+  - **demo**：新增「原生HWND」页（GDI 全色图 + Card/Grid/Column/ScrollViewer 多布局 + 进程外 `--outproc` 生产者窗口托管）。
+- **v1.23.1**：
+  - **修复（布局 / 命中）**：`PageHost::MeasureOverride` **测量所有页面**。此前 `PageHost` 只 `Arrange` 页面，而 `Page::Arrange` 仅在尺寸变化时补测 → 页面内元素由隐藏变可见（如选下拉后 `SetVisible(true)` 的 `Expander` 卡片）不会重测，新元素 `arrangedRect` 为 0（无边框、`HitTest` 点不到），直到窗口尺寸变化才恢复。未变脏的页面命中 `Measure` 缓存，不增加重复测量。
+- **v1.23.2**：
+  - **构建**：`ZufyUI.vcxproj` / `ZufyUIDebugger.vcxproj` 的 **Debug|Win32** / **Debug|x64** 补 `/bigobj`（Release 已有）；全量 Release/Debug 构建通过。
+- **v1.23.3**：
+  - **Button**：内部 `Label` 成为真正的子元素（富文本 `GetLabel()-&gt;AddChild` / `SetContent`）；新增右侧下拉区 `SplitClicked` / `SetSplitMenu` / `SetSplitButton`。
+  - **修复（下拉菜单位置）**：`GetDpiScale()` 返回 96/144（不是 1.0/1.5）；旧乘法会把菜单送到屏幕右下角。除以 96 后菜单会落在按钮下方，demo 不再弹 MessageBox。
+  - **修复**：`SetBackdrop(Acrylic/Mica)` 在未显式设 tint 时不再用不透明白盖住系统材质；`ListView::SetItemHeight` 夹到 ≥1px，Draw/命中不再除零。
+  - **文档/清理**：`HwndView` 跨进程风险说明；`WM_ACTIVATE` 冗余判断、`&lt;cstring&gt;`、demo 空回调清理。
+- **v1.24.0**（**含破坏性变更**）：
+  - **信号生命周期**：`ConnectionState::alive` 改为原子；`Connection::disconnect` / 接收者析构会逻辑取消已排队的 `UIThread` / `NewThread` 任务；`Fire` 与信号析构并发明确为 UB。
+  - **接收者上下文**：`UIElement` / `Window` 继承 `ConnectionOwner`，`elem-&gt;Connect(...)` / `Connect(elem, ...)` / `sig.connect(elem, ...)` 自动随接收者断开；新增自由 `Connect` 与 `ConnectWeak`。
+  - **破坏性**：`ZSignal` 不可拷贝/移动；成员函数指针改用 `Connect(elem, sig, &amp;Class::Method)` / `ConnectWeak`；`elem-&gt;Connect(sig, &amp;Class::Method)` 不再支持。
+  - **注意**：`Menu` / `MenuItem` / `Timer` 仍用 `signal.connect`，不自动断开；信号参数按左值传递。
+- **v1.25.0**：
+  - **新增 · `Drawer`**：左/右/上/下 × Overlay / Push / Permanent；圆角遮罩、面板圆角/边框/外侧阴影、Esc/点外部关闭。
+  - **新增 · `Window::AddKeyHandler / RemoveKeyHandler`**：临时窗口级键处理器。
+  - **改进**：`ScrollViewer` 裁剪出血跟随内容 `GetBleed()`；测试改名 `zufyui_tests`，新增信号专项与 Drawer 测试（213 项）。
+- **v1.30.0**：右键菜单支持 `MenuItem::Type::Row` 横向行（2–6 列、Inline/IconTop、Equal/ContentFit、行内分隔与独立状态、图标/图片、快捷键和子菜单）；菜单栏位置恢复内容根 margin 契约。
+- **v1.31.0**：`TableView` 新增精确单元格命中、无滚动恢复选择和滚动偏移读写；`Label::SetText` 显式失效缓存；`ComboBox` 的绘制、命中、动画和宽度限制共用最终弹层几何；菜单 Home/End 与行内方向键跳过不可用项。
+- **v2.0.0**：新增资源 / 模板 / 状态三层 `StyleProvider` 与应用、窗口、元素、part 级联；内置 Fluent 基线及 Gallery、厂商渐变、紧凑示例；大表面默认 40% 透明并可全局/局部覆盖；Card 支持整卡交互、默认不缓存及 `Filled/Outer/OuterInner` 阴影；统一 Row/ComboBox/ScrollViewer 宽度约束、滚动条轴特判、滚轮后 Hover 刷新和逐帧指数平滑滚动。
+- **v1.29.1**：修复 PageHost EaseOut 反向进度、动画期间命中变换和动画中删页索引；`OnPointerCancel` 已接入 `WM_CANCELMODE/WM_CAPTURECHANGED`（OLE 拖出豁免）；菜单等非标准窗口恢复 `Opening/Opened`。
+- **v1.29.0**：指针/焦点/输入反馈（光标状态、拖动取消、TextBox 焦点样式/光标/密码眼睛、ComboBox 键盘、Slider 松手、数据视图/滚动条/Expander 指针）；窗口过渡动画 `SetTransitionDurations`/`PresentationState`/`DefaultWindowSetup`；菜单回调 `QueueToUIThread`、PageHost 反向导航；Expander/SettingsList/图表字体继承、MenuBar/Button/EnsureVisible 修正；API 文档乱码与第 8 章标题修复。
+- **v1.28.0**：非阻塞 Present / 高刷新帧节拍（`SetNonBlockingPresent` / `SetDisplayFramePacing` / `GetDisplayRefreshHz`）；私有 `IDWriteFontCollection`；UIA 根/子 provider 统一断开、`WM_DESTROY` 清理 UIA 事件映射；菜单默认同步提示策略。
+- **v1.27.3**：窗口弹出行为。`Placement`（居中 owner/屏幕）、`FollowOwner`、`MoveBounds`（owner 客户区/显示器工作区）、`CloseReason`、`RequestClose/ForceClose` 与关闭拦截信号；`SetMovable/SetCloseEnabled/SetCloseOnEscape`；自定义标题栏按钮随窗口策略同步；弹窗首帧预推进。
+- **v1.27.2**：
+  - 窗口裸指针/UIA 生命周期：`Window::ForgetElement` 统一注销焦点/按下/捕获/悬停/tooltip/待重绘/UIA provider；`SetParent` 脱离时提前注销，`UiaDisconnectProvider` 修复 CFG 崩溃。
+  - `TreeView::SetStretchLastColumn`（默认开）末列补宽；SplitView 按钮方向/禁用态、全页面滑动切换与折叠钳制；TrayIcon v3/v4 点击回退；Drawer 关闭刷新；Card margin；密码框眼睛按钮；MessageBox 尺寸修复。
+- **v1.27.1**：停用实验性独立渲染线程，保留 VBLANK 帧同步；右键菜单适配非 DWM chrome；修复菜单栏残留 hover、标题栏隐藏/切回原生标题栏后的菜单位置；resize 时同步提交新帧，避免布局更新但画面透明。
+- **v1.27.0**：
+  - **Windows 10 Acrylic**：Win10 在创建 HostBackdropBrush 前启用 `ACCENT_ENABLE_HOSTBACKDROP`，保留自定义模糊/色调/噪点链；不再把 Win11 专属 DWM 属性写到 Win10。
+  - **DWM / Snap**：自定义边框在 Win10/Win11 都保留 `DwmExtendFrameIntoClientArea({1,1,1,1})`；`WM_SIZE`/`WM_WINDOWPOSCHANGED` 后重新挂 frame 状态，修复 Snap 丢边框/阴影。
+  - **渲染驱动**：新增 `RenderDriver` / `SetRenderDriver()` / `GetActiveRenderDriver()` / `GetRenderDeviceName()`；demo 支持 `--warp` / `--gpu` 与首页重启切换。WARP 只改变应用内容渲染，DWM/Compositor 仍可能使用 GPU。
+  - **破坏性**：删除公开圆角 API `WindowCorner`、`SetWindowCorner()`、`GetWindowCorner()` 与 DSL `corner()`；Win10 保持系统直角，Win11 跟随 DWM，自定义圆角需自行调用 Win32 DWM API。
+  - **控件/演示**：标题栏三件套字形在 Win10 正确回退到 `Segoe MDL2 Assets`；最大化按钮随系统 Snap/还原状态刷新；拖动/缩放期间暂停 UI 动画更新。
+- **v1.26.0**：
+  - **布局**：Grid 显式宽高进入 cell 测量；Row/Column 有限主轴分配；Card/Page/ScrollViewer 空内容显式尺寸；Button 关闭 autoSize 也测量内容；Label 显式宽度参与 Wrap；ScrollViewer 不在 Arrange 重测。
+  - **UIA**：provider 缓存/context 与 COM 回调线程同步，修复 CFG `FAST_FAIL_GUARD_ICALL_CHECK_FAILURE`。
+  - **控件**：Expander 首次展开/折叠再展开/裁剪修复；ToggleSwitch 按住拖动切换；Slider 拖动跟手、点击/吸附缓动、`GetDisplayValue()`。</pre></div></div>
+<div class="breadcrumb"><a href="API.html">ZufyUI API 参考</a><span class="sep">/</span><span>第 22 章 · 版本变化摘录</span></div>
+<header class="chapter-header"><span class="chapter-eyebrow">第 22 章</span><h1>版本变化摘录</h1><p class="chapter-summary">v1.15.0 → v2.0.0</p></header><blockquote>
+<p>只列<strong>对你写代码有影响</strong>的显著变化。</p>
+</blockquote>
 <ul>
-<li><strong>颜色</strong>：<code>Color</code> 分量是 [0,1]；整数用 <code>Color::FromArgb</code>。</li>
-<li><strong>尺寸/布局</strong>：<code>SetWidth/Height</code> 是固定尺寸；<code>SetFill*</code> 是填满父轴；拉伸权值分配<strong>剩余</strong>空间（v1.17.0）；图表默认权值 0，<code>SetFill*</code> 在父级有约束时生效、无约束时回退 <code>420×260</code>（v1.19.4）。</li>
-<li><strong>窗口最小尺寸</strong>：含长文本/图表的窗口建议显式 <code>SetMinSize</code>，否则会被内容测量结果撑大。</li>
-<li><strong>重绘</strong>：<code>RequestRepaint()</code> 只标脏、<strong>不排帧</strong>；不要试图在标脏处强制出帧（会持续重渲染卡顿）。<code>InvalidateLayout()</code> 冒泡，<code>InvalidateLayoutSelf()</code> 不冒泡（池化/虚拟 rebind 用）。</li>
-<li><strong>缓存</strong>：默认开；每帧内容变化/实例极多的控件 <code>SetUseCache(false)</code>；释放整棵子树用 <code>ReleaseDeviceResourcesRecursive()</code>。</li>
-<li><strong>文本</strong>：<code>SetTextFast</code> 不重绘（池化专用）；<code>FontManager</code> 返回的 layout/format 共享只读，勿改；<code>GetFormat</code> 的共享 format 是 <code>ParagraphAlignment=CENTER</code>，多行自绘要自己设 <code>NEAR</code> 或走 <code>GetStyledLayout</code>。</li>
-<li><strong>信号</strong>：<code>Fire</code> 快照遍历、可安全 disconnect；<code>Connection</code> 析构不断开；<code>DrawOverlay</code> 必须按窗口过滤；别用捕获自身 <code>shared_ptr</code> 的 lambda 连自己；<code>AddKeyHandler</code> 的 handler 是快照调用，移除不取消当前轮。</li>
-<li><strong>数据视图</strong>：源行号 vs 可见序两套坐标；<code>SortItems</code> 重排并清多选，<code>SortView</code> 只改可见序；<code>parent</code> 是 <code>weak_ptr</code>；行背景用 <code>node-&gt;bgColor</code>；<code>SetFilter</code>/<code>SetViewComparator</code> 会保存 lambda；行高必须 &gt;0。</li>
-<li><strong>多行编辑</strong>：<code>AcceptsTab</code> 为真时 Tab 是缩进；富文本只读；换行宽度变化重建全部行 layout。</li>
-<li><strong>滚动条</strong>：宿主用 <code>ShrunkWidthRatio</code> 预留槽位；空闲缩小是<strong>惰性</strong>的。</li>
-<li><strong>Drawer</strong>：<code>SetContent</code> 是主内容、<code>SetPanel</code> 是抽屉面板；<code>SetPanelSize</code> 是外框且默认 16px padding 会扣内容；Permanent 下 <code>Close</code> 无效；Scrim 只在 Overlay+Modal 生效，<code>SetScrimOpacity(0)</code> 仍拦点击。</li>
-<li><strong>窗口周边</strong>：<code>Window</code> 没有尺寸/DPI 变化信号；<code>StatusBar::AddPanel</code> 没有点击回调；任务栏 COM 失败静默，<code>FLASHW_CAPTION</code> 对自绘标题栏无效。</li>
-<li><strong>无障碍/调试</strong>：角色决定暴露的 UIA Pattern；调试命令发送要带超时。</li>
-<li><strong>DSL（<code>ZufyUIDsl.h</code>，可选）</strong>：<code>root()</code> 收任意 <code>Layout</code> 子类；<code>add()</code> 按容器真实接口分派（<code>GridLayout</code> 必须用 <code>.cell(row,col,child)</code> 或 <code>dsl::Cell(...)</code>）；空元素（<code>nullptr</code> / 空 <code>Ref</code>）一律被忽略；<code>with()</code> 只接成员函数指针，多步逻辑用 <code>apply(lambda)</code>；<code>WindowApp::run()</code> 会 <code>Show()</code>（<code>Window::Create</code> 不显示窗口），隐藏启动用 <code>.hidden()</code>。</li>
+<li><strong>v1.15.0</strong>：数据视图虚拟化（<code>SetItemCount</code> 等）+ 隐藏/筛选/可见序排序（源行号 vs 可见序两套坐标）；跨线程/锁语义收口；<code>ComboBox</code> 源索引 API；<code>TreeView::BeginUpdate/SetNodeText</code>。</li>
+<li><strong>v1.17.0</strong>：<strong>UIA 无障碍</strong>（默认开）；<strong>外部调试/自动化通道</strong>（<code>SetDebugEnabled</code>，默认关，命令 1~22）；<strong>布局拉伸权值</strong>（<code>ColumnBox</code>/<code>RowBox</code>/<code>GridLayout</code> 按权值分配剩余空间）；<strong>省略文本自动 ToolTip</strong>（Label/Button）；<code>CaptionButton::Kind::Pin</code>；<code>TreeView</code> 节点 <code>bgColor</code>/<code>Get/SetScrollOffsetY</code>/<code>ScrollToNode</code>；<code>Window::DefaultBackdropColor</code> 默认纯白。</li>
+<li><strong>v1.18.0</strong>：</li>
+<li>新增 <code>ZufyUICharts.h</code>：<code>ChartBase</code> / <code>BarChart</code> / <code>LineChart</code> / <code>PieChart</code>；<code>BarChart</code> 补全横向方向；<code>PieChart</code> 滚轮缩放。</li>
+<li>新增 <code>TextEdit</code> 多行编辑器 / 只读查看器；<code>TextRun</code>；基类新增 <code>AcceptsTab()</code>。</li>
+<li><code>UIElement::ReleaseDeviceResourcesRecursive()</code>；<code>PageHost</code> 隐藏页缓存<strong>延迟释放</strong>（约 1.2s）；<code>ScrollViewer::UseCache()=false</code>；<code>SetUseCache(false)</code> 立即释放位图。</li>
+<li>库层修复：<code>Snap</code> 的 DPI 上下文在 UI 线程也设置；<code>ZSignal::Fire</code> RAII 异常安全；<code>TextBox</code> shift+点击语义；<code>Slider</code> 0 宽 NaN 守卫；<code>ListView</code> 池宽度变化重测（<code>poolW_</code>）。</li>
+<li><strong>v1.19.0</strong>：</li>
+<li>新增<strong>拖放</strong>（<code>ZufyUIDragDrop.h</code>）：<code>Window::BeginDrag</code> + <code>DragDataBuilder</code>；元素 <code>SetDropTargetEnabled</code>/<code>OnDragEnter/Over/Leave/Drop</code> + 信号；<code>Label</code>/<code>Button</code>/<code>TextBox</code>/<code>TextEdit</code>/<code>ComboBox</code> 支持拖入/拖出；跨应用文件拖出。</li>
+<li>新增 <code>Expander</code>（可折叠卡片：smoothstep 缓动 + 箭头旋转 + 标题悬停高亮）、<code>SettingsList</code>（设置行列表）；图片展示用 <code>Label::SetImage</code> + <code>SetImageFit</code>（等比缩放至完整可见）。</li>
+<li><code>ComboBox</code> 下拉箭头改为随展开旋转的 chevron。</li>
+<li>文本拖动为<strong>移动</strong>语义：源端先删原选区再按落点插入（同控件用私有格式去重）。</li>
+<li><strong>v1.19.1</strong>：</li>
+<li><code>TextEdit</code> 撤销/重做改为<strong>标准方案</strong>（栈顶=当前态）：撤销/重做都<strong>还原当时的选区与光标</strong>；Backspace/Delete/输入/粘贴各一步；拖放插入/移动均可撤销、可重做。</li>
+<li><code>ScrollViewer</code>：内容改按<strong>视口宽度</strong>测量（修复 FillWidth/换行内容期望宽度无穷大导致的“卡片被裁剪”与滚动范围错乱）；内容<strong>两遍测量</strong>（出现竖滚动条后按变窄宽度重量）；<strong>尊重内容元素自身的 <code>margin</code></strong>；裁剪四周留 <strong>1px 出血</strong>，避免内容边缘边框被切掉一半。</li>
+<li>拖放落点光标在目标<strong>未聚焦</strong>时也显示；拖动期间<strong>保留源选区</strong>并在落点显示预览光标；落点落在原选区内 → 不变更。</li>
+<li><code>Expander</code>：标题条悬停高亮（不再遮挡卡片边框）、箭头随折叠缓动旋转、<code>SetIcon</code> 标题图标。</li>
+<li>整窗拖放：<code>Window::SetDropTargetEnabled</code> + 窗口级 <code>DragEnter/DragOver/DragLeave/Drop</code>。</li>
+<li>图片展示并入 <code>Label</code>（新增 <code>SetImageFit</code>），移除独立的 <code>ImageView</code>。</li>
+<li><strong>v1.19.2</strong>：</li>
+<li>新增顶部<strong>菜单栏</strong> <code>MenuBar</code>（VS 风格：点击弹 <code>Menu</code>；悬停仅高亮<strong>不自动展开</strong>；菜单打开期间条目<strong>保持按下</strong>、关闭复原；默认叠在自定义标题栏上、空白处放行以便拖动标题栏）。</li>
+<li>新增底部<strong>状态栏</strong> <code>StatusBar</code>（左右面板：可选图标 + 文本）。</li>
+<li><code>Window</code>：<code>SetMenuBar</code> / <code>SetStatusBar</code> / <code>SetMenuBarInTitleBar</code> / <code>SetShowTitleText</code>（标题文字与标题栏上的菜单<strong>互斥</strong>）。</li>
+<li><code>Menu</code> 新增 <code>onClosed</code> 回调；<code>MenuWindow::OnPopupClosed</code>。</li>
+<li><strong>v1.19.3</strong>：</li>
+<li>新增<strong>主题系统</strong>（<code>ThemeRole</code> / <code>Theme</code> / <code>ThemeManager</code>；<code>Light/Dark/HighContrast</code>；窗口级 <code>SetTheme</code>；<code>UIZSignals::ThemeChanged/ThemeReapply</code>）——按角色统一配色；切页/切标签自动重套可见子树。</li>
+<li><strong>跟随系统</strong>：读注册表深/浅色 + 系统强调色，处理 <code>WM_SETTINGCHANGE</code>/<code>WM_THEMECHANGED</code>/<code>WM_DWMCOLORIZATIONCOLORCHANGED</code>/<code>WM_SYSCOLORCHANGE</code>；<code>ThemeManager::SetFollowSystem(bool)</code>。</li>
+<li><strong>实例显式色优先</strong>：控件被显式 <code>Set*Color</code> 后标记“用户设色”，主题不再覆盖；ListView 单项 / TableView 单格与富格 / TreeView 单元格 / 表头 / 交叉行 / Tab 选中与悬停 / 单选框 / NumberBox 悬停 / CheckBox 悬停等全部接入主题。</li>
+<li><code>Backdrop</code> 令牌（窗口基色白/黑）；窗口周边（标题栏三件套）跟随<strong>系统</strong>主题；<code>ThemeManager::Map</code> 色差重映射。</li>
+<li>修复：<code>ThemeReapply</code> 连接未断开的 UAF；<code>SyncThemeBackdrop</code> 吞用户 tint；ListView/TableView/TreeView 主题覆盖单项色。</li>
+<li><strong>v1.19.4</strong>：</li>
+<li>新增 <strong>DSL</strong>（<code>ZufyUIDsl.h</code>）：<code>Ref&lt;T&gt;</code>（<code>with/on/add</code> + 布局快捷）、<code>Make&lt;T&gt;</code>、<code>Col/Row/Grid</code> 与各控件短工厂——链式构造 / 组子树 / 连信号；demo 新增「DSL」页压测。</li>
+<li>修复：<code>CheckBox</code> 构造写死 <code>width_/height_</code> → 带标签时在 <code>RowBox/ColumnBox</code> 里被当<strong>固定宽度</strong>、<strong>标签被裁</strong>。</li>
+<li><code>ListView/TableView</code> 的 <code>RefreshChildren</code> 缓存判据改为<strong>单一签名</strong> <code>ChildrenSig()</code>（判据集中一处，防将来漏加）；与 <code>TreeView</code> 一致。</li>
+<li><code>ChartBase::MeasureOverride</code>：<code>fill</code> 但无约束/未设尺寸时回退 <code>420×260</code>（不再塌成 0）。</li>
+<li><code>Window::SetMinSize</code> 默认内容测量给 <strong>600 DIP</strong> 宽度下限；<code>pch.h</code> 的 <code>ZufyUI_DEBUG</code> 改为 <code>#ifdef _DEBUG</code>；<code>Theme::HighContrast</code> 语义色区分（不再全黄）。</li>
+<li><strong>v1.19.5</strong>：</li>
+<li>DSL 增强：<code>dsl::App()</code> / <code>WindowApp</code> 窗口构建器（链式配置 + <code>run()</code>）；<code>Page()/Menu()/Settings()</code> 短工厂；<strong>SFINAE 门控</strong>的控件专属糖（<code>text/checked/value/placeholder/padding/category/series/slice/item/menu</code>）。</li>
+<li>demo「DSL」页用上糖与图表组合（<code>Pie().slice(...)</code>、<code>Bar().category(...).series(...)</code>、<code>Progress().value(...)</code>）。</li>
+<li><strong>v1.19.6</strong>：</li>
+<li>修复：<code>ListView</code> 按钮模式下勾选框<strong>命中位置少偏移 4px</strong>（与绘制/子元素左边界对齐）。</li>
+<li>修复：<code>Label::MeasureOverride</code> 的 Wrap 分支<strong>漏算内联子控件宽度</strong>（带 <code>AddChild</code> 的换行 Label 文本会挤压/溢出）。</li>
+<li>文档：版本号改为<strong>单一来源</strong>（<code>API.md</code>/<code>README.md</code> 顶部引用 <code>ZufyUI.h</code> 宏，生成器 <code>mdapi2html.py</code> 注入 <code>2.0.0</code>）；清理过时项（<code>ImageView</code> 默认值行、<code>Sort</code>→<code>SortItems</code>、<code>Menu::onClosed</code>、图表 fill 说明、README 菜单 <code>+90MB</code> 历史条目）；<code>mdapi2html.py</code> 修正 <code>--theme auto</code> 语义与 <code>c++</code> 类语言名正则。</li>
+<li><strong>v1.19.7</strong>：</li>
+<li>修复：<code>ChartBase</code> 横/纵滚动条占位写反（<code>viewW</code> 用竖条、<code>viewH</code> 用横条）→ 最右/最底滚不到；<code>NumberBox</code> 滚轮焦点判断（焦点在内部 <code>TextBox</code>）；<code>lastActiveAnimElements_</code> 悬垂（析构时从动画集合擦除，防随机崩溃）；<code>Menu::ShowAt</code> 非 <code>shared_ptr</code> 时抛 <code>bad_weak_ptr</code>；<code>ChildrenSig</code> 缺 <code>EnsureView</code>；<code>TreeView::SetDefaultExpandDepth</code> 对 <code>AddRoot</code>/<code>AddChild</code> 不生效。</li>
+<li>修复：<code>ColumnBox</code>/<code>RowBox</code> spacing 按“参与布局的子元素数”算；<code>GridLayout</code> 行列数过滤不可见元素；<code>Label</code> 换行漏算子控件宽度 / 多算一个间距；<code>ListView</code>/<code>TableView</code> 释放 Label 前清 <code>childrenView_</code>、补释放池化/富项/单元格 Label；<code>Window::defaultIMC_</code> 改 <code>ImmAssociateContext</code>；<code>DragData::GetFiles</code> 缓冲 <code>len+1</code>；<code>TextEdit</code> 清选区补发 <code>SelectionChanged</code>；<code>MessageBox</code> 默认标题本地化。</li>
+<li>新增 <code>TODO.md</code>（合并原 <code>FEATURE_PLAN.md</code>/<code>OPTIMIZATION_PLAN.md</code>，唯一权威待办清单）。</li>
+<li><strong>v1.20.0</strong>：</li>
+<li><strong>DSL</strong>：<code>root()</code> 改为接受<strong>任意 <code>Layout</code> 子类</strong>（原先只有 <code>Col</code> 有专门重载，<code>Row</code>/<code>Grid</code> 会因「<code>Ref</code> → <code>shared_ptr&lt;Layout&gt;</code> 需要<strong>两次用户定义转换</strong>」而编译失败）；<code>titleBar/menuBar/statusBar</code> 同样可直接收 <code>Ref&lt;T&gt;</code>。</li>
+<li><strong>DSL</strong>：<code>add()</code> 按容器的真实接口分派（<code>ColumnBox</code>/<code>RowBox</code>/<code>Label</code> → <code>AddChild</code>；<code>PageHost</code> → <code>AddPage</code>，非 <code>Page</code> 实参跳过；<code>GridLayout</code> 改走坐标 API）。新增 <code>dsl::Cell(row,col,child[,rowSpan,colSpan])</code> 与 <code>Ref::cell</code>、<code>apply()</code> 逃生口、<code>Wrap()</code>。</li>
+<li><strong>DSL</strong>：补齐快捷——尺寸上下限（<code>minWidth/minHeight/maxWidth/maxHeight/minSize/maxSize</code>）、拉伸权重（<code>weight/hWeight/vWeight</code>）、<code>cache/bleed/clipRect/noClip/cursor/dropTarget/contextMenuEnabled/accessible</code>、<code>spacing</code>（<code>Col</code>/<code>Row</code> 单参、<code>GridLayout</code> 双参）、<code>padding(Thickness)</code>、<code>background/textColor</code>、<code>align</code>（GridLayout）；控件糖新增 <code>image/imageFit/items/rows/cols/header/cell/root(s)/separator/submenu</code>；工厂新增 <code>RadioGroup()/ScrollBar()/Glyph()</code>（<code>Image</code> 是资源对象而非 <code>UIElement</code>，故不做工厂，走 <code>Label::SetImage</code> 糖）。</li>
+<li><strong>DSL</strong>：<code>WindowApp::run()</code> <strong>补上 <code>Show()</code></strong>——<code>Window::Create</code> 本身不显示窗口，原实现会跑一个<strong>没有窗口的消息循环</strong>（表现为卡死）；新增 <code>hidden/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar</code> 与窗口信号 <code>on&lt;&amp;Window::Closed&gt;</code>（<code>Window</code> 的信号是裸成员、没有 <code>Connect</code>）；<code>WindowApp</code> 改为<strong>可移动</strong>（内部改持 <code>unique_ptr&lt;Window&gt;</code>，因为 <code>Window</code> 自身既不可拷贝也不可移动）。</li>
+<li><strong>修复</strong>：<code>ColumnBox</code>/<code>RowBox</code>/<code>GridLayout::AddChild</code> 补<strong>空值守卫</strong>——DSL 的 variadic 转发可能送来 <code>nullptr</code>，原实现会解引用空指针。</li>
+<li><strong>修复</strong>：<code>ZufyUIWindowTool.h</code> <strong>自身不完整</strong>——它用到 <code>Label</code>/<code>Button</code>/<code>ColumnBox::AddChild</code> 却未 include <code>ZufyUIWidgets.h</code>，一直依赖调用方先包含（<code>pch.h</code> 恰好是这个顺序）；已补上，该头现在可单独包含。</li>
+<li><strong>工程</strong>：新增 <code>tools/build.ps1</code>（一键：<strong>构建前自动补 BOM</strong> → 杀占用进程 → 构建 demo + <code>ZufyUIDebugger</code> → 跑自检）、<code>tools/ensure_bom.ps1</code>（只对「含非 ASCII 且缺 BOM」的 C++ 源文件补 BOM，顺带挡下 GBK 误解析导致的 <code>C2143/C2259/C2888/C4819</code>）、<code>tests/zufyui_tests.cpp</code> + <code>tools/run_tests.ps1</code>（47 项编译期/运行期断言，不创建窗口，可在命令行 / CI 直接跑）。</li>
+<li><strong>v1.21.0</strong>：</li>
+<li><strong>修复</strong>：<code>Card</code> 悬停<strong>闪出蓝色边框</strong>——主题套用器给卡片设了 <code>SetHoverBorderColor(Accent)</code>，而卡片本没有这个行为；已移除（悬停仍改背景色）。</li>
+<li><strong>修复</strong>：<code>ProgressBar</code> <strong>拉伸后内填充圆角与外框对不上</strong>——轨道、裁剪几何、边框三处用的仍是成员 <code>height_</code>（初始高度），只有填充用了实际高度；三处统一为 <code>arrangedRect_.height / 2</code>。</li>
+<li><strong>修复</strong>：<code>Button</code> 文案<strong>有空间却被省略号裁掉</strong>——<code>MeasureOverride</code> 直接返回恒定 <code>width_</code>（构造时 <code>DefaultWidth=120</code>）；改为按文案撑开（<code>max(width_, 文案宽 + 2*padding)</code>），新增 <code>Button::AutoSizeToText</code>（静态，默认 <code>true</code>）与 <code>SetAutoSizeToText(false)</code>。<strong>这是布局行为变更</strong>。</li>
+<li><strong>新增</strong>：<code>ToggleSwitch</code> 改<strong>时长驱动 ease-in-out</strong> 缓动（<code>DefaultAnimationDuration=0.25s</code>，到点精确结束）；修鼠标点击/键盘路径绕过 <code>SetOn</code> 导致动画不启动（表现为"瞬间开关"）。</li>
+<li><strong>新增</strong>：<code>ProgressBar</code> 数值<strong>缓动</strong>（<code>DefaultValueAnimDuration=0.22s</code>，填充条与百分比文字同步）；同版本修 <code>ProgressBar</code> 悬停/数值在长空闲后一帧跳到位的观感问题（动画一律时长驱动）。</li>
+<li><strong>新增</strong>：<code>SplitView</code> <strong>折叠</strong>能力——拖到边缘阈值内先出"即将折叠"覆盖层（半透明强调色 + 方向箭头，alpha 渐入渐出，<strong>不改内容</strong>），松手才折叠（尺寸带缓动到 0）；折叠后该侧显示小按钮（画在内容<strong>之上</strong>，圆角浅灰 + 指向展开方向的箭头 + 悬停缓动），点击后带缓动展开到最小极限值；<code>SetCollapseEnabled(false)</code> 可整体关闭。公开 API：<code>SetCollapseEnabled/IsCollapseEnabled/SetCollapseThreshold/CollapseFirst/CollapseSecond/Expand/IsFirstCollapsed/IsSecondCollapsed/GetCollapsedSide/IsCollapsing/GetCollapseProgress/SetExpandButtonColors/SetExpandButtonSize</code> + 信号 <code>CollapsedChanged(int)</code>。</li>
+<li><strong>新增</strong>：<code>detail::EaseOutCubic</code> / <code>detail::EaseInOutCubic</code>（时长驱动缓动，库内动画统一口径）。</li>
+<li><strong>新增</strong>：<code>ThemeRole::Shadow</code>（<strong>追加在枚举末尾</strong>，避免改动既有枚举值）+ 浅色/深色/高对比度取值；<code>UIElement::DefaultShadowColor</code>/<code>SetDefaultShadowColor</code>；<code>Window::SetBackdrop(Backdrop)</code> 跟随主题（带 <code>tint</code> 的重载表示锁定）+ <code>ApplyThemeToBackdropParams</code> 钩子。</li>
+<li><strong>修复</strong>：<code>PieChart</code> Ctrl+滚轮<strong>缩放无效</strong>——<code>PieChart</code> 自己的 <code>zoom_</code> 遮蔽了 <code>ChartBase::zoom_</code>（委派基类只改基类那份）；现由饼图自己处理 Ctrl 并走 <code>SetZoom</code>。语义明确为 <strong>Ctrl+滚轮 = 缩放 / 普通滚轮 = 只平移</strong>。</li>
+<li><strong>修复</strong>：图表滚轮平移"画面不动"——平移路径缺 <code>SyncScrollPositions()</code>（只改了 <code>scrollX_/scrollY_</code>，未重算 <code>baseX_/baseY_</code>）。</li>
+<li><strong>修复</strong>：<code>ColumnBox</code> 会把<strong>没有显式宽度的子元素</strong>按可用宽度摆（横向不吃拉伸权值）→ 文档补充"想让卡片按内容收窄要放进 <code>Row</code>"；<code>SettingsList</code> 被放进 <code>Card</code> 自带 <code>GridLayout</code>（自动列给 <code>FLT_MAX</code>）时会退化成 0 宽 → 文档补充正确用法（<code>SetLayout(Col(...))</code> + <code>SetFillWidth(true)</code>）。</li>
+<li><strong>工程</strong>：<code>tests/zufyui_tests.cpp</code> 62 → <strong>85</strong> 项断言（新增本批修复的回归断言：按钮自动撑宽/可关闭、Label 宽度跟随文本、进度条与开关缓动收敛、SplitView 折叠与展开到最小状态）。</li>
+<li><strong>v1.22.0</strong>（<strong>含破坏性 API 变更</strong>）：</li>
+<li><strong>修复</strong>：<code>MessageBox</code>（及一切模态框）<strong>首次点击穿透到后面的主窗口</strong>——模态若在 <code>Window::OnMouseUp</code> 的槽里弹出，该函数末尾的 <code>ReleaseCapture()</code> 要等模态循环结束才执行 → 整段模态期间主窗口仍持 <code>SetCapture</code>，系统把鼠标消息优先给捕获窗口；<code>Window::RunModal</code> 现于进入循环前 <code>if (GetCapture()) ReleaseCapture();</code>。</li>
+<li><strong>修复</strong>：<code>ScrollViewer</code> <strong>滚动链</strong>——滚到顶/底后不再吞掉滚轮（该方向不能再滚则返回 <code>false</code> 沿父链冒泡），外层页面可继续滚动。</li>
+<li><strong>修复</strong>：<code>SplitView</code> <strong>展开无缓动 + 小按钮跳侧</strong>——旧 <code>Expand()</code> 在动画开始前就清掉折叠标志，而 <code>PaneLengths</code> 正靠它做插值 → 尺寸瞬跳；改用贯穿折叠/展开的 <code>collapseSide_</code>，动画收尾才清零；按钮位置/箭头也按其判断。</li>
+<li><strong>破坏性 · P0-1</strong>：<strong>带默认参数的成员函数拆成无默认参数的重载</strong>（让 <code>.with()</code> 可用）：<code>TreeView::SetCheckable(bool)</code> + <code>SetCheckableShallow(bool)</code>；<code>SetNodeCheckable(node,bool)</code> + <code>SetNodeCheckableRecursive</code>；<code>SetNodeEnabled(node,bool)</code> + <code>SetNodeEnabledRecursive</code>；<code>SetNodeCheckState(node,state)</code> + <code>SetNodeCheckStateFull(...,updateChildren,updateParent)</code>；<code>ListView::AddItem(text)</code> 与富项 <strong><code>AddItemWidget(shared_ptr&lt;Label&gt;)</code></strong>（原名弃用）；<code>RadioGroup::AddItem</code> / <strong><code>AddItemSelected</code></strong> / <code>AddButton</code> / <strong><code>AddButtonSelected</code></strong>；<code>Menu::AddCheckItem(text,checked)</code> / <strong><code>AddCheckItemCb</code></strong> / <strong><code>AddCheckItemRadio</code></strong>。</li>
+<li><strong>新增 · P0-2</strong>：同名 dsl 工厂的<strong>无歧义别名</strong> <code>make_slider/make_card/make_page/make_menu/make_menu_bar/make_status_bar/make_radio_group/make_scroll_bar/make_expander</code>（避开 <code>using namespace</code> 同时命中两类时的 C2872）。</li>
+<li><strong>新增 · P1-2</strong>：<code>Page::SetScrollableContent(content)</code>——一行把整页内容套进 <code>ScrollViewer</code> + 边距。</li>
+<li><strong>新增 · P1-4</strong>：<code>ThemeManager::RegisterHook</code> / <code>RegisterSubtreeApplier</code> 返回 <strong>RAII <code>HookHandle</code></strong>（析构自动断开）；库内部固定钩子改用 <code>RegisterHookPermanent</code> / <code>RegisterSubtreeApplierPermanent</code>。</li>
+<li><strong>文档 · P3</strong>：新增 <code>docs/pitfalls.md</code>（易错点总表）；<code>AGENTS.md</code> 增补「链式构造 / API 约定」。</li>
+<li><strong>v1.22.1</strong>：</li>
+<li><strong>修复（布局）</strong>：<code>RowBox</code> / <code>ColumnBox</code> 的 <code>ArrangeOverride</code> 里子元素 <code>base</code> <strong>未先夹到 min/max</strong> → 带 <code>SetMinWidth/Height</code> 的子元素会把多余空间错误地分给拉伸兄弟，导致整行/列<strong>溢出容器</strong>（典型：标签 <code>SetMinWidth</code> + 滑条 <code>SetFillWidth</code> → 滑条超长、越出卡片）。现 <code>base = clamp(base, min, max)</code> 后再算 leftover。</li>
+<li><strong>行为</strong>：<code>ColumnBox</code> / <code>RowBox</code> / <code>GridLayout</code> <strong>不再“缩小”内容</strong>——空间不足即<strong>溢出</strong>，交由外层 <code>ScrollViewer</code> 滚动（桌面 UI 不压缩内容）。<code>GridLayout</code> 移除了行高/列宽不足时的等比压缩。</li>
+<li><strong>修复（对齐）</strong>：<code>GridLayout</code> 的 <code>SetHorizontalAlignment/SetVerticalAlignment</code> 此前因判据 <code>colStretchWeights.empty()</code> 恒为空而<strong>永不生效</strong>；改为判“全为 0”，<code>Center/End</code> 现在生效（仅在无列/行拉伸权值时）。</li>
+<li><strong>修复（文本/IME）</strong>：<code>TextBox</code> / <code>TextEdit</code> 合并 <strong>UTF-16 代理对</strong>（emoji/超 BMP）后整段插入；光标 <code>←/→</code>、<code>Backspace</code>、<code>Delete</code> 跨整对。<strong>失焦时</strong>控件清自身组合态，<code>Window</code> 统一取消 IME 组合（<code>ResetImeState()</code>）——程序/控件两侧输入法状态一起复位。<code>TextBox::SetImeEnabled(false)</code> 也清组合态。</li>
+<li><strong>修复（无障碍）</strong>：<code>GetAutomationIdOrAuto()</code> 自动编号改为<strong>每窗口</strong>计数（<code>Window::NextAccessibleAutoId()</code>），多窗口/多根不再撞号；<code>ElementProviderFromPoint</code> <strong>先子后父</strong>下潜到最深命中后代（Label 内嵌控件也能拿到）。</li>
+<li><strong>修复</strong>：数据视图 ListView/TableView/TreeView 的项/单元格摆放 <code>bleedY</code> 由固定 <code>3.0f</code> 改为读元素自身 <code>GetBleed()</code>（阴影/出血不再被切）；<code>indicatorY_</code> 初始化改为 <code>-1</code>，首帧选中指示条直接就位。</li>
+<li><strong>修复（外观）</strong>：焦点框颜色改用 <code>ThemeRole::FocusRing</code>、圆角改用 <code>Theme::cornerRadius</code>（原硬编码蓝 + 固定 4）；<code>WM_NCHITTEST</code> 里自定义标题栏按钮<strong>优先于缩放边框</strong>（最大化按钮角落不再被 <code>HTTOPRIGHT</code> 抢走 → Win11 Snap Layouts 可弹）。</li>
+<li><strong>工程</strong>：<code>pch.h</code> 不再包含本库头（改库头不再整份重建 PCH）；新增 <code>UIElement::MarkUserColor()</code> 统一 40+ 处“用户设色”标记；删除死代码 <code>ListView::FindEnabledFrom</code>。</li>
+<li><strong>文档</strong>：<code>docs/pitfalls.md</code> / <code>AGENTS.md</code> 持续维护。</li>
+<li><strong>v1.23.0</strong>：</li>
+<li><strong>新增 · <code>ZufyUIHwndView.h</code>（<code>HwndView</code>）</strong>：原生 HWND 内容宿主。主窗口是 NRB+DComp（子 HWND 不合成），故用<strong>顶层 owned 弹窗</strong>作宿主；<code>SetContentHwnd</code> 把外部窗口 <code>SetParent</code> 成宿主的 <code>WS_CHILD</code>（可跨进程）并显式显示。宿主移动时子窗口由系统一起走；裁剪 = 宿主客户区 + <code>SetWindowRgn</code>（元素矩形 ∩ 主窗口 ∩ 祖先 <code>GetClipRect</code>，含 <code>ScrollViewer</code> 视口）。支持 <code>SetObscured</code>、<code>SetOnBoundsChanged</code>、<code>SetFill*</code>。</li>
+<li><strong>新增 · <code>Window</code> 外部视觉挂载</strong>：<code>CreateExternalVisual()</code>（WinRT <code>ContainerVisual</code>，插根视觉最上层，供 WebView2 <code>put_RootVisualTarget</code>）、<code>SetExternalVisualBounds</code>（DIP→物理像素）、<code>RemoveExternalVisual</code>；<code>AddOverlaySync/RemoveOverlaySync/SyncOverlays</code>（浮窗统一同步）。</li>
+<li><strong>性能</strong>：浮窗同步改为<strong>窗口级单点</strong>（<code>WM_MOVE/WM_SIZE/WM_DPICHANGED</code> 立即同步 + 共享 16ms 兜底），去掉每实例定时器；缓存 DPI/客户区；跳过冗余 <code>SetWindowPos</code>、按变化带 <code>SWP_NOSIZE/NOMOVE</code>；demo 全色图静态部分缓存 DIB。</li>
+<li><strong>修复 · <code>NumberBox</code></strong>：空文本错误态在文本恢复为<strong>合法数值</strong>时清除；<code>ResetToDefault</code> 在通知应用后强制清错误；步进/清除按钮改为<strong>按下即触发</strong>（不再用会变化的矩形二次判定，修复点 × 后仍红）。</li>
+<li><strong>修复 · 数据视图填充</strong>：<code>ListView</code>/<code>TableView</code>/<code>TreeView</code> 的 <code>MeasureOverride</code> 认 <code>SetFillWidth/SetFillHeight</code>（与图表一致），不再固定返回默认 200/400。</li>
+<li><strong>demo</strong>：新增「原生HWND」页（GDI 全色图 + Card/Grid/Column/ScrollViewer 多布局 + 进程外 <code>--outproc</code> 生产者窗口托管）。</li>
+<li><strong>v1.23.1</strong>：</li>
+<li><strong>修复（布局 / 命中）</strong>：<code>PageHost::MeasureOverride</code> <strong>测量所有页面</strong>。此前 <code>PageHost</code> 只 <code>Arrange</code> 页面，而 <code>Page::Arrange</code> 仅在尺寸变化时补测 → 页面内元素由隐藏变可见（如选下拉后 <code>SetVisible(true)</code> 的 <code>Expander</code> 卡片）不会重测，新元素 <code>arrangedRect</code> 为 0（无边框、<code>HitTest</code> 点不到），直到窗口尺寸变化才恢复。未变脏的页面命中 <code>Measure</code> 缓存，不增加重复测量。</li>
+<li><strong>v1.23.2</strong>：</li>
+<li><strong>构建</strong>：<code>ZufyUI.vcxproj</code> / <code>ZufyUIDebugger.vcxproj</code> 的 <strong>Debug|Win32</strong> / <strong>Debug|x64</strong> 补 <code>/bigobj</code>（Release 已有）；全量 Release/Debug 构建通过。</li>
+<li><strong>v1.23.3</strong>：</li>
+<li><strong>Button</strong>：内部 <code>Label</code> 成为真正的子元素（富文本 <code>GetLabel()-&gt;AddChild</code> / <code>SetContent</code>）；新增右侧下拉区 <code>SplitClicked</code> / <code>SetSplitMenu</code> / <code>SetSplitButton</code>。</li>
+<li><strong>修复（下拉菜单位置）</strong>：<code>GetDpiScale()</code> 返回 96/144（不是 1.0/1.5）；旧乘法会把菜单送到屏幕右下角。除以 96 后菜单会落在按钮下方，demo 不再弹 MessageBox。</li>
+<li><strong>修复</strong>：<code>SetBackdrop(Acrylic/Mica)</code> 在未显式设 tint 时不再用不透明白盖住系统材质；<code>ListView::SetItemHeight</code> 夹到 ≥1px，Draw/命中不再除零。</li>
+<li><strong>文档/清理</strong>：<code>HwndView</code> 跨进程风险说明；<code>WM_ACTIVATE</code> 冗余判断、<code>&lt;cstring&gt;</code>、demo 空回调清理。</li>
+<li><strong>v1.24.0</strong>（<strong>含破坏性变更</strong>）：</li>
+<li><strong>信号生命周期</strong>：<code>ConnectionState::alive</code> 改为原子；<code>Connection::disconnect</code> / 接收者析构会逻辑取消已排队的 <code>UIThread</code> / <code>NewThread</code> 任务；<code>Fire</code> 与信号析构并发明确为 UB。</li>
+<li><strong>接收者上下文</strong>：<code>UIElement</code> / <code>Window</code> 继承 <code>ConnectionOwner</code>，<code>elem-&gt;Connect(...)</code> / <code>Connect(elem, ...)</code> / <code>sig.connect(elem, ...)</code> 自动随接收者断开；新增自由 <code>Connect</code> 与 <code>ConnectWeak</code>。</li>
+<li><strong>破坏性</strong>：<code>ZSignal</code> 不可拷贝/移动；成员函数指针改用 <code>Connect(elem, sig, &amp;Class::Method)</code> / <code>ConnectWeak</code>；<code>elem-&gt;Connect(sig, &amp;Class::Method)</code> 不再支持。</li>
+<li><strong>注意</strong>：<code>Menu</code> / <code>MenuItem</code> / <code>Timer</code> 仍用 <code>signal.connect</code>，不自动断开；信号参数按左值传递。</li>
+<li><strong>v1.25.0</strong>：</li>
+<li><strong>新增 · <code>Drawer</code></strong>：左/右/上/下 × Overlay / Push / Permanent；圆角遮罩、面板圆角/边框/外侧阴影、Esc/点外部关闭。</li>
+<li><strong>新增 · <code>Window::AddKeyHandler / RemoveKeyHandler</code></strong>：临时窗口级键处理器。</li>
+<li><strong>改进</strong>：<code>ScrollViewer</code> 裁剪出血跟随内容 <code>GetBleed()</code>；测试改名 <code>zufyui_tests</code>，新增信号专项与 Drawer 测试（213 项）。</li>
+<li><strong>v1.30.0</strong>：右键菜单支持 <code>MenuItem::Type::Row</code> 横向行（2–6 列、Inline/IconTop、Equal/ContentFit、行内分隔与独立状态、图标/图片、快捷键和子菜单）；菜单栏位置恢复内容根 margin 契约。</li>
+<li><strong>v1.31.0</strong>：<code>TableView</code> 新增精确单元格命中、无滚动恢复选择和滚动偏移读写；<code>Label::SetText</code> 显式失效缓存；<code>ComboBox</code> 的绘制、命中、动画和宽度限制共用最终弹层几何；菜单 Home/End 与行内方向键跳过不可用项。</li>
+<li><strong>v2.0.0</strong>：新增资源 / 模板 / 状态三层 <code>StyleProvider</code> 与应用、窗口、元素、part 级联；内置 Fluent 基线及 Gallery、厂商渐变、紧凑示例；大表面默认 40% 透明并可全局/局部覆盖；Card 支持整卡交互、默认不缓存及 <code>Filled/Outer/OuterInner</code> 阴影；统一 Row/ComboBox/ScrollViewer 宽度约束、滚动条轴特判、滚轮后 Hover 刷新和逐帧指数平滑滚动。</li>
+<li><strong>v1.29.1</strong>：修复 PageHost EaseOut 反向进度、动画期间命中变换和动画中删页索引；<code>OnPointerCancel</code> 已接入 <code>WM_CANCELMODE/WM_CAPTURECHANGED</code>（OLE 拖出豁免）；菜单等非标准窗口恢复 <code>Opening/Opened</code>。</li>
+<li><strong>v1.29.0</strong>：指针/焦点/输入反馈（光标状态、拖动取消、TextBox 焦点样式/光标/密码眼睛、ComboBox 键盘、Slider 松手、数据视图/滚动条/Expander 指针）；窗口过渡动画 <code>SetTransitionDurations</code>/<code>PresentationState</code>/<code>DefaultWindowSetup</code>；菜单回调 <code>QueueToUIThread</code>、PageHost 反向导航；Expander/SettingsList/图表字体继承、MenuBar/Button/EnsureVisible 修正；API 文档乱码与第 8 章标题修复。</li>
+<li><strong>v1.28.0</strong>：非阻塞 Present / 高刷新帧节拍（<code>SetNonBlockingPresent</code> / <code>SetDisplayFramePacing</code> / <code>GetDisplayRefreshHz</code>）；私有 <code>IDWriteFontCollection</code>；UIA 根/子 provider 统一断开、<code>WM_DESTROY</code> 清理 UIA 事件映射；菜单默认同步提示策略。</li>
+<li><strong>v1.27.3</strong>：窗口弹出行为。<code>Placement</code>（居中 owner/屏幕）、<code>FollowOwner</code>、<code>MoveBounds</code>（owner 客户区/显示器工作区）、<code>CloseReason</code>、<code>RequestClose/ForceClose</code> 与关闭拦截信号；<code>SetMovable/SetCloseEnabled/SetCloseOnEscape</code>；自定义标题栏按钮随窗口策略同步；弹窗首帧预推进。</li>
+<li><strong>v1.27.2</strong>：</li>
+<li>窗口裸指针/UIA 生命周期：<code>Window::ForgetElement</code> 统一注销焦点/按下/捕获/悬停/tooltip/待重绘/UIA provider；<code>SetParent</code> 脱离时提前注销，<code>UiaDisconnectProvider</code> 修复 CFG 崩溃。</li>
+<li><code>TreeView::SetStretchLastColumn</code>（默认开）末列补宽；SplitView 按钮方向/禁用态、全页面滑动切换与折叠钳制；TrayIcon v3/v4 点击回退；Drawer 关闭刷新；Card margin；密码框眼睛按钮；MessageBox 尺寸修复。</li>
+<li><strong>v1.27.1</strong>：停用实验性独立渲染线程，保留 VBLANK 帧同步；右键菜单适配非 DWM chrome；修复菜单栏残留 hover、标题栏隐藏/切回原生标题栏后的菜单位置；resize 时同步提交新帧，避免布局更新但画面透明。</li>
+<li><strong>v1.27.0</strong>：</li>
+<li><strong>Windows 10 Acrylic</strong>：Win10 在创建 HostBackdropBrush 前启用 <code>ACCENT_ENABLE_HOSTBACKDROP</code>，保留自定义模糊/色调/噪点链；不再把 Win11 专属 DWM 属性写到 Win10。</li>
+<li><strong>DWM / Snap</strong>：自定义边框在 Win10/Win11 都保留 <code>DwmExtendFrameIntoClientArea({1,1,1,1})</code>；<code>WM_SIZE</code>/<code>WM_WINDOWPOSCHANGED</code> 后重新挂 frame 状态，修复 Snap 丢边框/阴影。</li>
+<li><strong>渲染驱动</strong>：新增 <code>RenderDriver</code> / <code>SetRenderDriver()</code> / <code>GetActiveRenderDriver()</code> / <code>GetRenderDeviceName()</code>；demo 支持 <code>--warp</code> / <code>--gpu</code> 与首页重启切换。WARP 只改变应用内容渲染，DWM/Compositor 仍可能使用 GPU。</li>
+<li><strong>破坏性</strong>：删除公开圆角 API <code>WindowCorner</code>、<code>SetWindowCorner()</code>、<code>GetWindowCorner()</code> 与 DSL <code>corner()</code>；Win10 保持系统直角，Win11 跟随 DWM，自定义圆角需自行调用 Win32 DWM API。</li>
+<li><strong>控件/演示</strong>：标题栏三件套字形在 Win10 正确回退到 <code>Segoe MDL2 Assets</code>；最大化按钮随系统 Snap/还原状态刷新；拖动/缩放期间暂停 UI 动画更新。</li>
+<li><strong>v1.26.0</strong>：</li>
+<li><strong>布局</strong>：Grid 显式宽高进入 cell 测量；Row/Column 有限主轴分配；Card/Page/ScrollViewer 空内容显式尺寸；Button 关闭 autoSize 也测量内容；Label 显式宽度参与 Wrap；ScrollViewer 不在 Arrange 重测。</li>
+<li><strong>UIA</strong>：provider 缓存/context 与 COM 回调线程同步，修复 CFG <code>FAST_FAIL_GUARD_ICALL_CHECK_FAILURE</code>。</li>
+<li><strong>控件</strong>：Expander 首次展开/折叠再展开/裁剪修复；ToggleSwitch 按住拖动切换；Slider 拖动跟手、点击/吸附缓动、<code>GetDisplayValue()</code>。</li>
 </ul>
-</div>
-<nav class="chapter-nav"><a class="prev" href="API.21.html"><span class="nav-label">&#8592; 上一章</span><span class="nav-title">版本变化摘录</span><span class="nav-desc">v1.15.0 → v1.29.1</span></a><a class="next" href="API.23.html"><span class="nav-label">下一章 &#8594;</span><span class="nav-title">附录</span><span class="nav-desc">默认值与信号索引</span></a></nav>
+<nav class="chapter-nav"><a class="prev" href="API.21.html"><span class="nav-label">&#8592; 上一章</span><span class="nav-title">无障碍与调试通道</span><span class="nav-desc">UIA + SetDebugEnabled（v1.17.0）</span></a><a class="next" href="API.23.html"><span class="nav-label">下一章 &#8594;</span><span class="nav-title">易错点总表</span><span class="nav-desc">按主题速查</span></a></nav>
         </main>
     </div>
 

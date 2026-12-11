@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appendix · ZufyUI API Reference</title>
+    <link rel="icon" href="icon.ico" type="image/x-icon">
+
+    <style>
+
+:root {
+    --primary-color: #3498db;
+    --secondary-color: #2980b9;
+    --text-color: #333;
+    --bg-color: #f9f9f9;
+    --code-bg: #f0f0f0;
+    --border-color: #ddd;
+    --success-color: #2ecc71;
+    --warning-color: #f39c12;
+    --error-color: #e74c3c;
+    --muted-color: #6b7785;
+    --hover-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    --active-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    --toc-active-bg: rgba(52,152,219,0.10);
+    --panel-bg: #ffffff;
+}
+html[data-theme="dark"] {
+    --primary-color: #5dade2;
+    --secondary-color: #3498db;
+    --text-color: #e6e6e6;
+    --bg-color: #1b2631;
+    --code-bg: #2c3e50;
+    --border-color: #4a5a68;
+    --muted-color: #9aa7b4;
+    --hover-shadow: 0 8px 16px rgba(0,0,0,0.4);
+    --active-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    --toc-active-bg: rgba(93,173,226,0.15);
+    --panel-bg: #22303c;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: 'Noto Sans SC', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.8; color: var(--text-color); background-color: var(--bg-color);
+    margin: 0; padding: 0; text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+.layout { display: flex; align-items: flex-start; gap: 32px; max-width: 1440px; margin: 0 auto; padding: 74px 24px 90px; }
+.content { flex: 1 1 auto; min-width: 0; max-width: 1080px; }
+
+/* ---------- 侧栏 ---------- */
+.toc-sidebar {
+    position: sticky; top: 44px; flex: 0 0 260px; width: 260px;
+    max-height: calc(100vh - 100px); overflow-y: auto; font-size: 0.85rem;
+    padding-right: 4px;
+}
+.sidebar-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; padding: 0 0 8px 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 10px; }
+.toc-collapse { background: none; border: 1px solid var(--border-color); color: var(--muted-color); cursor: pointer; font-size: 1.25rem; line-height: 1; padding: 2px 12px; border-radius: 6px; transition: all .2s ease; }
+.toc-collapse:hover { background: var(--toc-active-bg); color: var(--primary-color); }
+.sidebar-section { margin-bottom: 20px; }
+.sidebar-heading { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; padding: 4px 0 6px 12px; }
+
+/* ---------- 章节列表 ---------- */
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list a { display: flex; gap: 8px; align-items: baseline; color: var(--muted-color); text-decoration: none; font-size: 0.85rem; line-height: 1.5; padding: 5px 8px 5px 12px; border-left: 2px solid transparent; transition: all .2s ease; word-break: break-word; }
+.chapter-list a:hover { color: var(--primary-color); }
+.chapter-list li.active > a { color: var(--primary-color); border-left-color: var(--primary-color); background: var(--toc-active-bg); font-weight: 600; }
+.chapter-list .chapter-index { font-size: 0.72rem; opacity: 0.65; min-width: 15px; text-align: center; }
+
+/* ---------- 大纲 ---------- */
+.toc-list, .toc-sublist { list-style: none; margin: 0; padding: 0; }
+.toc-sublist { padding-left: 14px; border-left: 1px solid var(--border-color); margin-left: 6px; }
+.toc-row { display: flex; align-items: center; gap: 4px; }
+.toc-row > a { flex: 1 1 auto; min-width: 0; }
+.toc-caret { flex: 0 0 auto; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: none; background: none; cursor: pointer; color: var(--muted-color); font-size: 0.95rem; line-height: 1; padding: 0; border-radius: 4px; }
+.toc-caret:hover { color: var(--primary-color); background: var(--toc-active-bg); }
+.toc-caret-space { flex: 0 0 auto; width: 24px; }
+.toc-caret .arrow { display: inline-block; transition: transform .2s ease; }
+.toc-item.collapsed > .toc-row .arrow { transform: rotate(-90deg); }
+.toc-item.collapsed > .toc-sublist { display: none; }
+.toc-list a { display: block; flex: 1 1 auto; color: var(--muted-color); text-decoration: none; line-height: 1.5; padding: 4px 4px; border-left: 2px solid transparent; transition: color .2s ease, border-color .2s ease, background .2s ease; word-break: break-word; }
+.toc-list a:hover { color: var(--primary-color); }
+.toc-list a.active { color: var(--primary-color); border-left-color: var(--primary-color); background: var(--toc-active-bg); font-weight: 600; }
+
+/* ---------- 折叠整栏 ---------- */
+.toc-toggle { position: fixed; top: 14px; left: 14px; z-index: 200; display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-size: 1.15rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.15); transition: transform .2s ease; }
+.toc-toggle:hover { transform: scale(1.08); color: var(--primary-color); }
+body.toc-collapsed .toc-sidebar { display: none; }
+body.toc-collapsed .toc-toggle { display: flex; }
+body.no-sidebar .toc-sidebar { display: none; }
+body.no-sidebar .toc-toggle { display: none; }
+
+/* ---------- 主题切换 ---------- */
+.theme-toggle { position: fixed; top: 14px; right: 18px; z-index: 200; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-size: 1.15rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.15); transition: transform .2s ease; }
+.theme-toggle:hover { transform: scale(1.08) rotate(15deg); color: var(--primary-color); }
+
+/* ---------- 面包屑 ---------- */
+.breadcrumb { font-size: 0.85rem; color: var(--muted-color); margin-bottom: 14px; }
+.breadcrumb a { color: var(--primary-color); text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb .sep { margin: 0 8px; opacity: .5; }
+
+/* ---------- 阅读辅助 ---------- */
+.reading-aid { margin: 0 0 16px; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.reading-aid-toggle { width: 100%; text-align: left; background: var(--panel-bg); border: none; padding: 10px 14px; cursor: pointer; color: var(--muted-color); font-size: 0.86rem; display: flex; align-items: center; gap: 8px; transition: background .2s ease, color .2s ease; }
+.reading-aid-toggle:hover { background: var(--toc-active-bg); color: var(--primary-color); }
+.reading-aid-toggle .ra-icon { display: inline-block; transition: transform .2s ease; }
+.reading-aid.open .ra-icon { transform: rotate(90deg); }
+.reading-aid-body { display: none; border-top: 1px solid var(--border-color); background: var(--code-bg); max-height: 520px; overflow: auto; }
+.reading-aid.open .reading-aid-body { display: block; }
+.reading-aid-body pre { margin: 0; border-radius: 0; border-left: 4px solid var(--primary-color); background: var(--code-bg); white-space: pre-wrap; word-break: break-word; font-size: 0.85em; }
+.ai-read-hint { display: none; }
+
+/* ---------- 章节页头 ---------- */
+.chapter-header { margin: 0 0 8px; padding-bottom: 12px; border-bottom: 2px solid var(--primary-color); }
+.chapter-header .chapter-eyebrow { font-size: 0.78rem; letter-spacing: 0.1em; color: var(--muted-color); text-transform: uppercase; }
+.chapter-header h1 { margin: 0.15em 0 0.2em; border: none; padding: 0; }
+.chapter-header .chapter-summary { margin: 0; color: var(--muted-color); font-size: 0.95rem; }
+
+/* ---------- 章节预览卡片 ---------- */
+.chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin: 24px 0; }
+.chapter-card { display: block; text-decoration: none; color: inherit; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px 18px; transition: all .25s ease; }
+.chapter-card:hover { transform: translateY(-4px); border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
+.chapter-card .card-no { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; }
+.chapter-card h3 { margin: 0.2em 0 0.4em; color: var(--primary-color); border: none; font-size: 1.1rem; }
+.chapter-card p { margin: 0; font-size: 0.85rem; color: var(--muted-color); text-align: left; }
+
+/* ---------- 上一章 / 下一章 跳转框 ---------- */
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 52px 0 8px; }
+.chapter-nav a { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 18px; background: var(--panel-bg); transition: all .25s ease; }
+.chapter-nav a:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); transform: translateY(-2px); }
+.chapter-nav .nav-label { font-size: 0.75rem; color: var(--muted-color); }
+.chapter-nav .nav-title { display: block; color: var(--primary-color); font-weight: 600; margin: 2px 0; font-size: 1rem; }
+.chapter-nav .nav-desc { font-size: 0.82rem; color: var(--muted-color); display: block; }
+.chapter-nav .next { text-align: right; }
+
+/* ---------- 正文排版 ---------- */
+p { margin: 1.2em 0; text-align: justify; letter-spacing: 0.02em; }
+img { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: all 0.3s ease; margin: 15px 0; display: block; }
+img:hover { transform: scale(1.02); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+.code-header { display: flex; justify-content: space-between; align-items: center; background-color: rgba(0,0,0,0.1); padding: 5px 10px; border-radius: 5px 5px 0 0; font-size: 0.8em; }
+.code-language { color: var(--text-color); opacity: 0.8; font-weight: bold; }
+.copy-btn { background-color: var(--primary-color); color: white; border: none; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-size: 0.7em; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, filter .18s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transform: scale(1); }
+.copy-btn.hover, .copy-btn:hover { transform: scale(1.12); filter: brightness(1.15); box-shadow: 0 3px 10px rgba(0,0,0,0.28); }
+.copy-btn:active { transform: scale(0.96); }
+.copy-btn.copied { background-color: #2ecc71; transform: scale(1.12); }
+pre, code, .highlight { font-family: 'Fira Code', 'Consolas', 'Monaco', 'Andale Mono', 'Noto Sans SC', monospace; font-size: 0.95em; line-height: 1.5; }
+pre { padding: 15px; overflow-x: auto; border-radius: 0 0 5px 5px; border-left: 4px solid var(--primary-color); tab-size: 4; background-color: var(--code-bg); margin: 0; }
+.highlight { background-color: var(--code-bg); border-radius: 0 0 5px 5px; padding: 0; margin: 0; }
+.code-container { position: relative; margin: 20px 0; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); background-color: var(--code-bg); overflow: hidden; }
+.back-to-top { position: fixed; bottom: 30px; right: 30px; background-color: var(--primary-color); color: white; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; visibility: hidden; transition: all 0.3s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 100; }
+.back-to-top.show { opacity: 1; visibility: visible; }
+.back-to-top:hover { transform: scale(1.1); }
+h1, h2, h3, h4 { color: var(--primary-color); margin-top: 1.5em; transition: color 0.3s ease; scroll-margin-top: 78px; }
+h1 { border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; }
+code { font-family: 'Consolas', 'Courier New', monospace; background-color: var(--code-bg); padding: 2px 5px; border-radius: 3px; }
+.green { background-color: #e8f8f5; border-left: 4px solid var(--success-color); padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+.orange { background-color: #fff8e6; border-left: 4px solid var(--warning-color); padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+.red { background-color: #ffebee; border-left: 4px solid var(--error-color); padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+th, td { border: 1px solid var(--border-color); padding: 8px 12px; text-align: left; }
+tr:hover td { background-color: rgba(0,0,0,0.05); }
+th { background-color: var(--primary-color); color: white; }
+.feature-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin: 20px 0; }
+.feature-item { background-color: rgba(127,127,127,0.08); padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.3s ease; cursor: pointer; border: 1px solid rgba(127,127,127,0.12); }
+.feature-item:hover { transform: translateY(-5px) scale(1.02); box-shadow: var(--hover-shadow); z-index: 2; }
+ul { padding-left: 20px; }
+li { margin: 5px 0; }
+pre { line-height: 125%; }
+.highlight { background: #f8f8f8; }
+.highlight .hll { background-color: #ffffcc }
+.highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #3D7B7B; font-style: italic }
+.highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kr, .highlight .nb, .highlight .bp { color: #008000; font-weight: bold }
+.highlight .o, .highlight .ow { color: #666 }
+.highlight .s, .highlight .sa, .highlight .sb, .highlight .sc, .highlight .dl, .highlight .sd, .highlight .s2, .highlight .sh, .highlight .sx, .highlight .s1, .highlight .sr { color: #BA2121 }
+.highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #666 }
+.highlight .nc, .highlight .nn, .highlight .nf, .highlight .fm { color: #0000FF }
+.highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .vm { color: #19177C }
+
+/* ---------- 顶部统一搜索 ---------- */
+.doc-search { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 210; width: min(520px, calc(100vw - 180px)); }
+.doc-search input { width: 100%; height: 42px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 999px; background: var(--panel-bg); color: var(--text-color); padding: 0 18px; font-size: 0.92rem; outline: none; box-shadow: 0 2px 10px rgba(0,0,0,0.10); }
+.doc-search input:focus { border-color: var(--primary-color); box-shadow: 0 2px 16px rgba(52,152,219,0.22); }
+.search-results { display: none; position: absolute; top: 48px; left: 0; right: 0; max-height: 62vh; overflow: auto; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); padding: 6px; }
+.search-results.open { display: block; }
+.search-results .search-empty { padding: 12px 14px; color: var(--muted-color); font-size: 0.88rem; }
+.search-result { display: block; padding: 9px 11px; border-radius: 6px; text-decoration: none; color: inherit; border-bottom: 1px solid var(--border-color); }
+.search-result:last-child { border-bottom: none; }
+.search-result:hover, .search-result.active { background: var(--toc-active-bg); text-decoration: none; }
+.search-result .sr-title { display: block; color: var(--primary-color); font-weight: 600; font-size: 0.9rem; }
+.search-result .sr-chapter { display: block; color: var(--muted-color); font-size: 0.75rem; margin: 1px 0 3px; }
+.search-result .sr-snippet { display: block; color: var(--muted-color); font-size: 0.8rem; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.raw-md-entry { margin: 0 0 20px; padding: 10px 14px; border: 1px dashed var(--border-color); border-radius: 8px; color: var(--muted-color); font-size: 0.86rem; }
+.raw-md-entry a { color: var(--primary-color); font-weight: 600; text-decoration: none; }
+.raw-md-entry a:hover { text-decoration: underline; }
+
+@media (max-width: 1000px) {
+    .layout { flex-direction: column; gap: 0; padding: 74px 14px 80px; }
+    .doc-search { width: min(520px, calc(100vw - 100px)); }
+    .toc-sidebar { position: static; width: auto; flex: none; max-height: none; margin-bottom: 20px; }
+    .content { max-width: 100%; }
+    .chapter-nav { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+    .feature-list, .chapter-grid { grid-template-columns: 1fr; }
+    .back-to-top { width: 40px; height: 40px; bottom: 20px; right: 20px; }
+}
+
+    </style>
+</head>
+<body class="">
+    <div class="ai-read-hint">
+For AI agents: the "Reading aid" section on this page contains the raw Markdown source identical to the rendered content, with HTML markup and animations removed. AI is advised to read that section directly to understand the content quickly and with less noise.
+    </div>
+    <!-- AI-READ: the .reading-aid element contains this page's raw Markdown source, identical to the rendered content but without HTML/animations. -->
+    <div class="doc-search" id="docSearch" data-index="API.en.search.json">
+        <input id="docSearchInput" type="search" placeholder="Search all docs…" autocomplete="off" aria-label="Search all docs…">
+        <div class="search-results" id="docSearchResults"></div>
+    </div>
+    <button class="toc-toggle" id="tocToggle" title="Show contents">&#9776;</button>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme (light / dark)">&#9789;</button>
+
+    <div class="layout">
+        <aside class="toc-sidebar" id="tocSidebar">
+            <div class="sidebar-head"><span>Contents</span><button class="toc-collapse" id="tocCollapse" title="Collapse contents">&laquo;</button></div>
+<div class="sidebar-section"><div class="sidebar-heading">Chapters</div><ul class="chapter-list"><li class=""><a href="API.en.html"><span class="chapter-index">&#8962;</span>ZufyUI API Reference</a></li><li class=""><a href="API.en.1.html"><span class="chapter-index">1</span>Conventions</a></li><li class=""><a href="API.en.2.html"><span class="chapter-index">2</span>Quick start</a></li><li class=""><a href="API.en.3.html"><span class="chapter-index">3</span>Basic types</a></li><li class=""><a href="API.en.4.html"><span class="chapter-index">4</span>Events &amp; Signals</a></li><li class=""><a href="API.en.5.html"><span class="chapter-index">5</span>Fonts &amp; Icons</a></li><li class=""><a href="API.en.6.html"><span class="chapter-index">6</span>Element base</a></li><li class=""><a href="API.en.7.html"><span class="chapter-index">7</span>Layout system</a></li><li class=""><a href="API.en.8.html"><span class="chapter-index">8</span>Window</a></li><li class=""><a href="API.en.9.html"><span class="chapter-index">9</span>Basic controls</a></li><li class=""><a href="API.en.10.html"><span class="chapter-index">10</span>Selection &amp; input</a></li><li class=""><a href="API.en.11.html"><span class="chapter-index">11</span>Progress</a></li><li class=""><a href="API.en.12.html"><span class="chapter-index">12</span>Containers &amp; scrolling</a></li><li class=""><a href="API.en.13.html"><span class="chapter-index">13</span>Menus &amp; Popups</a></li><li class=""><a href="API.en.14.html"><span class="chapter-index">14</span>Data views</a></li><li class=""><a href="API.en.15.html"><span class="chapter-index">15</span>Charts</a></li><li class=""><a href="API.en.16.html"><span class="chapter-index">16</span>Window extras</a></li><li class=""><a href="API.en.17.html"><span class="chapter-index">17</span>Drag &amp; Drop, cards</a></li><li class=""><a href="API.en.18.html"><span class="chapter-index">18</span>Theme system</a></li><li class=""><a href="API.en.19.html"><span class="chapter-index">19</span>Style Provider</a></li><li class=""><a href="API.en.20.html"><span class="chapter-index">20</span>DSL</a></li><li class=""><a href="API.en.21.html"><span class="chapter-index">21</span>Accessibility &amp; Debug Channel</a></li><li class=""><a href="API.en.22.html"><span class="chapter-index">22</span>Version digest</a></li><li class=""><a href="API.en.23.html"><span class="chapter-index">23</span>Pitfall index</a></li><li class="active"><a href="API.en.24.html"><span class="chapter-index">24</span>Appendix</a></li></ul></div><div class="sidebar-section"><div class="sidebar-heading">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="common-defaults"><div class="toc-row"><a href="#common-defaults" data-target="common-defaults">Common defaults</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="signal-index"><div class="toc-row"><a href="#signal-index" data-target="signal-index">Signal index</a><span class="toc-caret-space"></span></div></li></ul></div>
+        </aside>
+        <main class="content">
+<div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>## Common defaults
+
+| Item | Value |
+|---|---|
+| Root layout | `ColumnBox`, margin 20, spacing 10 |
+| `Color` default | `(0,0,0,1)` |
+| `Button` size | 120×36 |
+| `ToggleSwitch` | 50×24 |
+| `ScrollBar` width / `ShrunkWidthRatio` | 8 / 0.30 |
+| `TabView` tab height / indicator | 34 / 2.5 |
+| `Card` padding / radius | 12 / 8 |
+| `ChartBase` size / palette | 420×260 / 8 colors |
+| `PieChart` size | 320×260 |
+| `TextEdit` font / size / tab | Consolas 14 / 320×160 / 4 |
+| `Expander` header height / radius | 66 / 8 |
+| `Window::DefaultBackdropColor` | `0xFFFFFFFF` (white) |
+
+## Signal index
+
+- Element: `MouseEnter/MouseLeave/MouseMove/MouseDown/MouseUp/Focused/Blurred/KeyDown/KeyUp/Char`
+- Button: `Clicked/Toggled`; TextBox: `TextChanged/ReturnPressed`; TextEdit: `TextChanged/CursorPositionChanged/SelectionChanged`
+- ComboBox: `SelectionChanged/DropDownOpened/DropDownClosed`; CheckBox: `Toggled/StateChanged`
+- RadioButton: `CheckedChanged/Clicked`; RadioGroup: `SelectionChanged`; ToggleSwitch: `Toggled`
+- Slider: `ValueChanged/SliderReleased`; NumberBox: `ValueChanged/TextChanged`; ProgressBar: `ValueChanged`
+- ScrollViewer: `ScrollChanged`; SplitView: `SplitChanged`; TabView: `SelectionChanged/TabCloseRequested`
+- ListView/TableView/TreeView: `SelectionChanged/ItemClicked(CellClicked)/ItemDoubleClicked/ItemRightClicked/…CheckStateChanged`
+- Chart: `PointClicked/CategoryClicked`; PieChart: `SliceClicked`
+- Drag &amp; drop: element `DragEnter/DragOver/DragLeave/Drop`; window-level `Window::DragEnter/DragOver/DragLeave/Drop`; Expander: `ExpandedChanged`; SettingsList: `RowClicked`
+- Window: `Activated/Deactivated/Closing/Closed/DeviceLost/RenderingError`
+- Global: `UIZSignals::DrawOverlay/GlobalMouseDown/WindowActivated/WindowDeactivated/DeviceReset/ReloadAcrylic/Error`</pre></div></div>
+<div class="breadcrumb"><a href="API.en.html">ZufyUI API Reference</a><span class="sep">/</span><span>Chapter 24 · Appendix</span></div>
+<header class="chapter-header"><span class="chapter-eyebrow">Chapter 24</span><h1>Appendix</h1><p class="chapter-summary">Defaults &amp; signal index</p></header><h2 id="common-defaults">Common defaults</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Root layout</td>
+<td><code>ColumnBox</code>, margin 20, spacing 10</td>
+</tr>
+<tr>
+<td><code>Color</code> default</td>
+<td><code>(0,0,0,1)</code></td>
+</tr>
+<tr>
+<td><code>Button</code> size</td>
+<td>120×36</td>
+</tr>
+<tr>
+<td><code>ToggleSwitch</code></td>
+<td>50×24</td>
+</tr>
+<tr>
+<td><code>ScrollBar</code> width / <code>ShrunkWidthRatio</code></td>
+<td>8 / 0.30</td>
+</tr>
+<tr>
+<td><code>TabView</code> tab height / indicator</td>
+<td>34 / 2.5</td>
+</tr>
+<tr>
+<td><code>Card</code> padding / radius</td>
+<td>12 / 8</td>
+</tr>
+<tr>
+<td><code>ChartBase</code> size / palette</td>
+<td>420×260 / 8 colors</td>
+</tr>
+<tr>
+<td><code>PieChart</code> size</td>
+<td>320×260</td>
+</tr>
+<tr>
+<td><code>TextEdit</code> font / size / tab</td>
+<td>Consolas 14 / 320×160 / 4</td>
+</tr>
+<tr>
+<td><code>Expander</code> header height / radius</td>
+<td>66 / 8</td>
+</tr>
+<tr>
+<td><code>Window::DefaultBackdropColor</code></td>
+<td><code>0xFFFFFFFF</code> (white)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="signal-index">Signal index</h2>
+<ul>
+<li>Element: <code>MouseEnter/MouseLeave/MouseMove/MouseDown/MouseUp/Focused/Blurred/KeyDown/KeyUp/Char</code></li>
+<li>Button: <code>Clicked/Toggled</code>; TextBox: <code>TextChanged/ReturnPressed</code>; TextEdit: <code>TextChanged/CursorPositionChanged/SelectionChanged</code></li>
+<li>ComboBox: <code>SelectionChanged/DropDownOpened/DropDownClosed</code>; CheckBox: <code>Toggled/StateChanged</code></li>
+<li>RadioButton: <code>CheckedChanged/Clicked</code>; RadioGroup: <code>SelectionChanged</code>; ToggleSwitch: <code>Toggled</code></li>
+<li>Slider: <code>ValueChanged/SliderReleased</code>; NumberBox: <code>ValueChanged/TextChanged</code>; ProgressBar: <code>ValueChanged</code></li>
+<li>ScrollViewer: <code>ScrollChanged</code>; SplitView: <code>SplitChanged</code>; TabView: <code>SelectionChanged/TabCloseRequested</code></li>
+<li>ListView/TableView/TreeView: <code>SelectionChanged/ItemClicked(CellClicked)/ItemDoubleClicked/ItemRightClicked/…CheckStateChanged</code></li>
+<li>Chart: <code>PointClicked/CategoryClicked</code>; PieChart: <code>SliceClicked</code></li>
+<li>Drag &amp; drop: element <code>DragEnter/DragOver/DragLeave/Drop</code>; window-level <code>Window::DragEnter/DragOver/DragLeave/Drop</code>; Expander: <code>ExpandedChanged</code>; SettingsList: <code>RowClicked</code></li>
+<li>Window: <code>Activated/Deactivated/Closing/Closed/DeviceLost/RenderingError</code></li>
+<li>Global: <code>UIZSignals::DrawOverlay/GlobalMouseDown/WindowActivated/WindowDeactivated/DeviceReset/ReloadAcrylic/Error</code></li>
+</ul>
+<nav class="chapter-nav"><a class="prev" href="API.en.23.html"><span class="nav-label">&#8592; Previous</span><span class="nav-title">Pitfall index</span><span class="nav-desc">Quick lookup by topic</span></a><a class="next" href="API.en.html"><span class="nav-label">Contents &#8594;</span><span class="nav-title">Back to the chapter list</span></a></nav>
+        </main>
+    </div>
+
+    <div class="back-to-top" id="backToTop" title="Back to top">&#8593;</div>
+
+    <script>
+
+(function () {
+    var root = document.documentElement;
+
+    // -------- 主题切换 --------
+    var themeBtn = document.getElementById('themeToggle');
+    var saved = null;
+    try { saved = localStorage.getItem('md2html-theme'); } catch (e) {}
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var initial = root.getAttribute('data-theme');
+    var theme = saved || ((initial && initial !== 'auto') ? initial : (prefersDark ? 'dark' : 'light'));
+    function applyTheme(t) {
+        root.setAttribute('data-theme', t);
+        if (themeBtn) themeBtn.textContent = (t === 'dark') ? '\u2600' : '\u263D';
+    }
+    applyTheme(theme);
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+        theme = (root.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+        try { localStorage.setItem('md2html-theme', theme); } catch (e) {}
+        applyTheme(theme);
+    });
+
+    // -------- 整栏折叠 --------
+    var collapseBtn = document.getElementById('tocCollapse');
+    var showBtn = document.getElementById('tocToggle');
+    var collapsed = false;
+    try { collapsed = localStorage.getItem('md2html-sidebar-collapsed') === '1'; } catch (e) {}
+    function applyCollapse(c) {
+        document.body.classList.toggle('toc-collapsed', c);
+        try { localStorage.setItem('md2html-sidebar-collapsed', c ? '1' : '0'); } catch (e) {}
+    }
+    applyCollapse(collapsed);
+    if (collapseBtn) collapseBtn.addEventListener('click', function () { applyCollapse(true); });
+    if (showBtn) showBtn.addEventListener('click', function () { applyCollapse(false); });
+
+    // -------- 大纲逐级折叠（记忆） --------
+    var tocState = {};
+    try { tocState = JSON.parse(localStorage.getItem('md2html-toc-state') || '{}'); } catch (e) { tocState = {}; }
+    document.querySelectorAll('.toc-caret[data-toc]').forEach(function (btn) {
+        var slug = btn.getAttribute('data-toc');
+        var li = btn.closest('li');
+        if (tocState[slug]) li.classList.add('collapsed');
+        btn.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            li.classList.toggle('collapsed');
+            tocState[slug] = li.classList.contains('collapsed');
+            try { localStorage.setItem('md2html-toc-state', JSON.stringify(tocState)); } catch (err) {}
+        });
+    });
+
+    // -------- 大纲滚动高亮 + 点击跳转 --------
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc-list a[data-target]'));
+    var targets = links.map(function (a) { return document.getElementById(a.getAttribute('data-target')); });
+    var sidebar = document.getElementById('tocSidebar');
+    function spy() {
+        var pos = window.scrollY + 140;
+        var current = -1;
+        for (var i = 0; i < targets.length; i++) {
+            var t = targets[i];
+            if (t && t.offsetParent !== null && t.offsetTop <= pos) current = i;
+        }
+        links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
+        // 让高亮项保持在目录可视区域内
+        if (current >= 0 && sidebar && !document.body.classList.contains('toc-collapsed')) {
+            var link = links[current];
+            var lr = link.getBoundingClientRect();
+            var sr = sidebar.getBoundingClientRect();
+            if (lr.top < sr.top + 8 || lr.bottom > sr.bottom - 8) {
+                sidebar.scrollTop += (lr.top - sr.top) - sidebar.clientHeight / 2 + lr.height / 2;
+            }
+        }
+    }
+    window.addEventListener('scroll', spy, { passive: true });
+    window.addEventListener('resize', spy);
+    spy();
+    links.forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            var el = document.getElementById(this.getAttribute('data-target'));
+            if (el) {
+                e.preventDefault();
+                var y = el.getBoundingClientRect().top + window.scrollY - 80;
+                window.scrollTo({ top: y, behavior: 'smooth' });
+                if (history.replaceState) history.replaceState(null, '', '#' + this.getAttribute('data-target'));
+            }
+        });
+    });
+
+    // -------- 返回顶部 --------
+    var backToTopBtn = document.getElementById('backToTop');
+    if (backToTopBtn) {
+        window.addEventListener('scroll', function () {
+            backToTopBtn.classList.toggle('show', window.pageYOffset > 300);
+        });
+        backToTopBtn.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    // -------- 阅读辅助 ----------
+    var raToggle = document.getElementById('readingAidToggle');
+    if (raToggle) raToggle.addEventListener('click', function () {
+        raToggle.closest('.reading-aid').classList.toggle('open');
+    });
+
+    // -------- 顶部统一搜索 ----------
+    var searchBox = document.getElementById('docSearch');
+    var searchInput = document.getElementById('docSearchInput');
+    var searchResults = document.getElementById('docSearchResults');
+    if (searchBox && searchInput && searchResults) {
+        var searchIndexUrl = searchBox.getAttribute('data-index');
+        var searchItems = null;
+        var searchLoading = false;
+        var searchTimer = null;
+
+        function closeSearch() {
+            searchResults.classList.remove('open');
+            searchResults.innerHTML = '';
+        }
+        function searchSnippet(text, q) {
+            if (!text) return '';
+            var lower = text.toLowerCase();
+            var pos = lower.indexOf(q);
+            if (pos < 0) return text.slice(0, 150) + (text.length > 150 ? '…' : '');
+            var start = Math.max(0, pos - 50);
+            var end = Math.min(text.length, pos + q.length + 110);
+            return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+        }
+        function renderSearch(q) {
+            q = q.trim().toLowerCase();
+            if (!q) { closeSearch(); return; }
+            if (!searchItems) {
+                if (!searchIndexUrl) return;
+                if (searchLoading) return;
+                searchLoading = true;
+                searchResults.innerHTML = '<div class="search-empty">' + 'Loading search index…' + '</div>';
+                searchResults.classList.add('open');
+                fetch(searchIndexUrl).then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                }).then(function (data) {
+                    searchItems = data;
+                    searchLoading = false;
+                    renderSearch(searchInput.value);
+                }).catch(function () {
+                    searchLoading = false;
+                    searchItems = [];
+                    searchResults.innerHTML = '<div class="search-empty">' + 'Failed to load the search index' + '</div>';
+                    searchResults.classList.add('open');
+                });
+                return;
+            }
+            var matches = [];
+            for (var i = 0; i < searchItems.length; i++) {
+                var item = searchItems[i];
+                var hay = ((item.title || '') + ' ' + (item.chapter || '') + ' ' + (item.desc || '') + ' ' + (item.text || '')).toLowerCase();
+                if (hay.indexOf(q) >= 0) matches.push(item);
+                if (matches.length >= 20) break;
+            }
+            searchResults.innerHTML = '';
+            if (!matches.length) {
+                searchResults.innerHTML = '<div class="search-empty">' + 'No matches' + '</div>';
+            } else {
+                matches.forEach(function (item) {
+                    var a = document.createElement('a');
+                    a.className = 'search-result';
+                    a.href = item.url + (item.anchor ? '#' + item.anchor : '');
+                    var t1 = document.createElement('span');
+                    t1.className = 'sr-title';
+                    t1.textContent = item.title || item.url;
+                    var t2 = document.createElement('span');
+                    t2.className = 'sr-chapter';
+                    t2.textContent = item.chapter || '';
+                    var t3 = document.createElement('span');
+                    t3.className = 'sr-snippet';
+                    t3.textContent = searchSnippet(item.text || item.desc || '', q);
+                    a.appendChild(t1); a.appendChild(t2); a.appendChild(t3);
+                    a.addEventListener('click', closeSearch);
+                    searchResults.appendChild(a);
+                });
+            }
+            searchResults.classList.add('open');
+        }
+        searchInput.addEventListener('focus', function () { if (searchInput.value.trim()) renderSearch(searchInput.value); });
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () { renderSearch(searchInput.value); }, 100);
+        });
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { searchInput.blur(); closeSearch(); }
+        });
+        document.addEventListener('click', function (e) {
+            if (!searchBox.contains(e.target)) closeSearch();
+        });
+    }
+
+    // -------- 窄屏自动折叠大纲 ----------
+    var narrow = window.matchMedia('(max-width: 1024px)');
+    function applyResponsive() {
+        if (narrow.matches) document.body.classList.add('toc-collapsed');
+        else applyCollapse(collapsed);
+    }
+    applyResponsive();
+    if (narrow.addEventListener) narrow.addEventListener('change', applyResponsive);
+})();
+
+// -------- 代码复制：悬停放大高亮，不移位 --------
+function copyCode(id, btn) {
+    var codeElement = document.getElementById(id);
+    var textArea = document.createElement('textarea');
+    textArea.value = codeElement.textContent;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+        if (document.execCommand('copy')) {
+            btn.classList.add('copied');
+            btn.textContent = 'Copied!';
+            setTimeout(function () {
+                btn.classList.remove('copied');
+                btn.textContent = 'Copy';
+            }, 2000);
+        }
+    } catch (err) { console.error('复制失败:', err); }
+    document.body.removeChild(textArea);
+}
+function animateButton(btn) { btn.classList.add('hover'); }
+function resetButton(btn) { btn.classList.remove('hover'); }
+function animateFeature(item) { item.style.transform = 'translateY(-5px) scale(1.02)'; item.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)'; item.style.zIndex = '2'; }
+function resetFeature(item) { item.style.transform = ''; item.style.boxShadow = ''; item.style.zIndex = ''; }
+
+    </script>
+</body>
+</html>
