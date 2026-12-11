@@ -2,7 +2,22 @@
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **1.31.0** (source of truth is `ZufyUI_VERSION_STRING` in `ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.0.0** (source of truth is `ZufyUI_VERSION_STRING` in `ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-11 — Three-layer StyleProvider with exact Fluent baseline (v2.0.0)
+- **Provider architecture**: added `ZufyUIStyle.h` with resource, template and visual-state layers. Control behavior, animation, hit-testing, layout, scrolling and clipping remain unchanged; paint code only requests replaceable visual values.
+- **Cascade and API**: app, window, element and part overrides; class/controlType/part/combined-state matching; added `StyleManager`, `StyleSheetProvider`, linear-gradient fills, corners, fonts, style tokens and semantic popup types.
+- **Control coverage**: Button, TextBox, ComboBox, Card, List/Table/Tree, scrolling, selection, progress, containers, Tab/Split/Drawer, NumberBox, TextEdit, SettingsList, MenuBar/StatusBar/Expander, TitleBar, Tooltip, Menu, Chart and HwndView keep their existing Fluent values as the provider baseline.
+- **Interaction fixes**: modal windows release capture from the owner that actually holds it and block owner input during modality; this fixes first-click pass-through and initial Hover being routed to the parent.
+- **Visual fixes**: Tooltip text and compact Fluent appearance are restored; ComboBox rows no longer repaint an opaque surface; rounded fills/borders are inset; caption buttons keep square geometry and linear transitions.
+- **Large-surface material**: added `Theme::surfaceOpacity` (0.40 by default, 1.0 for High Contrast); Card, List/Table/Tree, Tab content, Expander and Drawer reveal the window Acrylic/Mica with global, element and Provider overrides.
+- **Performance and stability**: windows without a provider use a Fluent fast path; Tooltip styles bind to a live target and safely fall back when detached, fixing the Provider-path Tooltip crash.
+- **Rendering pipeline**: `Card` now disables offscreen caching by default and draws its shadow in the normal composition pass; explicit `SetUseCache(true)` still opts in, avoiding large-bitmap rebuilds during Hover/Pressed animation.
+- **Shadow modes**: added `ShadowMode::Filled / Outer / OuterInner`; outer-only is now the default so no gray block appears through translucent surfaces, while `OuterInner` explicitly adds an inward-fading edge shadow.
+- **Shadow geometry**: Card now draws its own shadow from the final Provider radius and inset visible surface bounds, preventing Window-side default geometry from becoming misaligned.
+- **Layout and input**: `RowBox` can fit finite parent widths; ComboBox keeps its configured collapsed width, caps popup width and ellipsizes long text; wheel-induced geometry changes refresh Hover immediately; wheeling over a bar forces its axis and bubbles at the limit; ScrollViewer correctly excludes content margins and restores frame-wise exponential smoothing for continuous high-frequency wheel input.
+- **Demo and documentation**: the theme page demonstrates Fluent, Gallery, vendor-gradient and compact providers; the home page and all 28 demos now share categories, purpose descriptions and card navigation; bilingual API, README, version macros and changelogs are updated to 2.0.0.
+- **Verification**: x64/x86 Release and Debug, ZufyUIDebugger, API parity, the all-controls page and interaction regressions pass; x64 Release ran 7,582 checks and x86 Release ran 7,586, with zero failures.
 
 ### 2026-11-22 — Table hit-testing, no-scroll selection, Label cache and ComboBox dropdown fixes (v1.31.0)
 - **TableView precise hit-testing**: added `TableView::CellHit` / `HitTestCellAt()` using the same header, scrollbar, scroll-offset and row metrics as mouse routing; the header, scrollbars and empty areas return invalid.

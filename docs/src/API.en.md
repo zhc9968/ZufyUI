@@ -514,6 +514,7 @@ virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
 virtual bool OnMouseWheel(float dx, float dy);
+virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // defaults to old virtual
 virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
 virtual Rect GetImeCandidateRect() const;  virtual void SetCompositionText(...);
 // element signals
@@ -521,6 +522,7 @@ ZSignal<> MouseEnter, MouseLeave, Focused, Blurred;
 ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
+- The window prefers `OnMouseWheelAt`, passing the current DIP position; its default implementation forwards to the legacy `OnMouseWheel`. Scroll containers use it to force the bar's axis and return false at the limit so the wheel bubbles.
 
 ###block_red_start
 **Pitfall**
@@ -578,10 +580,14 @@ virtual std::optional<FontSpec> GetTypeDefaultFont() const;  FontSpec GetEffecti
 
 ```cpp
 void SetShadow(bool);  bool HasShadow() const;
+enum class ShadowMode { Filled, Outer, OuterInner };
+void SetShadowMode(ShadowMode);   ShadowMode GetShadowMode() const;
 void SetShadowColor(Color); SetShadowBlur(float); SetShadowOffset(float,float); SetShadowCornerRadius(float);
 float GetShadowExtent() const;
 ```
-- Shadows only apply to **cached** elements (`Card` enables cache when a shadow is set).
+- Uncached elements draw shadows directly in the normal composition pass; explicitly cached elements bake the shadow into their bitmap. `Card` is uncached by default.
+- `Filled` keeps the legacy cumulative fill; `Outer` cuts out the object silhouette and keeps only the outer halo; `OuterInner` adds an inward-fading edge shadow. All elements default to `Outer`; other modes are opt-in.
+- `Card` draws its own shadow from the resolved Provider corner radius and inset visible background bounds; the Window no longer draws Card shadows, preventing misalignment.
 
 ## Debug counters (per element)
 
@@ -607,9 +613,11 @@ void RemoveChild(std::shared_ptr<UIElement>);  void RemoveChildAt(int);  void In
 void SetSpacing(float);
 void SetJustify(Justify);              // main axis: Start/Center/End/SpaceBetween/SpaceAround
 void SetCrossAlign(LayoutAlignment);   // cross axis; Stretch is the compatibility default
+void SetFitToAvailable(bool);          // RowBox: proportionally fit a constrained parent; default false
 ```
 - `ColumnBox` fills width, no vertical stretch; `RowBox` the opposite.
 - `Justify` distributes leftover only when no child is flex/stretching; `CrossAlign` set to Center/Start/End uses the child's desiredSize instead of forcing a fill.
+- `RowBox::SetFitToAvailable(true)` shrinks children proportionally inside a finite parent, preventing ordinary form rows from widening the page; keep it `false` for rows designed to scroll horizontally.
 
 ###block_red_start
 **Pitfall**
@@ -647,14 +655,18 @@ class LayoutHost : public UIElement {
 };
 class Card : public LayoutHost { DefaultPadding=12; DefaultCornerRadius=8; ... };
 void SetHoverAnimationEnabled(bool);   bool IsHoverAnimationEnabled() const;   // default false
+void SetClickEnabled(bool);   bool IsClickEnabled() const;   ZSignal<> Clicked;   // whole-card click
+void SetPressedBackgroundColor(Color);
+void SetPressAnimationSpeed(float);
 void SetContent(const std::wstring& title, const std::wstring& description, std::shared_ptr<UIElement> action=nullptr);
 class Page : public LayoutHost { DefaultPadding=10; ... };
 void Page::SetScrollableContent(std::shared_ptr<UIElement> content);   // one line: wrap in ScrollViewer(fill)+8px
 ```
 - `LayoutHost` is a single-content host; `Card` is a rounded/bordered static card with no hover animation by default; opt in with `SetHoverAnimationEnabled(true)` or by setting hover colors/speed. `Page` is the page container for `TabView`/`PageHost`.
+- `SetClickEnabled(true)` makes the whole card a click target (hand cursor, Hover, Pressed, `Clicked`); defaults use theme `ControlHover` / `ControlPressed`, with continuous press/release animation. Suitable for navigation and feature cards.
 - `SetContentAlignment(Center, Center)` centers Page/Card content; default `Stretch` keeps old behaviour.
 - With no content, explicit `SetWidth/SetHeight` on `Card/Page` still applies; a `ScrollViewer` without content also returns its explicit/finite viewport size.
-- `Card::UseCache()` = `HasShadow()`; `Page::UseCache()` = false.
+- `Card::UseCache()` defaults to false; setting a shadow does not implicitly enable caching. Opt in with `SetUseCache(true)`. `Page::UseCache()` = false.
 
 ## PageHost (page host / transitions)
 
@@ -1070,12 +1082,16 @@ void SetSelectedIndex(int);  int GetSelectedIndex() const;             // filter
 void SetSelectedSourceIndex(int);  int GetSelectedSourceIndex() const; // v1.15.0: source index
 void SetItemDisabled(int visibleIndex, bool);   // persists by source index
 void SetEditable(bool);  void SetFilterEnabled(bool);  void ApplyFilter();
+void SetMaxPopupWidth(float);   float GetMaxPopupWidth() const;   // popup width cap
+void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // default false
 ```
 
 ###block_red_start
 **Pitfall**
 
 - the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds.
+- the popup defaults to a 360 px maximum width; long items ellipsize instead of stretching forever.
+- the collapsed control keeps its configured width by default; opt into growth with `SetAutoSizeToContent(true)`.
 - `GetSelectedIndex()` is the **filtered/visible** index; `SetItemDisabled` persists by **source** index (v1.15.0).
 ###block_red_end
 
@@ -1206,6 +1222,7 @@ float GetScrollOffsetX/Y() const;
 **Pitfall**
 
 - `Hidden` still allows programmatic/wheel scrolling.
+- Default wheel step is 42 DIP with `animationSpeed = 14` and frame-wise exponential smoothing; `SetScrollWheelStep` changes distance and `SetAnimationSpeed` changes convergence speed. High-frequency wheel/trackpad events no longer restart the animation origin.
 ###block_red_end
 
 - **`Version`**: `v1.18.0` — `ScrollViewer::UseCache()==false`.
@@ -1911,13 +1928,14 @@ enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
     ScrollTrack, ScrollThumb, ScrollThumbHover,
     Danger, Warning, Success, Info, Shadow, Count };
 struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
-    float cornerRadius; bool isDark; std::wstring name;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
     Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
     static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
 
 // app level
 void ThemeManager::SetAppTheme(const Theme&);   void ThemeManager::SetLight/DarkAppTheme();
 Theme& ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
 // follow system (registry AppsUseLightTheme + DWM AccentColor; auto re-resolve on WM_SETTINGCHANGE etc.)
 void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
 bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
@@ -1938,6 +1956,7 @@ ZSignal<Window*> UIZSignals::ThemeChanged;   // nullptr = app-wide
 ZSignal<Window*> UIZSignals::ThemeReapply;   // re-apply to visible subtree after page/tab switch
 ```
 - Color priority: **explicit instance color > window theme > app theme**. Once a control's `Set*Color` is called explicitly it is flagged "user-colored" and the theme **no longer overrides it**; all other controls follow the theme.
+- `Theme::surfaceOpacity` defaults to `0.40` for large surfaces (Card, List/Table/Tree, Tab content, Expander, Drawer), allowing the window Acrylic/Mica through; High Contrast defaults to `1.0`. Adjust globally with `ThemeManager::SetSurfaceOpacity()` or per element with `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity`.
 
 ###block_red_start
 **Pitfall**
@@ -1946,6 +1965,77 @@ ZSignal<Window*> UIZSignals::ThemeReapply;   // re-apply to visible subtree afte
 ###block_red_end
 
 - **`Version`**: introduced in `v1.19.0`; window periphery (caption buttons) follows the **system** theme, not the window theme; `WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` auto re-resolve.
+
+###chapter: Style Provider | resources, templates, states (v2.0.0)
+
+> A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
+
+```cpp
+enum class StyleState : uint32_t {
+    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
+    Expanded, Dragging, Indeterminate, Invalid
+};
+struct StyleFill {
+    enum class Kind { Inherit, None, Solid, LinearGradient };
+    static StyleFill None();
+    static StyleFill Solid(Color);
+    static StyleFill Linear(float x1, float y1, float x2, float y2,
+                            std::vector<StyleGradientStop>);
+};
+struct StyleCorners {
+    StyleCorners(); explicit StyleCorners(float uniform);
+    StyleCorners(float tl, float tr, float br, float bl);
+};
+using StyleValue = std::variant<Color, float, bool, Thickness,
+                                FontSpec, StyleFill, StyleCorners>;
+
+class StyleProvider {
+public:
+    virtual StyleSnapshot ResolveBase(const StyleQuery&, const StyleSnapshot&);
+    virtual StyleSnapshot ResolveResources(const StyleQuery&) const;
+    virtual StyleSnapshot ResolveState(const StyleQuery&) const;
+    virtual std::shared_ptr<const ControlTemplate>
+        ResolveTemplate(const TemplateQuery&) const;
+};
+class StyleSheetProvider : public StyleProvider {
+public:
+    StyleRule& AddRule(std::wstring controlType = {});
+    StyleRule& AddResourceRule(std::wstring controlType = {});
+    void Clear();
+};
+void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
+void Window::ClearStyleProvider();
+void Window::RefreshStyle();
+void Window::SetUseAppStyleProvider(bool = true);
+StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
+    StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
+    int subItem = -1, std::wstring_view controlType = {});
+std::shared_ptr<const ControlTemplate> Window::ResolveTemplate(
+    const UIElement*, std::wstring_view region, StyleState,
+    std::shared_ptr<const ControlTemplate> fluentDefault = nullptr,
+    int item = -1, int subItem = -1,
+    std::wstring_view controlType = {});
+void StyleManager::SetAppProvider(std::shared_ptr<const StyleProvider>);
+void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
+void UIElement::AddStyleClass(const std::wstring&);
+void UIElement::SetStyleValue(uint64_t, StyleValue);
+void UIElement::SetStyleValueForPart(const std::wstring&, uint64_t, StyleValue);
+```
+
+- **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
+- **Rule order**: `AddResourceRule` runs before state rules. In the same layer, more `controlType`, `part` and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.
+- `StyleTokens` covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use `StyleFill::None()` to let the window Acrylic/Mica backdrop show through a control.
+- Control types and parts are semantic names such as `Button/root`, `TextBox/root`, `ListView/row`, `ComboBox/dropdown.item`, `Menu/item` and `Tooltip/root`. Providers never receive layout internals; they receive a `StyleQuery`.
+- `ControlTemplate` / `TemplateNode` replace part structure, spacing and indicator metrics. When no template is returned, the control keeps its Fluent template.
+- With no provider, a window uses the default Fluent fast path and does not build rule queries. A custom provider changes paint values only and must not change animation, hit-testing, scrolling or clipping.
+###block_red_start
+**Pitfall**
+
+- Do not use a provider to expand a rounded visual beyond the control rectangle. Rounded fills are inset from the control bounds and must stay inside parent/list geometry.
+- State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.
+###block_red_end
+
+- **`Version`**: the three-layer provider system was introduced in `v2.0.0`. This phase does not expose arbitrary Direct2D `PaintOverride`, background images or per-control Acrylic composition; those belong to a later paint-plugin layer.
 
 ###chapter: DSL | Fluent construction (ZufyUIDsl.h, v1.19.4; extended in v1.20.0)
 

@@ -65,6 +65,15 @@ namespace ZufyUI {
     // ------------------------------------------------------------------
     class CaptionButton : public UIElement {
     public:
+        std::wstring_view GetStyleControlType() const override { return L"CaptionButton"; }
+        StyleState GetStyleState() const override {
+            StyleState state = UIElement::GetStyleState();
+            if (hoverProgress_ > 0.001f) state |= StyleState::Hover;
+            if (pressProgress_ > 0.001f) state |= StyleState::Pressed;
+            if (active_) state |= StyleState::Selected;
+            return state;
+        }
+        float DebugAnimationProgress() const override { return hoverProgress_; }
         enum class Kind { Minimize, MaximizeRestore, Close, Pin };   // Pin = 客户端可切换按钮（不映射系统码）
 
         inline static Color DefaultHoverColor = Color::FromArgb(255, 229, 229, 229);
@@ -81,11 +90,33 @@ namespace ZufyUI {
 
         void SetKind(Kind k) { kind_ = k; RequestRepaint(); }
         Kind GetKind() const { return kind_; }
-        void SetHoverColor(Color c) { hoverColor_ = c; RequestRepaint(); }
-        void SetPressedColor(Color c) { pressedColor_ = c; RequestRepaint(); }
-        void SetCloseHoverColor(Color c) { closeHoverColor_ = c; RequestRepaint(); }
-        void SetClosePressedColor(Color c) { closePressedColor_ = c; RequestRepaint(); }
-        void SetGlyphColor(Color c) { glyphColor_ = c; RequestRepaint(); }
+        void SetHoverColor(Color c) {
+            hoverColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BackgroundFillHover, StyleFill::Solid(c));
+            RequestRepaint();
+        }
+        void SetPressedColor(Color c) {
+            pressedColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BackgroundFillPressed, StyleFill::Solid(c));
+            RequestRepaint();
+        }
+        void SetCloseHoverColor(Color c) {
+            closeHoverColor_ = c;
+            if (kind_ == Kind::Close && !ThemeManager::IsApplying())
+                SetStyleValue(StyleTokens::BackgroundFillHover, StyleFill::Solid(c));
+            RequestRepaint();
+        }
+        void SetClosePressedColor(Color c) {
+            closePressedColor_ = c;
+            if (kind_ == Kind::Close && !ThemeManager::IsApplying())
+                SetStyleValue(StyleTokens::BackgroundFillPressed, StyleFill::Solid(c));
+            RequestRepaint();
+        }
+        void SetGlyphColor(Color c) {
+            glyphColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::TextColor, c);
+            RequestRepaint();
+        }
         void SetGlyph(wchar_t code) { glyphCode_ = code; RequestRepaint(); }        // 自定义字形（Pin 等）
         void SetActiveState(bool on) { active_ = on; RequestRepaint(); }            // 切换态（如 Pin 已置顶高亮）
         void SetActiveGlyphColor(Color c) { pinActiveColor_ = c; RequestRepaint(); }
@@ -104,16 +135,16 @@ namespace ZufyUI {
             bool anim = false;
             float targetHover = hovered_ ? 1.0f : 0.0f;
             float targetPress = pressed_ ? 1.0f : 0.0f;
-            if (hoverProgress_ != targetHover) {
-                hoverProgress_ += (targetHover - hoverProgress_) * (1.0f - exp(-deltaTime * animSpeed_));
-                if (fabs(hoverProgress_ - targetHover) < 0.002f) hoverProgress_ = targetHover;
-                anim = true;
-            }
-            if (pressProgress_ != targetPress) {
-                pressProgress_ += (targetPress - pressProgress_) * (1.0f - exp(-deltaTime * animSpeed_));
-                if (fabs(pressProgress_ - targetPress) < 0.002f) pressProgress_ = targetPress;
-                anim = true;
-            }
+            const float step = max(0.0f, animSpeed_) * max(0.0f, deltaTime);
+            const auto advanceLinear = [step](float& value, float target) {
+                if (value < target) value = min(target, value + step);
+                else if (value > target) value = max(target, value - step);
+            };
+            const float oldHover = hoverProgress_;
+            const float oldPress = pressProgress_;
+            advanceLinear(hoverProgress_, targetHover);
+            advanceLinear(pressProgress_, targetPress);
+            anim = hoverProgress_ != oldHover || pressProgress_ != oldPress;
             if (anim) RequestRepaint();
         }
         bool HasActiveAnimation() const override {
@@ -128,22 +159,42 @@ namespace ZufyUI {
             float hp = hoverProgress_, pp = pressProgress_;
             D2D1_COLOR_F cHover = (isClose ? closeHoverColor_ : hoverColor_).ToD2D();
             D2D1_COLOR_F cPress = (isClose ? closePressedColor_ : pressedColor_).ToD2D();
-            auto mix = [](D2D1_COLOR_F a, D2D1_COLOR_F b, float t) -> D2D1_COLOR_F {
-                return D2D1::ColorF(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t,
-                    a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
-            };
-            D2D1_COLOR_F bg = mix(cHover, cPress, pp);   // 颜色只在悬停色/按下色之间过渡
-            bg.a *= max(hp, pp);                          // 透明度按进度渐入 → 不会经过暗色
-            if (bg.a > 0.004f) {
-                if (!bgBrush_) rt->CreateSolidColorBrush(bg, bgBrush_.GetAddressOf());
-                else bgBrush_->SetColor(bg);
-                if (bgBrush_) rt->FillRectangle(arrangedRect_.ToD2D(), bgBrush_.Get());
-            }
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] = StyleFill::None();
+            defaults.values[StyleTokens::BackgroundFillHover] =
+                StyleFill::Solid(Color::FromD2D(cHover));
+            defaults.values[StyleTokens::BackgroundFillPressed] =
+                StyleFill::Solid(Color::FromD2D(cPress));
+            defaults.values[StyleTokens::BackgroundFillSelected] =
+                StyleFill::Solid(Color::FromD2D(cHover));
+            defaults.values[StyleTokens::TextColor] = glyphColor_;
+            defaults.values[StyleTokens::TextColorHover] =
+                Color::FromArgb(255, 255, 255, 255);
+            defaults.values[StyleTokens::TextColorSelected] = pinActiveColor_;
+            defaults.values[StyleTokens::TextColorDisabled] =
+                Color::FromArgb(255, 150, 150, 150);
+            StyleSnapshot style = ResolveElementStyle(
+                this, L"root", GetStyleState(), defaults);
+            StyleFill fill = style.GetFill(StyleTokens::BackgroundFill, StyleFill::None());
+            fill = BlendStyleFill(fill,
+                style.GetFill(StyleTokens::BackgroundFillHover,
+                    StyleFill::Solid(Color::FromD2D(cHover))), hp);
+            fill = BlendStyleFill(fill,
+                style.GetFill(StyleTokens::BackgroundFillPressed,
+                    StyleFill::Solid(Color::FromD2D(cPress))), pp);
+            if (kind_ == Kind::Pin && active_)
+                fill = style.GetFill(StyleTokens::BackgroundFillSelected, fill);
+            PaintStyleFill(rt, arrangedRect_, StyleCorners(0.0f), fill);
             // 字形颜色：关闭键在悬停/按下时变白；禁用时置灰
-            Color glyphColor = glyphColor_;
-            if (isClose && (hp > 0.01f || pp > 0.01f)) glyphColor = Color::FromArgb(255, 255, 255, 255);
-            if (kind_ == Kind::Pin && active_ && enabled) glyphColor = pinActiveColor_;
-            if (!enabled) glyphColor = Color::FromArgb(255, 150, 150, 150);
+            Color glyphColor = style.GetColor(StyleTokens::TextColor, glyphColor_);
+            if (isClose && (hp > 0.01f || pp > 0.01f))
+                glyphColor = style.GetColor(StyleTokens::TextColorHover,
+                    Color::FromArgb(255, 255, 255, 255));
+            if (kind_ == Kind::Pin && active_ && enabled)
+                glyphColor = style.GetColor(StyleTokens::TextColorSelected,
+                    pinActiveColor_);
+            if (!enabled) glyphColor = style.GetColor(
+                StyleTokens::TextColorDisabled, Color::FromArgb(255, 150, 150, 150));
             if (!glyphBrush_) rt->CreateSolidColorBrush(glyphColor.ToD2D(), glyphBrush_.GetAddressOf());
             else glyphBrush_->SetColor(glyphColor.ToD2D());
             if (!glyphBrush_) return;
@@ -222,6 +273,12 @@ namespace ZufyUI {
     // ------------------------------------------------------------------
     class TitleBar : public UIElement {
     public:
+        std::wstring_view GetStyleControlType() const override { return L"TitleBar"; }
+        StyleState GetStyleState() const override {
+            StyleState state = UIElement::GetStyleState();
+            if (active_) state |= StyleState::Focused;
+            return state;
+        }
         TitleBar() { height_ = 32.0f; }
         void RefreshTitleVisual() { InvalidateCache(); RequestRepaint(); }
 
@@ -249,10 +306,26 @@ namespace ZufyUI {
                 if (b && b->GetKind() == CaptionButton::Kind::MaximizeRestore) b->RequestRepaint();
         }
         void SetContentPadding(float left, float right = 8.0f) { padLeft_ = left; padRight_ = right; InvalidateLayout(); RefreshTitleVisual(); }
-        void SetBackgroundColor(Color c) { bgColor_ = c; RefreshTitleVisual(); }
-        void SetActiveBackgroundColor(Color c) { activeBgColor_ = c; RefreshTitleVisual(); }
-        void SetTitleColor(Color c) { titleColor_ = c; RefreshTitleVisual(); }
-        void SetActiveTitleColor(Color c) { activeTitleColor_ = c; RefreshTitleVisual(); }
+        void SetBackgroundColor(Color c) {
+            bgColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BackgroundFill, StyleFill::Solid(c));
+            RefreshTitleVisual();
+        }
+        void SetActiveBackgroundColor(Color c) {
+            activeBgColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValueForPart(L"active", StyleTokens::BackgroundFill, StyleFill::Solid(c));
+            RefreshTitleVisual();
+        }
+        void SetTitleColor(Color c) {
+            titleColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::TextColor, c);
+            RefreshTitleVisual();
+        }
+        void SetActiveTitleColor(Color c) {
+            activeTitleColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValueForPart(L"active", StyleTokens::TextColor, c);
+            RefreshTitleVisual();
+        }
         void SetButtonWidth(float w) { userButtonWidth_ = true; buttonWidth_ = max(0.0f, w); for (auto& b : buttons_) b->SetButtonWidth(w); InvalidateLayout(); RefreshTitleVisual(); }
         void SetButtonHeight(float h) { userButtonHeight_ = true; buttonHeight_ = max(0.0f, h); InvalidateLayout(); RefreshTitleVisual(); }
         // 覆盖右边距（默认 1.0 DIP：按钮右边缘与标题栏右边缘齐平；不跟随 DWM 推算）
@@ -391,11 +464,16 @@ namespace ZufyUI {
         void Draw(ID2D1RenderTarget* rt) override {
             if (!visible_) return;
             Color bg = active_ ? activeBgColor_ : bgColor_;
-            if (bg.a > 0.0f) {
-                if (!bgBrush_) rt->CreateSolidColorBrush(bg.ToD2D(), bgBrush_.GetAddressOf());
-                else bgBrush_->SetColor(bg.ToD2D());
-                if (bgBrush_) rt->FillRectangle(arrangedRect_.ToD2D(), bgBrush_.Get());
-            }
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] =
+                StyleFill::Solid(active_ ? activeBgColor_ : bgColor_);
+            defaults.values[StyleTokens::TextColor] =
+                active_ ? activeTitleColor_ : titleColor_;
+            StyleSnapshot style = ResolveElementStyle(
+                this, active_ ? L"active" : L"root", GetStyleState(), defaults);
+            PaintStyleFill(rt, arrangedRect_, StyleCorners(0.0f),
+                style.GetFill(StyleTokens::BackgroundFill,
+                    StyleFill::Solid(bg)));
             float x = arrangedRect_.x + padLeft_;
             float cy = arrangedRect_.y + arrangedRect_.height * 0.5f;
             if (showIcon_ && icon_ && !icon_->IsNull()) {
@@ -443,7 +521,8 @@ namespace ZufyUI {
                 IDWriteTextFormat* fmt = GetFontFormat();
                 IDWriteFactory* dw = FontManager::Instance().GetFactory();
                 if (fmt && dw) {
-                    Color tc = active_ ? activeTitleColor_ : titleColor_;
+                    Color tc = style.GetColor(StyleTokens::TextColor,
+                        active_ ? activeTitleColor_ : titleColor_);
                     if (!textBrush_) rt->CreateSolidColorBrush(tc.ToD2D(), textBrush_.GetAddressOf());
                     else textBrush_->SetColor(tc.ToD2D());
                     float textRight = arrangedRect_.x + arrangedRect_.width - buttonsTotalWidth_ - padRight_;
@@ -661,6 +740,34 @@ namespace ZufyUI {
         }
 
     protected:
+        void RenderContent(ID2D1DeviceContext* rt) override {
+            if (!rt) return;
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] =
+                StyleFill::Solid(ThemeManager::AppTheme().Get(ThemeRole::Surface));
+            defaults.values[StyleTokens::BorderColor] =
+                ThemeManager::AppTheme().Get(ThemeRole::Border);
+            defaults.values[StyleTokens::BorderWidth] = 0.0f;
+            defaults.values[StyleTokens::CornerRadius] = StyleCorners(0.0f);
+            defaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot style = ResolveStyle(
+                nullptr, L"root", StyleState::Normal, defaults,
+                -1, -1, L"MessageBox");
+            D2D1_SIZE_F size = rt->GetSize();
+            Rect bounds(0.0f, 0.0f, size.width, size.height);
+            PaintStyleFill(rt, bounds,
+                style.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)),
+                style.GetFill(StyleTokens::BackgroundFill,
+                    StyleFill::Solid(ThemeManager::AppTheme().Get(ThemeRole::Surface))),
+                style.GetFloat(StyleTokens::Opacity, 1.0f));
+            StrokeStyleBorder(rt, bounds,
+                style.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)),
+                style.GetColor(StyleTokens::BorderColor,
+                    ThemeManager::AppTheme().Get(ThemeRole::Border)),
+                style.GetFloat(StyleTokens::BorderWidth, 0.0f),
+                style.GetFloat(StyleTokens::Opacity, 1.0f));
+            Window::RenderContent(rt);
+        }
         bool OnWindowKeyDown(int vk) override {
             if (vk == VK_RETURN) { if ((unsigned)defaultButton_) EndDialog(defaultButton_); return true; }
             if (vk == VK_ESCAPE) { EndDialog((unsigned)cancelButton_ ? cancelButton_ : defaultButton_); return true; }

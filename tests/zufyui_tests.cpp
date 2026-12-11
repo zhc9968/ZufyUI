@@ -2943,6 +2943,20 @@ static void test_menu_rows_api() {
 }
 
 static void test_combo_dropdown_geometry() {
+    ComboBox longCombo;
+    longCombo.SetWidth(180.0f);
+    longCombo.SetMaxPopupWidth(240.0f);
+    longCombo.SetItems({
+        L"这是一个非常非常长的下拉文本，用于验证收起态不会把整个控件和页面一起撑出视口",
+        L"第二项" });
+    const Size longSize = longCombo.Measure(Size(200.0f, 32.0f));
+    CHECK(longSize.width <= 200.0f + 0.001f);
+    longCombo.InvalidateLayout();
+    CHECK(std::fabs(longCombo.Measure(Size(FLT_MAX, 32.0f)).width - 180.0f) < 0.001f);
+    longCombo.SetAutoSizeToContent(true);
+    CHECK(longCombo.Measure(Size(FLT_MAX, 32.0f)).width > 180.0f);
+    CHECK(longCombo.ListWidth() <= 240.0f + 0.001f);
+
     ComboBox combo;
     combo.SetItems({ L"0", L"1", L"2", L"3", L"4", L"5", L"6", L"7" });
     combo.SetListItemHeight(20.0f);
@@ -3011,6 +3025,399 @@ static void test_pagehost_animation() {
     CHECK(host.GetCurrentIndex() == 0);
 }
 
+static void test_style_layers_v2() {
+    std::printf("StyleProvider v2：资源 / 模板 / 状态三层\n");
+    CHECK(std::fabs(Theme::Light().surfaceOpacity - 0.40f) < 0.001f);
+    CHECK(std::fabs(Theme::Dark().surfaceOpacity - 0.40f) < 0.001f);
+    CHECK(std::fabs(Theme::HighContrast().surfaceOpacity - 1.0f) < 0.001f);
+    ThemeManager::SetLightAppTheme();
+    ThemeManager::SetSurfaceOpacity(0.65f);
+    CHECK(std::fabs(ThemeManager::GetSurfaceOpacity() - 0.65f) < 0.001f);
+    ThemeManager::SetLightAppTheme();
+
+    StyleSnapshot defaults;
+    defaults.values[StyleTokens::BackgroundFill] =
+        StyleFill::Solid(Color::FromArgb(255, 10, 20, 30));
+    defaults.values[StyleTokens::BackgroundFillHover] =
+        StyleFill::Solid(Color::FromArgb(255, 20, 30, 40));
+    defaults.values[StyleTokens::CornerRadius] = StyleCorners(4.0f);
+    defaults.values[StyleTokens::TextColor] = Color::FromArgb(255, 240, 240, 240);
+
+    Window window;
+    Button button;
+    auto fluent = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    CHECK(fluent.name == L"ZufyUI.Fluent");
+    CHECK(fluent.GetFill(StyleTokens::BackgroundFill, StyleFill::None()).kind == StyleFill::Kind::Solid);
+    CHECK(std::fabs(fluent.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)).topLeft - 4.0f) < 0.001f);
+    CHECK(fluent.GetColor(StyleTokens::TextColor, Color(0, 0, 0, 0)).a > 0.99f);
+
+    auto provider = std::make_shared<StyleSheetProvider>();
+    auto& resource = provider->AddResourceRule(L"Button");
+    resource.classes = { L"vendor" };
+    resource.SetCorners(StyleTokens::CornerRadius, StyleCorners(11.0f));
+
+    auto& hover = provider->AddRule(L"Button");
+    hover.classes = { L"vendor" };
+    hover.requiredState = StyleState::Hover;
+    hover.SetFill(StyleTokens::BackgroundFillHover,
+        StyleFill::Solid(Color::FromArgb(255, 200, 40, 50)));
+
+    button.AddStyleClass(L"vendor");
+    window.SetStyleProvider(provider);
+
+    auto normal = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    CHECK(std::fabs(normal.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)).topLeft - 11.0f) < 0.001f);
+    auto normalFill = normal.GetFill(StyleTokens::BackgroundFill, StyleFill::None());
+    CHECK(normalFill.kind == StyleFill::Kind::Solid);
+    CHECK(std::fabs(normalFill.color.r - (10.0f / 255.0f)) < 0.002f);
+
+    auto hoverStyle = window.ResolveStyle(&button, L"root", StyleState::Hover, defaults);
+    auto hoverFill = hoverStyle.GetFill(StyleTokens::BackgroundFillHover, StyleFill::None());
+    CHECK(hoverFill.kind == StyleFill::Kind::Solid);
+    CHECK(std::fabs(hoverFill.color.g - (40.0f / 255.0f)) < 0.002f);
+    CHECK(std::fabs(hoverStyle.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)).topLeft - 11.0f) < 0.001f);
+
+    button.SetStyleValue(StyleTokens::TextColor, Color::FromArgb(255, 1, 2, 3));
+    auto local = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    auto localText = local.GetColor(StyleTokens::TextColor, Color(0, 0, 0, 0));
+    CHECK(std::fabs(localText.r - (1.0f / 255.0f)) < 0.002f);
+
+    Card clickCard;
+    CHECK(clickCard.DrawsOwnShadow());
+    CHECK(clickCard.GetShadowMode() == ShadowMode::Outer);
+    Button defaultShadowButton;
+    CHECK(defaultShadowButton.GetShadowMode() == ShadowMode::Outer);
+    clickCard.SetShadowMode(ShadowMode::OuterInner);
+    CHECK(clickCard.GetShadowMode() == ShadowMode::OuterInner);
+    CHECK(!clickCard.UseCache());
+    clickCard.SetShadow(true);
+    CHECK(!clickCard.UseCache());
+    clickCard.SetUseCache(true);
+    CHECK(clickCard.UseCache());
+    clickCard.SetUseCache(false);
+    clickCard.SetShadow(false);
+    clickCard.SetClickEnabled(true);
+    clickCard.Arrange(Rect(0.0f, 0.0f, 180.0f, 100.0f));
+    int cardClicks = 0;
+    auto cardClick = clickCard.Clicked.connect([&]() { ++cardClicks; });
+    CHECK(clickCard.HitTest(30.0f, 20.0f) == &clickCard);
+    clickCard.OnMouseEnter();
+    clickCard.UpdateAnimation(0.05f);
+    CHECK(clickCard.DebugAnimationProgress() > 0.3f);
+    clickCard.OnMouseDown(30.0f, 20.0f);
+    clickCard.UpdateAnimation(0.01f);
+    CHECK(clickCard.DebugPressAnimationProgress() > 0.0f);
+    CHECK(clickCard.DebugPressAnimationProgress() < 1.0f);
+    clickCard.UpdateAnimation(1.0f);
+    CHECK(clickCard.DebugPressAnimationProgress() >= 0.999f);
+    clickCard.OnMouseUp(30.0f, 20.0f);
+    clickCard.UpdateAnimation(0.01f);
+    CHECK(clickCard.DebugPressAnimationProgress() < 1.0f);
+    CHECK(cardClicks == 1);
+    clickCard.OnMouseDown(30.0f, 20.0f);
+    clickCard.OnMouseUp(300.0f, 20.0f);
+    CHECK(cardClicks == 1);
+
+    RowBox fittedRow;
+    fittedRow.SetFitToAvailable(true);
+    fittedRow.SetSpacing(10.0f);
+    auto wideA = std::make_shared<Label>(L"A");
+    auto wideB = std::make_shared<Label>(L"B");
+    wideA->SetWidth(250.0f);
+    wideB->SetWidth(250.0f);
+    fittedRow.AddChild(wideA);
+    fittedRow.AddChild(wideB);
+    CHECK(fittedRow.Measure(Size(300.0f, 40.0f)).width <= 300.0f + 0.001f);
+    fittedRow.Arrange(Rect(0.0f, 0.0f, 300.0f, 40.0f));
+    CHECK(wideA->GetArrangedRect().width + wideB->GetArrangedRect().width <= 290.0f + 0.001f);
+
+    auto fluentTemplate = std::make_shared<ControlTemplate>();
+    fluentTemplate->name = L"Fluent.Template";
+    fluentTemplate->root.id = L"root";
+    auto customTemplate = std::make_shared<ControlTemplate>();
+    customTemplate->name = L"Vendor.Template";
+    customTemplate->root.id = L"root";
+    auto& templateRule = provider->AddRule(L"Button");
+    templateRule.classes = { L"vendor" };
+    templateRule.part = L"item";
+    templateRule.SetTemplate(L"item", customTemplate);
+
+    auto resolvedTemplate = window.ResolveTemplate(
+        &button, L"item", StyleState::Normal, fluentTemplate);
+    CHECK(resolvedTemplate == customTemplate);
+    auto fallbackTemplate = window.ResolveTemplate(
+        &button, L"header", StyleState::Normal, fluentTemplate);
+    CHECK(fallbackTemplate == fluentTemplate);
+
+    window.ClearStyleProvider();
+    auto afterClear = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    auto clearedFill = afterClear.GetFill(StyleTokens::BackgroundFill, StyleFill::None());
+    CHECK(clearedFill.kind == StyleFill::Kind::Solid);
+    CHECK(std::fabs(clearedFill.color.r - (10.0f / 255.0f)) < 0.002f);
+
+    auto appProvider = std::make_shared<StyleSheetProvider>();
+    auto& appResource = appProvider->AddResourceRule(L"Button");
+    appResource.SetColor(StyleTokens::TextColor, Color::FromArgb(255, 7, 8, 9));
+    button.ClearStyleValue(StyleTokens::TextColor);
+    int styleEvents = 0;
+    auto styleConnection = UIZSignals::StyleChanged.connect(
+        [&](Window*) { ++styleEvents; });
+    StyleManager::SetAppProvider(appProvider);
+    CHECK(styleEvents == 1);
+    auto appStyle = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    auto appText = appStyle.GetColor(StyleTokens::TextColor, Color(0, 0, 0, 0));
+    CHECK(std::fabs(appText.g - (8.0f / 255.0f)) < 0.002f);
+
+    window.SetUseAppStyleProvider(false);
+    auto noAppStyle = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    auto noAppText = noAppStyle.GetColor(StyleTokens::TextColor, Color(0, 0, 0, 0));
+    CHECK(std::fabs(noAppText.g - (8.0f / 255.0f)) > 0.002f);
+    window.SetUseAppStyleProvider(true);
+    styleConnection.disconnect();
+    StyleManager::ClearAppProvider();
+
+    Card card;
+    ListView list;
+    TableView table;
+    TreeView tree;
+    CHECK(card.GetStyleControlType() == L"Card");
+    CHECK(list.GetStyleControlType() == L"ListView");
+    CHECK(table.GetStyleControlType() == L"TableView");
+    CHECK(tree.GetStyleControlType() == L"TreeView");
+
+    auto surfaceProvider = std::make_shared<StyleSheetProvider>();
+    auto& rowRule = surfaceProvider->AddRule(L"ListView");
+    rowRule.part = L"row";
+    rowRule.requiredState = StyleState::Hover;
+    rowRule.SetFill(StyleTokens::RowHoverFill,
+        StyleFill::Solid(Color::FromArgb(255, 33, 44, 55)));
+    ListView navigationList;
+    navigationList.AddStyleClass(L"navigation");
+    auto& navRootRule = surfaceProvider->AddResourceRule(L"ListView");
+    navRootRule.classes = { L"navigation" };
+    navRootRule.part = L"root";
+    navRootRule.SetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f));
+    auto& navRowRule = surfaceProvider->AddResourceRule(L"ListView");
+    navRowRule.classes = { L"navigation" };
+    navRowRule.part = L"row";
+    navRowRule.SetCorners(StyleTokens::CornerRadius, StyleCorners(7.0f));
+
+    StyleSnapshot rowDefaults;
+    rowDefaults.values[StyleTokens::RowHoverFill] =
+        StyleFill::Solid(Color::FromArgb(255, 10, 20, 30));
+    rowDefaults.values[StyleTokens::CornerRadius] = StyleCorners(4.0f);
+    Window surfaceWindow;
+    surfaceWindow.SetStyleProvider(surfaceProvider);
+    auto rowStyle = surfaceWindow.ResolveStyle(
+        &list, L"row", StyleState::Hover, rowDefaults, 3, -1);
+    auto rowFill = rowStyle.GetFill(StyleTokens::RowHoverFill, StyleFill::None());
+    CHECK(rowFill.kind == StyleFill::Kind::Solid);
+    CHECK(std::fabs(rowFill.color.g - (44.0f / 255.0f)) < 0.002f);
+    CHECK(std::fabs(rowStyle.GetCorners(
+        StyleTokens::CornerRadius, StyleCorners(0.0f)).topLeft - 4.0f) < 0.001f);
+    auto navRowStyle = surfaceWindow.ResolveStyle(
+        &navigationList, L"row", StyleState::Hover, rowDefaults, 3, -1);
+    CHECK(std::fabs(navRowStyle.GetCorners(
+        StyleTokens::CornerRadius, StyleCorners(0.0f)).topLeft - 7.0f) < 0.001f);
+
+    // 圆角背景和边框向元素内部收，不扩大到父容器命中矩形之外。
+    const Rect outer(10.0f, 20.0f, 100.0f, 40.0f);
+    const Rect inset = InsetRoundedStyleBounds(outer, StyleCorners(8.0f));
+    CHECK(std::fabs(inset.x - 10.5f) < 0.001f);
+    CHECK(std::fabs(inset.y - 20.5f) < 0.001f);
+    CHECK(std::fabs(inset.width - 99.0f) < 0.001f);
+    CHECK(std::fabs(inset.height - 39.0f) < 0.001f);
+    CHECK(InsetRoundedStyleBounds(outer, StyleCorners(0.0f)).x == outer.x);
+    // 胶囊/圆形几何传入大半径时必须在绘制前夹到短边的一半，不能让
+    // Direct2D RoundedRect 收到超界半径后产生尖角或透镜形。
+    const StyleCorners pill = ClampStyleCorners(
+        Rect(0.0f, 0.0f, 80.0f, 6.0f), StyleCorners(999.0f));
+    CHECK(std::fabs(pill.topLeft - 3.0f) < 0.001f);
+    CHECK(std::fabs(pill.bottomRight - 3.0f) < 0.001f);
+
+    // 弹层没有 UIElement 时也能选择语义化的 Menu / Tooltip 类型。
+    auto popupProvider = std::make_shared<StyleSheetProvider>();
+    auto& menuItem = popupProvider->AddRule(L"Menu");
+    menuItem.part = L"item";
+    menuItem.requiredState = StyleState::Hover | StyleState::Selected;
+    menuItem.SetFill(StyleTokens::RowHoverFill,
+        StyleFill::Solid(Color::FromArgb(255, 12, 34, 56)));
+    StyleSnapshot popupDefaults;
+    popupDefaults.values[StyleTokens::RowHoverFill] =
+        StyleFill::Solid(Color::FromArgb(255, 1, 2, 3));
+    Window popupWindow;
+    popupWindow.SetStyleProvider(popupProvider);
+    auto popupStyle = popupWindow.ResolveStyle(
+        nullptr, L"item", StyleState::Hover | StyleState::Selected,
+        popupDefaults, 2, -1, L"Menu");
+    CHECK(std::fabs(popupStyle.GetFill(
+        StyleTokens::RowHoverFill, StyleFill::None()).color.g -
+        (34.0f / 255.0f)) < 0.002f);
+    auto wrongType = popupWindow.ResolveStyle(
+        nullptr, L"item", StyleState::Hover | StyleState::Selected,
+        popupDefaults, 2, -1, L"Tooltip");
+    CHECK(std::fabs(wrongType.GetFill(
+        StyleTokens::RowHoverFill, StyleFill::None()).color.g -
+        (2.0f / 255.0f)) < 0.002f);
+    // Tooltip 的样式目标可能已在下一帧前脱离窗口；没有有效 Window 时必须
+    // 原样回退到控件提供的 Fluent 默认值，不能解引用失效窗口。
+    auto detachedTooltipStyle = ResolveElementStyle(
+        nullptr, L"root", StyleState::Hover, popupDefaults,
+        -1, -1, L"Tooltip");
+    CHECK(detachedTooltipStyle.GetFill(
+        StyleTokens::RowHoverFill, StyleFill::None()).color.g ==
+        popupDefaults.GetFill(StyleTokens::RowHoverFill,
+            StyleFill::None()).color.g);
+
+    // 窗口 Provider 覆盖应用 Provider；元素本地值最后覆盖窗口 Provider。
+    auto priorityApp = std::make_shared<StyleSheetProvider>();
+    priorityApp->AddResourceRule(L"Button").SetColor(
+        StyleTokens::TextColor, Color::FromArgb(255, 10, 11, 12));
+    auto priorityWindow = std::make_shared<StyleSheetProvider>();
+    priorityWindow->AddResourceRule(L"Button").SetColor(
+        StyleTokens::TextColor, Color::FromArgb(255, 20, 21, 22));
+    StyleManager::SetAppProvider(priorityApp);
+    Window priority;
+    priority.SetStyleProvider(priorityWindow);
+    auto priorityStyle = priority.ResolveStyle(
+        &button, L"root", StyleState::Normal, defaults);
+    CHECK(std::fabs(priorityStyle.GetColor(
+        StyleTokens::TextColor, Color(0, 0, 0, 0)).r -
+        (20.0f / 255.0f)) < 0.002f);
+    button.SetStyleValue(StyleTokens::TextColor,
+        Color::FromArgb(255, 30, 31, 32));
+    auto localPriority = priority.ResolveStyle(
+        &button, L"root", StyleState::Normal, defaults);
+    CHECK(std::fabs(localPriority.GetColor(
+        StyleTokens::TextColor, Color(0, 0, 0, 0)).r -
+        (30.0f / 255.0f)) < 0.002f);
+    button.ClearStyleValue(StyleTokens::TextColor);
+    StyleManager::ClearAppProvider();
+
+    // 空 Provider 与内建 Fluent 的基线输出完全等价。
+    auto emptyProvider = std::make_shared<StyleSheetProvider>();
+    Window emptyWindow;
+    emptyWindow.SetStyleProvider(emptyProvider);
+    auto emptyStyle = emptyWindow.ResolveStyle(
+        &button, L"root", StyleState::Normal, defaults);
+    CHECK(emptyStyle.GetFill(StyleTokens::BackgroundFill,
+        StyleFill::None()).color.r ==
+        fluent.GetFill(StyleTokens::BackgroundFill,
+            StyleFill::None()).color.r);
+    CHECK(emptyStyle.GetCorners(StyleTokens::CornerRadius,
+        StyleCorners(0.0f)).topLeft ==
+        fluent.GetCorners(StyleTokens::CornerRadius,
+            StyleCorners(0.0f)).topLeft);
+
+    TextBox textBox;
+    ComboBox comboBox;
+    ToggleSwitch toggle;
+    ScrollBar scrollBar(true);
+    ScrollViewer scrollViewer;
+    ProgressBar progressBar;
+    Slider slider;
+    CheckBox checkBox;
+    RadioButton radioButton;
+    TabView tabView;
+    ProgressRing ring;
+    NumberBox numberBox;
+    SplitView splitView;
+    Drawer drawer;
+    TextEdit textEdit;
+    SettingsList settings;
+    MenuBar menuBar;
+    StatusBar statusBar;
+    Page page;
+    BarChart barChart;
+    PieChart pieChart;
+    CHECK(textBox.GetStyleControlType() == L"TextBox");
+    CHECK(comboBox.GetStyleControlType() == L"ComboBox");
+    CHECK(toggle.GetStyleControlType() == L"ToggleSwitch");
+    CHECK(scrollBar.GetStyleControlType() == L"ScrollBar");
+    CHECK(scrollViewer.GetStyleControlType() == L"ScrollViewer");
+    CHECK(progressBar.GetStyleControlType() == L"ProgressBar");
+    CHECK(slider.GetStyleControlType() == L"Slider");
+    CHECK(checkBox.GetStyleControlType() == L"CheckBox");
+    CHECK(radioButton.GetStyleControlType() == L"RadioButton");
+    CHECK(tabView.GetStyleControlType() == L"TabView");
+    CHECK(ring.GetStyleControlType() == L"ProgressRing");
+    CHECK(numberBox.GetStyleControlType() == L"NumberBox");
+    CHECK(splitView.GetStyleControlType() == L"SplitView");
+    CHECK(drawer.GetStyleControlType() == L"Drawer");
+    CHECK(textEdit.GetStyleControlType() == L"TextEdit");
+    CHECK(settings.GetStyleControlType() == L"SettingsList");
+    CHECK(menuBar.GetStyleControlType() == L"MenuBar");
+    CHECK(statusBar.GetStyleControlType() == L"StatusBar");
+    CHECK(page.GetStyleControlType() == L"Page");
+    CHECK(barChart.GetStyleControlType() == L"Chart");
+    CHECK(pieChart.GetStyleControlType() == L"Chart");
+
+    // ScrollViewer 必须扣除内容自身 Margin；否则带页边距的整页 Column
+    // 会稳定多出几十 DIP 的横向滚动范围。
+    ScrollViewer marginScroll;
+    auto marginBody = std::make_shared<ColumnBox>();
+    marginBody->SetMargin(Thickness(20.0f));
+    auto wrapped = std::make_shared<Label>(
+        L"这是一段会在父容器可用宽度内换行的文本，用来验证内容自身 Margin 不参与横向溢出");
+    wrapped->SetTextOverflow(Label::TextOverflow::Wrap);
+    wrapped->SetFillWidth(true);
+    marginBody->AddChild(wrapped);
+    marginScroll.SetContent(marginBody);
+    marginScroll.Measure(Size(300.0f, 200.0f));
+    marginScroll.Arrange(Rect(0.0f, 0.0f, 300.0f, 200.0f));
+    CHECK(!marginScroll.IsHorizontalScrollBarVisible());
+
+    ScrollViewer wideScroll;
+    auto wideLabel = std::make_shared<Label>(L"wide");
+    wideLabel->SetWidth(500.0f);
+    wideScroll.SetContent(wideLabel);
+    wideScroll.Measure(Size(300.0f, 200.0f));
+    wideScroll.Arrange(Rect(0.0f, 0.0f, 300.0f, 200.0f));
+    CHECK(wideScroll.IsHorizontalScrollBarVisible());
+
+    // 指针在滚动条上时，即使父 ScrollViewer 没收到 MouseMove，也必须按
+    // 当前滚轮坐标强制滚动对应轴；到达边界返回 false 供窗口继续冒泡。
+    ScrollViewer wheelVertical;
+    auto tallWheelContent = std::make_shared<Label>(L"tall");
+    tallWheelContent->SetWidth(100.0f);
+    tallWheelContent->SetHeight(500.0f);
+    wheelVertical.SetContent(tallWheelContent);
+    wheelVertical.Measure(Size(200.0f, 100.0f));
+    wheelVertical.Arrange(Rect(0.0f, 0.0f, 200.0f, 100.0f));
+    CHECK(wheelVertical.IsVerticalScrollBarVisible());
+    CHECK(wheelVertical.OnMouseWheelAt(198.0f, 50.0f, 0.0f, -1.0f));
+    wheelVertical.UpdateAnimation(0.2f);
+    CHECK(wheelVertical.GetScrollOffsetY() > 0.0f);
+    for (int step = 0; step < 80; ++step) {
+        const bool handled = wheelVertical.OnMouseWheelAt(198.0f, 50.0f, 0.0f, -1.0f);
+        wheelVertical.UpdateAnimation(1.0f);
+        if (!handled) break;
+    }
+    CHECK(!wheelVertical.OnMouseWheelAt(198.0f, 50.0f, 0.0f, -1.0f));
+
+    ScrollViewer wheelHorizontal;
+    auto wideWheelContent = std::make_shared<Label>(L"wide");
+    wideWheelContent->SetWidth(500.0f);
+    wideWheelContent->SetHeight(40.0f);
+    wheelHorizontal.SetVerticalScrollEnabled(false);
+    wheelHorizontal.SetHorizontalScrollEnabled(true);
+    wheelHorizontal.SetContent(wideWheelContent);
+    wheelHorizontal.Measure(Size(200.0f, 100.0f));
+    wheelHorizontal.Arrange(Rect(0.0f, 0.0f, 200.0f, 100.0f));
+    CHECK(wheelHorizontal.IsHorizontalScrollBarVisible());
+    CHECK(wheelHorizontal.OnMouseWheelAt(100.0f, 98.0f, 0.0f, -1.0f));
+    wheelHorizontal.UpdateAnimation(0.2f);
+    CHECK(wheelHorizontal.GetScrollOffsetX() > 0.0f);
+
+    // 标题栏三件套使用线性进度，圆角固定为 0（绘制路径不向矩形外扩）。
+    CaptionButton caption(CaptionButton::Kind::Minimize);
+    caption.OnMouseEnter();
+    caption.UpdateAnimation(0.01f);
+    CHECK(std::fabs(caption.DebugAnimationProgress() - 0.24f) < 0.002f);
+    caption.UpdateAnimation(0.01f);
+    CHECK(std::fabs(caption.DebugAnimationProgress() - 0.48f) < 0.002f);
+}
+
 int main() {
     SetConsoleOutputCP(CP_UTF8);   // 源码是 UTF-8：不改代码页的话中文断言输出在 cmd 里是乱码
     std::printf("=== ZufyUI 自检 ===\n");
@@ -3043,6 +3450,7 @@ int main() {
     test_combo_dropdown_geometry();
     test_pagehost_animation();
     test_backdrop_defaults();
+    test_style_layers_v2();
     test_signal_lifetime();
     test_signal_reentrancy_and_exception();
     test_signal_threading();

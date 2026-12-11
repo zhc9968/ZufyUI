@@ -17,6 +17,7 @@ namespace ZufyUI {
 
 class HwndView : public UIElement {
 public:
+    std::wstring_view GetStyleControlType() const override { return L"HwndView"; }
     explicit HwndView(HWND owner, bool activate = false) : owner_(owner), activate_(activate) { EnsureHost(); }
     ~HwndView() override { UnregisterOverlay(); DestroyInternal(); }
 
@@ -65,7 +66,24 @@ public:
 
     void OnVisibilityChanged(bool /*visible*/) override { EnsureHost(); EnsureRegistered(); ApplyVisibility(); }
 
-    void Draw(ID2D1RenderTarget*) override {}   // 自己不画
+    void Draw(ID2D1RenderTarget* rt) override {
+        if (!rt) return;
+        StyleSnapshot defaults;
+        defaults.values[StyleTokens::BackgroundFill] = StyleFill::None();
+        defaults.values[StyleTokens::BorderColor] = Color(0, 0, 0, 0);
+        defaults.values[StyleTokens::BorderWidth] = 0.0f;
+        defaults.values[StyleTokens::Opacity] = 1.0f;
+        StyleSnapshot style = ResolveElementStyle(
+            this, L"root", GetStyleState(), defaults);
+        PaintStyleFill(rt, arrangedRect_,
+            style.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)),
+            style.GetFill(StyleTokens::BackgroundFill, StyleFill::None()),
+            style.GetFloat(StyleTokens::Opacity, 1.0f));
+        StrokeStyleBorder(rt, arrangedRect_,
+            style.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)),
+            style.GetColor(StyleTokens::BorderColor, Color(0, 0, 0, 0)),
+            style.GetFloat(StyleTokens::BorderWidth, 0.0f));
+    }
 
 private:
     bool EffectivelyVisible() const {

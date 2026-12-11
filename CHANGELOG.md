@@ -2,7 +2,22 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**1.31.0**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.0.0**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-11 — 三层 StyleProvider 与默认 Fluent 保真（v2.0.0）
+- **Provider 架构**：新增 `ZufyUIStyle.h`，提供资源层、模板层、状态层；控件行为、动画、命中、布局、滚动和裁剪保持原逻辑，绘制时只向 Provider 查询可替换视觉值。
+- **级联与 API**：支持应用级、窗口级、元素级和 part 级覆盖；支持 class/controlType/part/复合状态匹配；新增 `StyleManager`、`StyleSheetProvider`、线性渐变、圆角、字体、样式 token 和语义化弹层类型。
+- **控件接入**：Button、TextBox、ComboBox、Card、List/Table/Tree、滚动、选择、进度、容器、Tab/Split/Drawer、NumberBox、TextEdit、SettingsList、MenuBar/StatusBar/Expander、TitleBar、Tooltip、Menu、Chart、HwndView 均以原 Fluent 值为基线接入。
+- **交互修复**：模态窗口现在释放真正持有捕获的 owner，并在模态期间阻塞父窗口输入；修复弹窗首次点击穿透和初次 Hover 被父窗口接收。
+- **视觉修复**：Tooltip 恢复文字与紧凑 Fluent 外观；ComboBox 普通项不再重复铺不透明表面；圆角统一内收；标题栏按钮保持直角和线性过渡。
+- **大表面材质**：新增 `Theme::surfaceOpacity`（默认 0.40，高对比度 1.0），Card、列表/表格/树、Tab 内容、Expander、Drawer 透出窗口 Acrylic/Mica；支持全局、元素与 Provider 级覆盖。
+- **性能与稳定性**：无 Provider 时走 Fluent 快路径；Tooltip 样式绑定存活目标并在脱离窗口时安全回退；修复 Provider 路径的 Tooltip 崩溃。
+- **渲染管线**：`Card` 默认关闭离屏缓存，阴影在正常合成阶段直接绘制；显式 `SetUseCache(true)` 仍可启用缓存，避免 Hover/Pressed 动画反复重建大位图。
+- **阴影模式**：新增 `ShadowMode::Filled / Outer / OuterInner`；默认仅绘制外轮廓阴影，不再从半透明表面下透出灰块；`OuterInner` 可显式叠加向内渐隐的边缘阴影。
+- **阴影几何**：Card 改为自行按最终 Provider 圆角和内收后的可见表面边界绘制阴影，避免 Window 使用默认尺寸导致的错位。
+- **布局与输入**：`RowBox` 可约束到有限父宽度；ComboBox 收起态默认保持设定宽度、弹层限宽并省略超长文本；滚轮导致内容移动时立即刷新 Hover 命中；指针位于滚动条上时按当前坐标强制滚动对应轴，到极限后向外层冒泡；ScrollViewer 正确扣除内容 Margin，并恢复高频滚轮下更连续的逐帧指数平滑。
+- **演示与文档**：主题页提供 Fluent / Gallery / 厂商渐变 / 紧凑主题；演示首页和 28 个页面加入统一分类、用途说明与卡片导航；API 中英新增样式 Provider 章节；README、版本号与日志同步到 2.0.0。
+- **验证**：x64/x86 的 Release 与 Debug、ZufyUIDebugger、API 中英文一致性、控件总览和交互回归均通过；x64 Release 自检 7582 项、x86 Release 7586 项，0 失败。
 
 ### 2026-11-22 — 表格命中/无滚动选择、Label 缓存和 ComboBox 下拉修复（v1.31.0）
 - **TableView 精确命中**：新增 `TableView::CellHit` / `HitTestCellAt()`，按表头、滚动条、滚动偏移和行高命中真实行列；表头、滚动条和空白区返回无效。

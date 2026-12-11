@@ -1,5 +1,7 @@
 # ---- 构建输出 ----
 x64/
+build/
+SystemDump/
 Debug/
 Release/
 *.exe

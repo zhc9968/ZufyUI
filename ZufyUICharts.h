@@ -19,6 +19,7 @@ namespace ZufyUI {
     // =========================================================================
     class ChartBase : public UIElement {
     public:
+        std::wstring_view GetStyleControlType() const override { return L"Chart"; }
         enum class AText { Left, Center, Right };
         enum class AVert { Top, Center };
 
@@ -65,7 +66,11 @@ namespace ZufyUI {
         void SetShowCategoryLabels(bool on) { showCategoryLabels_ = on; InvalidateLayout(); RequestRepaint(); }
         void SetLabelFont(const FontSpec& f) { labelFont_ = f; valueFont_ = f; InvalidateLayout(); RequestRepaint(); }
         void SetColors(Color axis, Color grid, Color label) { MarkUserColor(); axisColor_ = axis; gridColor_ = grid; labelColor_ = label; RequestRepaint(); }
-        void SetBackgroundColor(Color c) { MarkUserColor(); bgColor_ = c; RequestRepaint(); }
+        void SetBackgroundColor(Color c) {
+            MarkUserColor(); bgColor_ = c;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BackgroundFill, StyleFill::Solid(c));
+            RequestRepaint();
+        }
         void SetStickyAxes(bool on) { stickyAxes_ = on; RequestRepaint(); }
         void SetAnimationEnabled(bool on) { animate_ = on; if (!on) animProg_ = 1.0f; RequestRepaint(); }   // 关掉进场动画
         void SetAnimationDuration(float seconds) { animSeconds_ = max(0.01f, seconds); }
@@ -115,7 +120,7 @@ namespace ZufyUI {
             ComputeContent();
             SyncBars();
             rt->PushAxisAlignedClip(arrangedRect_.ToD2D(), D2D1_ANTIALIAS_MODE_ALIASED);
-            if (bgColor_.a > 0.0f) { if (!bgBrush_) rt->CreateSolidColorBrush(bgColor_.ToD2D(), bgBrush_.GetAddressOf()); else bgBrush_->SetColor(bgColor_.ToD2D()); if (bgBrush_) rt->FillRectangle(arrangedRect_.ToD2D(), bgBrush_.Get()); }
+            ResolveChartStyle(rt);
             DrawGrid(rt);                              // 网格在最下（数据之下）
             DrawData(rt);                              // 数据
             if (refEnabled_) DrawReference(rt);        // 水平参考线在数据之上
@@ -173,6 +178,41 @@ namespace ZufyUI {
         }
 
     protected:
+        void ResolveChartStyle(ID2D1RenderTarget* rt) {
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] =
+                StyleFill::Solid(bgColor_);
+            defaults.values[StyleTokens::BorderColor] = Color(0, 0, 0, 0);
+            defaults.values[StyleTokens::BorderWidth] = 0.0f;
+            defaults.values[StyleTokens::CornerRadius] = StyleCorners(0.0f);
+            defaults.values[StyleTokens::AxisColor] = axisColor_;
+            defaults.values[StyleTokens::GridLineColor] = gridColor_;
+            defaults.values[StyleTokens::ChartLabelColor] = labelColor_;
+            defaults.values[StyleTokens::ChartValueColor] = labelColor_;
+            defaults.values[StyleTokens::ReferenceLineColor] = refColor_;
+            defaults.values[StyleTokens::ReferenceLineColorSecondary] = vRefColor_;
+            defaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot style = ResolveElementStyle(
+                this, L"root", GetStyleState(), defaults);
+            effectiveAxisColor_ = style.GetColor(StyleTokens::AxisColor, axisColor_);
+            effectiveGridColor_ = style.GetColor(StyleTokens::GridLineColor, gridColor_);
+            effectiveLabelColor_ = style.GetColor(StyleTokens::ChartLabelColor, labelColor_);
+            effectiveValueColor_ = style.GetColor(StyleTokens::ChartValueColor, labelColor_);
+            effectiveRefColor_ = style.GetColor(StyleTokens::ReferenceLineColor, refColor_);
+            effectiveVRefColor_ = style.GetColor(
+                StyleTokens::ReferenceLineColorSecondary, vRefColor_);
+            if (!rt) return;
+            const StyleCorners corners = style.GetCorners(
+                StyleTokens::CornerRadius, StyleCorners(0.0f));
+            const float opacity = style.GetFloat(StyleTokens::Opacity, 1.0f);
+            PaintStyleFill(rt, arrangedRect_, corners,
+                style.GetFill(StyleTokens::BackgroundFill,
+                    StyleFill::Solid(bgColor_)), opacity);
+            StrokeStyleBorder(rt, arrangedRect_, corners,
+                style.GetColor(StyleTokens::BorderColor, Color(0, 0, 0, 0)),
+                style.GetFloat(StyleTokens::BorderWidth, 0.0f), opacity);
+        }
+
         // ---- 子类实现 ----
         virtual void DrawData(ID2D1RenderTarget* rt) = 0;
         virtual void ComputeValueRange(double& lo, double& hi) { bool any = false; for (auto& s : series_) for (double v : s.values) { if (!any) { lo = hi = v; any = true; } else { lo = min(lo, v); hi = max(hi, v); } } if (!any) { lo = 0; hi = 1; } lo = min(lo, 0.0); hi = max(hi, 0.0); }
@@ -267,7 +307,8 @@ namespace ZufyUI {
         void DrawGrid(ID2D1RenderTarget* rt) {   // 网格线（数据之下）
             if (!showGrid_ && !showVGrid_) return;
             const Rect& rr = arrangedRect_;
-            if (!gridBrush_) rt->CreateSolidColorBrush(gridColor_.ToD2D(), gridBrush_.GetAddressOf());
+            if (!gridBrush_) rt->CreateSolidColorBrush(effectiveGridColor_.ToD2D(), gridBrush_.GetAddressOf());
+            else gridBrush_->SetColor(effectiveGridColor_.ToD2D());
             if (!gridBrush_) return;
             if (showGrid_) for (auto& t : ticks_) {
                 if (!horizontal_) { float y = ValueY(t.value); if (y >= rr.y && y <= rr.y + rr.height) rt->DrawLine(D2D1::Point2F(plot_.x, y), D2D1::Point2F(plot_.x + plot_.width, y), gridBrush_.Get(), 1.0f); }
@@ -283,7 +324,7 @@ namespace ZufyUI {
         }
         void DrawAxes(ID2D1RenderTarget* rt) {    // 轴线 + 刻度标签 + 类别标签（数据之上，含吸附轴）
             const Rect& rr = arrangedRect_;
-            if (!axisBrush_) rt->CreateSolidColorBrush(axisColor_.ToD2D(), axisBrush_.GetAddressOf()); else axisBrush_->SetColor(axisColor_.ToD2D());
+            if (!axisBrush_) rt->CreateSolidColorBrush(effectiveAxisColor_.ToD2D(), axisBrush_.GetAddressOf()); else axisBrush_->SetColor(effectiveAxisColor_.ToD2D());
             if (!horizontal_) {
                 float yAxisX = plot_.x, yLabelRight = plot_.x - 6.0f;
                 if (stickyAxes_ && plot_.x < rr.x + 0.5f) { yAxisX = rr.x + axisLeft_; yLabelRight = rr.x + axisLeft_ - 6.0f; }
@@ -291,7 +332,7 @@ namespace ZufyUI {
                 if (stickyAxes_ && xAxisY > rr.y + rr.height - 0.5f) { xAxisY = rr.y + rr.height; xBelow = false; }
                 for (auto& t : ticks_) {   // 值轴刻度标签
                     float y = ValueY(t.value);
-                    if (y >= rr.y - 8 && y <= rr.y + rr.height + 8) DrawText(rt, t.label, Rect(yLabelRight - axisLeft_, y - 8.0f, axisLeft_, 16.0f), labelColor_, AText::Right, AVert::Center, labelFont_);
+                    if (y >= rr.y - 8 && y <= rr.y + rr.height + 8) DrawText(rt, t.label, Rect(yLabelRight - axisLeft_, y - 8.0f, axisLeft_, 16.0f), effectiveLabelColor_, AText::Right, AVert::Center, labelFont_);
                 }
                 if (axisBrush_) {
                     float vy0 = max(plot_.y, rr.y), vy1 = min(plot_.y + plot_.height, rr.y + rr.height);
@@ -303,7 +344,7 @@ namespace ZufyUI {
                     float catLabelH = labelFont_.size * 1.5f;
                     float labelY = xBelow ? (xAxisY + 2.0f) : (xAxisY - catLabelH - 2.0f);
                     int C = max(1, (int)categories_.size());
-                    for (int c = 0; c < (int)categories_.size(); ++c) { float cw = plot_.width / C; DrawText(rt, categories_[c], Rect(plot_.x + c * cw, labelY, cw, catLabelH), labelColor_, AText::Center, AVert::Top, labelFont_); }
+                    for (int c = 0; c < (int)categories_.size(); ++c) { float cw = plot_.width / C; DrawText(rt, categories_[c], Rect(plot_.x + c * cw, labelY, cw, catLabelH), effectiveLabelColor_, AText::Center, AVert::Top, labelFont_); }
                 }
             }
             else {
@@ -313,7 +354,7 @@ namespace ZufyUI {
                 float valueLabelH = labelFont_.size * 1.5f;
                 for (auto& t : ticks_) {   // 值轴刻度标签（底部横轴）
                     float x = ValueX(t.value);
-                    if (x >= rr.x - 8 && x <= rr.x + rr.width + 8) DrawText(rt, t.label, Rect(x - 40.0f, xBelow ? (xAxisY + 2.0f) : (xAxisY - valueLabelH - 2.0f), 80.0f, valueLabelH), labelColor_, AText::Center, AVert::Top, labelFont_);
+                    if (x >= rr.x - 8 && x <= rr.x + rr.width + 8) DrawText(rt, t.label, Rect(x - 40.0f, xBelow ? (xAxisY + 2.0f) : (xAxisY - valueLabelH - 2.0f), 80.0f, valueLabelH), effectiveLabelColor_, AText::Center, AVert::Top, labelFont_);
                 }
                 if (axisBrush_) {
                     float hx0 = max(plot_.x, rr.x), hx1 = min(plot_.x + plot_.width, rr.x + rr.width);
@@ -324,37 +365,37 @@ namespace ZufyUI {
                 if (showCategoryLabels_) {   // 类别标签在左侧纵轴
                     float labelW = axisLeft_ - 6.0f;
                     int C = max(1, (int)categories_.size());
-                    for (int c = 0; c < (int)categories_.size(); ++c) { float ch = plot_.height / C; DrawText(rt, categories_[c], Rect(plot_.x - labelW - 2.0f, plot_.y + c * ch, labelW, ch), labelColor_, AText::Right, AVert::Center, labelFont_); }
+                    for (int c = 0; c < (int)categories_.size(); ++c) { float ch = plot_.height / C; DrawText(rt, categories_[c], Rect(plot_.x - labelW - 2.0f, plot_.y + c * ch, labelW, ch), effectiveLabelColor_, AText::Right, AVert::Center, labelFont_); }
                 }
             }
         }
         void DrawReference(ID2D1RenderTarget* rt) {
-            if (!refBrush_) rt->CreateSolidColorBrush(refColor_.ToD2D(), refBrush_.GetAddressOf()); else refBrush_->SetColor(refColor_.ToD2D());
+            if (!refBrush_) rt->CreateSolidColorBrush(effectiveRefColor_.ToD2D(), refBrush_.GetAddressOf()); else refBrush_->SetColor(effectiveRefColor_.ToD2D());
             if (!horizontal_) {
                 float ry = ValueY(refValue_);
                 if (ry < plot_.y - 1 || ry > plot_.y + plot_.height + 1) return;
                 if (refBrush_) rt->DrawLine(D2D1::Point2F(plot_.x, ry), D2D1::Point2F(plot_.x + plot_.width, ry), refBrush_.Get(), 1.0f);
-                if (!refLabel_.empty()) DrawText(rt, refLabel_, Rect(plot_.x + 4, ry - 14, plot_.width - 8, 14), refColor_, AText::Left, AVert::Center, valueFont_);
+                if (!refLabel_.empty()) DrawText(rt, refLabel_, Rect(plot_.x + 4, ry - 14, plot_.width - 8, 14), effectiveRefColor_, AText::Left, AVert::Center, valueFont_);
             } else {
                 float rx = ValueX(refValue_);
                 if (rx < plot_.x - 1 || rx > plot_.x + plot_.width + 1) return;
                 if (refBrush_) rt->DrawLine(D2D1::Point2F(rx, plot_.y), D2D1::Point2F(rx, plot_.y + plot_.height), refBrush_.Get(), 1.0f);
-                if (!refLabel_.empty()) DrawText(rt, refLabel_, Rect(rx + 3, plot_.y, max(10.0f, plot_.width - (rx - plot_.x) - 3), 14), refColor_, AText::Left, AVert::Top, valueFont_);
+                if (!refLabel_.empty()) DrawText(rt, refLabel_, Rect(rx + 3, plot_.y, max(10.0f, plot_.width - (rx - plot_.x) - 3), 14), effectiveRefColor_, AText::Left, AVert::Top, valueFont_);
             }
         }
         void DrawVReference(ID2D1RenderTarget* rt) {
-            if (!vRefBrush_) rt->CreateSolidColorBrush(vRefColor_.ToD2D(), vRefBrush_.GetAddressOf()); else vRefBrush_->SetColor(vRefColor_.ToD2D());
+            if (!vRefBrush_) rt->CreateSolidColorBrush(effectiveVRefColor_.ToD2D(), vRefBrush_.GetAddressOf()); else vRefBrush_->SetColor(effectiveVRefColor_.ToD2D());
             int C = max(1, (int)categories_.size());
             if (!horizontal_) {
                 float x = plot_.x + (vRefCat_ + 0.5f) * (plot_.width / C);
                 if (x < plot_.x - 1 || x > plot_.x + plot_.width + 1) return;
                 if (vRefBrush_) rt->DrawLine(D2D1::Point2F(x, plot_.y), D2D1::Point2F(x, plot_.y + plot_.height), vRefBrush_.Get(), 1.0f);
-                if (!vRefLabel_.empty()) DrawText(rt, vRefLabel_, Rect(x + 3, plot_.y, max(10.0f, plot_.width - (x - plot_.x) - 3), 14), vRefColor_, AText::Left, AVert::Top, valueFont_);
+                if (!vRefLabel_.empty()) DrawText(rt, vRefLabel_, Rect(x + 3, plot_.y, max(10.0f, plot_.width - (x - plot_.x) - 3), 14), effectiveVRefColor_, AText::Left, AVert::Top, valueFont_);
             } else {
                 float y = plot_.y + (vRefCat_ + 0.5f) * (plot_.height / C);
                 if (y < plot_.y - 1 || y > plot_.y + plot_.height + 1) return;
                 if (vRefBrush_) rt->DrawLine(D2D1::Point2F(plot_.x, y), D2D1::Point2F(plot_.x + plot_.width, y), vRefBrush_.Get(), 1.0f);
-                if (!vRefLabel_.empty()) DrawText(rt, vRefLabel_, Rect(plot_.x + 4, y - 14, plot_.width - 8, 14), vRefColor_, AText::Left, AVert::Center, valueFont_);
+                if (!vRefLabel_.empty()) DrawText(rt, vRefLabel_, Rect(plot_.x + 4, y - 14, plot_.width - 8, 14), effectiveVRefColor_, AText::Left, AVert::Center, valueFont_);
             }
         }
         void DrawLegend(ID2D1RenderTarget* rt) {
@@ -366,7 +407,7 @@ namespace ZufyUI {
                 if (x + sw + 4 + tw > legendRect_.x + legendRect_.width) { x = legendRect_.x; y += rowH; }
                 if (!legendBrush_) rt->CreateSolidColorBrush(s.color.ToD2D(), legendBrush_.GetAddressOf()); else legendBrush_->SetColor(s.color.ToD2D());
                 if (legendBrush_) rt->FillRectangle(D2D1::RectF(x, y + 2.0f, x + sw, y + rowH - 3.0f), legendBrush_.Get());
-                DrawText(rt, s.name, Rect(x + sw + 4, y, max(10.0f, legendRect_.x + legendRect_.width - (x + sw + 4)), rowH), labelColor_, AText::Left, AVert::Center, labelFont_);
+                DrawText(rt, s.name, Rect(x + sw + 4, y, max(10.0f, legendRect_.x + legendRect_.width - (x + sw + 4)), rowH), effectiveLabelColor_, AText::Left, AVert::Center, labelFont_);
                 x += sw + 4 + tw + 14;
             }
         }
@@ -401,6 +442,12 @@ namespace ZufyUI {
         std::vector<Series> series_;
         std::vector<Color> palette_ = DefaultPalette;
         Color axisColor_ = Color::FromArgb(255, 160, 160, 160), gridColor_ = Color::FromArgb(60, 120, 120, 120), labelColor_ = Color::FromArgb(255, 90, 90, 90), bgColor_ = Color::FromArgb(0, 0, 0, 0);
+        Color effectiveAxisColor_ = Color::FromArgb(255, 160, 160, 160);
+        Color effectiveGridColor_ = Color::FromArgb(60, 120, 120, 120);
+        Color effectiveLabelColor_ = Color::FromArgb(255, 90, 90, 90);
+        Color effectiveValueColor_ = Color::FromArgb(255, 90, 90, 90);
+        Color effectiveRefColor_ = Color::FromArgb(255, 220, 60, 60);
+        Color effectiveVRefColor_ = Color::FromArgb(255, 60, 140, 220);
         FontSpec labelFont_, valueFont_;
         bool axisFixed_ = false; double axisMin_ = 0, axisMax_ = 1;
         int valueTickCount_ = 5; double valueStep_ = 0.0;
@@ -514,7 +561,7 @@ namespace ZufyUI {
                     if (showValues_ && p > 0.99f) {
                         std::wstring vs = FormatValue(ValueOf(br.series, br.category));
                         float xa = min(anchor, fa), xb = max(anchor, fa);
-                        if (stackMode_ == StackMode::Grouped) DrawText(rt, vs, Rect(xb + 4.0f, y, 70.0f, h), labelColor_, AText::Left, AVert::Center, valueFont_);
+                        if (stackMode_ == StackMode::Grouped) DrawText(rt, vs, Rect(xb + 4.0f, y, 70.0f, h), effectiveValueColor_, AText::Left, AVert::Center, valueFont_);
                         else if (xb - xa > valueFont_.size * 1.2f) DrawText(rt, vs, Rect(xa, y, xb - xa, h), ContrastColor(c), AText::Center, AVert::Center, valueFont_);
                     }
                 }
@@ -559,7 +606,7 @@ namespace ZufyUI {
                 if (showValues_ && p > 0.99f) {
                     std::wstring vs = FormatValue(ValueOf(br.series, br.category));
                     float yTop = min(anchor, fa), yBot = max(anchor, fa);
-                    if (stackMode_ == StackMode::Grouped) DrawText(rt, vs, Rect(x, yTop - 16.0f, w, 16.0f), labelColor_, AText::Center, AVert::Center, valueFont_);
+                    if (stackMode_ == StackMode::Grouped) DrawText(rt, vs, Rect(x, yTop - 16.0f, w, 16.0f), effectiveValueColor_, AText::Center, AVert::Center, valueFont_);
                     else if (yBot - yTop > valueFont_.size * 1.2f) DrawText(rt, vs, Rect(x, yTop, w, yBot - yTop), ContrastColor(c), AText::Center, AVert::Center, valueFont_);
                 }
             }
@@ -789,6 +836,7 @@ namespace ZufyUI {
         void Draw(ID2D1RenderTarget* rt) override {
             if (!visible_) return;
             rt->PushAxisAlignedClip(arrangedRect_.ToD2D(), D2D1_ANTIALIAS_MODE_ALIASED);
+            ResolveChartStyle(rt);
             const Rect& r = arrangedRect_;
             double total = 0; for (auto& s : slices_) total += s.value;
             float legendH = (showLegend_ && !slices_.empty()) ? (labelFont_.size * 1.9f + 6.0f) : 0.0f;
@@ -841,7 +889,7 @@ namespace ZufyUI {
                                 float tw = MeasureTextW(txt, FontManager::Instance().GetFormat(valueFont_));
                                 rt->DrawLine(D2D1::Point2F(ex, ey), D2D1::Point2F(lx, ly), sliceBrush_.Get(), 1.0f);
                                 Rect tr = leftSide ? Rect(lx - 4.0f - tw, ly - 8.0f, tw, 16.0f) : Rect(lx + 4.0f, ly - 8.0f, tw, 16.0f);
-                                DrawText(rt, txt, tr, labelColor_, (leftSide ? 1 : 0), valueFont_);   // 左半边右对齐（贴在线左端），右半边左对齐
+                                DrawText(rt, txt, tr, effectiveValueColor_, (leftSide ? 1 : 0), valueFont_);   // 左半边右对齐（贴在线左端），右半边左对齐
                             }
                         }
                     }
@@ -931,7 +979,7 @@ namespace ZufyUI {
                 if (x + sw + 4 + tw > r.x + r.width - 4.0f) { x = r.x + 8.0f; y -= rowH; }
                 if (!legendBrush_) rt->CreateSolidColorBrush(s.color.ToD2D(), legendBrush_.GetAddressOf()); else legendBrush_->SetColor(s.color.ToD2D());
                 if (legendBrush_) rt->FillRectangle(D2D1::RectF(x, y + 2.0f, x + sw, y + rowH - 3.0f), legendBrush_.Get());
-                DrawText(rt, s.label, Rect(x + sw + 4, y, max(10.0f, tw + 6), rowH), labelColor_, 0, labelFont_);
+                DrawText(rt, s.label, Rect(x + sw + 4, y, max(10.0f, tw + 6), rowH), effectiveLabelColor_, 0, labelFont_);
                 x += sw + 4 + tw + 14;
             }
         }
@@ -961,7 +1009,6 @@ namespace ZufyUI {
         bool clockwise_ = true, showLegend_ = true;
         LabelMode labelMode_ = LabelMode::LabelAndPercent;
         FontSpec labelFont_, valueFont_;
-        Color labelColor_ = Color::FromArgb(255, 90, 90, 90);
         float animProg_ = 0.0f; bool animate_ = true; float zoom_ = 1.0f;
         int hovered_ = -1;
         int sliceDown_ = -1;                       // 按下时命中的扇区（松手且未拖动才发 SliceClicked）

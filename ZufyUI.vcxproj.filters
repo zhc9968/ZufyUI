@@ -18,6 +18,9 @@
     <ClInclude Include="ZufyUI.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="ZufyUIStyle.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="ZDataViewer.h">
       <Filter>头文件</Filter>
     </ClInclude>

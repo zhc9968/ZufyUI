@@ -58,6 +58,7 @@
 #include <unordered_map>
 #include <deque>
 #include <array>
+#include <variant>
 #include <cstdio>
 #include "ZufyUIFrameClock.h"
 #include "ZufyUIAcrylic.h"   // 手写 DComp 效果类 + 官方亚克力/云母配方（需放在 namespace ZufyUI 之前）
@@ -90,10 +91,10 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 #endif
 
 // ---------- ZufyUI 版本 ----------
-#define ZufyUI_VERSION_MAJOR 1
-#define ZufyUI_VERSION_MINOR 31
+#define ZufyUI_VERSION_MAJOR 2
+#define ZufyUI_VERSION_MINOR 0
 #define ZufyUI_VERSION_PATCH 0
-#define ZufyUI_VERSION_STRING L"1.31.0"
+#define ZufyUI_VERSION_STRING L"2.0.0"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入
@@ -246,6 +247,7 @@ namespace ZufyUI {
         Acrylic,  // 亚克力
         Mica      // 云母
     };
+    enum class ShadowMode { Filled, Outer, OuterInner };
 
     // ---------- 基础类型 ----------
     struct Color {
@@ -253,6 +255,9 @@ namespace ZufyUI {
         Color(float r = 0, float g = 0, float b = 0, float a = 1.0f) : r(r), g(g), b(b), a(a) {}
         static Color FromArgb(uint8_t a, uint8_t r, uint8_t g, uint8_t b) {
             return Color(r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f);
+        }
+        static Color FromD2D(const D2D1_COLOR_F& value) {
+            return Color(value.r, value.g, value.b, value.a);
         }
         D2D1_COLOR_F ToD2D() const { return D2D1::ColorF(r, g, b, a); }
         static Color Lerp(const Color& c1, const Color& c2, float t) {
@@ -1360,6 +1365,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         Color colors[(int)ThemeRole::Count];
         FontSpec font, fontCaption, fontMono;
         float cornerRadius = 8.0f;
+        float surfaceOpacity = 0.40f;
         bool  isDark = false;
         std::wstring name;
 
@@ -1440,7 +1446,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     }
 
     inline Theme Theme::HighContrast() {
-        Theme t; t.isDark = true; t.name = L"HighContrast"; t.cornerRadius = 0.0f;   // 扁平
+        Theme t; t.isDark = true; t.name = L"HighContrast"; t.cornerRadius = 0.0f; t.surfaceOpacity = 1.0f;   // 扁平、不透明
         t.Set(ThemeRole::Text, Color::FromArgb(255, 255, 255, 255));
         t.Set(ThemeRole::TextSecondary, Color::FromArgb(255, 255, 255, 255));
         t.Set(ThemeRole::TextDisabled, Color::FromArgb(255, 160, 160, 160));
@@ -1757,7 +1763,19 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         inline ZSignal<Window*> ThemeChanged;
         // 请求“把当前主题重新套用到可见子树”（页面/标签切换后，新出现的控件需要套用主题）
         inline ZSignal<Window*> ThemeReapply;
+        // StyleProvider 热切换或失效（参数为窗口；nullptr 表示应用级变化）。
+        inline ZSignal<Window*> StyleChanged;
     }
+
+} // namespace ZufyUI (temporarily closed for a namespace-clean include)
+#include "ZufyUIStyle.h"
+namespace ZufyUI {
+
+StyleSnapshot ResolveElementStyle(
+    const UIElement* element, std::wstring_view part,
+    StyleState state, const StyleSnapshot& fluentDefaults,
+    int itemIndex = -1, int subItemIndex = -1,
+    std::wstring_view controlType = {});
 
     // 主题管理器：应用级主题 + 硬编码色的“色差重映射” + 变更广播/钩子
     class ThemeManager {
@@ -1774,6 +1792,12 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         static void SetLightAppTheme() { SetAppTheme(Theme::Light()); }
         static void SetDarkAppTheme()  { SetAppTheme(Theme::Dark()); }
         static bool IsDark() { return AppTheme().isDark; }
+        static void SetSurfaceOpacity(float opacity) {
+            Theme t = AppTheme();
+            t.surfaceOpacity = clamp(opacity, 0.0f, 1.0f);
+            SetAppTheme(t);
+        }
+        static float GetSurfaceOpacity() { return AppTheme().surfaceOpacity; }
 
         // 各控件头文件自查注册“把主题应用到自己的默认值”的钩子。
         //   返回 HookHandle：**析构时自动断开**（RAII）。想让它一直有效就持有这个句柄；
@@ -1882,7 +1906,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         static std::wstring Dump() {
             const Theme& t = AppTheme();
             wchar_t b[512];
-            swprintf(b, 512, L"theme=%s dark=%d follow=%d force=%d radius=%.1f\n", t.name.c_str(), t.isDark ? 1 : 0, followSystem_ ? 1 : 0, forceEnabled_ ? 1 : 0, t.cornerRadius);
+            swprintf(b, 512, L"theme=%s dark=%d follow=%d force=%d radius=%.1f surfaceOpacity=%.2f\n", t.name.c_str(), t.isDark ? 1 : 0, followSystem_ ? 1 : 0, forceEnabled_ ? 1 : 0, t.cornerRadius, t.surfaceOpacity);
             std::wstring s = b;
             static const wchar_t* names[] = { L"Text",L"TextSecondary",L"TextDisabled",L"TextOnAccent",L"Surface",L"SurfaceAlt",L"SurfaceRaised",L"Backdrop",L"Overlay",L"Control",L"ControlHover",L"ControlPressed",L"ControlDisabled",L"Accent",L"AccentHover",L"AccentPressed",L"Border",L"Divider",L"FocusRing",L"Selection",L"ScrollTrack",L"ScrollThumb",L"ScrollThumbHover",L"Danger",L"Warning",L"Success",L"Info",L"Shadow" };
             for (int i = 0; i < (int)ThemeRole::Count; ++i) {
@@ -1903,6 +1927,11 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             return (q(c.r) << 16) | (q(c.g) << 8) | q(c.b);
         }
     };
+
+    inline float GetEffectiveSurfaceOpacity(const StyleSnapshot& style) {
+        return clamp(style.GetFloat(StyleTokens::SurfaceOpacity,
+            ThemeManager::AppTheme().surfaceOpacity), 0.0f, 1.0f);
+    }
 
     namespace detail {
         // 统一库日志缓冲（供调试通道 cmd 13 查询；≤500 条）：
@@ -2185,6 +2214,12 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         }
         virtual void OnAnimationUpdate(float /*deltaTime*/) {}
         virtual bool OnMouseWheel(float deltaX, float deltaY) { return false; }
+        // 滚轮路由携带窗口 DIP 坐标。默认保持旧 API；滚动容器可据此判断
+        // 当前指针是否落在自己的滚动条上。
+        virtual bool OnMouseWheelAt(float x, float y, float deltaX, float deltaY) {
+            (void)x; (void)y;
+            return OnMouseWheel(deltaX, deltaY);
+        }
         virtual bool HasActiveAnimation() const { return animations_.Active(); }
         virtual void CollectExpandedComboBoxes(std::vector<ComboBox*>& list) {}
 
@@ -2192,6 +2227,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             // 释放缓存资源
             cacheBitmap_.Reset();
             cacheValid_ = false;
+            cachedFontValid_.store(false, std::memory_order_release);
         }
         // 递归释放自身及整棵子树的设备资源（隐藏页/设备丢失时用；基类 ReleaseDeviceResources 只释放自身）
         void ReleaseDeviceResourcesRecursive() {
@@ -2459,11 +2495,81 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
 
         // ---------- 阴影（默认关闭；元素设置，Window 合成进缓存）----------
         void SetShadow(bool enable) { shadowEnabled_ = enable; cacheValid_ = false; RequestRepaint(); }
+        void SetShadowMode(ShadowMode mode) { shadowMode_ = mode; cacheValid_ = false; RequestRepaint(); }
+        ShadowMode GetShadowMode() const { return shadowMode_; }
+        virtual bool DrawsOwnShadow() const { return false; }
         // 主题：该元素颜色是否由主题管理。应用调用任何“设颜色”接口后置 false → 主题套用会跳过它（实例显式色优先）。
         bool IsThemeManaged() const { return themeManaged_; }
         void SetThemeManaged(bool on) { themeManaged_ = on; }
         // “用户显式设色”统一入口：在各 Set*Color 里调用。主题正在套用时不视为用户设色（否则会被自己的套用误标）。
         void MarkUserColor() { if (!ThemeManager::IsApplying()) themeManaged_ = false; }
+
+        // ---------- StyleProvider：资源 / 模板 / 状态 ----------
+        virtual std::wstring_view GetStyleControlType() const { return L"Element"; }
+        virtual StyleState GetStyleState() const;
+
+        void AddStyleClass(std::wstring name) {
+            if (name.empty()) return;
+            if (std::find(styleClasses_.begin(), styleClasses_.end(), name) == styleClasses_.end()) {
+                styleClasses_.push_back(std::move(name));
+                InvalidateStyle();
+            }
+        }
+        void RemoveStyleClass(const std::wstring& name) {
+            auto it = std::find(styleClasses_.begin(), styleClasses_.end(), name);
+            if (it != styleClasses_.end()) {
+                styleClasses_.erase(it);
+                InvalidateStyle();
+            }
+        }
+        void ClearStyleClasses() {
+            if (!styleClasses_.empty()) {
+                styleClasses_.clear();
+                InvalidateStyle();
+            }
+        }
+        bool HasStyleClass(const std::wstring& name) const {
+            return std::find(styleClasses_.begin(), styleClasses_.end(), name) != styleClasses_.end();
+        }
+        const std::vector<std::wstring>& GetStyleClasses() const { return styleClasses_; }
+
+        void SetStyleValue(uint64_t key, StyleValue value) {
+            styleValues_[key] = std::move(value);
+            InvalidateStyle();
+        }
+        void SetStyleValueForPart(const std::wstring& part, uint64_t key, StyleValue value) {
+            stylePartValues_[part][key] = std::move(value);
+            InvalidateStyle();
+        }
+        void SetSurfaceOpacity(float opacity) {
+            SetStyleValue(StyleTokens::SurfaceOpacity, clamp(opacity, 0.0f, 1.0f));
+        }
+        void ClearSurfaceOpacity() { ClearStyleValue(StyleTokens::SurfaceOpacity); }
+        void ClearStyleValue(uint64_t key) {
+            if (styleValues_.erase(key)) InvalidateStyle();
+        }
+        void ClearStyleValuesForPart(const std::wstring& part) {
+            if (stylePartValues_.erase(part)) InvalidateStyle();
+        }
+        void ClearStyleValues() {
+            if (!styleValues_.empty() || !stylePartValues_.empty()) {
+                styleValues_.clear();
+                stylePartValues_.clear();
+                InvalidateStyle();
+            }
+        }
+        const std::unordered_map<uint64_t, StyleValue>& GetStyleValues() const { return styleValues_; }
+        const std::unordered_map<uint64_t, StyleValue>* GetStyleValuesForPart(
+            const std::wstring& part) const {
+            auto it = stylePartValues_.find(part);
+            return it == stylePartValues_.end() ? nullptr : &it->second;
+        }
+        void InvalidateStyle() {
+            cacheValid_ = false;
+            InvalidateLayout();
+            RequestRepaint();
+        }
+
         bool HasShadow() const { return shadowEnabled_; }
         // 阴影色同样由主题管理（ThemeRole::Shadow）；应用显式设过色则不再被主题覆盖
         inline static D2D1_COLOR_F DefaultShadowColor = D2D1::ColorF(0.0f, 0.0f, 0.02f, 0.42f);
@@ -2491,6 +2597,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         mutable std::atomic<unsigned long long> dbgMeasureCount_{ 0 }, dbgArrangeCount_{ 0 }, dbgRepaintCount_{ 0 }, dbgDrawCount_{ 0 };
         mutable double dbgMeasureMs_ = 0.0, dbgArrangeMs_ = 0.0, dbgDrawMs_ = 0.0;
         bool shadowEnabled_ = false;
+        ShadowMode shadowMode_ = ShadowMode::Outer;
         bool themeManaged_ = true;   // 主题是否管理该元素颜色（应用设过色 → false）
         D2D1_COLOR_F shadowColor_ = DefaultShadowColor;
         float shadowBlur_ = 10.0f;
@@ -2550,12 +2657,8 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         // 子类可重写：返回该类型的默认字体（例如 Label 用 16，TextBox 用 14）
         virtual std::optional<FontSpec> GetTypeDefaultFont() const { return std::nullopt; }
 
-        // 字体解析链：实例覆盖 → 类型默认 → 全局默认
-        virtual FontSpec GetEffectiveFontSpec() const {
-            if (fontOverride_) return *fontOverride_;
-            if (auto t = GetTypeDefaultFont()) return *t;
-            return FontManager::Instance().GetGlobalFont();
-        }
+        // 字体解析链：实例覆盖 → 类型默认 → Provider 字体 → 全局默认
+        virtual FontSpec GetEffectiveFontSpec() const;
 
         // 获取共享的 IDWriteTextFormat：缓存命中走无锁快路径；未命中才在锁内解析一次（FontManager 返回的 Format 永不淘汰）。
         IDWriteTextFormat* GetFontFormat() const {
@@ -2621,6 +2724,9 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         std::optional<FontSpec> fontOverride_;
         mutable IDWriteTextFormat* cachedFontFormat_ = nullptr;
         mutable std::atomic<bool> cachedFontValid_{ false };
+        std::vector<std::wstring> styleClasses_;
+        std::unordered_map<uint64_t, StyleValue> styleValues_;
+        std::unordered_map<std::wstring, std::unordered_map<uint64_t, StyleValue>> stylePartValues_;
     };
 
     // ---------- 布局通用对齐 ----------
@@ -2844,7 +2950,11 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     // ---------- 水平布局容器 ----------
     class RowBox : public Layout {
     public:
-        RowBox() : spacing_(0) {}
+        inline static bool DefaultFitToAvailable = false;
+        RowBox() : spacing_(0), fitToAvailable_(DefaultFitToAvailable) {}
+        void SetFitToAvailable(bool fit) { fitToAvailable_ = fit; InvalidateLayout(); }
+        bool IsFitToAvailable() const { return fitToAvailable_; }
+        static void SetDefaultFitToAvailable(bool fit) { DefaultFitToAvailable = fit; }
         void AddChild(std::shared_ptr<UIElement> child) {
             if (!child) return;   // 空子元素直接忽略
             children_.push_back(child);
@@ -2934,7 +3044,10 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                 totalWidth += childSize.width + it.m.left + it.m.right;
                 maxHeight = max(maxHeight, childSize.height + it.m.top + it.m.bottom);
             }
-            return Size(width_ > 0 ? width_ : totalWidth, height_ > 0 ? height_ : maxHeight);
+            float resultWidth = totalWidth;
+            if (fitToAvailable_ && availableSize.width != FLT_MAX)
+                resultWidth = min(resultWidth, max(0.0f, availableSize.width));
+            return Size(width_ > 0 ? width_ : resultWidth, height_ > 0 ? height_ : maxHeight);
         }
 
         void ArrangeOverride(const Rect& finalRect) override {
@@ -2964,6 +3077,21 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                 totalBase += m.left + base + m.right;
             }
             if (!its.empty()) totalBase += spacing_ * ((float)its.size() - 1.0f);
+            if (fitToAvailable_ && totalBase > finalRect.width && !its.empty()) {
+                float reserved = spacing_ * ((float)its.size() - 1.0f);
+                float natural = 0.0f;
+                for (auto& it : its) {
+                    reserved += it.ml + it.mr;
+                    natural += it.base;
+                }
+                const float budget = max(0.0f, finalRect.width - reserved);
+                const float scale = natural > 0.0f ? min(1.0f, budget / natural) : 0.0f;
+                totalBase = reserved;
+                for (auto& it : its) {
+                    it.base = max(it.c->GetMinWidth(), it.base * scale);
+                    totalBase += it.base;
+                }
+            }
             float leftover = finalRect.width - totalBase;
             float totalWeight = 0.0f;
             for (auto& it : its) totalWeight += it.weight;
@@ -3037,6 +3165,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         float spacing_ = 0.0f;
         Justify justify_ = Justify::Start;
         LayoutAlignment crossAlign_ = LayoutAlignment::Stretch;
+        bool fitToAvailable_ = false;
     };
 
     // ---------- 网格布局 ----------
@@ -3457,6 +3586,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     public:
         LayoutHost() = default;
         virtual ~LayoutHost() = default;
+        std::wstring_view GetStyleControlType() const override { return L"Container"; }
 
         std::shared_ptr<UIElement> GetLayout() const { return layout_; }
 
@@ -3512,6 +3642,26 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         void UpdateAnimation(float deltaTime) override { if (layout_) layout_->UpdateAnimation(deltaTime); }
         bool HasActiveAnimation() const override { return layout_ ? layout_->HasActiveAnimation() : false; }
 
+        void Draw(ID2D1RenderTarget* rt) override {
+            if (!visible_ || !rt) return;
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] = StyleFill::None();
+            defaults.values[StyleTokens::BorderColor] = Color(0, 0, 0, 0);
+            defaults.values[StyleTokens::BorderWidth] = 0.0f;
+            defaults.values[StyleTokens::CornerRadius] = StyleCorners(0.0f);
+            defaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot style = ResolveElementStyle(
+                this, L"root", GetStyleState(), defaults);
+            const StyleCorners corners = style.GetCorners(
+                StyleTokens::CornerRadius, StyleCorners(0.0f));
+            const float opacity = style.GetFloat(StyleTokens::Opacity, 1.0f);
+            PaintStyleFill(rt, arrangedRect_, corners,
+                style.GetFill(StyleTokens::BackgroundFill, StyleFill::None()), opacity);
+            StrokeStyleBorder(rt, arrangedRect_, corners,
+                style.GetColor(StyleTokens::BorderColor, Color(0, 0, 0, 0)),
+                style.GetFloat(StyleTokens::BorderWidth, 0.0f), opacity);
+        }
+
         bool UseCache() const override { return false; }
 
     protected:
@@ -3521,6 +3671,11 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     };
 
     // ---------- 卡片控件 ----------
+    namespace detail {
+        inline void DrawElementShadow(ID2D1RenderTarget* rt, const UIElement* elem,
+                                      const Rect& bounds, float radius);
+    }
+
     class Card : public LayoutHost {
     public:
         using LayoutHost::SetContent;
@@ -3533,21 +3688,76 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
 
         Card() : padding_(DefaultPadding), cornerRadius_(DefaultCornerRadius),
             bgColor_(DefaultBgColor), borderColor_(DefaultBorderColor),
-            hoverBgColor_(DefaultBgColor), hoverBorderColor_(DefaultBorderColor) {}
+            hoverBgColor_(DefaultBgColor), pressedBgColor_(DefaultBgColor),
+            hoverBorderColor_(DefaultBorderColor) {
+            // Card 常包含动态内容、Hover/Pressed 动画和主题切换。默认离屏缓存
+            // 会为每张卡片分配一张大位图并频繁失效；需要时再显式 SetUseCache(true)。
+            useCache_ = false;
+            shadowMode_ = ShadowMode::Outer;
+        }
+
+        std::wstring_view GetStyleControlType() const override { return L"Card"; }
+        bool DrawsOwnShadow() const override { return true; }
+        StyleState GetStyleState() const override {
+            StyleState state = UIElement::GetStyleState();
+            if (hovered_ || hoverProgress_ > 0.001f) state |= StyleState::Hover;
+            if (pressed_ || pressProgress_ > 0.001f) state |= StyleState::Pressed;
+            return state;
+        }
+        float DebugAnimationProgress() const override { return hoverProgress_; }
+        float DebugPressAnimationProgress() const { return pressProgress_; }
+
+        ZSignal<> Clicked;
 
         void SetPadding(float padding) { padding_ = padding; InvalidateLayout(); }
-        void SetCornerRadius(float radius) { cornerRadius_ = radius; RequestRepaint(); }
-        void SetBackgroundColor(Color color) { bgColor_ = color; bgBrush_.Reset(); RequestRepaint(); }
-        void SetBorderColor(Color color) { borderColor_ = color; borderBrush_.Reset(); RequestRepaint(); }
-        void SetHoverBackgroundColor(Color color) { hoverBgColor_ = color; hoverAnimationEnabled_ = true; RequestRepaint(); }
-        void SetHoverBorderColor(Color color) { hoverBorderColor_ = color; hoverAnimationEnabled_ = true; RequestRepaint(); }
+        void SetCornerRadius(float radius) {
+            cornerRadius_ = radius;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::CornerRadius, StyleCorners(radius));
+            RequestRepaint();
+        }
+        void SetBackgroundColor(Color color) {
+            bgColor_ = color; bgBrush_.Reset();
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BackgroundFill, StyleFill::Solid(color));
+            RequestRepaint();
+        }
+        void SetBorderColor(Color color) {
+            borderColor_ = color; borderBrush_.Reset();
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BorderColor, color);
+            RequestRepaint();
+        }
+        void SetHoverBackgroundColor(Color color) {
+            hoverBgColor_ = color; hoverAnimationEnabled_ = true;
+            if (!ThemeManager::IsApplying()) customHoverColor_ = true;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BackgroundFillHover, StyleFill::Solid(color));
+            RequestRepaint();
+        }
+        void SetPressedBackgroundColor(Color color) {
+            pressedBgColor_ = color; hoverAnimationEnabled_ = true;
+            if (!ThemeManager::IsApplying()) customPressedColor_ = true;
+            if (!ThemeManager::IsApplying())
+                SetStyleValue(StyleTokens::BackgroundFillPressed, StyleFill::Solid(color));
+            RequestRepaint();
+        }
+        void SetHoverBorderColor(Color color) {
+            hoverBorderColor_ = color; hoverAnimationEnabled_ = true;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BorderColorHover, color);
+            RequestRepaint();
+        }
         void SetHoverAnimationSpeed(float speed) { hoverSpeed_ = speed; hoverAnimationEnabled_ = true; }
+        void SetPressAnimationSpeed(float speed) { pressSpeed_ = max(0.1f, speed); }
         void SetHoverAnimationEnabled(bool enable) {
             hoverAnimationEnabled_ = enable;
             if (!enable) hoverProgress_ = 0.0f;
             RequestRepaint();
         }
         bool IsHoverAnimationEnabled() const { return hoverAnimationEnabled_; }
+        void SetClickEnabled(bool enabled) {
+            clickEnabled_ = enabled;
+            if (enabled) hoverAnimationEnabled_ = true;
+            if (!enabled) { pressed_ = false; pressProgress_ = 0.0f; }
+            RequestRepaint();
+        }
+        bool IsClickEnabled() const { return clickEnabled_; }
 
         static void SetDefaultPadding(float padding) { DefaultPadding = padding; }
         static void SetDefaultCornerRadius(float radius) { DefaultCornerRadius = radius; }
@@ -3601,26 +3811,66 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         void Draw(ID2D1RenderTarget* rt) override {
             if (!visible_) return;
             bool en = IsEffectivelyEnabled();
+            const StyleState state = GetStyleState();
+            const auto sameColor = [](Color a, Color b) {
+                return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+            };
+            Color effectiveHoverBg = hoverBgColor_;
+            Color effectivePressedBg = pressedBgColor_;
+            Color effectiveHoverBorder = hoverBorderColor_;
+            if (clickEnabled_ && !customHoverColor_)
+                effectiveHoverBg = ThemeManager::AppTheme().Get(ThemeRole::ControlHover);
+            if (clickEnabled_ && !customPressedColor_)
+                effectivePressedBg = ThemeManager::AppTheme().Get(ThemeRole::ControlPressed);
+            if (clickEnabled_ && sameColor(effectiveHoverBorder, borderColor_)) {
+                effectiveHoverBorder = ThemeManager::AppTheme().Get(ThemeRole::Accent);
+                effectiveHoverBorder.a = 0.55f;
+            }
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] = StyleFill::Solid(bgColor_);
+            defaults.values[StyleTokens::BackgroundFillHover] = StyleFill::Solid(effectiveHoverBg);
+            defaults.values[StyleTokens::BackgroundFillPressed] = StyleFill::Solid(effectivePressedBg);
+            defaults.values[StyleTokens::BackgroundFillDisabled] =
+                StyleFill::Solid(Color(0.95f, 0.95f, 0.95f, 1.0f));
+            defaults.values[StyleTokens::BorderColor] = borderColor_;
+            defaults.values[StyleTokens::BorderColorHover] = effectiveHoverBorder;
+            defaults.values[StyleTokens::BorderWidth] = 1.0f;
+            defaults.values[StyleTokens::CornerRadius] = StyleCorners(cornerRadius_);
+            defaults.values[StyleTokens::Opacity] = 1.0f;
 
-            D2D1_COLOR_F bg = en ? D2D1::ColorF(
-                bgColor_.r + (hoverBgColor_.r - bgColor_.r) * hoverProgress_,
-                bgColor_.g + (hoverBgColor_.g - bgColor_.g) * hoverProgress_,
-                bgColor_.b + (hoverBgColor_.b - bgColor_.b) * hoverProgress_,
-                bgColor_.a + (hoverBgColor_.a - bgColor_.a) * hoverProgress_)
-                : D2D1::ColorF(0.95f, 0.95f, 0.95f, 1.0f);
-            if (!bgBrush_) rt->CreateSolidColorBrush(bg, bgBrush_.GetAddressOf());
-            else bgBrush_->SetColor(bg);
-            if (bgBrush_) rt->FillRoundedRectangle(D2D1::RoundedRect(arrangedRect_.ToD2D(), cornerRadius_, cornerRadius_), bgBrush_.Get());
+            StyleSnapshot style = ResolveElementStyle(this, L"root", state, defaults);
 
-            D2D1_COLOR_F bd = en ? D2D1::ColorF(
-                borderColor_.r + (hoverBorderColor_.r - borderColor_.r) * hoverProgress_,
-                borderColor_.g + (hoverBorderColor_.g - borderColor_.g) * hoverProgress_,
-                borderColor_.b + (hoverBorderColor_.b - borderColor_.b) * hoverProgress_,
-                borderColor_.a + (hoverBorderColor_.a - borderColor_.a) * hoverProgress_)
-                : D2D1::ColorF(0.8f, 0.8f, 0.8f, 1.0f);
-            if (!borderBrush_) rt->CreateSolidColorBrush(bd, borderBrush_.GetAddressOf());
-            else borderBrush_->SetColor(bd);
-            if (borderBrush_) rt->DrawRoundedRectangle(D2D1::RoundedRect(arrangedRect_.ToD2D(), cornerRadius_, cornerRadius_), borderBrush_.Get(), 1.0f);
+            StyleFill fill = BlendStyleFill(
+                style.GetFill(StyleTokens::BackgroundFill, StyleFill::Solid(bgColor_)),
+                style.GetFill(StyleTokens::BackgroundFillHover, StyleFill::Solid(effectiveHoverBg)),
+                hoverProgress_);
+            if (en && pressProgress_ > 0.001f) {
+                const StyleFill pressedFill = style.GetFill(
+                    StyleTokens::BackgroundFillPressed,
+                    StyleFill::Solid(effectivePressedBg));
+                fill = BlendStyleFill(fill, pressedFill, pressProgress_);
+            }
+            if (!en) {
+                fill = style.GetFill(StyleTokens::BackgroundFillDisabled,
+                    StyleFill::Solid(Color(0.95f, 0.95f, 0.95f, 1.0f)));
+            }
+            const StyleCorners corners = style.GetCorners(
+                StyleTokens::CornerRadius, StyleCorners(cornerRadius_));
+            if (HasShadow()) {
+                const Rect shadowBounds = InsetRoundedStyleBounds(arrangedRect_, corners);
+                detail::DrawElementShadow(rt, this, shadowBounds, corners.Maximum());
+            }
+            const float opacity = clamp(style.GetFloat(StyleTokens::Opacity, 1.0f), 0.0f, 1.0f);
+            const float surfaceOpacity = GetEffectiveSurfaceOpacity(style);
+            PaintStyleFill(rt, arrangedRect_, corners, fill, opacity * surfaceOpacity);
+
+            Color border = BlendStyleColor(
+                style.GetColor(StyleTokens::BorderColor, borderColor_),
+                style.GetColor(StyleTokens::BorderColorHover, effectiveHoverBorder),
+                hoverProgress_);
+            if (!en) border = Color(0.8f, 0.8f, 0.8f, 1.0f);
+            StrokeStyleBorder(rt, arrangedRect_, corners, border,
+                style.GetFloat(StyleTokens::BorderWidth, 1.0f), opacity);
 
             // 不再绘制 layout_，子元素由 Window 合成
         }
@@ -3632,12 +3882,38 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         }
         void OnMouseLeave() override {
             hovered_ = false;
+            pressed_ = false;
             if (hoverAnimationEnabled_) RequestRepaint();
             MouseLeave.Fire();
+        }
+        void OnMouseDown(float, float) override {
+            if (!clickEnabled_ || !IsEffectivelyEnabled()) return;
+            pressed_ = true;
+            UIZSignals::ElementCaptureRequest(GetWindow(), this);
+            RequestRepaint();
+        }
+        void OnMouseUp(float x, float y) override {
+            if (!clickEnabled_) return;
+            const bool invoke = pressed_ && IsEffectivelyEnabled() &&
+                arrangedRect_.Contains(x, y);
+            pressed_ = false;
+            UIZSignals::ElementCaptureRelease(GetWindow(), this);
+            RequestRepaint();
+            if (invoke) Clicked.Fire();
+        }
+        void OnPointerCancel() override {
+            pressed_ = false;
+            RequestRepaint();
+        }
+        HCURSOR GetPointerCursorAt(float, float, bool pressed) const override {
+            if (!clickEnabled_ || !IsEffectivelyEnabled()) return GetPointerCursor(pressed);
+            if (normalPointer_ || (pressed && pressedPointer_)) return GetPointerCursor(pressed);
+            return LoadCursor(nullptr, IDC_HAND);
         }
 
         UIElement* HitTest(float x, float y) override {
             if (visible_ && arrangedRect_.Contains(x, y)) {
+                if (clickEnabled_) return this;
                 if (layout_) if (UIElement* hit = layout_->HitTest(x, y)) return hit;
                 return this;
             }
@@ -3653,13 +3929,29 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             else {
                 hoverProgress_ = 0.0f;
             }
+            if (clickEnabled_) {
+                const float target = pressed_ ? 1.0f : 0.0f;
+                if (pressProgress_ < target) {
+                    pressProgress_ = min(target, pressProgress_ + pressSpeed_ * deltaTime);
+                    RequestRepaint();
+                }
+                else if (pressProgress_ > target) {
+                    pressProgress_ = max(target, pressProgress_ - pressSpeed_ * deltaTime);
+                    RequestRepaint();
+                }
+            }
+            else {
+                pressProgress_ = 0.0f;
+            }
             if (layout_) layout_->UpdateAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
             bool hoverAnim = hoverAnimationEnabled_ &&
                 (hovered_ ? (hoverProgress_ < 0.999f) : (hoverProgress_ > 0.001f));
-            return hoverAnim || (layout_ ? layout_->HasActiveAnimation() : false);
+            bool pressAnim = clickEnabled_ &&
+                (pressed_ ? (pressProgress_ < 0.999f) : (pressProgress_ > 0.001f));
+            return hoverAnim || pressAnim || (layout_ ? layout_->HasActiveAnimation() : false);
         }
 
         void ReleaseDeviceResources() override {
@@ -3669,7 +3961,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             if (layout_) layout_->ReleaseDeviceResources();
         }
 
-        bool UseCache() const override { return HasShadow(); }
+        bool UseCache() const override { return useCache_; }
 
     private:
         float padding_;
@@ -3677,11 +3969,18 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         Color bgColor_;
         Color borderColor_;
         Color hoverBgColor_;
+        Color pressedBgColor_;
         Color hoverBorderColor_;
         float hoverProgress_ = 0.0f;
         bool hovered_ = false;
+        bool pressed_ = false;
+        bool clickEnabled_ = false;
+        bool customHoverColor_ = false;
+        bool customPressedColor_ = false;
         bool hoverAnimationEnabled_ = false;
         float hoverSpeed_ = 8.0f;
+        float pressProgress_ = 0.0f;
+        float pressSpeed_ = 14.0f;
         ComPtr<ID2D1SolidColorBrush> bgBrush_;
         ComPtr<ID2D1SolidColorBrush> borderBrush_;
     };
@@ -3693,10 +3992,28 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         inline static float DefaultHorizontalStretchWeight = 1.0f;
         inline static float DefaultVerticalStretchWeight = 1.0f;
 
-        Page() : padding_(DefaultPadding), backgroundColor_(Color(0, 0, 0, 0)) {}
+        Page() : padding_(DefaultPadding), backgroundColor_(Color(0, 0, 0, 0)),
+            borderColor_(Color(0, 0, 0, 0)), cornerRadius_(0.0f) {}
 
+        std::wstring_view GetStyleControlType() const override { return L"Page"; }
         void SetPadding(float padding) { padding_ = padding; InvalidateLayout(); }
-        void SetBackgroundColor(Color color) { backgroundColor_ = color; bgBrush_.Reset(); RequestRepaint(); }
+        void SetBackgroundColor(Color color) {
+            backgroundColor_ = color; bgBrush_.Reset();
+            if (!ThemeManager::IsApplying())
+                SetStyleValue(StyleTokens::BackgroundFill, StyleFill::Solid(color));
+            RequestRepaint();
+        }
+        void SetBorderColor(Color color) {
+            borderColor_ = color;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::BorderColor, color);
+            RequestRepaint();
+        }
+        void SetCornerRadius(float radius) {
+            cornerRadius_ = max(0.0f, radius);
+            if (!ThemeManager::IsApplying())
+                SetStyleValue(StyleTokens::CornerRadius, StyleCorners(cornerRadius_));
+            RequestRepaint();
+        }
         // 一行让整页可滚动：内容套进 ScrollViewer（fill）+ 8px 内容边距，作为本页布局。
         //   定义在 ZufyUIWidgets.h（需要 ScrollViewer 完整类型）。
         void SetScrollableContent(std::shared_ptr<UIElement> content);
@@ -3740,11 +4057,23 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
 
         void Draw(ID2D1RenderTarget* rt) override {
             if (!visible_) return;
-            if (backgroundColor_.a > 0.0f) {
-                if (!bgBrush_) rt->CreateSolidColorBrush(backgroundColor_.ToD2D(), bgBrush_.GetAddressOf());
-                else bgBrush_->SetColor(backgroundColor_.ToD2D());
-                if (bgBrush_) rt->FillRectangle(arrangedRect_.ToD2D(), bgBrush_.Get());
-            }
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::BackgroundFill] = StyleFill::Solid(backgroundColor_);
+            defaults.values[StyleTokens::BorderColor] = borderColor_;
+            defaults.values[StyleTokens::BorderWidth] = 0.0f;
+            defaults.values[StyleTokens::CornerRadius] = StyleCorners(cornerRadius_);
+            defaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot style = ResolveElementStyle(
+                this, L"root", GetStyleState(), defaults);
+            const StyleCorners corners = style.GetCorners(
+                StyleTokens::CornerRadius, StyleCorners(cornerRadius_));
+            const float opacity = style.GetFloat(StyleTokens::Opacity, 1.0f);
+            PaintStyleFill(rt, arrangedRect_, corners,
+                style.GetFill(StyleTokens::BackgroundFill,
+                    StyleFill::Solid(backgroundColor_)), opacity);
+            StrokeStyleBorder(rt, arrangedRect_, corners,
+                style.GetColor(StyleTokens::BorderColor, borderColor_),
+                style.GetFloat(StyleTokens::BorderWidth, 0.0f), opacity);
             // 不绘制 layout_
         }
 
@@ -3775,6 +4104,8 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     private:
         float padding_;
         Color backgroundColor_;
+        Color borderColor_;
+        float cornerRadius_;
         ComPtr<ID2D1SolidColorBrush> bgBrush_;
     };
 
@@ -4596,6 +4927,132 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             }
         }
 
+        inline void AddRoundedFigure(ID2D1GeometrySink* sink, D2D1_RECT_F r, float radius) {
+            if (!sink || r.right <= r.left || r.bottom <= r.top) return;
+            const float maxR = min(r.right - r.left, r.bottom - r.top) * 0.5f;
+            const float rr = clamp(radius, 0.0f, maxR);
+            sink->BeginFigure(D2D1::Point2F(r.left + rr, r.top), D2D1_FIGURE_BEGIN_FILLED);
+            sink->AddLine(D2D1::Point2F(r.right - rr, r.top));
+            if (rr > 0.0f) sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(r.right, r.top + rr),
+                D2D1::SizeF(rr, rr), 0.0f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+            sink->AddLine(D2D1::Point2F(r.right, r.bottom - rr));
+            if (rr > 0.0f) sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(r.right - rr, r.bottom),
+                D2D1::SizeF(rr, rr), 0.0f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+            sink->AddLine(D2D1::Point2F(r.left + rr, r.bottom));
+            if (rr > 0.0f) sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(r.left, r.bottom - rr),
+                D2D1::SizeF(rr, rr), 0.0f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+            sink->AddLine(D2D1::Point2F(r.left, r.top + rr));
+            if (rr > 0.0f) sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(r.left + rr, r.top),
+                D2D1::SizeF(rr, rr), 0.0f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        }
+
+        inline ComPtr<ID2D1PathGeometry> CreateRoundedRingGeometry(
+            ID2D1RenderTarget* rt, D2D1_RECT_F outer, float outerRadius,
+            D2D1_RECT_F inner, float innerRadius) {
+            if (!rt || outer.right <= outer.left || outer.bottom <= outer.top ||
+                inner.right <= inner.left || inner.bottom <= inner.top) return nullptr;
+            ComPtr<ID2D1Factory> factory;
+            ComPtr<ID2D1PathGeometry> geometry;
+            ComPtr<ID2D1GeometrySink> sink;
+            rt->GetFactory(&factory);
+            if (!factory || FAILED(factory->CreatePathGeometry(&geometry)) || !geometry ||
+                FAILED(geometry->Open(&sink)) || !sink) return nullptr;
+            sink->SetFillMode(D2D1_FILL_MODE_ALTERNATE);
+            AddRoundedFigure(sink.Get(), outer, outerRadius);
+            AddRoundedFigure(sink.Get(), inner, innerRadius);
+            if (FAILED(sink->Close())) return nullptr;
+            return geometry;
+        }
+
+        // Outer-only shadow: same cumulative soft-shadow distribution as the legacy
+        // mode, but the object's shadow silhouette is cut out so a transparent
+        // surface never exposes a gray block in its center.
+        inline void DrawSoftShadowOuter(ID2D1RenderTarget* rt, const D2D1_RECT_F& rect,
+                                        float radius, float ox, float oy, float blur,
+                                        D2D1_COLOR_F col, int steps, float alphaScale = 1.0f) {
+            if (!rt || alphaScale <= 0.0f || col.a <= 0.0f) return;
+            const float sigma = max(0.001f, blur * 0.5f);
+            const float extent = sigma * 3.0f;
+            // 挖空区域必须严格对应 Card 本体，不能跟随阴影 offset 移动。
+            // 否则半透明 Card 会在 offset 的反方向露出一条灰色阴影。
+            const D2D1_RECT_F hole = rect;
+            const D2D1_RECT_F shadowRect = D2D1::RectF(
+                rect.left + ox - extent - 1.0f, rect.top + oy - extent - 1.0f,
+                rect.right + ox + extent + 1.0f, rect.bottom + oy + extent + 1.0f);
+            // 外边界取“Card 本体”与“偏移后的外阴影范围”的并集；矩形容器
+            // 只负责提供足够的绘制空间，真正的圆角孔仍由 hole 决定。
+            D2D1_RECT_F outer = D2D1::RectF(
+                min(hole.left, shadowRect.left), min(hole.top, shadowRect.top),
+                max(hole.right, shadowRect.right), max(hole.bottom, shadowRect.bottom));
+            auto clip = CreateRoundedRingGeometry(rt, outer, 0.0f, hole, radius);
+            if (!clip) return;
+            D2D1_LAYER_PARAMETERS lp = D2D1::LayerParameters(
+                D2D1::InfiniteRect(), clip.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            rt->PushLayer(&lp, nullptr);
+            DrawSoftShadow(rt, rect, radius, ox, oy, blur, col, steps, alphaScale);
+            rt->PopLayer();
+        }
+
+        inline void DrawSoftShadowInner(ID2D1RenderTarget* rt, const D2D1_RECT_F& rect,
+                                        float radius, float ox, float oy, float blur,
+                                        D2D1_COLOR_F col, int steps, float alphaScale = 1.0f) {
+            if (!rt || alphaScale <= 0.0f || col.a <= 0.0f) return;
+            const float sigma = max(0.001f, blur * 0.5f);
+            const float extent = min(sigma * 3.0f, min(rect.right - rect.left, rect.bottom - rect.top) * 0.45f);
+            if (extent <= 0.01f) return;
+            auto clip = CreateStyleRoundedGeometry(rt,
+                Rect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top),
+                StyleCorners(radius));
+            if (!clip) return;
+            D2D1_LAYER_PARAMETERS lp = D2D1::LayerParameters(
+                D2D1::InfiniteRect(), clip.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            rt->PushLayer(&lp, nullptr);
+            steps = max(4, min(40, steps));
+            for (int i = 0; i < steps; ++i) {
+                const float t0 = (float)i / (float)steps;
+                const float t1 = (float)(i + 1) / (float)steps;
+                const float a0 = extent * t0, a1 = extent * t1;
+                D2D1_RECT_F outerRect = D2D1::RectF(rect.left + a0, rect.top + a0,
+                    rect.right - a0, rect.bottom - a0);
+                D2D1_RECT_F innerRect = D2D1::RectF(rect.left + a1, rect.top + a1,
+                    rect.right - a1, rect.bottom - a1);
+                if (innerRect.right <= innerRect.left || innerRect.bottom <= innerRect.top) break;
+                auto ring = CreateRoundedRingGeometry(rt, outerRect,
+                    max(0.0f, radius - a0), innerRect, max(0.0f, radius - a1));
+                if (!ring) continue;
+                D2D1_COLOR_F c = col;
+                c.a = min(0.98f, col.a * 2.0f * alphaScale) * powf(1.0f - t0, 2.0f);
+                ComPtr<ID2D1SolidColorBrush> brush;
+                rt->CreateSolidColorBrush(c, brush.GetAddressOf());
+                if (brush) rt->FillGeometry(ring.Get(), brush.Get());
+            }
+            rt->PopLayer();
+        }
+
+        inline void DrawElementShadow(ID2D1RenderTarget* rt, const UIElement* elem,
+                                      const Rect& bounds, float radius) {
+            if (!rt || !elem || !elem->HasShadow()) return;
+            const D2D1_RECT_F rect = bounds.ToD2D();
+            const float ox = elem->GetShadowOffsetX();
+            const float oy = elem->GetShadowOffsetY();
+            const float blur = elem->GetShadowBlur();
+            const D2D1_COLOR_F color = elem->GetShadowColor();
+            constexpr int kShadowSteps = 40;
+            switch (elem->GetShadowMode()) {
+            case ShadowMode::Filled:
+                DrawSoftShadow(rt, rect, radius, ox, oy, blur, color, kShadowSteps);
+                break;
+            case ShadowMode::Outer:
+                DrawSoftShadowOuter(rt, rect, radius, ox, oy, blur, color, kShadowSteps);
+                break;
+            case ShadowMode::OuterInner:
+                DrawSoftShadowOuter(rt, rect, radius, ox, oy, blur, color, kShadowSteps);
+                DrawSoftShadowInner(rt, rect, radius, ox, oy, blur, color, kShadowSteps);
+                break;
+            }
+        }
+
         // Windows 11 (build 22000+) 才支持 DWMWA_WINDOW_CORNER_PREFERENCE / host backdrop attribute。
         // 用 RtlGetVersion 绕过 manifest 兼容性 shim；局部结构避免把 winternl.h 拉进 pch。
         inline bool IsWindows11OrGreater() {
@@ -4700,7 +5157,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
 
         Window() : core_(&detail::AppCore::Instance()), hwnd_(nullptr), d2dFactory_(nullptr), renderTarget_(nullptr),
             rootElement_(nullptr), currentHovered_(nullptr), pressedElement_(nullptr),
-            focusedElement_(nullptr), dpi_(96),
+            focusedElement_(nullptr), mouseInside_(false), dpi_(96),
             captionColor_(RGB(240, 240, 240)), textColor_(RGB(0, 0, 0)), borderColor_(0xFFFFFFFF),
             hasCustomMinSize_(false), customMinWidth_(0), customMinHeight_(0),
             lastTime_(std::chrono::steady_clock::now()), layoutNeeded_(true),
@@ -5107,6 +5564,9 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             Connect(UIZSignals::ThemeReapply, [this](Window* w) {
                 if (!w || w == this) RequestThemeReapply();
                 });
+            Connect(UIZSignals::StyleChanged, [this](Window* w) {
+                if (!w || w == this) OnStyleChanged();
+                });
             themeReapply_ = true;   // 首帧把当前主题套到可见子树
 
             auto defaultRoot = std::make_shared<ColumnBox>();
@@ -5364,6 +5824,159 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         bool IsUsingAppTheme() const { return useAppTheme_; }
         void RefreshTheme() { OnThemeChanged(); }
         void RequestThemeReapply() { themeReapply_ = true; layoutNeeded_ = true; layoutInvalidated_ = true; if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE); }
+
+        // ---- StyleProvider ----
+        void SetStyleProvider(std::shared_ptr<const StyleProvider> provider) {
+            {
+                std::lock_guard<std::mutex> lock(styleProviderMutex_);
+                styleProvider_ = std::move(provider);
+                ++styleRevision_;
+            }
+            OnStyleChanged();
+        }
+        void ClearStyleProvider() { SetStyleProvider(nullptr); }
+        std::shared_ptr<const StyleProvider> GetStyleProvider() const {
+            std::lock_guard<std::mutex> lock(styleProviderMutex_);
+            return styleProvider_;
+        }
+        void SetUseAppStyleProvider(bool on) {
+            if (useAppStyleProvider_.exchange(on, std::memory_order_acq_rel) == on) return;
+            {
+                std::lock_guard<std::mutex> lock(styleProviderMutex_);
+                ++styleRevision_;
+            }
+            OnStyleChanged();
+        }
+        bool IsUsingAppStyleProvider() const {
+            return useAppStyleProvider_.load(std::memory_order_acquire);
+        }
+        void RefreshStyle() {
+            {
+                std::lock_guard<std::mutex> lock(styleProviderMutex_);
+                ++styleRevision_;
+            }
+            OnStyleChanged();
+        }
+
+        StyleSnapshot ResolveStyle(
+            const UIElement* element, std::wstring_view part,
+            StyleState state, const StyleSnapshot& fluentDefaults,
+            int itemIndex = -1, int subItemIndex = -1,
+            std::wstring_view controlType = {}) const {
+            auto providerState = [&]() {
+                std::shared_ptr<const StyleProvider> local;
+                uint64_t localRevision = 0;
+                {
+                    std::lock_guard<std::mutex> lock(styleProviderMutex_);
+                    local = styleProvider_;
+                    localRevision = styleRevision_;
+                }
+                return std::pair{ std::move(local), localRevision };
+            }();
+            const auto appProvider = IsUsingAppStyleProvider()
+                ? StyleManager::AppProvider() : nullptr;
+            const auto* partOverrides =
+                element ? element->GetStyleValuesForPart(std::wstring(part)) : nullptr;
+            // 默认 Fluent 是绝大多数窗口的热路径：没有 Provider 时只合入
+            // 元素级覆盖，不构造查询、不复制 class 列表、不运行规则匹配。
+            if (!appProvider && !providerState.first) {
+                StyleSnapshot result = fluentDefaults;
+                result.name = L"ZufyUI.Fluent";
+                result.revision = StyleManager::Revision() ^
+                    (providerState.second * 0x9E3779B97F4A7C15ull);
+                if (element) {
+                    for (const auto& [key, value] : element->GetStyleValues())
+                        result.values[key] = value;
+                    if (partOverrides) {
+                        for (const auto& [key, value] : *partOverrides)
+                            result.values[key] = value;
+                    }
+                }
+                return result;
+            }
+
+            StyleQuery query;
+            query.window = this;
+            query.element = element;
+            query.controlType = !controlType.empty()
+                ? controlType
+                : (element ? element->GetStyleControlType() : std::wstring_view(L"Window"));
+            query.part = part;
+            if (element) {
+                const auto& source = element->GetStyleClasses();
+                query.classes.reserve(source.size());
+                for (const auto& cls : source) query.classes.emplace_back(cls);
+            }
+            query.state = state;
+            query.stateProgress = element ? element->DebugAnimationProgress() : 0.0f;
+            query.itemIndex = itemIndex;
+            query.subItemIndex = subItemIndex;
+            query.dark = GetTheme().isDark;
+            query.backdrop = backdrop_;
+            query.dpi = static_cast<float>(dpi_);
+
+            StyleSnapshot result = BuiltinFluentStyleProvider()->ResolveBase(query, fluentDefaults);
+            result.name = L"ZufyUI.Fluent";
+            result.revision = StyleManager::Revision() ^
+                (providerState.second * 0x9E3779B97F4A7C15ull);
+
+            const auto applyProvider = [&](const std::shared_ptr<const StyleProvider>& provider) {
+                if (!provider) return;
+                query.parent = &result;
+                result.Merge(provider->ResolveResources(query));
+                query.parent = &result;
+                result.Merge(provider->ResolveState(query));
+            };
+
+            applyProvider(appProvider);
+            applyProvider(providerState.first);
+
+            if (element) {
+                for (const auto& [key, value] : element->GetStyleValues())
+                    result.values[key] = value;
+                if (partOverrides) {
+                    for (const auto& [key, value] : *partOverrides)
+                        result.values[key] = value;
+                }
+            }
+            return result;
+        }
+
+        std::shared_ptr<const ControlTemplate> ResolveTemplate(
+            const UIElement* element, std::wstring_view region,
+            StyleState state,
+            std::shared_ptr<const ControlTemplate> fluentDefault = nullptr,
+            int itemIndex = -1, int subItemIndex = -1,
+            std::wstring_view controlType = {}) const {
+            TemplateQuery query;
+            query.window = this;
+            query.element = element;
+            query.controlType = !controlType.empty()
+                ? controlType
+                : (element ? element->GetStyleControlType() : std::wstring_view(L"Window"));
+            query.region = region;
+            if (element) {
+                const auto& source = element->GetStyleClasses();
+                query.classes.reserve(source.size());
+                for (const auto& cls : source) query.classes.emplace_back(cls);
+            }
+            query.state = state;
+            query.itemIndex = itemIndex;
+            query.subItemIndex = subItemIndex;
+
+            std::shared_ptr<const StyleProvider> local = GetStyleProvider();
+            auto result = std::move(fluentDefault);
+            if (IsUsingAppStyleProvider()) {
+                if (auto provider = StyleManager::AppProvider()) {
+                    if (auto candidate = provider->ResolveTemplate(query)) result = std::move(candidate);
+                }
+            }
+            if (local) {
+                if (auto candidate = local->ResolveTemplate(query)) result = std::move(candidate);
+            }
+            return result;
+        }
+
         // 窗口/背景基色跟随主题（浅色=白、深色=黑），保留原 alpha（None 不透明；Acrylic/Mica 半透）
         void SyncThemeBackdrop() {
             // 只有"应用显式设过底色"才锁定；窗口级主题（SetTheme）也算主题，故不再看 useAppTheme_
@@ -5384,6 +5997,20 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             SyncThemeBackdrop();
             layoutNeeded_ = true; layoutInvalidated_ = true;
             if (hwnd_) { InvalidateRect(hwnd_, nullptr, FALSE); RedrawWindow(hwnd_, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN); }
+        }
+        void OnStyleChanged() {
+            ClearAllCaches();
+            if (rootElement_) rootElement_->ReleaseDeviceResourcesRecursive();
+            if (customTitleBar_) customTitleBar_->ReleaseDeviceResourcesRecursive();
+            if (menuBar_) menuBar_->ReleaseDeviceResourcesRecursive();
+            if (statusBar_) statusBar_->ReleaseDeviceResourcesRecursive();
+            layoutNeeded_ = true;
+            layoutInvalidated_ = true;
+            RequestRender();
+            if (hwnd_) {
+                InvalidateRect(hwnd_, nullptr, FALSE);
+                RedrawWindow(hwnd_, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
+            }
         }
 
         // 查询系统标题栏按钮的度量（DWM）。只把“右边距”当可靠锚点，
@@ -5764,20 +6391,31 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         // 点击被禁用的所有者时，系统会自行给出提示（蜂鸣/闪烁），不需要任何钩子。
         int RunModal(Window* owner = nullptr) {
             if (!hwnd_) return 0;
-            // 关键：进入模态前放弃本线程可能仍持有的鼠标捕获（Win32 SetCapture）。
-            //   典型场景：按钮点击在 Window::OnMouseUp 里触发 → 槽里 new MessageBox 并 RunModal；
-            //   此刻 Window::OnMouseUp 尚未执行到末尾的 ReleaseCapture()（被这里的嵌套模态循环挡住），
-            //   主窗口仍持有捕获 → 系统把鼠标消息优先路由给捕获窗口，表现为“弹窗第一次点击**穿透**到
-            //   后面的主窗口”，且那次点击让主窗口自己释放捕获，所以只有第一次坏。
-            //   先释放即可根治；Capture 属于本线程时才有效，跨线程不会乱动。
-            ReleaseMouseCapture();
             Window* ow = owner ? owner : owner_;
             HWND ownerHwnd = ow ? ow->hwnd_ : nullptr;
             if (!ownerHwnd) ownerHwnd = GetActiveWindow();
             if (ownerHwnd == hwnd_) ownerHwnd = nullptr;   // 不要禁用自己
+
+            // 关键：按钮在 OnMouseUp 槽里打开模态框时，父窗口仍持有 Win32 鼠标捕获，
+            // 外层 OnMouseUp 又被模态循环挡住，无法走到末尾的 ReleaseCapture。
+            // 若不在这里释放，鼠标会持续路由给父窗口：表现为首次点击穿透，且弹窗
+            // 在第一次点击前收不到 hover。注意 ReleaseMouseCapture() 是实例方法，
+            // 必须对真正持有捕获的 owner 调用，不能对刚创建的弹窗调用。
+            if (ow && GetCapture() == ow->hwnd_) {
+                ow->ReleaseMouseCapture();
+            }
+            else if (GetCapture()) {
+                ReleaseCapture();
+            }
+
             // 记录原使能状态：支持模态嵌套（内层不要再“恢复”外层禁用的 owner，否则鼠标会在外层模态期间复活/卡死）
             bool ownerWasEnabled = ownerHwnd && IsWindowEnabled(ownerHwnd) != FALSE;
             if (ownerWasEnabled) EnableWindow(ownerHwnd, FALSE);
+            // EnableWindow(FALSE) 会挡住正常 Win32 输入，但不能假设所有输入都经过
+            // 正常的焦点/捕获路由（触摸、UIA、自动化或直接投递都可能绕到 WndProc）。
+            // owner 在本线程内时再上应用层闸门，确保模态期间底层控件绝不二次触发。
+            const bool ownerHadInputBlock = ow && ow->inputBlocked_;
+            if (ow) ow->inputBlocked_ = true;
 
             SetActiveWindow(hwnd_);
             SetForegroundWindow(hwnd_);
@@ -5796,6 +6434,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                 EnableWindow(ownerHwnd, TRUE);
                 SetForegroundWindow(ownerHwnd);
             }
+            if (ow) ow->inputBlocked_ = ownerHadInputBlock;
             return modalExit;
         }
 
@@ -6538,15 +7177,35 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             case WM_MOUSEWHEEL: {
                 POINT pt; pt.x = GET_X_LPARAM(lParam); pt.y = GET_Y_LPARAM(lParam);
                 ScreenToClient(hwnd_, &pt);
-                float delta = (float)GET_WHEEL_DELTA_WPARAM(wParam) / (float)WHEEL_DELTA;
-                OnMouseWheel(PixelToDipX(pt.x), PixelToDipY(pt.y), 0.0f, delta);
+                RECT client{}; GetClientRect(hwnd_, &client);
+                const bool inside = PtInRect(&client, pt) != FALSE;
+                const float x = PixelToDipX(pt.x), y = PixelToDipY(pt.y);
+                const float delta = (float)GET_WHEEL_DELTA_WPARAM(wParam) / (float)WHEEL_DELTA;
+                std::lock_guard<std::recursive_mutex> lk(renderLock_);
+                mouseInside_ = inside;
+                mouseX_ = x; mouseY_ = y;
+                OnMouseWheel(x, y, 0.0f, delta);
+                if (inside && !mouseCaptureElement_ && !pressedElement_) {
+                    UpdateHover(x, y);
+                    RefreshPointerCursor();
+                }
                 return 0;
             }
             case WM_MOUSEHWHEEL: {
                 POINT pt; pt.x = GET_X_LPARAM(lParam); pt.y = GET_Y_LPARAM(lParam);
                 ScreenToClient(hwnd_, &pt);
-                float delta = (float)GET_WHEEL_DELTA_WPARAM(wParam) / (float)WHEEL_DELTA;
-                OnMouseWheel(PixelToDipX(pt.x), PixelToDipY(pt.y), delta, 0.0f);
+                RECT client{}; GetClientRect(hwnd_, &client);
+                const bool inside = PtInRect(&client, pt) != FALSE;
+                const float x = PixelToDipX(pt.x), y = PixelToDipY(pt.y);
+                const float delta = (float)GET_WHEEL_DELTA_WPARAM(wParam) / (float)WHEEL_DELTA;
+                std::lock_guard<std::recursive_mutex> lk(renderLock_);
+                mouseInside_ = inside;
+                mouseX_ = x; mouseY_ = y;
+                OnMouseWheel(x, y, delta, 0.0f);
+                if (inside && !mouseCaptureElement_ && !pressedElement_) {
+                    UpdateHover(x, y);
+                    RefreshPointerCursor();
+                }
                 return 0;
             }
             case WM_GETMINMAXINFO: {
@@ -6810,6 +7469,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             }
             else {
                 // 无缓存元素，直接绘制
+                if (elem->HasShadow() && !elem->DrawsOwnShadow()) DrawShadow(rt, elem);
                 { const double _d0 = detail::DebugEnabled() ? detail::NowMs() : 0.0; elem->Draw(rt); if (_d0 > 0.0) elem->DebugRecordDrawTime(detail::NowMs() - _d0); }
                 // 从待重绘集合中移除
                 pendingRepaint_.erase(elem);
@@ -6846,12 +7506,10 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             detail::DrawSoftShadow(rt, rect, radius, ox, oy, blur, col, steps, alphaScale);   // 实现见 detail（控件也复用）
         }
 
-        void DrawShadow(ID2D1RenderTarget* rt, UIElement* elem) {
+        void DrawShadow(ID2D1RenderTarget* rt, UIElement* elem, int steps = 40) {
             float radius = elem->GetShadowCornerRadius();
             if (radius < 0.0f) radius = 8.0f;
-            DrawSoftShadow(rt, elem->GetArrangedRect().ToD2D(), radius,
-                elem->GetShadowOffsetX(), elem->GetShadowOffsetY(),
-                elem->GetShadowBlur(), elem->GetShadowColor(), 40);
+            detail::DrawElementShadow(rt, elem, elem->GetArrangedRect(), radius);
         }
 
         void DrawFocusAndTooltip(ID2D1RenderTarget* rt) {
@@ -6865,28 +7523,71 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             }
             if (tooltipTarget_ && tooltipProgress_ > 0.001f) {
                 std::wstring tip = tooltipTarget_->GetToolTip();
-                if (!tip.empty()) DrawToolTip(rt, tip, tooltipAnchorPt_, tooltipProgress_);
+                if (!tip.empty())
+                    DrawToolTip(rt, tooltipTarget_, tip, tooltipAnchorPt_,
+                        tooltipProgress_);
             }
         }
-        void DrawToolTip(ID2D1RenderTarget* rt, const std::wstring& text, const D2D1_POINT_2F& anchorPt, float alpha) {
-            auto fmt = FontManager::Instance().GetFormat(FontManager::Instance().GetGlobalFont());
+        void DrawToolTip(ID2D1RenderTarget* rt, const UIElement* styleTarget,
+                         const std::wstring& text,
+                         const D2D1_POINT_2F& anchorPt, float alpha) {
+            FontSpec tooltipFont = FontManager::Instance().GetGlobalFont();
+            tooltipFont.size = clamp(tooltipFont.size, 11.0f, 13.0f);
+            auto fmt = FontManager::Instance().GetFormat(tooltipFont);
             IDWriteFactory* factory = FontManager::Instance().GetFactory();
             if (!fmt || !factory) return;
             alpha = clamp(alpha, 0.0f, 1.0f);
 
+            const Theme& tooltipTheme = ThemeManager::AppTheme();
+            StyleSnapshot tooltipDefaults;
+            Color tooltipBackground = tooltipTheme.Get(ThemeRole::Surface);
+            tooltipBackground.a *= 0.96f;
+            Color tooltipBorder = tooltipTheme.Get(ThemeRole::Border);
+            tooltipBorder.a *= 0.55f;
+            tooltipDefaults.values[StyleTokens::BackgroundFill] =
+                StyleFill::Solid(tooltipBackground);
+            tooltipDefaults.values[StyleTokens::BorderColor] = tooltipBorder;
+            tooltipDefaults.values[StyleTokens::BorderWidth] = 1.0f;
+            tooltipDefaults.values[StyleTokens::CornerRadius] = StyleCorners(8.0f);
+            tooltipDefaults.values[StyleTokens::Padding] =
+                Thickness(10.0f, 6.0f, 10.0f, 6.0f);
+            tooltipDefaults.values[StyleTokens::Font] = tooltipFont;
+            tooltipDefaults.values[StyleTokens::TextColor] =
+                tooltipTheme.Get(ThemeRole::Text);
+            tooltipDefaults.values[StyleTokens::ShadowColor] =
+                Color::FromArgb(46, 0, 0, 0);
+            tooltipDefaults.values[StyleTokens::ShadowBlur] = 7.0f;
+            tooltipDefaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot tooltipStyle = ResolveElementStyle(
+                styleTarget, L"root", StyleState::Hover, tooltipDefaults,
+                -1, -1, L"Tooltip");
+            const FontSpec effectiveFont = tooltipStyle.GetFont(
+                StyleTokens::Font, tooltipFont);
+            fmt = FontManager::Instance().GetFormat(effectiveFont);
+            if (!fmt) return;
+            const Thickness padding = tooltipStyle.GetThickness(
+                StyleTokens::Padding, Thickness(10.0f, 6.0f, 10.0f, 6.0f));
+            const float padLeft = max(0.0f, padding.left);
+            const float padTop = max(0.0f, padding.top);
+            const float padRight = max(0.0f, padding.right);
+            const float padBottom = max(0.0f, padding.bottom);
+
             D2D1_SIZE_F sz = rt->GetSize();
-            const float pad = 8.0f;
             const float margin = 4.0f;
             // 文本布局的宽/高都夹到“当前渲染目标可容纳的范围”，避免文字超出 tooltip 框 / 窗口
-            float maxTextWidth = min(320.0f, sz.width - margin * 2.0f - pad * 2.0f);
+            float maxTextWidth = min(320.0f,
+                sz.width - margin * 2.0f - padLeft - padRight);
             if (maxTextWidth < 40.0f) maxTextWidth = 40.0f;
-            float maxTextHeight = sz.height - margin * 2.0f - pad * 2.0f;
+            float maxTextHeight = sz.height - margin * 2.0f - padTop - padBottom;
             if (maxTextHeight < 20.0f) maxTextHeight = 20.0f;
 
             ComPtr<IDWriteTextLayout> layout;
             factory->CreateTextLayout(text.c_str(), (UINT32)text.length(), fmt,
                                       maxTextWidth, maxTextHeight, &layout);
             if (layout) {
+                // 布局高度先按整窗上限创建用于测量；这里必须用 NEAR。
+                // 若用 CENTER，文字会居中到“整窗高度”而非随后计算出的 Tooltip 高度，
+                // 最终落到裁剪框之外，表现就是只有白色圆角背景、没有文字。
                 layout->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
                 layout->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
                 layout->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
@@ -6906,7 +7607,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             float th = (tm.height > 0.0f ? tm.height : 16.0f);
             if (tw > maxTextWidth) tw = maxTextWidth;      // 度量也可能略超，兜一下
             if (th > maxTextHeight) th = maxTextHeight;
-            float w = tw + pad * 2.0f, h = th + pad * 2.0f;
+            float w = tw + padLeft + padRight, h = th + padTop + padBottom;
 
             // 固定在“显示时的鼠标位置”上方，带固定偏移（不跟随鼠标移动）
             float x = anchorPt.x - w / 2.0f;
@@ -6920,19 +7621,39 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
 
             D2D1_RECT_F rr = D2D1::RectF(x, y, x + w, y + h);
             // 柔和阴影（与元素阴影同一套高斯 CDF 分层，ToolTip 每帧绘制用较少层数）
-            DrawSoftShadow(rt, rr, 6.0f, 0.5f, 2.0f, 5.0f, D2D1::ColorF(0, 0, 0, 0.30f), 20, alpha);
-            const Theme& _th = ThemeManager::AppTheme();
-            ComPtr<ID2D1SolidColorBrush> bg, fg;
-            D2D1_COLOR_F bgc = _th.Get(ThemeRole::Surface).ToD2D(); bgc.a *= 0.98f * alpha;
-            D2D1_COLOR_F fgc = _th.Get(ThemeRole::Text).ToD2D(); fgc.a *= alpha;
-            rt->CreateSolidColorBrush(bgc, bg.GetAddressOf());
+            const StyleCorners tooltipCorners = tooltipStyle.GetCorners(
+                StyleTokens::CornerRadius, StyleCorners(6.0f));
+            const Color shadow = tooltipStyle.GetColor(
+                StyleTokens::ShadowColor, Color::FromArgb(77, 0, 0, 0));
+            const float shadowBlur = tooltipStyle.GetFloat(
+                StyleTokens::ShadowBlur, 5.0f);
+            DrawSoftShadow(rt, rr, tooltipCorners.Maximum(), 0.5f, 2.0f,
+                shadowBlur, shadow.ToD2D(), 20, alpha);
+            const float tooltipOpacity = clamp(tooltipStyle.GetFloat(
+                StyleTokens::Opacity, 0.98f), 0.0f, 1.0f);
+            const Rect tooltipBounds(x, y, w, h);
+            PaintStyleFill(rt, tooltipBounds, tooltipCorners,
+                tooltipStyle.GetFill(StyleTokens::BackgroundFill,
+                    StyleFill::Solid(tooltipTheme.Get(ThemeRole::Surface))),
+                tooltipOpacity * alpha);
+            StrokeStyleBorder(rt, tooltipBounds, tooltipCorners,
+                tooltipStyle.GetColor(StyleTokens::BorderColor,
+                    Color(0, 0, 0, 0)),
+                tooltipStyle.GetFloat(StyleTokens::BorderWidth, 0.0f),
+                tooltipOpacity * alpha);
+            ComPtr<ID2D1SolidColorBrush> fg;
+            D2D1_COLOR_F fgc = tooltipStyle.GetColor(
+                StyleTokens::TextColor,
+                tooltipTheme.Get(ThemeRole::Text)).ToD2D();
+            fgc.a *= alpha;
             rt->CreateSolidColorBrush(fgc, fg.GetAddressOf());
-            if (bg) rt->FillRoundedRectangle(D2D1::RoundedRect(rr, 6, 6), bg.Get());
             if (layout && fg) {
                 // 裁剪到 tooltip 框内 —— 彻底保证文字不会画到外面
-                rt->PushAxisAlignedClip(D2D1::RectF(x + pad, y + pad, x + w - pad, y + h - pad),
+                rt->PushAxisAlignedClip(D2D1::RectF(x + padLeft, y + padTop,
+                    x + w - padRight, y + h - padBottom),
                                         D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-                rt->DrawTextLayout(D2D1::Point2F(x + pad, y + pad), layout.Get(), fg.Get());
+                rt->DrawTextLayout(D2D1::Point2F(x + padLeft, y + padTop),
+                    layout.Get(), fg.Get());
                 rt->PopAxisAlignedClip();
             }
         }
@@ -6994,7 +7715,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                     cacheContext_->SetTransform(D2D1::Matrix3x2F::Translation(
                         Snap(elem->cacheOriginX_ - elem->GetArrangedRect().x),
                         Snap(elem->cacheOriginY_ - elem->GetArrangedRect().y)));
-                    if (elem->HasShadow()) DrawShadow(cacheContext_, elem);
+                    if (elem->HasShadow() && !elem->DrawsOwnShadow()) DrawShadow(cacheContext_, elem);
                     { const double _d1 = detail::DebugEnabled() ? detail::NowMs() : 0.0; elem->Draw(cacheContext_); if (_d1 > 0.0) elem->DebugRecordDrawTime(detail::NowMs() - _d1); }
                     cacheContext_->SetTransform(D2D1::Matrix3x2F::Identity());
                     // EndDraw 失败（设备丢失 / 显存不足 / 驱动重置）时**不能**标记缓存有效，
@@ -7313,7 +8034,9 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             if (deltaTime < 0.0f) deltaTime = 0.0f;
 
             // 2. 布局检查
+            bool layoutWasUpdated = false;
             if (layoutInvalidated_ || layoutNeeded_ || (rootElement_ && rootElement_->NeedsLayout())) {
+                layoutWasUpdated = true;
                 if (rootElement_) {
                     rootElement_->Measure(Size(availWidth, availHeight));
                     rootElement_->Arrange(Rect(left, top, availWidth, availHeight));
@@ -7382,6 +8105,10 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                 if (customTitleBar_) CollectActiveAnimations(customTitleBar_.get(), activeAnimScratch_);
                 if (menuBar_) CollectActiveAnimations(menuBar_.get(), activeAnimScratch_);
                 if (statusBar_) CollectActiveAnimations(statusBar_.get(), activeAnimScratch_);
+                if (mouseInside_ && !mouseCaptureElement_ && !pressedElement_ &&
+                    (layoutWasUpdated || !activeAnimScratch_.empty())) {
+                    UpdateHover(mouseX_, mouseY_);
+                }
                 // 注意：**不要**把整个 activeAnimScratch_ 塞进 pendingRepaint_。
                 // 那样做会让"含了正在动画子元素的祖先容器"每帧都重绘/重建缓存（一个转圈圈能带出十几个祖先），
                 // 造成整窗每帧重合成（实测 10% GPU）。真正需要重绘的元素自己在 UpdateAnimation 里调了 RequestRepaint();
@@ -7493,6 +8220,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             // 只有真实位移才重置悬停计时并关闭提示；重复的 WM_MOUSEMOVE（坐标未变）忽略
             bool realMove = fabs(x - mouseX_) > 0.5f || fabs(y - mouseY_) > 0.5f;
             mouseX_ = x; mouseY_ = y;
+            mouseInside_ = true;
             if (realMove) {
                 hoverStartTick_ = GetTickCount();
                 if (tooltipTarget_ || tooltipProgress_ > 0.0f) { tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f; }
@@ -7515,6 +8243,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         void OnMouseLeave() {
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与 render 线程读 mouse/tooltip 状态串行
             if (currentHovered_) { currentHovered_->OnMouseLeave(); currentHovered_ = nullptr; }
+            mouseInside_ = false;
             tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f;
         }
 
@@ -7614,7 +8343,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             UIElement* elem = currentHovered_;
             if (!elem) elem = HitTestElement(x, y);
             while (elem) {
-                if (elem->OnMouseWheel(deltaX, deltaY)) break;
+                if (elem->OnMouseWheelAt(x, y, deltaX, deltaY)) break;
                 elem = elem->GetParent();
             }
         }
@@ -8409,6 +9138,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         UIElement* pressedElement_;
         UIElement* focusedElement_;
         float mouseX_ = 0.0f, mouseY_ = 0.0f;
+        bool mouseInside_ = false;
         DWORD hoverStartTick_ = 0;
         UIElement* tooltipTarget_ = nullptr;
         float tooltipProgress_ = 0.0f;
@@ -8483,6 +9213,10 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         Theme theme_;                   // 窗口级主题（useAppTheme_ == false 时生效）
         bool  useAppTheme_ = true;
         bool  themeReapply_ = false;    // 下一帧布局后把主题套到可见子树
+        mutable std::mutex styleProviderMutex_;
+        std::shared_ptr<const StyleProvider> styleProvider_;
+        std::atomic<bool> useAppStyleProvider_{ true };
+        uint64_t styleRevision_ = 0;
         bool  backdropUserTinted_ = false;   // 应用显式设过背景 tint → 主题不覆盖
         bool  backdropAlphaExplicit_ = false; // 是否显式设过叠加色 alpha（SetBackdrop 两参数 / SetDefaultBackdrop）
         DWORD backdropFollowAlpha_ = (DefaultBackdropColor >> 24) & 0xFF;   // "跟随主题"时使用的 alpha
@@ -8557,6 +9291,17 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     };
 
     // ---------- UIElement 路由实现（需 Window 完整类型） ----------
+    inline StyleSnapshot ResolveElementStyle(
+        const UIElement* element, std::wstring_view part,
+        StyleState state, const StyleSnapshot& fluentDefaults,
+        int itemIndex, int subItemIndex, std::wstring_view controlType) {
+        Window* window = element ? element->GetWindow() : nullptr;
+        return window
+            ? window->ResolveStyle(element, part, state, fluentDefaults,
+                itemIndex, subItemIndex, controlType)
+            : fluentDefaults;
+    }
+
     inline int UIElement::WindowIdOf(Window* w) { return w ? w->GetId() : 0; }
     inline Window* UIElement::GetWindow() const {
         return detail::AppCore::Instance().GetWindowById(windowId_.load());
@@ -8579,6 +9324,26 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     inline void UIElement::RefreshPointerCursor() { if (Window* w = GetWindow()) w->RefreshPointerCursor(); }
     inline bool UIElement::DebugHovered() const { Window* w = GetWindow(); return w && w->GetHoveredElement() == this; }
     inline bool UIElement::DebugPressed() const { Window* w = GetWindow(); return w && w->GetPressedElement() == this; }
+    inline FontSpec UIElement::GetEffectiveFontSpec() const {
+        if (fontOverride_) return *fontOverride_;
+        FontSpec base = GetTypeDefaultFont().value_or(
+            FontManager::Instance().GetGlobalFont());
+        Window* window = GetWindow();
+        if (!window) return base;
+        StyleSnapshot defaults;
+        defaults.values[StyleTokens::Font] = base;
+        StyleSnapshot style = window->ResolveStyle(
+            this, L"root", GetStyleState(), defaults);
+        return style.GetFont(StyleTokens::Font, base);
+    }
+    inline StyleState UIElement::GetStyleState() const {
+        StyleState state = StyleState::Normal;
+        if (!IsEffectivelyEnabled()) state |= StyleState::Disabled;
+        if (DebugHovered()) state |= StyleState::Hover;
+        if (DebugPressed()) state |= StyleState::Pressed;
+        if (DebugFocused()) state |= StyleState::Focused;
+        return state;
+    }
     inline void UIElement::StoreFontOverride(const std::optional<FontSpec>& spec) {
         // fontOverride_ 含 std::wstring：render 线程经 GetEffectiveFontSpec() 读它 → 写侧必须与渲染串行。
         // 失效缓存必须与写 fontOverride_ 在**同一临界区**，否则 render 可能用旧 format 多画一帧。
@@ -9295,6 +10060,32 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                 // keep layout; colors below use disabled role
             }
             rt->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+            const Theme& th = GetTheme();
+            StyleSnapshot cellDefaults;
+            cellDefaults.values[StyleTokens::RowHoverFill] =
+                StyleFill::Solid(th.Get(ThemeRole::ControlHover));
+            cellDefaults.values[StyleTokens::BackgroundFillPressed] =
+                StyleFill::Solid(th.Get(ThemeRole::ControlPressed));
+            cellDefaults.values[StyleTokens::RowSelectedFill] =
+                StyleFill::Solid(th.Get(ThemeRole::Selection));
+            cellDefaults.values[StyleTokens::TextColor] = th.Get(ThemeRole::Text);
+            cellDefaults.values[StyleTokens::TextColorSelected] =
+                th.Get(ThemeRole::Text);
+            cellDefaults.values[StyleTokens::TextColorSecondary] =
+                th.Get(ThemeRole::TextSecondary);
+            cellDefaults.values[StyleTokens::TextColorDisabled] = th.Get(ThemeRole::TextDisabled);
+            cellDefaults.values[StyleTokens::IndicatorFill] =
+                th.Get(ThemeRole::Accent);
+            cellDefaults.values[StyleTokens::CheckFill] =
+                th.Get(ThemeRole::Accent);
+            cellDefaults.values[StyleTokens::CheckMarkColor] =
+                th.Get(ThemeRole::TextOnAccent);
+            cellDefaults.values[StyleTokens::GridLineColor] =
+                th.Get(ThemeRole::Divider);
+            cellDefaults.values[StyleTokens::CornerRadius] =
+                StyleCorners(cornerRadiusDip_ * 0.6f);
+            if (item.checked) cellDefaults.values[StyleTokens::RowSelectedFill] =
+                StyleFill::Solid(th.Get(ThemeRole::Selection));
             if (item.bgColor && item.bgColor->a > 0.0f) {
                 if (!itemBgBrush_) rt->CreateSolidColorBrush(item.bgColor->ToD2D(), &itemBgBrush_);
                 else itemBgBrush_->SetColor(item.bgColor->ToD2D());
@@ -9303,32 +10094,67 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             }
             const bool hover = item.enabled && (top == hoveredIndex_ && child == hoveredChild_);
             const bool pressed = item.enabled && (top == pressedIndex_ && child == pressedChild_);
-            if (hover || pressed)
-                rt->FillRoundedRectangle(D2D1::RoundedRect(cell, cornerRadiusDip_ * 0.6f, cornerRadiusDip_ * 0.6f), hoverBrush_);
+            StyleState itemState = StyleState::Normal;
+            if (item.checked) itemState |= StyleState::Selected | StyleState::Checked;
+            if (hover) itemState |= StyleState::Hover;
+            if (pressed) itemState |= StyleState::Pressed;
+            if (!item.enabled) itemState |= StyleState::Disabled;
+            StyleSnapshot cellStyle = ResolveStyle(
+                nullptr, L"item", itemState, cellDefaults, top, child, L"Menu");
+            if (hover || pressed || item.checked) {
+                StyleFill fill = StyleFill::None();
+                if (pressed) {
+                    fill = cellStyle.GetFill(StyleTokens::BackgroundFillPressed,
+                        StyleFill::Solid(th.Get(ThemeRole::ControlPressed)));
+                }
+                else if (hover) {
+                    fill = cellStyle.GetFill(StyleTokens::RowHoverFill,
+                        StyleFill::Solid(th.Get(ThemeRole::ControlHover)));
+                }
+                else if (item.checked) {
+                    fill = cellStyle.GetFill(StyleTokens::RowSelectedFill,
+                        StyleFill::Solid(th.Get(ThemeRole::Selection)));
+                }
+                if (fill.kind != StyleFill::Kind::None) {
+                    PaintStyleFill(rt,
+                        Rect(cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top),
+                        cellStyle.GetCorners(StyleTokens::CornerRadius,
+                            StyleCorners(cornerRadiusDip_ * 0.6f)),
+                        fill);
+                }
+            }
 
             float textRight = cell.right - 4.0f;
             float iconSize = rowCell ? rowIconSize_ : 18.0f;
             const bool check = !rowCell && item.checkable;
             if (item.icon) {
-                Color tint = ThemeManager::AppTheme().Get(ThemeRole::Text);
+                Color tint = cellStyle.GetColor(
+                    StyleTokens::TextColor, th.Get(ThemeRole::Text));
                 if (item.textColor) tint = *item.textColor;
-                else if (!item.enabled) tint = ThemeManager::AppTheme().Get(ThemeRole::TextDisabled);
-                else if (item.danger) tint = ThemeManager::AppTheme().Get(ThemeRole::Danger);
+                else if (!item.enabled) tint = cellStyle.GetColor(
+                    StyleTokens::TextColorDisabled, th.Get(ThemeRole::TextDisabled));
+                else if (item.danger) tint = th.Get(ThemeRole::Danger);
                 item.icon->SetIconTint(tint);
                 item.icon->SetIconOpacity(item.enabled ? 1.0f : 0.45f);
             }
             if (check) {
                 float cb = 15.0f, bx = (float)paddingDip_ + 10.0f;
                 float by = (cell.top + cell.bottom - cb) * 0.5f;
+                const Color accent = cellStyle.GetColor(
+                    StyleTokens::IndicatorFill, th.Get(ThemeRole::Accent));
                 if (item.radio) {
-                    textBrush_->SetColor(ThemeManager::AppTheme().Get(ThemeRole::Accent).ToD2D());
+                    textBrush_->SetColor(accent.ToD2D());
                     rt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(bx + cb * 0.5f, by + cb * 0.5f), cb * 0.46f, cb * 0.46f), textBrush_, 1.6f);
                     if (item.checked) rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + cb * 0.5f, by + cb * 0.5f), cb * 0.22f, cb * 0.22f), textBrush_);
                 }
                 else if (item.checked) {
-                    textBrush_->SetColor(ThemeManager::AppTheme().Get(ThemeRole::Accent).ToD2D());
+                    const Color checkFill = cellStyle.GetColor(
+                        StyleTokens::CheckFill, accent);
+                    textBrush_->SetColor(checkFill.ToD2D());
                     rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(bx, by, bx + cb, by + cb), cb * 0.28f, cb * 0.28f), textBrush_);
-                    textBrush_->SetColor(ThemeManager::AppTheme().Get(ThemeRole::TextOnAccent).ToD2D());
+                    textBrush_->SetColor(cellStyle.GetColor(
+                        StyleTokens::CheckMarkColor,
+                        th.Get(ThemeRole::TextOnAccent)).ToD2D());
                     if (roundStroke_) {
                         float lw = max(1.6f, cb * 0.16f);
                         rt->DrawLine(D2D1::Point2F(bx + cb * 0.24f, by + cb * 0.52f), D2D1::Point2F(bx + cb * 0.43f, by + cb * 0.70f), textBrush_, lw, roundStroke_);
@@ -9361,17 +10187,25 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
             if (item.type == MenuItem::Type::Submenu) textRight -= (rowCell ? 24.0f : arrowWidthDip_);
             if (!rowCell && showShortcut && !item.shortcut.empty()) textRight -= 104.0f;
             if (rowCell && showShortcut && !item.shortcut.empty()) textH = max(8.0f, textH - 12.0f);
-            Color tcol = ThemeManager::AppTheme().Get(ThemeRole::Text);
+            Color tcol = item.checked
+                ? cellStyle.GetColor(StyleTokens::TextColorSelected,
+                    cellStyle.GetColor(StyleTokens::TextColor,
+                        th.Get(ThemeRole::Text)))
+                : cellStyle.GetColor(StyleTokens::TextColor,
+                    th.Get(ThemeRole::Text));
             if (item.textColor) tcol = *item.textColor;
-            else if (!item.enabled) tcol = ThemeManager::AppTheme().Get(ThemeRole::TextDisabled);
-            else if (item.danger) tcol = ThemeManager::AppTheme().Get(ThemeRole::Danger);
+            else if (!item.enabled) tcol = cellStyle.GetColor(
+                StyleTokens::TextColorDisabled, th.Get(ThemeRole::TextDisabled));
+            else if (item.danger) tcol = th.Get(ThemeRole::Danger);
             if (!item.text.empty()) {
                 IDWriteTextFormat* tf = (item.isDefault && boldFormat_) ? boldFormat_ : textFormat_;
                 DrawMenuText(rt, item.text, tf, D2D1::RectF(textX, textY, textRight, textY + textH),
                              tcol, rowCell && iconTop, true);
             }
             if (showShortcut && !item.shortcut.empty() && shortcutFormat_) {
-                textBrush_->SetColor(ThemeManager::AppTheme().Get(ThemeRole::TextSecondary).ToD2D());
+                textBrush_->SetColor(cellStyle.GetColor(
+                    StyleTokens::TextColorSecondary,
+                    th.Get(ThemeRole::TextSecondary)).ToD2D());
                 if (rowCell) {
                     rt->DrawText(item.shortcut.c_str(), (UINT32)item.shortcut.length(), shortcutFormat_,
                                  D2D1::RectF(cell.left + 8.0f, cell.bottom - 12.0f, cell.right - 4.0f, cell.bottom - 1.0f),
@@ -9401,13 +10235,51 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         void DrawMenu(ID2D1RenderTarget* rt) {
             if (!rt || !bgBrush_ || !textFormat_) return;
             BuildLayout();
-            rt->FillRoundedRectangle(D2D1::RoundedRect(
-                D2D1::RectF(0, 0, (FLOAT)windowWidthDip_, (FLOAT)windowHeightDip_), cornerRadiusDip_, cornerRadiusDip_), bgBrush_);
+            const Theme& th = GetTheme();
+            StyleSnapshot menuDefaults;
+            menuDefaults.values[StyleTokens::BackgroundFill] =
+                StyleFill::Solid(th.Get(ThemeRole::Surface));
+            menuDefaults.values[StyleTokens::BorderColor] = th.Get(ThemeRole::Border);
+            menuDefaults.values[StyleTokens::BorderWidth] = 1.0f;
+            menuDefaults.values[StyleTokens::CornerRadius] = StyleCorners(cornerRadiusDip_);
+            menuDefaults.values[StyleTokens::TextColor] = th.Get(ThemeRole::Text);
+            menuDefaults.values[StyleTokens::TextColorSecondary] =
+                th.Get(ThemeRole::TextSecondary);
+            menuDefaults.values[StyleTokens::GridLineColor] =
+                th.Get(ThemeRole::Divider);
+            menuDefaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot menuStyle = ResolveStyle(
+                nullptr, L"root", StyleState::Normal, menuDefaults,
+                -1, -1, L"Menu");
+            const Rect menuBounds(0, 0, (float)windowWidthDip_, (float)windowHeightDip_);
+            const StyleCorners menuCorners = menuStyle.GetCorners(
+                StyleTokens::CornerRadius, StyleCorners(cornerRadiusDip_));
+            PaintStyleFill(rt, menuBounds, menuCorners,
+                menuStyle.GetFill(StyleTokens::BackgroundFill,
+                    StyleFill::Solid(th.Get(ThemeRole::Surface))),
+                menuStyle.GetFloat(StyleTokens::Opacity, 1.0f));
+            StrokeStyleBorder(rt, menuBounds, menuCorners,
+                menuStyle.GetColor(StyleTokens::BorderColor, th.Get(ThemeRole::Border)),
+                menuStyle.GetFloat(StyleTokens::BorderWidth, 1.0f),
+                menuStyle.GetFloat(StyleTokens::Opacity, 1.0f));
             float y = (float)paddingDip_;
             for (int i = 0; i < (int)menu_->items.size(); ++i) {
                 auto& item = menu_->items[i];
                 if (!item) continue;
                 if (item->type == MenuItem::Type::Separator) {
+                    StyleSnapshot separatorDefaults;
+                    separatorDefaults.values[StyleTokens::GridLineColor] =
+                        menuStyle.GetColor(StyleTokens::GridLineColor,
+                            th.Get(ThemeRole::Divider));
+                    StyleSnapshot separatorStyle = ResolveStyle(
+                        nullptr, L"separator", StyleState::Normal,
+                        separatorDefaults, i, -1, L"Menu");
+                    const Color separatorColor = separatorStyle.GetColor(
+                        StyleTokens::GridLineColor, th.Get(ThemeRole::Divider));
+                    if (!separatorBrush_)
+                        rt->CreateSolidColorBrush(separatorColor.ToD2D(), &separatorBrush_);
+                    else
+                        separatorBrush_->SetColor(separatorColor.ToD2D());
                     rt->DrawLine(D2D1::Point2F((float)(paddingDip_ + 10), y + separatorHeightDip_ * 0.5f),
                                  D2D1::Point2F((float)(windowWidthDip_ - paddingDip_ - 10), y + separatorHeightDip_ * 0.5f),
                                  separatorBrush_, 1.0f);
@@ -9423,6 +10295,19 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
                         if (!child) continue;
                         if (child->type == MenuItem::Type::Separator) {
                             const auto& r = rowIt->cells[(size_t)c];
+                            StyleSnapshot separatorDefaults;
+                            separatorDefaults.values[StyleTokens::GridLineColor] =
+                                menuStyle.GetColor(StyleTokens::GridLineColor,
+                                    th.Get(ThemeRole::Divider));
+                            StyleSnapshot separatorStyle = ResolveStyle(
+                                nullptr, L"separator", StyleState::Normal,
+                                separatorDefaults, i, c, L"Menu");
+                            const Color separatorColor = separatorStyle.GetColor(
+                                StyleTokens::GridLineColor, th.Get(ThemeRole::Divider));
+                            if (!separatorBrush_)
+                                rt->CreateSolidColorBrush(separatorColor.ToD2D(), &separatorBrush_);
+                            else
+                                separatorBrush_->SetColor(separatorColor.ToD2D());
                             float cx = (r.left + r.right) * 0.5f;
                             rt->DrawLine(D2D1::Point2F(cx, r.top + 6.0f), D2D1::Point2F(cx, r.bottom - 6.0f),
                                          separatorBrush_, 1.0f);

@@ -517,6 +517,7 @@ virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
 virtual bool OnMouseWheel(float dx, float dy);
+virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // 默认转发旧接口
 virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
 virtual Rect GetImeCandidateRect() const;  virtual void SetCompositionText(...);
 // 元素内置信号
@@ -524,6 +525,7 @@ ZSignal<> MouseEnter, MouseLeave, Focused, Blurred;
 ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
+- 窗口优先调用 `OnMouseWheelAt` 并传入当前 DIP 坐标；默认实现转发给旧的 `OnMouseWheel`。滚动容器据此保证“指针在滚动条上时强制滚动该轴，到极限后返回 false 冒泡”。
 
 ###block_red_start
 **易错**
@@ -581,10 +583,14 @@ virtual std::optional<FontSpec> GetTypeDefaultFont() const;  FontSpec GetEffecti
 
 ```cpp
 void SetShadow(bool);  bool HasShadow() const;
+enum class ShadowMode { Filled, Outer, OuterInner };
+void SetShadowMode(ShadowMode);   ShadowMode GetShadowMode() const;
 void SetShadowColor(Color); SetShadowBlur(float); SetShadowOffset(float,float); SetShadowCornerRadius(float);
 float GetShadowExtent() const;
 ```
-- 阴影仅对**开启缓存**的元素生效（`Card` 设阴影会自动开缓存）。
+- 未缓存元素在正常合成阶段直接绘制阴影；显式开启缓存的元素会把阴影烘进位图。`Card` 默认不缓存。
+- `Filled` 保留旧重填充；`Outer` 挖空对象内部，只保留外阴影；`OuterInner` 再叠加向内渐隐的边缘阴影。所有元素默认 `Outer`，其余模式显式选择。
+- `Card` 自己按最终 Provider 圆角和内收后的可见背景边界绘制阴影，Window 不再代画，避免阴影与卡片错位。
 
 ## 调试计数（按元素）
 
@@ -611,9 +617,11 @@ void RemoveChild(std::shared_ptr<UIElement>);  void RemoveChildAt(int);  void In
 void SetSpacing(float);
 void SetJustify(Justify);              // 主轴：Start/Center/End/SpaceBetween/SpaceAround
 void SetCrossAlign(LayoutAlignment);   // 交叉轴，默认 Stretch（兼容旧行为）
+void SetFitToAvailable(bool);          // RowBox：空间不足时按比例压缩，默认 false
 ```
 - `ColumnBox` 默认水平填满、垂直不拉伸；`RowBox` 相反。
 - `Justify` 只在没有 flex/拉伸子元素时分配剩余空间；`CrossAlign` 设为 Center/Start/End 时按子元素 desiredSize 摆放，不再强制拉满。
+- `RowBox::SetFitToAvailable(true)` 会在有限父宽度内压缩子元素，避免普通单行表单把页面横向撑开；需要保留横向滚动的行应保持 `false`。
 
 ###block_red_start
 **易错**
@@ -651,14 +659,18 @@ class LayoutHost : public UIElement {
 };
 class Card  : public LayoutHost { DefaultPadding=12; DefaultCornerRadius=8; ... };
 void SetHoverAnimationEnabled(bool);   bool IsHoverAnimationEnabled() const;   // 默认 false
+void SetClickEnabled(bool);   bool IsClickEnabled() const;   ZSignal<> Clicked;   // 整卡点击
+void SetPressedBackgroundColor(Color);
+void SetPressAnimationSpeed(float);
 void SetContent(const std::wstring& title, const std::wstring& description, std::shared_ptr<UIElement> action=nullptr);
 class Page  : public LayoutHost { DefaultPadding=10; ... };
 void Page::SetScrollableContent(std::shared_ptr<UIElement> content);   // 一行套 ScrollViewer(fill)+8px 边距
 ```
 - `LayoutHost` 是“单内容宿主”；`Card` 是带圆角/描边的静态卡片，默认不播放悬停动画；需要悬停效果时显式调用 `SetHoverAnimationEnabled(true)` 或设置悬停颜色/速度。`Page` 是 `TabView`/`PageHost` 的页面容器。
+- `SetClickEnabled(true)` 让整张卡片成为点击目标（手型、Hover、Pressed、`Clicked`）；默认颜色取主题 `ControlHover` / `ControlPressed`，按下与松开都有连续动画，适合导航卡与功能卡。
 - `SetContentAlignment(Center, Center)` 可让 Page/Card 的内容整体居中；默认 `Stretch` 保持旧行为。
 - 空内容时，`Card/Page` 的显式 `SetWidth/SetHeight` 仍然生效；`ScrollViewer` 无内容时也返回显式/有限视口尺寸。
-- `Card::UseCache()` = `HasShadow()`；`Page::UseCache()` = false。
+- `Card::UseCache()` 默认 false，阴影不会隐式开启缓存；需要缓存时显式 `SetUseCache(true)`。`Page::UseCache()` = false。
 
 ## PageHost（页面宿主 / 过渡）
 
@@ -1077,12 +1089,16 @@ void SetSelectedIndex(int);  int GetSelectedIndex() const;   // 过滤后“可�
 void SetSelectedSourceIndex(int);  int GetSelectedSourceIndex() const;   // v1.15.0：源序
 void SetItemDisabled(int visibleIndex, bool);   // 按源索引持久
 void SetEditable(bool);  void SetFilterEnabled(bool);  void ApplyFilter();
+void SetMaxPopupWidth(float);   float GetMaxPopupWidth() const;   // 下拉弹层宽度上限
+void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认 false
 ```
 
 ###block_red_start
 **易错**
 
 - 下拉画在全局 `DrawOverlay`，可超出控件边界。
+- 弹层默认最大宽度 360px；超长选项单行省略，不会把整个弹层无限撑宽。
+- 收起态默认保持控件设定宽度，不随选项文本改变；需要自适应时显式启用 `SetAutoSizeToContent(true)`。
 - `GetSelectedIndex()` 是**过滤后可见序**；`SetItemDisabled` 按**源索引**持久（v1.15.0 修）。
 ###block_red_end
 
@@ -1214,6 +1230,7 @@ float GetScrollOffsetX/Y() const;
 **易错**
 
 - `Hidden` 仍允许程序化/滚轮滚动（只是不显示条）。
+- 默认滚轮步长 42 DIP、`animationSpeed = 14`，使用逐帧指数平滑；`SetScrollWheelStep` 调步长，`SetAnimationSpeed` 调逼近速度。高频滚轮/触控板不会反复重置动画起点。
 ###block_red_end
 
 - **`版本`**：`v1.18.0` 起 `ScrollViewer::UseCache()==false`（内容常变/可滚动，缓存无益且占大位图）。
@@ -1921,13 +1938,14 @@ enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
     ScrollTrack, ScrollThumb, ScrollThumbHover,
     Danger, Warning, Success, Info, Shadow, Count };
 struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
-    float cornerRadius; bool isDark; std::wstring name;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
     Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
     static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
 
 // 应用级
 void ThemeManager::SetAppTheme(const Theme&);   void ThemeManager::SetLight/DarkAppTheme();
 Theme& ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
 // 跟随系统（注册表 AppsUseLightTheme + DWM AccentColor；WM_SETTINGCHANGE 等自动重解析）
 void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
 bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
@@ -1948,6 +1966,7 @@ ZSignal<Window*> UIZSignals::ThemeChanged;   // nullptr=应用级
 ZSignal<Window*> UIZSignals::ThemeReapply;   // 页面/标签切换后重套可见子树
 ```
 - 取色优先级：**实例显式设色 > 窗口主题 > 应用主题**。控件只要被显式调用过任何 `Set*Color`，就标记为“用户设色”，主题切换**不再覆盖它**；其余控件跟随主题。
+- `Theme::surfaceOpacity` 默认 `0.40`，用于 Card、List/Table/Tree、Tab 内容、Expander、Drawer 等大表面，让窗口 Acrylic/Mica 透出；高对比度默认 `1.0`。可通过 `ThemeManager::SetSurfaceOpacity()` 全局调整，或用元素 `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity` 局部覆盖。
 
 ###block_red_start
 **易错**
@@ -1956,6 +1975,77 @@ ZSignal<Window*> UIZSignals::ThemeReapply;   // 页面/标签切换后重套可�
 ###block_red_end
 
 - **`版本`**：`v1.19.0` 引入；窗口周边（标题栏三件套）跟随**系统**主题而非窗口主题；`WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` 自动重解析。
+
+###chapter: 样式 Provider | 资源、模板、状态（v2.0.0）
+
+> 主题不是重写控件，而是把“已经存在的绘制逻辑”接到可替换的视觉值上。动画、命中、布局、滚动和裁剪仍由控件自己负责；Provider 只决定颜色、填充、圆角、边框、字体和 part 模板。
+
+```cpp
+enum class StyleState : uint32_t {
+    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
+    Expanded, Dragging, Indeterminate, Invalid
+};
+struct StyleFill {
+    enum class Kind { Inherit, None, Solid, LinearGradient };
+    static StyleFill None();
+    static StyleFill Solid(Color);
+    static StyleFill Linear(float x1, float y1, float x2, float y2,
+                            std::vector<StyleGradientStop>);
+};
+struct StyleCorners {
+    StyleCorners(); explicit StyleCorners(float uniform);
+    StyleCorners(float tl, float tr, float br, float bl);
+};
+using StyleValue = std::variant<Color, float, bool, Thickness,
+                                FontSpec, StyleFill, StyleCorners>;
+
+class StyleProvider {
+public:
+    virtual StyleSnapshot ResolveBase(const StyleQuery&, const StyleSnapshot&);
+    virtual StyleSnapshot ResolveResources(const StyleQuery&) const;
+    virtual StyleSnapshot ResolveState(const StyleQuery&) const;
+    virtual std::shared_ptr<const ControlTemplate>
+        ResolveTemplate(const TemplateQuery&) const;
+};
+class StyleSheetProvider : public StyleProvider {
+public:
+    StyleRule& AddRule(std::wstring controlType = {});
+    StyleRule& AddResourceRule(std::wstring controlType = {});
+    void Clear();
+};
+void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
+void Window::ClearStyleProvider();
+void Window::RefreshStyle();
+void Window::SetUseAppStyleProvider(bool = true);
+StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
+    StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
+    int subItem = -1, std::wstring_view controlType = {});
+std::shared_ptr<const ControlTemplate> Window::ResolveTemplate(
+    const UIElement*, std::wstring_view region, StyleState,
+    std::shared_ptr<const ControlTemplate> fluentDefault = nullptr,
+    int item = -1, int subItem = -1,
+    std::wstring_view controlType = {});
+void StyleManager::SetAppProvider(std::shared_ptr<const StyleProvider>);
+void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
+void UIElement::AddStyleClass(const std::wstring&);
+void UIElement::SetStyleValue(uint64_t, StyleValue);
+void UIElement::SetStyleValueForPart(const std::wstring&, uint64_t, StyleValue);
+```
+
+- **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
+- **规则顺序**：`AddResourceRule` 先于状态规则；同一层中 `controlType`、`part`、class 越多越具体，状态位越多越具体，相同具体度按添加顺序后者覆盖前者。
+- `StyleTokens` 提供颜色、填充、字体、边框、圆角、透明度、行/表头/指示器/滚动条等 token。`StyleFill::None()` 可用于让控件透出窗口的 Acrylic/Mica 背景。
+- 控件类型和 part 是语义名，例如 `Button/root`、`TextBox/root`、`ListView/row`、`ComboBox/dropdown.item`、`Menu/item`、`Tooltip/root`。Provider 不知道控件内部指针或布局，只接收 `StyleQuery`。
+- `ControlTemplate` / `TemplateNode` 负责可替换的 part 结构、间距和指示器尺寸；未提供模板时沿用控件 Fluent 模板。
+- 没有 Provider 时窗口走默认 Fluent 快路径，不构造规则查询；自定义 Provider 的视觉效果只改变绘制值，不应修改动画、命中、滚动或裁剪逻辑。
+###block_red_start
+**易错**
+
+- 不要用 Provider 覆盖圆角的几何边界；圆角填充会向控件矩形内部收，禁止扩大到父容器或下拉框外面。
+- 动画禁止“先变暗再变亮”。状态过渡应从当前视觉值直接混合到目标值；按钮、下拉项、标题栏按钮也应遵守。
+###block_red_end
+
+- **`版本`**：`v2.0.0` 引入三层 Provider；当前阶段不包含任意 Direct2D `PaintOverride`、背景图片和控件内部 Acrylic 合成，这些属于后续绘制插件层。
 
 ###chapter: DSL | 链式构造（ZufyUIDsl.h，v1.19.4；v1.20.0 扩充）
 

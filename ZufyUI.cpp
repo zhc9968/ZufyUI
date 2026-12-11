@@ -5,19 +5,513 @@
 #include "ZufyUIWindowTool.h"
 #include "ZufyUICharts.h"
 #include "ZufyUIDsl.h"
+#include <cwctype>
 
 using namespace ZufyUI;
 
 namespace {
+    inline bool ContainsNoCase(std::wstring_view text, std::wstring_view query) {
+        if (query.empty()) return true;
+        if (query.size() > text.size()) return false;
+        for (size_t start = 0; start + query.size() <= text.size(); ++start) {
+            bool match = true;
+            for (size_t i = 0; i < query.size(); ++i) {
+                if (std::towlower(text[start + i]) != std::towlower(query[i])) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) return true;
+        }
+        return false;
+    }
+
     // 状态栏刷新：把"当前页 / 主题 / 背景 / DPI·客户区 / 窗口状态"写进 5 个面板。
     //   做成结构体而不是 lambda：主题钩子是全局的，捕获裸指针/状态对象更直观，也避免 lambda 相互捕获。
     inline const wchar_t* kPageNames[] = {
         L"首页", L"基础控件", L"输入与滚动", L"嵌套与联动", L"列表视图", L"表格视图",
-        L"树形视图", L"树形增强", L"图像", L"多窗口", L"窗口属性", L"新控件A", L"新控件B",
+        L"树形视图", L"树形增强", L"图像", L"多窗口", L"窗口属性", L"页签与单选", L"进度与分割",
         L"多行文本", L"条形图", L"折线图", L"饼图", L"拖放", L"设置卡片", L"主题", L"DSL", L"环境组合", L"原生HWND", L"抽屉",
         L"布局压力测试", L"弹窗行为", L"右键菜单行", L"全控件总览"
     };
     inline constexpr int kPageCount = (int)(sizeof(kPageNames) / sizeof(kPageNames[0]));
+    inline const wchar_t* kPageDescriptions[] = {
+        L"组件展厅与快速上手。",
+        L"按钮层级、选择、开关、滑块和进度的真实交互。",
+        L"文本、数字、密码、输入过滤与滚动容器。",
+        L"PageHost 嵌套、信号联动与组合布局。",
+        L"ListView 的勾选、多选、虚拟化和异步富项。",
+        L"TableView 的行列选择、排序、列控制和数据反馈。",
+        L"TreeView 的层级导航、过滤与节点状态。",
+        L"三态勾选、多选、图标与树形操作。",
+        L"图片加载、变换、裁剪与图标系统。",
+        L"独立窗口、托管窗口、托盘与任务栏行为。",
+        L"亚克力、云母、标题栏与窗口状态。",
+        L"TabView 与 RadioGroup 的组合和状态。",
+        L"ProgressRing、SplitView 与折叠交互。",
+        L"TextEdit 的行号、换行、选择和编辑。",
+        L"条形图的分组、堆叠、参考线与交互。",
+        L"折线图的多系列、平滑、面积与 Tooltip。",
+        L"饼图的环形、标签、缩放和平移。",
+        L"文件与文本拖放、拖出和命中反馈。",
+        L"SettingsList 的设置行与操作组织。",
+        L"Fluent、厂商渐变、Gallery Provider 与主题状态。",
+        L"DSL 链式构造、网格、图表与信号。",
+        L"主题 × 背景、DPI、尺寸与边界压力测试。",
+        L"HwndView 的进程内/外原生窗口托管。",
+        L"Drawer 的打开、关闭、遮罩与内容交互。",
+        L"复杂布局、极值尺寸和深层嵌套。",
+        L"Modal、owner 跟随、首帧和关闭策略。",
+        L"横向菜单行、图标、快捷键与子菜单。",
+        L"一页浏览全部控件、容器与窗口组件。",
+    };
+    static_assert(sizeof(kPageDescriptions) / sizeof(kPageDescriptions[0]) == kPageCount,
+        "Every page needs a short description");
+
+    inline Color WithAlpha(Color color, float alpha) {
+        color.a = alpha;
+        return color;
+    }
+
+    enum class ShowcaseMode { Gallery, Vendor };
+
+    struct ShowcasePalette {
+        Color text;
+        Color textSecondary;
+        Color textDisabled;
+        Color onAccent;
+        Color surface;
+        Color surfaceRaised;
+        Color surfaceAlt;
+        Color control;
+        Color controlHover;
+        Color controlPressed;
+        Color controlDisabled;
+        Color accent;
+        Color accentHover;
+        Color accentPressed;
+        Color selection;
+        Color border;
+        Color divider;
+        Color gradientA;
+        Color gradientB;
+
+        static ShowcasePalette Get(ShowcaseMode mode, bool dark) {
+            ShowcasePalette p{};
+            if (mode == ShowcaseMode::Gallery && !dark) {
+                p.text = Color::FromArgb(255, 24, 35, 45);
+                p.textSecondary = Color::FromArgb(255, 70, 82, 94);
+                p.textDisabled = Color::FromArgb(255, 128, 143, 156);
+                p.onAccent = Color::FromArgb(255, 255, 255, 255);
+                p.surface = Color::FromArgb(132, 255, 255, 255);
+                p.surfaceRaised = Color::FromArgb(142, 255, 255, 255);
+                p.surfaceAlt = Color::FromArgb(136, 232, 238, 243);
+                p.control = Color::FromArgb(156, 229, 236, 242);
+                p.controlHover = Color::FromArgb(188, 211, 225, 236);
+                p.controlPressed = Color::FromArgb(226, 184, 206, 223);
+                p.controlDisabled = Color::FromArgb(164, 229, 236, 242);
+                p.accent = Color::FromArgb(255, 0, 85, 104);
+                p.accentHover = Color::FromArgb(255, 0, 103, 121);
+                p.accentPressed = Color::FromArgb(255, 0, 62, 80);
+                p.selection = Color::FromArgb(235, 197, 226, 235);
+                p.border = Color::FromArgb(112, 111, 133, 149);
+                p.divider = Color::FromArgb(180, 209, 220, 228);
+                p.gradientA = p.accent;
+                p.gradientB = p.accentHover;
+            }
+            else if (mode == ShowcaseMode::Gallery) {
+                p.text = Color::FromArgb(255, 243, 245, 247);
+                p.textSecondary = Color::FromArgb(255, 197, 206, 215);
+                p.textDisabled = Color::FromArgb(255, 126, 143, 156);
+                p.onAccent = Color::FromArgb(255, 8, 37, 47);
+                p.surface = Color::FromArgb(130, 37, 49, 60);
+                p.surfaceRaised = Color::FromArgb(142, 38, 51, 63);
+                p.surfaceAlt = Color::FromArgb(136, 55, 70, 83);
+                p.control = Color::FromArgb(156, 56, 72, 86);
+                p.controlHover = Color::FromArgb(188, 72, 94, 112);
+                p.controlPressed = Color::FromArgb(228, 50, 68, 82);
+                p.controlDisabled = Color::FromArgb(150, 55, 70, 83);
+                p.accent = Color::FromArgb(255, 121, 213, 238);
+                p.accentHover = Color::FromArgb(255, 158, 231, 248);
+                p.accentPressed = Color::FromArgb(255, 83, 184, 210);
+                p.selection = Color::FromArgb(228, 60, 99, 115);
+                p.border = Color::FromArgb(105, 107, 131, 149);
+                p.divider = Color::FromArgb(170, 71, 87, 100);
+                p.gradientA = p.accent;
+                p.gradientB = p.accentHover;
+            }
+            else if (!dark) {
+                p.text = Color::FromArgb(255, 27, 35, 84);
+                p.textSecondary = Color::FromArgb(255, 71, 85, 105);
+                p.textDisabled = Color::FromArgb(255, 128, 143, 166);
+                p.onAccent = Color::FromArgb(255, 255, 255, 255);
+                p.surface = Color::FromArgb(136, 255, 255, 255);
+                p.surfaceRaised = Color::FromArgb(148, 255, 255, 255);
+                p.surfaceAlt = Color::FromArgb(142, 238, 244, 255);
+                p.control = Color::FromArgb(160, 228, 237, 252);
+                p.controlHover = Color::FromArgb(190, 218, 231, 250);
+                p.controlPressed = Color::FromArgb(225, 196, 215, 247);
+                p.controlDisabled = Color::FromArgb(150, 228, 237, 252);
+                p.accent = Color::FromArgb(255, 79, 70, 229);
+                p.accentHover = Color::FromArgb(255, 99, 92, 238);
+                p.accentPressed = Color::FromArgb(255, 63, 55, 201);
+                p.selection = Color::FromArgb(226, 224, 231, 255);
+                p.border = Color::FromArgb(132, 118, 105, 240);
+                p.divider = Color::FromArgb(176, 214, 222, 239);
+                p.gradientA = Color::FromArgb(255, 79, 70, 229);
+                p.gradientB = Color::FromArgb(255, 14, 165, 233);
+            }
+            else {
+                p.text = Color::FromArgb(255, 238, 242, 255);
+                p.textSecondary = Color::FromArgb(255, 190, 203, 225);
+                p.textDisabled = Color::FromArgb(255, 118, 133, 158);
+                p.onAccent = Color::FromArgb(255, 255, 255, 255);
+                p.surface = Color::FromArgb(136, 28, 37, 58);
+                p.surfaceRaised = Color::FromArgb(148, 32, 43, 66);
+                p.surfaceAlt = Color::FromArgb(144, 45, 59, 84);
+                p.control = Color::FromArgb(162, 52, 68, 96);
+                p.controlHover = Color::FromArgb(192, 68, 88, 122);
+                p.controlPressed = Color::FromArgb(225, 46, 61, 88);
+                p.controlDisabled = Color::FromArgb(148, 52, 68, 96);
+                p.accent = Color::FromArgb(255, 129, 140, 248);
+                p.accentHover = Color::FromArgb(255, 160, 169, 255);
+                p.accentPressed = Color::FromArgb(255, 102, 113, 226);
+                p.selection = Color::FromArgb(226, 58, 72, 113);
+                p.border = Color::FromArgb(110, 128, 144, 255);
+                p.divider = Color::FromArgb(170, 68, 83, 113);
+                p.gradientA = Color::FromArgb(255, 129, 140, 248);
+                p.gradientB = Color::FromArgb(255, 56, 189, 248);
+            }
+            return p;
+        }
+    };
+
+    class ShowcaseStyleProvider final : public StyleProvider {
+    public:
+        explicit ShowcaseStyleProvider(ShowcaseMode mode) : mode_(mode) {}
+
+        std::wstring Name() const override {
+            return mode_ == ShowcaseMode::Gallery
+                ? L"ZufyUI.Gallery"
+                : L"ZufyUI.VendorGradient";
+        }
+
+        StyleSnapshot ResolveResources(const StyleQuery& query) const override {
+            const auto p = ShowcasePalette::Get(mode_, query.dark);
+            StyleSnapshot style;
+            style.name = Name();
+            const auto fill = [&](Color color) { return StyleFill::Solid(color); };
+            const auto emphasis = [&](bool hover = false, bool pressed = false) {
+                if (mode_ == ShowcaseMode::Gallery)
+                    return StyleFill::Solid(pressed ? p.accentPressed
+                        : (hover ? p.accentHover : p.accent));
+                const Color a = pressed ? WithAlpha(p.gradientA, 1.0f)
+                    : (hover ? p.accentHover : p.gradientA);
+                const Color b = pressed ? WithAlpha(p.gradientB, 0.84f)
+                    : (hover ? Color::FromArgb(255, 56, 189, 248) : p.gradientB);
+                return StyleFill::Linear(0.0f, 0.0f, 1.0f, 1.0f,
+                    { { 0.0f, a }, { 1.0f, b } });
+            };
+            const auto set = [&](uint64_t key, StyleValue value) {
+                style.values[key] = std::move(value);
+            };
+
+            // Shared typography and state colors. Structure backgrounds are
+            // deliberately not assigned here: every meaningful background is
+            // opt-in below so Page/Shell can reveal the window backdrop.
+            set(StyleTokens::TextColor, p.text);
+            set(StyleTokens::TextColorSecondary, p.textSecondary);
+            set(StyleTokens::TextColorDisabled, p.textDisabled);
+            set(StyleTokens::TextColorHover, p.text);
+            set(StyleTokens::TextColorSelected, p.text);
+            set(StyleTokens::BorderColor, p.border);
+            set(StyleTokens::BorderColorHover, p.accent);
+            set(StyleTokens::BorderColorFocus, p.accent);
+            set(StyleTokens::BorderWidth, 0.0f);
+            set(StyleTokens::Opacity, 1.0f);
+            set(StyleTokens::RowHoverFill, fill(p.controlHover));
+            set(StyleTokens::RowSelectedFill, fill(p.selection));
+            set(StyleTokens::RowBackgroundFill, StyleFill::None());
+            set(StyleTokens::HeaderBackgroundFill, fill(p.surfaceAlt));
+            set(StyleTokens::GridLineColor, p.divider);
+            set(StyleTokens::IndicatorFill, p.accent);
+            set(StyleTokens::CaretColor, p.text);
+            set(StyleTokens::ScrollTrackFill, fill(WithAlpha(p.textSecondary, 0.16f)));
+            set(StyleTokens::ScrollThumbFill, WithAlpha(p.textSecondary, 0.72f));
+            set(StyleTokens::ScrollThumbFillHover, p.accent);
+
+            const auto type = query.controlType;
+            if (type == L"Page" || type == L"Container" || type == L"ScrollViewer" ||
+                type == L"SplitView" || type == L"HwndView") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(0.0f));
+            }
+            else if (type == L"Button") {
+                set(StyleTokens::BackgroundFill, emphasis());
+                set(StyleTokens::BackgroundFillHover, emphasis(true));
+                set(StyleTokens::BackgroundFillPressed, emphasis(false, true));
+                set(StyleTokens::BackgroundFillSelected, emphasis(false, true));
+                set(StyleTokens::BackgroundFillDisabled, fill(p.controlDisabled));
+                set(StyleTokens::TextColor, p.onAccent);
+                set(StyleTokens::TextColorDisabled, p.textDisabled);
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(7.0f));
+            }
+            else if (type == L"TextBox" || type == L"ComboBox") {
+                set(StyleTokens::BackgroundFill, fill(p.surfaceAlt));
+                set(StyleTokens::BackgroundFillHover, fill(p.controlHover));
+                set(StyleTokens::BackgroundFillPressed, fill(p.controlPressed));
+                Color textSelection = p.accent;
+                textSelection.a = 0.28f;
+                set(StyleTokens::BackgroundFillSelected, fill(textSelection));
+                set(StyleTokens::BackgroundFillFocus, fill(p.surfaceRaised));
+                Color invalid = Theme::Light().Get(ThemeRole::Danger);
+                invalid.a = 0.14f;
+                set(StyleTokens::BackgroundFillInvalid, fill(invalid));
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(7.0f));
+                set(StyleTokens::TextColor, p.text);
+                set(StyleTokens::TextColorSecondary, p.textSecondary);
+                set(StyleTokens::IndicatorFill, p.accent);
+            }
+            else if (type == L"TextEdit") {
+                set(StyleTokens::BackgroundFill, fill(p.surface));
+                set(StyleTokens::BorderColor, p.border);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(7.0f));
+            }
+            else if (type == L"SettingsList") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BorderWidth, 0.0f);
+            }
+            else if (type == L"Card") {
+                set(StyleTokens::BackgroundFill, fill(WithAlpha(p.surfaceRaised, 1.0f)));
+                set(StyleTokens::BackgroundFillHover, fill(WithAlpha(p.controlHover, 0.92f)));
+                set(StyleTokens::BackgroundFillPressed, fill(p.controlPressed));
+                set(StyleTokens::BorderColor, WithAlpha(p.divider, 0.42f));
+                set(StyleTokens::BorderColorHover, p.accent);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(12.0f));
+            }
+            else if (type == L"ListView") {
+                const bool navigation = std::find(query.classes.begin(), query.classes.end(),
+                    L"navigation") != query.classes.end();
+                set(StyleTokens::BackgroundFill,
+                    navigation ? StyleFill::None() : fill(WithAlpha(p.surface, 1.0f)));
+                set(StyleTokens::BorderColor, p.border);
+                set(StyleTokens::BorderWidth, navigation ? 0.0f : 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(navigation ? 0.0f : 8.0f));
+                set(StyleTokens::RowHoverFill, fill(navigation
+                    ? WithAlpha(p.controlHover, 0.54f) : p.controlHover));
+                set(StyleTokens::RowSelectedFill, fill(navigation ? p.selection
+                    : WithAlpha(p.selection, 0.82f)));
+                set(StyleTokens::RowAlternateFill, fill(WithAlpha(p.surfaceAlt, 0.42f)));
+                set(StyleTokens::IndicatorFill, p.accent);
+            }
+            else if (type == L"TableView" || type == L"TreeView") {
+                set(StyleTokens::BackgroundFill, fill(WithAlpha(p.surface, 1.0f)));
+                set(StyleTokens::BorderColor, p.border);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(8.0f));
+                set(StyleTokens::RowHoverFill, fill(p.controlHover));
+                set(StyleTokens::RowSelectedFill, fill(WithAlpha(p.selection, 0.82f)));
+                set(StyleTokens::RowAlternateFill, fill(WithAlpha(p.surfaceAlt, 0.42f)));
+                set(StyleTokens::IndicatorFill, p.accent);
+            }
+            else if (type == L"ToggleSwitch") {
+                set(StyleTokens::BackgroundFill, fill(p.control));
+                set(StyleTokens::BackgroundFillHover, fill(p.controlHover));
+                set(StyleTokens::BackgroundFillSelected, emphasis());
+                set(StyleTokens::BackgroundFillDisabled, fill(p.controlDisabled));
+                set(StyleTokens::ThumbFill, fill(p.surfaceRaised));
+                set(StyleTokens::ThumbFillHover, fill(p.surfaceRaised));
+            }
+            else if (type == L"ProgressBar" || type == L"Slider") {
+                set(StyleTokens::TrackFill, fill(p.surfaceAlt));
+                set(StyleTokens::FillFill, emphasis());
+                set(StyleTokens::ThumbFill, fill(p.surfaceRaised));
+                set(StyleTokens::ThumbFillHover, fill(p.surfaceRaised));
+                set(StyleTokens::IndicatorFill, p.accent);
+            }
+            else if (type == L"ProgressRing") {
+                set(StyleTokens::IndicatorFill, emphasis());
+                set(StyleTokens::TrackFill, fill(p.surfaceAlt));
+            }
+            else if (type == L"CheckBox") {
+                set(StyleTokens::CheckFill, p.accent);
+                set(StyleTokens::CheckMarkColor, p.onAccent);
+                set(StyleTokens::BackgroundFillHover, fill(p.controlHover));
+            }
+            else if (type == L"RadioButton") {
+                set(StyleTokens::IndicatorFill, p.accent);
+                set(StyleTokens::BackgroundFillHover, fill(p.controlHover));
+                set(StyleTokens::BackgroundFillSelected, StyleFill::None());
+            }
+            else if (type == L"NumberBox") {
+                set(StyleTokens::BackgroundFill, fill(p.surfaceAlt));
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(7.0f));
+                set(StyleTokens::IndicatorFill, p.accent);
+            }
+            else if (type == L"TabView") {
+                set(StyleTokens::BackgroundFill, fill(WithAlpha(p.surface, 1.0f)));
+                set(StyleTokens::BorderColor, p.divider);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(7.0f));
+                set(StyleTokens::BackgroundFillHover, fill(p.controlHover));
+                set(StyleTokens::BackgroundFillSelected, fill(p.selection));
+                set(StyleTokens::IndicatorFill, p.accent);
+            }
+            else if (type == L"Expander") {
+                set(StyleTokens::BackgroundFill, fill(WithAlpha(p.surface, 1.0f)));
+                set(StyleTokens::BorderColor, p.divider);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(12.0f));
+            }
+            else if (type == L"ExpanderHeader") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BackgroundFillHover, fill(WithAlpha(p.controlHover, 0.54f)));
+                set(StyleTokens::CornerRadius, StyleCorners(10.0f));
+            }
+            else if (type == L"Drawer") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BorderWidth, 0.0f);
+            }
+            else if (type == L"MenuBar") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::TextColor, p.text);
+                set(StyleTokens::RowHoverFill, fill(WithAlpha(p.controlHover, 0.62f)));
+                set(StyleTokens::RowSelectedFill, fill(WithAlpha(p.selection, 0.82f)));
+                set(StyleTokens::CornerRadius, StyleCorners(5.0f));
+            }
+            else if (type == L"StatusBar") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::TextColor, p.textSecondary);
+                set(StyleTokens::GridLineColor, p.divider);
+            }
+            else if (type == L"TitleBar") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BorderWidth, 0.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(0.0f));
+                set(StyleTokens::TextColor, p.text);
+            }
+            else if (type == L"CaptionButton") {
+                const auto* caption = dynamic_cast<const CaptionButton*>(query.element);
+                const bool close = caption && caption->GetKind() == CaptionButton::Kind::Close;
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::BackgroundFillHover, fill(close
+                    ? Color::FromArgb(255, 196, 43, 28) : WithAlpha(p.controlHover, 0.72f)));
+                set(StyleTokens::BackgroundFillPressed, fill(close
+                    ? Color::FromArgb(255, 177, 36, 24) : p.controlPressed));
+                set(StyleTokens::BackgroundFillSelected, fill(WithAlpha(p.controlHover, 0.72f)));
+                set(StyleTokens::TextColor, p.text);
+                set(StyleTokens::TextColorHover, close ? p.onAccent : p.text);
+                set(StyleTokens::TextColorDisabled, p.textDisabled);
+            }
+            else if (type == L"Menu" || type == L"Tooltip") {
+                set(StyleTokens::BackgroundFill, fill(p.surfaceRaised));
+                set(StyleTokens::BorderColor, p.border);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(type == L"Menu" ? 10.0f : 8.0f));
+                set(StyleTokens::RowHoverFill, fill(p.controlHover));
+                set(StyleTokens::RowSelectedFill, fill(p.selection));
+                set(StyleTokens::GridLineColor, p.divider);
+            }
+            else if (type == L"MessageBox") {
+                set(StyleTokens::BackgroundFill, fill(p.surfaceRaised));
+                set(StyleTokens::BorderColor, p.divider);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(0.0f));
+            }
+            else if (type == L"Chart") {
+                set(StyleTokens::AxisColor, p.border);
+                set(StyleTokens::GridLineColor, WithAlpha(p.divider, 0.56f));
+                set(StyleTokens::ChartLabelColor, p.textSecondary);
+                set(StyleTokens::ChartValueColor, p.textSecondary);
+                set(StyleTokens::ReferenceLineColor, p.accent);
+                set(StyleTokens::ReferenceLineColorSecondary, p.textSecondary);
+            }
+
+            if (type == L"ListView" &&
+                (query.part == L"row" || query.part == L"row.alternate")) {
+                // 导航外框透明且无圆角，但行是高亮部件，必须保留内收圆角。
+                set(StyleTokens::CornerRadius, StyleCorners(7.0f));
+            }
+            else if (type == L"CheckBox" && query.part == L"root") {
+                set(StyleTokens::CornerRadius, StyleCorners(4.0f));
+            }
+            else if (type == L"ComboBox" && query.part == L"dropdown") {
+                set(StyleTokens::BackgroundFill, fill(p.surfaceRaised));
+                set(StyleTokens::BorderColor, p.border);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(11.0f));
+            }
+            else if (type == L"ComboBox" && query.part == L"dropdown.item") {
+                set(StyleTokens::BackgroundFill, StyleFill::None());
+                set(StyleTokens::RowHoverFill, fill(WithAlpha(p.controlHover, 0.76f)));
+                set(StyleTokens::RowSelectedFill, fill(p.selection));
+                set(StyleTokens::CornerRadius, StyleCorners(6.0f));
+            }
+            else if (type == L"TextEdit" && query.part == L"gutter") {
+                set(StyleTokens::BackgroundFill, fill(p.surfaceAlt));
+            }
+            else if (type == L"TextEdit" && query.part == L"selection") {
+                set(StyleTokens::BackgroundFillSelected, fill(p.selection));
+            }
+            else if (type == L"TextEdit" && query.part == L"current-line") {
+                set(StyleTokens::BackgroundFillHover, fill(WithAlpha(p.controlHover, 0.46f)));
+            }
+            else if (type == L"TabView" && query.part == L"header") {
+                set(StyleTokens::HeaderBackgroundFill, StyleFill::None());
+                set(StyleTokens::CornerRadius, StyleCorners(0.0f));
+            }
+            else if (type == L"TabView" && query.part == L"content") {
+                set(StyleTokens::BackgroundFill, fill(WithAlpha(p.surface, 1.0f)));
+            }
+            else if (type == L"Drawer" && (query.part == L"panel" || query.part == L"content-border")) {
+                set(StyleTokens::BackgroundFill, fill(WithAlpha(p.surfaceRaised, 1.0f)));
+                set(StyleTokens::BorderColor, p.divider);
+                set(StyleTokens::BorderWidth, 1.0f);
+                set(StyleTokens::CornerRadius, StyleCorners(12.0f));
+            }
+            else if (type == L"Menu" && query.part == L"separator") {
+                set(StyleTokens::GridLineColor, p.divider);
+            }
+            else if (type == L"Menu" && query.part == L"item") {
+                set(StyleTokens::CornerRadius, StyleCorners(6.0f));
+            }
+
+            return style;
+        }
+
+        StyleSnapshot ResolveState(const StyleQuery& query) const override {
+            const auto p = ShowcasePalette::Get(mode_, query.dark);
+            StyleSnapshot style;
+            style.name = Name();
+            if ((query.controlType == L"TextBox" || query.controlType == L"TextEdit") &&
+                HasStyleState(query.state, StyleState::Focused)) {
+                style.values[StyleTokens::BorderColor] = p.accent;
+                style.values[StyleTokens::BorderWidth] = 1.0f;
+            }
+            if (HasStyleState(query.state, StyleState::Invalid)) {
+                style.values[StyleTokens::BorderColor] = Theme::Light().Get(ThemeRole::Danger);
+                style.values[StyleTokens::BorderWidth] = 1.0f;
+            }
+            return style;
+        }
+
+    private:
+        ShowcaseMode mode_;
+    };
+
+    inline std::shared_ptr<StyleProvider> MakeShowcaseProvider(bool gallery) {
+        return std::make_shared<ShowcaseStyleProvider>(
+            gallery ? ShowcaseMode::Gallery : ShowcaseMode::Vendor);
+    }
+
     inline const wchar_t* CloseReasonName(Window::CloseReason reason) {
         switch (reason) {
         case Window::CloseReason::Programmatic: return L"Programmatic";
@@ -29,17 +523,63 @@ namespace {
         return L"Unknown";
     }
 
-    // ---- 各页共用排版助手（原来每页各抄一份：section 14 份 / accent 7 份 / Scroll 包装 15 份）----
+    inline const wchar_t* PageCategory(int page) {
+        if (page >= 1 && page <= 3) return L"基础与输入";
+        if (page >= 4 && page <= 7) return L"数据与集合";
+        if (page >= 8 && page <= 10) return L"视觉与窗口";
+        if (page >= 11 && page <= 12) return L"组合控件";
+        if (page >= 13 && page <= 16) return L"文本与图表";
+        if (page >= 17 && page <= 20) return L"交互与样式";
+        if (page >= 21 && page <= 24) return L"系统与压力";
+        return L"高级行为";
+    }
+
+    // ---- 各页共用排版助手：统一页头与 section 层级 ----
+    inline void AddDemoPageHeader(const std::shared_ptr<ColumnBox>& col, int page) {
+        if (!col || page < 0 || page >= kPageCount) return;
+        auto kicker = std::make_shared<Label>(
+            L"ZUFYUI  /  " + std::wstring(PageCategory(page)));
+        kicker->SetFontSize(11.0f);
+        col->AddChild(kicker);
+
+        auto title = std::make_shared<Label>(kPageNames[page]);
+        title->SetFontSize(27.0f);
+        title->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        col->AddChild(title);
+
+        auto description = std::make_shared<Label>(kPageDescriptions[page]);
+        description->SetFontSize(13.0f);
+        description->SetTextOverflow(Label::TextOverflow::Wrap);
+        col->AddChild(description);
+    }
+
     inline void AddSection(const std::shared_ptr<ColumnBox>& col, const std::wstring& title) {
         if (!col) return;
         auto lbl = std::make_shared<Label>(title);
-        lbl->SetMargin(Thickness(0, 10, 0, 0));
+        lbl->SetIcon(Icon::ChevronRight, 12.0f);
+        lbl->SetIconSpacing(7.0f);
+        lbl->SetFontSize(16.0f);
+        lbl->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        lbl->SetMargin(Thickness(0, 16, 0, 2));
         col->AddChild(lbl);
     }
     inline Color ThemeColor(ThemeRole r) { return ThemeManager::AppTheme().Get(r); }
     // 整页纵向滚动包装：现在直接调用 Page::SetScrollableContent（一行）。
-    inline void SetScrollablePage(const std::shared_ptr<Page>& page, const std::shared_ptr<UIElement>& content) {
-        if (page) page->SetScrollableContent(content);
+    inline void SetScrollablePage(const std::shared_ptr<Page>& page,
+                                  const std::shared_ptr<UIElement>& content,
+                                  Thickness contentMargin = Thickness(0, 0, 0, 0)) {
+        if (!page || !content) return;
+        page->SetPadding(0.0f);
+        auto outer = std::make_shared<GridLayout>();
+        auto scroll = std::make_shared<ScrollViewer>();
+        scroll->SetFillWidth(true);
+        scroll->SetFillHeight(true);
+        scroll->SetHorizontalScrollEnabled(true);
+        scroll->SetHorizontalScrollBarVisibility(ScrollViewer::ScrollBarVisibility::Auto);
+        scroll->SetContentMargin(contentMargin);
+        scroll->SetContent(content);
+        outer->AddChild(scroll, 0, 0);
+        page->SetLayout(outer);
     }
 
     struct DemoStatus {
@@ -99,6 +639,25 @@ namespace {
     inline void ZuiInfo(const std::wstring& title, const std::wstring& text, Window* owner = nullptr) {
         if (owner) { MessageBox box(owner, title, text, MessageBox::Icon::None, FastButton::OK); }
         else       { MessageBox box(title, text, MessageBox::Icon::None, FastButton::OK); }
+    }
+
+    inline bool CopyTextToClipboard(HWND owner, const std::wstring& text) {
+        if (!OpenClipboard(owner)) return false;
+        EmptyClipboard();
+        const SIZE_T bytes = (text.size() + 1) * sizeof(wchar_t);
+        HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+        if (!memory) { CloseClipboard(); return false; }
+        void* destination = GlobalLock(memory);
+        if (!destination) { GlobalFree(memory); CloseClipboard(); return false; }
+        memcpy(destination, text.c_str(), bytes);
+        GlobalUnlock(memory);
+        if (!SetClipboardData(CF_UNICODETEXT, memory)) {
+            GlobalFree(memory);
+            CloseClipboard();
+            return false;
+        }
+        CloseClipboard();
+        return true;
     }
 
     // ---- 原生 HWND 测试：GDI 画「全色条 + 彩虹渐变 + 移动扫描线」；静态部分缓存到 DIB，每帧只 BitBlt ----
@@ -308,6 +867,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // 库的默认是 Backdrop::None（不替应用决定），所以不透明/着色都由应用这里指定。
     if (!frameTest) Window::SetDefaultBackdrop(Backdrop::Acrylic, 0x80FFFFFF);
     ThemeManager::SetFollowSystem(true);   // 默认跟随系统深/浅色 + 系统强调色（启动时读一次 + 监听系统消息）
+    RowBox::SetDefaultFitToAvailable(true);
     const wchar_t* kTitle = L"ZufyUI 自动化布局综合测试 " ZufyUI_VERSION_STRING;
     Window win;
     if (!win.Create(1000, 700, kTitle)) {
@@ -346,52 +906,114 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // 获取默认根布局（ColumnBox）
     auto root = win.GetRootColumnBox();
     if (!root) return 1;
-    root->SetSpacing(10);
+    root->SetSpacing(0);
 
     // 主水平布局：左侧导航 + 右侧内容
     auto mainRow = std::make_shared<RowBox>();
-    mainRow->SetSpacing(10);
+    mainRow->SetSpacing(12);
     mainRow->SetFillHeight(true);
     mainRow->SetFillWidth(true);
     root->AddChild(mainRow);
 
+    // 左侧 Shell：品牌、页面搜索、分组入口。内容页仍由同一个 ListView
+    // 的源索引驱动，因此现有页面跳转、菜单和状态栏逻辑不需要改。
+    auto sidebar = std::make_shared<ColumnBox>();
+    sidebar->SetWidth(196);
+    sidebar->SetFillHeight(true);
+    sidebar->SetSpacing(10);
+    sidebar->SetMargin(Thickness(14, 12, 8, 10));
+
+    auto brandRow = std::make_shared<RowBox>();
+    brandRow->SetSpacing(10);
+    brandRow->SetCrossAlign(LayoutAlignment::Center);
+    auto brand = std::make_shared<Label>(L"ZufyUI");
+    brand->SetImage(appIcon);
+    brand->SetIconSize(28.0f, 28.0f);
+    brand->SetIconSpacing(10.0f);
+    brand->SetFontSize(22.0f);
+    brand->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    brand->SetAlignment(Label::HAlign::Left, Label::VAlign::Center);
+    brandRow->AddChild(brand);
+    sidebar->AddChild(brandRow);
+
+    auto brandCaption = std::make_shared<Label>(L"控件展厅  ·  " ZufyUI_VERSION_STRING);
+    brandCaption->SetFontSize(12.0f);
+    sidebar->AddChild(brandCaption);
+
+    auto search = std::make_shared<TextBox>();
+    search->SetPlaceholder(L"搜索页面…");
+    search->SetHeight(34.0f);
+    search->SetFillWidth(true);
+    sidebar->AddChild(search);
+
+    auto navCaption = std::make_shared<Label>(L"组件与测试");
+    navCaption->SetFontSize(12.0f);
+    navCaption->SetMargin(Thickness(2, 2, 0, 0));
+    sidebar->AddChild(navCaption);
+
     // 左侧导航：使用 ListView 按钮模式
     auto navList = std::make_shared<ListView>();
-    navList->SetWidth(160);
+    navList->SetFillWidth(true);
     navList->SetFillHeight(true);
     navList->SetButtonMode(true);
-    navList->SetButtonSpacing(4.0f);
-    navList->SetItemHeight(36.0f);
-    navList->AddItem(L"首页");
-    navList->AddItem(L"基础控件");
-    navList->AddItem(L"输入与滚动");
-    navList->AddItem(L"嵌套与联动");
-    navList->AddItem(L"列表视图");
-    navList->AddItem(L"表格视图");
-    navList->AddItem(L"树形视图");
-    navList->AddItem(L"树形增强");
-    navList->AddItem(L"图像");
-    navList->AddItem(L"多窗口");
-    navList->AddItem(L"窗口属性");
-    navList->AddItem(L"新控件A");   // TabView + RadioGroup
-    navList->AddItem(L"新控件B");   // ProgressRing + SplitView
-    navList->AddItem(L"多行文本");
-    navList->AddItem(L"条形图");
-    navList->AddItem(L"折线图");
-    navList->AddItem(L"饼图");
-    navList->AddItem(L"拖放");
-    navList->AddItem(L"设置卡片");
-    navList->AddItem(L"主题");
-    navList->AddItem(L"DSL");
-    navList->AddItem(L"环境组合");
-    navList->AddItem(L"原生HWND");
-    navList->AddItem(L"抽屉");
-    navList->AddItem(L"布局压力测试");
-    navList->AddItem(L"弹窗行为");
-    navList->AddItem(L"右键菜单行");
-    navList->AddItem(L"全控件总览");
+    navList->AddStyleClass(L"navigation");
+    navList->SetButtonSpacing(3.0f);
+    navList->SetItemHeight(34.0f);
+    struct NavItem { const wchar_t* title; Icon icon; };
+    const NavItem navItems[] = {
+        { L"首页", Icon::Home },
+        { L"基础控件", Icon::Edit },
+        { L"输入与滚动", Icon::View },
+        { L"嵌套与联动", Icon::Folder },
+        { L"列表视图", Icon::AllApps },
+        { L"表格视图", Icon::View },
+        { L"树形视图", Icon::Folder },
+        { L"树形增强", Icon::Settings },
+        { L"图像", Icon::Image },
+        { L"多窗口", Icon::Copy },
+        { L"窗口属性", Icon::Settings },
+        { L"页签与单选", Icon::Edit },
+        { L"进度与分割", Icon::View },
+        { L"多行文本", Icon::File },
+        { L"条形图", Icon::View },
+        { L"折线图", Icon::View },
+        { L"饼图", Icon::View },
+        { L"拖放", Icon::Share },
+        { L"设置卡片", Icon::Settings },
+        { L"主题", Icon::Favorite },
+        { L"DSL", Icon::Edit },
+        { L"环境组合", Icon::Warning },
+        { L"原生HWND", Icon::GlobalNav },
+        { L"抽屉", Icon::Folder },
+        { L"布局压力测试", Icon::Warning },
+        { L"弹窗行为", Icon::Info },
+        { L"右键菜单行", Icon::More },
+        { L"全控件总览", Icon::AllApps },
+    };
+    static_assert(sizeof(navItems) / sizeof(navItems[0]) == kPageCount,
+        "Navigation must mirror every PageHost index");
+    for (const auto& item : navItems) {
+        auto label = std::make_shared<Label>(item.title);
+        label->SetIcon(item.icon, 16.0f);
+        label->SetIconSpacing(9.0f);
+        label->SetPadding(Thickness(8, 0, 4, 0));
+        const int index = navList->GetItemCount();
+        navList->AddItem(item.title);
+        navList->SetItem(index, label);
+    }
     navList->SetSelectedIndex(0);
-    mainRow->AddChild(navList);
+    search->Connect(search->TextChanged, [navList](const std::wstring& text) {
+        if (text.empty()) {
+            navList->ClearFilter();
+            return;
+        }
+        navList->SetFilter([text](int source) {
+            return source >= 0 && source < kPageCount &&
+                ContainsNoCase(kPageNames[source], text);
+        });
+    });
+    sidebar->AddChild(navList);
+    mainRow->AddChild(sidebar);
 
     // 右侧页面容器
     auto mainHost = std::make_shared<PageHost>();
@@ -528,93 +1150,288 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     win.SetMenuBar(menuBar);
 
 
-    // ---------- 首页：设置卡片式导航 ----------
-    // 每张卡片 = 一组"设置行"，点任意一行 → 设置 navList 选中项；导航方向/跳转/左栏高亮都由既有的
-    // SelectionChanged 连接统一处理（ListView::SetSelectedIndex 会触发该信号）。
+    // ---------- 首页：分类展厅 ----------
     auto pageHome = std::make_shared<Page>();
     {
         using namespace ::ZufyUI::dsl;
-        auto go = [navList](int idx) { navList->SetSelectedIndex(idx); };
-
-        struct HomeRow { Icon icon; const wchar_t* title; const wchar_t* sub; int page; };
-
-        auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
-        col->AddChild(ZLbl(L"ZufyUI 综合测试程序 —— 点击任意一行跳到对应页面").shared());
-        col->AddChild(ZLbl(L"提示：首页与左侧列表双向同步；下面按功能分组，方便快速定位。")
-                          .margin(Thickness(0, 0, 0, 6)).shared());
-
-        // 一个分组 = 一张带阴影的卡片 + 一个 SettingsList
-        auto homeCard = [&col, go](const std::wstring& title, std::initializer_list<HomeRow> rows) {
-            // 注意：不要用 Card 自带的 GridLayout —— 网格按自动列测量时给子元素 FLT_MAX，
-            //   而 SettingsList::MeasureOverride 在 avail.width==FLT_MAX 时会退回 width_（=0），
-            //   结果每行文字区被压成 0 宽，只剩图标和箭头（首页"看不到内容"就是这么来的）。
-            //   改成 SetLayout(Col)：SettingsList 能拿到父级给的有限宽度并 fillWidth 撑满。
-            auto card = ZCard().padding(10.0f).with(&::ZufyUI::Card::SetShadow, true);
-            auto list = ZSettings().fillWidth(true);
-            for (auto& r : rows)   // AddRow 有默认参数 → 不能走 .with，直接调用
-                list->AddRow(r.icon, r.title, r.sub, [go, idx = r.page]() { go(idx); });
-            card->SetLayout(ZCol().spacing(6.0f).add(ZLbl(title)).add(list.shared()).shared());
-            col->AddChild(card.shared());
+        auto go = [navList, search](int index) {
+            search->SetText(L"");
+            navList->SetSelectedIndex(index);
         };
 
-        homeCard(L"入门与基础", {
-            { Icon::View,     L"基础控件",   L"按钮 / 开关 / 勾选 / 滑块 / 进度 / 下拉 / 卡片阴影", 1 },
-            { Icon::Edit,     L"输入与滚动", L"TextBox / NumberBox / ScrollViewer / 系统对话框",      2 },
-            { Icon::File,     L"多行文本",   L"TextEdit：行号 / 换行 / Tab / 富文本",                 13 },
-            { Icon::Folder,   L"嵌套与联动", L"PageHost 嵌套 + 控件联动 + 密集交叉",                  3 },
-        });
-        homeCard(L"数据视图", {
-            { Icon::AllApps,  L"列表视图",   L"ListView：勾选 / 多选 / 富项 / 虚拟 20 万行",          4 },
-            { Icon::View,     L"表格视图",   L"TableView：行·列·单元格选择 / 排序 / 隐藏列 / 万行",   5 },
-            { Icon::Folder,   L"树形视图",   L"TreeView：多列 / 展开深度 / 节点路径 / 过滤搜索",      6 },
-            { Icon::Settings, L"树形增强",   L"三态勾选 / 框选 / 图标 / 按名称排序",                  7 },
-        });
-        homeCard(L"图表", {
-            { Icon::View,     L"条形图",     L"BarChart：分组 / 堆叠 / 百分比 / 参考线 / 拖拽平移",    14 },
-            { Icon::View,     L"折线图",     L"LineChart：多系列 / 平滑 / 虚线 / 面积填充",           15 },
-            { Icon::View,     L"饼图",       L"PieChart：环形 / 标签模式 / Ctrl+滚轮 缩放 / 滚轮·拖拽 平移",      16 },
-        });
-        homeCard(L"窗口与系统", {
-            { Icon::Settings, L"多窗口",     L"独立窗口 / 子窗口 / 模态 / 托盘 / 任务栏 / 跳转列表",  9 },
-            { Icon::Settings, L"窗口属性",   L"背景层（亚克力·云母）/ 标题栏 / 尺寸 / 切换缓动",      10 },
-            { Icon::Copy,     L"拖放",       L"接收文件与文本 / 拖出文本与文件",                      17 },
-            { Icon::Settings, L"弹窗行为",   L"位置 / owner 跟随 / 移动边界 / 关闭策略 / 标题栏 / 首帧", 25 },
-        });
-        homeCard(L"主题 / DSL / 极限组合", {
-            { Icon::Favorite, L"主题",       L"浅色 / 深色 / 高对比度 + ThemeRole 色卡",              19 },
-            { Icon::Edit,     L"DSL",        L"DSL 综合演示：链式构造 / Grid / Expander / 图表",      20 },
-            { Icon::Warning,  L"环境组合",   L"主题×背景 9 组合 / DPI 尺寸 / 深层嵌套 / 边界异常态",  21 },
-        });
+        auto body = ZCol().spacing(18.0f);
+        body->SetFillWidth(true);
 
-        col->AddChild(ZLbl(L"「环境组合」页是新增的极端情况测试页：3 主题 × 3 背景 = 9 种组合、DPI 与尺寸边界、"
-                          L"深层嵌套、控件墙，以及超长文本 / 空列表 / 极值进度 / 极窄容器 / 超长下拉项等边界态。")
-                          .with(&Label::SetTextOverflow, Label::TextOverflow::Wrap).shared());
+        auto heading = std::make_shared<RowBox>();
+        heading->SetSpacing(12.0f);
+        heading->SetCrossAlign(LayoutAlignment::Center);
+        auto title = std::make_shared<Label>(L"控件展厅");
+        title->SetFontSize(30.0f);
+        title->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        title->SetAlignment(Label::HAlign::Left, Label::VAlign::Center);
+        heading->AddChild(title);
+        body->AddChild(heading);
 
-        // 底部渲染设备开关：WARP 必须在进程初始化前决定，所以这里不是热切换，而是
-        // 启动同目录下的 ZufyUI.exe（--warp / --gpu）并退出当前进程。
-        {
-            RenderDriver active = GetActiveRenderDriver();
-            bool isWarp = (active == RenderDriver::WARP);
-            std::wstring device = GetRenderDeviceName();
-            std::wstring current = isWarp ? L"WARP（软件渲染）" : L"GPU（硬件渲染）";
-            if (!device.empty()) current += L" — " + device;
-            auto card = ZCard().padding(10.0f).with(&::ZufyUI::Card::SetShadow, true);
-            auto btn = ZBtn(isWarp ? L"使用 GPU 渲染" : L"使用 WARP 渲染").size(170.0f, 36.0f).shared();
-            btn->Clicked.connect([isWarp]() {
-                if (!RestartWithRenderDriver(isWarp ? RenderDriver::Hardware : RenderDriver::WARP))
-                    ZuiInfo(L"切换渲染设备失败", L"无法启动新的 ZufyUI.exe 进程。");
-                });
-            auto col2 = ZCol().spacing(6.0f)
-                .add(ZLbl(L"渲染设备"))
-                .add(ZLbl(L"当前：" + current).with(&Label::SetTextOverflow, Label::TextOverflow::Wrap).shared())
-                .add(btn)
-                .add(ZLbl(L"切换会重启当前进程，因为 D3D/D2D 设备只能在初始化前选择。")
-                    .with(&Label::SetTextOverflow, Label::TextOverflow::Wrap).shared());
-            card->SetLayout(col2.shared());
-            col->AddChild(card.shared());
+        auto subtitle = std::make_shared<Label>(
+            L"从真实控件开始，统一验证布局、交互、主题与亚克力材质。");
+        subtitle->SetFontSize(14.0f);
+        body->AddChild(subtitle);
+
+        auto quickActions = std::make_shared<RowBox>();
+        quickActions->SetSpacing(8.0f);
+        auto allControls = std::make_shared<Button>(L"浏览全部控件");
+        allControls->SetWidth(132.0f);
+        allControls->SetAutoSizeToText(false);
+        allControls->Clicked.connect([go]() { go(kPageCount - 1); });
+        quickActions->AddChild(allControls);
+        auto themeButton = std::make_shared<Button>(L"主题与材质");
+        themeButton->SetWidth(116.0f);
+        themeButton->SetAutoSizeToText(false);
+        themeButton->Clicked.connect([go]() { go(19); });
+        quickActions->AddChild(themeButton);
+        auto dataButton = std::make_shared<Button>(L"数据视图");
+        dataButton->SetWidth(104.0f);
+        dataButton->SetAutoSizeToText(false);
+        dataButton->Clicked.connect([go]() { go(4); });
+        quickActions->AddChild(dataButton);
+        body->AddChild(quickActions);
+
+        auto gettingStarted = std::make_shared<ColumnBox>();
+        gettingStarted->SetSpacing(12.0f);
+        gettingStarted->SetFillWidth(true);
+
+        auto codeCard = std::make_shared<Card>();
+        codeCard->SetPadding(16.0f);
+        auto codeColumn = std::make_shared<ColumnBox>();
+        codeColumn->SetSpacing(6.0f);
+        auto codeHeading = std::make_shared<Label>(L"三行启动窗口");
+        codeHeading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        codeColumn->AddChild(codeHeading);
+        auto codeText = std::make_shared<TextEdit>();
+        codeText->SetHeight(82.0f);
+        codeText->SetFillWidth(true);
+        codeText->SetReadOnly(true);
+        codeText->SetShowLineNumbers(false);
+        codeText->SetWrapMode(TextEdit::WrapMode::NoWrap);
+        FontSpec codeFont;
+        codeFont.familyName = L"Consolas";
+        codeFont.size = 12.0f;
+        codeText->SetBaseFont(codeFont);
+        codeText->SetPlainText(
+            L"Window win;\nwin.Create(1000, 700, L\"My App\");\nwin.Run();");
+        codeColumn->AddChild(codeText);
+        auto copyCode = std::make_shared<Button>(L"复制示例");
+        copyCode->SetWidth(96.0f);
+        copyCode->SetHeight(30.0f);
+        copyCode->SetAutoSizeToText(false);
+        auto copyStatus = std::make_shared<Label>();
+        copyStatus->SetFontSize(12.0f);
+        copyCode->Clicked.connect([&win, copyStatus]() {
+            const bool copied = CopyTextToClipboard(win.GetHwnd(),
+                L"Window win;\nwin.Create(1000, 700, L\"My App\");\nwin.Run();");
+            copyStatus->SetText(copied ? L"代码已复制。" : L"无法访问剪贴板。");
+        });
+        auto codeAction = std::make_shared<RowBox>();
+        codeAction->AddChild(copyCode);
+        codeColumn->AddChild(codeAction);
+        codeColumn->AddChild(copyStatus);
+        codeCard->SetLayout(codeColumn);
+        gettingStarted->AddChild(codeCard);
+
+        auto usageCard = std::make_shared<Card>();
+        usageCard->SetPadding(16.0f);
+        auto usageColumn = std::make_shared<ColumnBox>();
+        usageColumn->SetSpacing(6.0f);
+        auto usageHeading = std::make_shared<Label>(L"从这里开始");
+        usageHeading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        usageColumn->AddChild(usageHeading);
+        usageColumn->AddChild(std::make_shared<Label>(L"1. 基础控件：确认交互与状态"));
+        usageColumn->AddChild(std::make_shared<Label>(L"2. 数据视图：查看虚拟化与大列表"));
+        usageColumn->AddChild(std::make_shared<Label>(L"3. 主题：比较 Fluent 与自定义 Provider"));
+        usageColumn->AddChild(std::make_shared<Label>(L"快捷键：F10 菜单 · Esc 关闭弹层"));
+        usageCard->SetLayout(usageColumn);
+        gettingStarted->AddChild(usageCard);
+        body->AddChild(gettingStarted);
+
+        auto playground = std::make_shared<Card>();
+        playground->SetPadding(22.0f);
+        playground->SetShadow(true);
+        auto playgroundRow = std::make_shared<ColumnBox>();
+        playgroundRow->SetSpacing(16.0f);
+
+        auto form = std::make_shared<ColumnBox>();
+        form->SetSpacing(9.0f);
+        form->SetFillWidth(true);
+        auto playgroundTitle = std::make_shared<Label>(L"立即体验");
+        playgroundTitle->SetFontSize(20.0f);
+        playgroundTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        form->AddChild(playgroundTitle);
+        auto inputLabel = std::make_shared<Label>(L"项目名称");
+        inputLabel->SetFontSize(13.0f);
+        form->AddChild(inputLabel);
+        auto projectName = std::make_shared<TextBox>();
+        projectName->SetText(L"我的桌面应用");
+        projectName->SetPlaceholder(L"给你的应用起个名字");
+        projectName->SetHeight(36.0f);
+        projectName->SetFillWidth(true);
+        form->AddChild(projectName);
+        auto previewButtons = std::make_shared<RowBox>();
+        previewButtons->SetSpacing(8.0f);
+        auto applyPreview = std::make_shared<Button>(L"应用预览");
+        applyPreview->SetWidth(104.0f);
+        applyPreview->SetAutoSizeToText(false);
+        previewButtons->AddChild(applyPreview);
+        auto resetPreview = std::make_shared<Button>(L"重置");
+        resetPreview->SetWidth(72.0f);
+        resetPreview->SetAutoSizeToText(false);
+        previewButtons->AddChild(resetPreview);
+        form->AddChild(previewButtons);
+        auto feedback = std::make_shared<Label>(L"准备好了，试着修改名称。");
+        feedback->SetFontSize(12.0f);
+        form->AddChild(feedback);
+        playgroundRow->AddChild(form);
+
+        auto preview = std::make_shared<ColumnBox>();
+        preview->SetFillWidth(true);
+        preview->SetSpacing(9.0f);
+        auto previewTitle = std::make_shared<Label>(L"实时状态");
+        previewTitle->SetFontSize(15.0f);
+        previewTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        preview->AddChild(previewTitle);
+        auto enabledRow = std::make_shared<RowBox>();
+        enabledRow->SetSpacing(10.0f);
+        enabledRow->SetCrossAlign(LayoutAlignment::Center);
+        auto enabled = std::make_shared<ToggleSwitch>(true);
+        enabledRow->AddChild(enabled);
+        auto enabledLabel = std::make_shared<Label>(L"允许应用预览");
+        enabledRow->AddChild(enabledLabel);
+        preview->AddChild(enabledRow);
+        auto progressLabel = std::make_shared<Label>(L"预览进度 · 64%");
+        progressLabel->SetFontSize(12.0f);
+        preview->AddChild(progressLabel);
+        auto slider = std::make_shared<Slider>();
+        slider->SetRange(0.0f, 100.0f);
+        slider->SetValue(64.0f);
+        slider->SetFillWidth(true);
+        preview->AddChild(slider);
+        auto progress = std::make_shared<ProgressBar>();
+        progress->SetValue(0.64f);
+        progress->SetHeight(7.0f);
+        progress->SetFillWidth(true);
+        preview->AddChild(progress);
+        playgroundRow->AddChild(preview);
+        playground->SetLayout(playgroundRow);
+
+        slider->Connect(slider->ValueChanged,
+            [progressLabel, progress](float value) {
+                progressLabel->SetText(L"预览进度 · " + std::to_wstring((int)value) + L"%");
+                progress->SetValue(value / 100.0f);
+            });
+        enabled->Connect(enabled->Toggled, [applyPreview](bool on) {
+            applyPreview->SetEnabled(on);
+        });
+        applyPreview->Clicked.connect([projectName, feedback]() {
+            const auto text = projectName->GetText();
+            feedback->SetText(text.empty() ? L"先输入项目名称。" : L"已应用：" + text);
+        });
+        resetPreview->Clicked.connect([projectName, feedback, slider, enabled]() {
+            projectName->SetText(L"我的桌面应用");
+            slider->SetValue(64.0f);
+            enabled->SetOn(true);
+            feedback->SetText(L"已恢复默认预览。");
+        });
+        body->AddChild(playground);
+
+        auto exploreTitle = std::make_shared<Label>(L"探索组件");
+        exploreTitle->SetFontSize(20.0f);
+        exploreTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        body->AddChild(exploreTitle);
+
+        struct GalleryEntry {
+            Icon icon;
+            const wchar_t* title;
+            const wchar_t* detail;
+            int page;
+        };
+        const GalleryEntry entries[] = {
+            { Icon::Edit,     L"基础与输入",   L"按钮、选择、开关、滑块、文本框与滚动容器。", 1 },
+            { Icon::AllApps,  L"数据与集合",   L"列表、表格、树和设置行，包含真实虚拟化。",   4 },
+            { Icon::View,     L"图表与可视化", L"条形、折线和饼图，覆盖缩放、平移与 Tooltip。", 14 },
+            { Icon::Copy,     L"窗口与材质",   L"亚克力、云母、多窗口、标题栏与弹窗行为。",     10 },
+            { Icon::Favorite, L"主题与样式",   L"Fluent、厂商渐变、Gallery Provider 与色卡。",  19 },
+            { Icon::Home,     L"全部控件",     L"在一个真实页面中浏览并操作所有控件。",         27 },
+        };
+        std::vector<std::shared_ptr<Card>> galleryCards;
+        for (int i = 0; i < (int)(sizeof(entries) / sizeof(entries[0])); ++i) {
+            const auto& entry = entries[i];
+            auto card = std::make_shared<Card>();
+            card->SetPadding(16.0f);
+            card->SetFillWidth(true);
+            card->SetClickEnabled(true);
+            card->Clicked.connect([go, page = entry.page]() { go(page); });
+            auto content = std::make_shared<ColumnBox>();
+            content->SetSpacing(6.0f);
+            content->SetFillWidth(true);
+            auto cardTitle = std::make_shared<Label>(entry.title);
+            cardTitle->SetIcon(entry.icon, 18.0f);
+            cardTitle->SetIconSpacing(9.0f);
+            cardTitle->SetFontSize(15.0f);
+            cardTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            content->AddChild(cardTitle);
+            auto detail = std::make_shared<Label>(entry.detail);
+            detail->SetTextOverflow(Label::TextOverflow::Wrap);
+            detail->SetFontSize(12.0f);
+            content->AddChild(detail);
+            auto hint = std::make_shared<Label>(L"点击打开");
+            hint->SetIcon(Icon::ChevronRight, 12.0f);
+            hint->SetIconSpacing(5.0f);
+            hint->SetFontSize(12.0f);
+            content->AddChild(hint);
+            card->SetLayout(content);
+            galleryCards.push_back(card);
+        }
+        for (int i = 0; i < (int)galleryCards.size(); i += 2) {
+            auto row = std::make_shared<RowBox>();
+            row->SetSpacing(12.0f);
+            row->SetFillWidth(true);
+            row->AddChild(galleryCards[(size_t)i]);
+            if (i + 1 < (int)galleryCards.size())
+                row->AddChild(galleryCards[(size_t)i + 1]);
+            body->AddChild(row);
         }
 
-        SetScrollablePage(pageHome, col.shared());
+        RenderDriver active = GetActiveRenderDriver();
+        bool isWarp = (active == RenderDriver::WARP);
+        std::wstring device = GetRenderDeviceName();
+        std::wstring current = isWarp ? L"WARP（软件渲染）" : L"GPU（硬件渲染）";
+        if (!device.empty()) current += L" — " + device;
+        auto runtime = std::make_shared<Card>();
+        runtime->SetPadding(16.0f);
+        auto runtimeRow = std::make_shared<RowBox>();
+        runtimeRow->SetSpacing(16.0f);
+        runtimeRow->SetCrossAlign(LayoutAlignment::Center);
+        auto runtimeText = std::make_shared<ColumnBox>();
+        runtimeText->SetSpacing(4.0f);
+        runtimeText->SetFillWidth(true);
+        auto runtimeTitle = std::make_shared<Label>(L"当前运行环境");
+        runtimeTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        runtimeText->AddChild(runtimeTitle);
+        runtimeText->AddChild(std::make_shared<Label>(current));
+        runtimeText->AddChild(std::make_shared<Label>(
+            L"切换渲染设备会重启当前进程；Acrylic / Mica 与代理设置仍可在窗口属性页调整。"));
+        runtimeRow->AddChild(runtimeText);
+        auto warpButton = std::make_shared<Button>(isWarp ? L"使用 GPU" : L"使用 WARP");
+        warpButton->SetWidth(112.0f);
+        warpButton->SetAutoSizeToText(false);
+        warpButton->Clicked.connect([isWarp]() {
+            if (!RestartWithRenderDriver(isWarp ? RenderDriver::Hardware : RenderDriver::WARP))
+                ZuiInfo(L"切换渲染设备失败", L"无法启动新的 ZufyUI.exe 进程。");
+        });
+        runtimeRow->AddChild(warpButton);
+        runtime->SetLayout(runtimeRow);
+        body->AddChild(runtime);
+
+        SetScrollablePage(pageHome, body.shared(), Thickness(20, 16, 20, 24));
     }
     mainHost->AddPage(pageHome);
     // ---------- 页面1：基础控件（DSL 重排）----------
@@ -630,6 +1447,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto lblCombo = ZLbl(L"当前选择：选项 A").shared();
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 1);
 
 
         AddSection(col, L"按钮");
@@ -692,14 +1510,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             bindDrop(writeNoOpen, L"写回+点击不开");
             bindDrop(noWriteNoOpen, L"不写回+点击不开");
 
-            auto btnRow = std::make_shared<RowBox>();
-            btnRow->SetSpacing(8.0f);
-            btnRow->AddChild(richBtn);
-            btnRow->AddChild(writeOpen);
-            btnRow->AddChild(noWriteOpen);
-            btnRow->AddChild(writeNoOpen);
-            btnRow->AddChild(noWriteNoOpen);
-            col->AddChild(btnRow);
+            auto buttonGrid = std::make_shared<GridLayout>();
+            buttonGrid->SetColumnCount(2);
+            buttonGrid->SetRowCount(3);
+            buttonGrid->SetSpacing(8.0f, 8.0f);
+            buttonGrid->SetColumnStretch(0, 1.0f);
+            buttonGrid->SetColumnStretch(1, 1.0f);
+            for (const auto& button : { richBtn, writeOpen, noWriteOpen, writeNoOpen, noWriteNoOpen }) {
+                button->SetFillWidth(true);
+                button->SetHeight(34.0f);
+            }
+            buttonGrid->AddChild(richBtn, 0, 0, 1, 2);
+            buttonGrid->AddChild(writeOpen, 1, 0);
+            buttonGrid->AddChild(noWriteOpen, 1, 1);
+            buttonGrid->AddChild(writeNoOpen, 2, 0);
+            buttonGrid->AddChild(noWriteNoOpen, 2, 1);
+            col->AddChild(buttonGrid);
             col->AddChild(dropStatus);
         }
 
@@ -737,9 +1563,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(ZRow(combo1, lblCombo).spacing(10.0f).shared());
 
         // 可编辑 + 输入过滤的下拉框
-        col->AddChild(ZCombo().items({ L"Apple", L"Banana", L"Cherry", L"Avocado", L"Blueberry" })
-                            .with(&ComboBox::SetEditable, true).with(&ComboBox::SetFilterEnabled, true)
-                            .placeholder(L"输入过滤...").shared());
+        auto filterCombo = ZCombo().items({ L"Apple", L"Banana", L"Cherry", L"Avocado", L"Blueberry" })
+            .with(&ComboBox::SetEditable, true)
+            .with(&ComboBox::SetFilterEnabled, true)
+            .placeholder(L"输入过滤...").width(320.0f).shared();
+        filterCombo->SetMaxPopupWidth(320.0f);
+        col->AddChild(ZRow(
+            ZLbl(L"可编辑过滤下拉"),
+            filterCombo
+        ).spacing(10.0f).shared());
 
         AddSection(col, L"卡片与阴影");
         auto cardShadow = ZCard().padding(12.0f)
@@ -775,6 +1607,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto dbgResult = ZLbl(L"（调试关闭）").shared();
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 2);
 
 
         AddSection(col, L"文本输入");
@@ -803,7 +1636,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         for (int i = 1; i <= 30; i++) scrollContent->AddChild(ZLbl(L"滚动条目 " + std::to_wstring(i)).shared());
         auto scrollView = ZScroll().height(150.0f)
                                  .with(&ScrollViewer::SetVerticalScrollEnabled, true)
-                                 .with(&ScrollViewer::SetHorizontalScrollEnabled, false)
+                                 .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                  .with(&ScrollViewer::SetVerticalScrollBarVisibility, ScrollViewer::ScrollBarVisibility::Always)
                                  .with(&ScrollViewer::SetContentMargin, Thickness(8, 8, 8, 8))
                                  .with(&ScrollViewer::SetContent, scrollContent.shared());
@@ -811,17 +1644,51 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(scrollView.shared());
 
         AddSection(col, L"TextBox 进阶：输入过滤 / 只读 / 密码显隐 / 占位色");
-        auto filterBox = ZTxt().placeholder(L"仅数字").width(160.0f)
+        auto filterBox = ZTxt().placeholder(L"仅数字").fillWidth(true)
                              .apply([](TextBox& t) { t.SetInputFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; }); })
                              .with(&TextBox::SetAutomationId, L"filterBox").shared();   // 供外部工具/自动化定位
         filterBox->Connect(filterBox->ReturnPressed, [raw = filterBox.get()]() {
             ZuiInfo(L"回车", raw->GetText()); });
-        col->AddChild(ZRow(
-            filterBox,
-            ZTxt(L"只读内容").with(&TextBox::SetReadOnly, true),
-            ZTxt().placeholder(L"密码(可显)").with(&TextBox::SetPasswordMode, true).with(&TextBox::SetRevealPassword, true),
-            ZTxt().placeholder(L"彩色占位").with(&TextBox::SetPlaceholderColor, ThemeColor(ThemeRole::Danger))
-        ).spacing(10.0f).shared());
+        auto filterCard = std::make_shared<Card>();
+        filterCard->SetPadding(16.0f);
+        auto filterColumn = std::make_shared<ColumnBox>();
+        filterColumn->SetSpacing(10.0f);
+        auto filterTitle = std::make_shared<Label>(L"输入行为");
+        filterTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        filterColumn->AddChild(filterTitle);
+        auto filterGrid = std::make_shared<GridLayout>();
+        filterGrid->SetColumnCount(2);
+        filterGrid->SetRowCount(2);
+        filterGrid->SetSpacing(12.0f, 10.0f);
+        filterGrid->SetColumnStretch(0, 1.0f);
+        filterGrid->SetColumnStretch(1, 1.0f);
+        auto addField = [&](const std::wstring& caption,
+                            const std::shared_ptr<UIElement>& field,
+                            int row, int column) {
+            auto group = std::make_shared<ColumnBox>();
+            group->SetSpacing(5.0f);
+            auto label = std::make_shared<Label>(caption);
+            label->SetFontSize(12.0f);
+            group->AddChild(label);
+            group->AddChild(field);
+            filterGrid->AddChild(group, row, column);
+        };
+        auto readOnlyBox = ZTxt(L"只读内容").with(&TextBox::SetReadOnly, true);
+        readOnlyBox->SetFillWidth(true);
+        auto passwordBox = ZTxt().placeholder(L"密码(可显)")
+            .with(&TextBox::SetPasswordMode, true)
+            .with(&TextBox::SetRevealPassword, true);
+        passwordBox->SetFillWidth(true);
+        auto coloredPlaceholder = ZTxt().placeholder(L"彩色占位")
+            .with(&TextBox::SetPlaceholderColor, ThemeColor(ThemeRole::Danger));
+        coloredPlaceholder->SetFillWidth(true);
+        addField(L"仅允许数字", filterBox, 0, 0);
+        addField(L"只读", readOnlyBox.shared(), 0, 1);
+        addField(L"密码与显隐", passwordBox.shared(), 1, 0);
+        addField(L"自定义占位色", coloredPlaceholder.shared(), 1, 1);
+        filterColumn->AddChild(filterGrid);
+        filterCard->SetLayout(filterColumn);
+        col->AddChild(filterCard);
 
         AddSection(col, L"系统对话框：打开(可多选) / 文件夹 / 另存为 / 颜色（新版 IFileDialog + ChooseColor）");
         col->AddChild(dlgResult);
@@ -970,6 +1837,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         };
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 3);
 
 
         AddSection(col, L"嵌套 PageHost 与控件联动");
@@ -1011,6 +1879,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         });
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 4);
 
 
         AddSection(col, L"列表视图 (ListView)：勾选框 / Extended 多选 / 单项禁用 / 富项 / 虚拟化 / 视图筛选");
@@ -1196,6 +2065,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         });
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 5);
 
 
         AddSection(col, L"表格视图 (TableView)：行勾选框 / 行·列·单元格三种选择 / 列排序 / 隐藏列 / 万行虚拟化");
@@ -1251,6 +2121,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             if (node) lblTreeInfo->SetText(L"路径：" + raw->GetNodePath(node)); });
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 6);
 
 
         AddSection(col, L"树形视图 (TreeView)：多列 / 展开深度 / 节点路径 / 过滤搜索 / 节点提示");
@@ -1471,6 +2342,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             .add(bCheckMode).add(bMarquee).add(bSync);
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 7);
 
 
         AddSection(col, L"树形视图增强：勾选框（三态·联动/独立）/ 多选 / 图标 / 排序 / 框选");
@@ -1512,6 +2384,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKIAAACqCAYAAAAuoZR2AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAHYcAAB2HAY/l8WUAAAhXSURBVHhe7d2xauNKFAbgs7fRiwRCMKRR5ycwpLC7dAvq3KW5uNxiS7GNOneB7dLFRUBPkC7NggiBeRFV9xaOk11ZnjPSzBmdHf8fqHGIxxn9njMajZ0vbdv+RwAT+6f7AMAUEERQAUEEFRBEUAFBBBUQRFABQQQVEERQAUEEFRBEUAFBBBUQRFABQQQVEERQAUEEFRBEUOGLto2x9Tqj5X330cDykprnO7roPg6TUTYi1vQoHUIiym9vEEJldAWxfiT5HOZ0e4MYaqMqiHWc4ZCQQ30UBRFl+ZzpCSLK8llTE0SU5fOmZPmmpnW2jDAiBsQtAdVrykKuQ2lrLzAdI6JTWc6pbFpq2xFHU1LefTpJpqJ5yFBwYrcnQEUQncqyR1k1Tw/00n3Q1/XlydEi9fYkKAii29Wyz9WueQ1+mii/Ov1qUm9PwvRBdCzL4692Db396j7my/Z6Um9PxuRBlC7LRIaCDxjFN7o7+XpSb0/GxEGUL8tk3sg2YORlc3xxwx3bRfdpPqXenpBpgyhelvmJ/PXl+Ofuk3p7UiYNonxZ5ibyBa0Cv/lTb0/KhEGMUJa5iXx+5fHcfVJvT850QYxQltmJfPC1stTbkzNZEGOUZXYiH3qtLPX2BE0URLeyTC8bmmUZZYOPOVUm/kQ+9fYkTRJEU313KMse3tfB7BP5nEIPGKm3J2mCIBp6erB1oL9itXCYyHuW/SOptycrfhDNE8nm8LBkEXsin3p7sqIHkZvXeCtWtM9h5Il86u0JixzEWGWZD/zLZtZzkWM55hWZ7pP8JvX2pMUNYrSyzE3kw0u9PWneQTx6Z9mO2cb6LvZ2KMvcRH4M65wr9fbkeQdRg+NdI8xEfgT7nCv19uQlEcQjTrcPh2BuNabeXgTeQTzay3biaEqXjy8VtOv5Xe7oMqHrFrNRNPX2Yoj0cVJD1XxGG66cFLtRmzKzLOs+BB763tzSvEdEJ45Xy4elFzg/UYLIrXnt/T2bOCG8CEF0XMT+WHqBcyQfRJRlcCAeRJRlcCEcxDhl+XMppyHrKlFeUtOz/DP+SLO9KcgGMXpZZu44BL+NlXp78YgGMXpZZu44BL+NlXp7EQkGMU5Z/h13xyH0ZzhSby8muSBGL8vc1qjwn+FIvb2YxIIYvSxzW6OCf4Yj9fbiEgpi/LIcfyKfentxyQRxgrIcfSKfenuRiQSx/uGyEztkWSaixYqK7mMHeUk/Q+9zSr29yCJtAwOwExkRAYZCEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBCJqF5nlGX8sa67v5mWKfshzr/JrdeULW3/9nqgvKTm+W78f2w3Fc1nLv9T2qLYUbsd+A+n0Q8nyY+IpqJ5yM73YKr5/l3t2/lERPfL/XPNKzLdn/VBP1iJB9E8Pfj/sV3Xl8NGAVPRPMtotgn+SoheNjTL5lQxZwH9YCcfxNfwf3R+5d799TrQO9/qhR6e7GcA/WAnHERDb7+6j/nK6fbG5QQYquYZ6aiG6AeOeBCDDwTFN7pj+7+mdTajIRWo2LXUtpZjV3R/5Q/Xl7YXhX7gyAbRvJFtIMjL5vgP5Q72Cs1QNV+S0wCQl9S8Py/7tIvtx2toyrzzw4JWtt9HP7BEg8hN0Me+e2zqtcsIkFPZtNSOXPq4uHven4z30SEv/yVb/6MfeKLriPXaNjcpaNduR7/wPqaa81eEvmtvI6AfeIIjIjNBz6/CdoKp6KvKzkc/uBANonWCPnQNzMpQ9ZVbmihoN0nnox9cyAWRm6APWANj1T/Y+VCxC1v+nKEfnIgFMd4E3VD1/eQEbK/Y8VeDQtAPbuSCaK1HOQUbCMwTPdiaooJ2E/Y++sGNUBC5CfotOd0UcFD/sM+JfJYU/KEfXIkF0ToQBJug1/RorUaut8GkoB9cyQQx1gS9frTfOXAYcT62RA0+HHaaoB+ciQSRm6C/bGY9f5DlOLHXzVjrHlF+e2MfcVzW3E7id5qgH9zJBNFaj8Kxt+NQjsyrNSi+7K8vHHs70/eDC4EgMhP0MXrnUty86Jq4lZHa/gQs+9IL+mEIkSBa36AjjJpLhb51doRbekE/DBE+iNzEebATpYW5EOgfPUJiRhr0wyDBg8hNnAdz2gA6zmLbs8/v42joaLvd75iRBv0wjPc2sCzLug/BGWvbtvuQk+AjIsAYCCKogCCCCggiqIAgggreQXS/zP/8yGKo4/jjjF3vn1Lr+V3rwXx21/7Z3/Puh7G8g/iJuZMgsLB6cXNL9lPwQpvZmoZ+i5p9DZC7k4B+GCNcEJk7CaNuT3EubujWfgaI6J6WQ77Tj92JwtxJQD+MEiyI9ndPmBvjxy7o7pu9fBzcL/dbqU6eiPdvymK/qKhYWXc6ox/GCRdEaz0KO4z/YbElZirzh8OJODq4jn/HjWjoh3ECBZHZ8uSwQ9jHYtsOOgk+7CMa+mGsYEG0DgQCE/SuOCeB+5Ih9MNYYYI4xQS9x2LLLzmMlpfUcN9Rg34YLUwQFys6+WfnJf2U2r/U5/C1aYFOxMdamcvXdKAfRvPeBvZ3qGmduX1XYF429BwzMFHp7YczCSJoF6Y0A3hCEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFUQBBBBQQRVEAQQQUEEVRAEEEFBBFU+B+chozQXr4A2QAAAABJRU5ErkJggg==");
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 8);
 
 
         AddSection(col, L"图像（WIC 解码 + Direct2D GPU 绘制/变换）");
@@ -1570,6 +2443,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         using namespace ::ZufyUI::dsl;
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 9);
 
 
         auto ownedPolicy = std::make_shared<Window::OwnedMinimizePolicy>(Window::OwnedMinimizePolicy::Hide);
@@ -1964,6 +2838,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto followTheme = std::make_shared<bool>(true);   // true = 底色跟随主题（不锁定为固定色）
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 10);
 
         const float kLabelW = 220.0f;   // 左侧说明列统一宽度，右侧控件对齐
 
@@ -2094,6 +2969,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         using namespace ::ZufyUI::dsl;
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 11);
 
 
         AddSection(col, L"TabView：12 个页签（带图标，每 3 个可关闭）");
@@ -2136,6 +3012,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         using namespace ::ZufyUI::dsl;
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 12);
 
 
         AddSection(col, L"ProgressRing：定值 / 自定义色（主题色）/ 不定态（持续旋转）");
@@ -2213,6 +3090,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 13);
         col->AddChild(ZLbl(L"多行文本 TextEdit（行号 / 换行 / Tab / 跨行选择 / 只读富文本）").shared());
 
         auto codeRef = ZEdit()
@@ -2263,6 +3141,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(richRef.shared());
 
         pageText->SetLayout(ZScroll().fill(true)
+                                    .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                     .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
@@ -2303,6 +3182,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"参考线").on<&Button::Clicked>([chart]() { chart->SetReferenceLine(100.0, L"目标 100"); }),
             ZBtn(L"竖参考线").on<&Button::Clicked>([chart]() { chart->SetVReferenceLine(2, L"三月"); })
         ).spacing(8.0f);
+        row->SetFitToAvailable(false);
 
         // 按钮多 → 横向滚动，别被裁
         auto rowScroll = ZScroll().height(46.0f).fillWidth(true)
@@ -2312,10 +3192,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                  .with(&ScrollViewer::SetContent, row.shared());
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 14);
         col->AddChild(ZLbl(L"条形图 BarChart（分组 / 堆叠 / 百分比堆叠 / 重叠；悬停看 tooltip）").shared());
         col->AddChild(chart);
         col->AddChild(rowScroll.shared());
         pageChart->SetLayout(ZScroll().fill(true)
+                                     .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                      .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                      .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
@@ -2343,6 +3225,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"数值开关").on<&Button::Clicked>([line, s4]() { *s4 = !*s4; line->SetShowValues(*s4); }),
             ZBtn(L"面积开关").on<&Button::Clicked>([line, s5]() { *s5 = !*s5; line->SetAreaFill(*s5); })
         ).spacing(8.0f);
+        row->SetFitToAvailable(false);
 
         auto rowScroll = ZScroll().height(46.0f).fillWidth(true)
                                  .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
@@ -2351,10 +3234,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                  .with(&ScrollViewer::SetContent, row.shared());
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 15);
         col->AddChild(ZLbl(L"折线图 LineChart（多系列 / 平滑 / 虚线 / 标记 / 面积；悬停看 tooltip）").shared());
         col->AddChild(line);
         col->AddChild(rowScroll.shared());
         pageLine->SetLayout(ZScroll().fill(true)
+                                    .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                     .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
@@ -2386,6 +3271,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"放大 1.6×").on<&Button::Clicked>([pie]() { pie->SetZoom(1.6f); }),   // 缩放后才能拖拽平移
             ZBtn(L"重置缩放").on<&Button::Clicked>([pie]() { pie->SetZoom(1.0f); })
         ).spacing(8.0f);
+        row->SetFitToAvailable(false);
 
         auto rowScroll = ZScroll().height(46.0f).fillWidth(true)
                                  .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
@@ -2394,10 +3280,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                  .with(&ScrollViewer::SetContent, row.shared());
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 16);
         col->AddChild(ZLbl(L"饼图 PieChart（环形 / 标签模式 / 扇隙；放大后可用滚轮缩放 + 拖拽平移，悬停看 tooltip）").shared());
         col->AddChild(pie);
         col->AddChild(rowScroll.shared());
         pagePie->SetLayout(ZScroll().fill(true)
+                                   .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                    .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                    .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
@@ -2465,6 +3353,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         });
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(6, 6, 6, 6));
+        AddDemoPageHeader(col, 17);
         col->AddChild(ZLbl(L"把「文件」（从资源管理器）或「文本」拖到下面的卡片上：").height(26.0f).shared());
         col->AddChild(zonePtr);
         col->AddChild(imgPtr);
@@ -2472,7 +3361,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(ZTxt().placeholder(L"把文本拖到这里（插入到光标处）").shared());
         col->AddChild(dragOut.shared());
         col->AddChild(dragFile.shared());
-        pageDragPage->SetLayout(ZScroll().fill(true).with(&ScrollViewer::SetContent, col.shared()).shared());
+        pageDragPage->SetLayout(ZScroll().fill(true)
+            .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
+            .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
     mainHost->AddPage(pageDragPage);
 
@@ -2505,11 +3396,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                          .fillWidth(true).with(&Expander::SetContent, content.shared());
 
         auto col = ZCol().spacing(12.0f).margin(Thickness(10, 10, 10, 10));
+        AddDemoPageHeader(col, 18);
         col->AddChild(ZLbl(L"点击卡片顶部（或右侧箭头）折叠 / 展开：").height(24.0f).shared());
         col->AddChild(card1.shared());
         col->AddChild(card2.shared());
         col->AddChild(card3.shared());
-        pageCardPage->SetLayout(ZScroll().fill(true).with(&ScrollViewer::SetContent, col.shared()).shared());
+        pageCardPage->SetLayout(ZScroll().fill(true)
+            .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
+            .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
     mainHost->AddPage(pageCardPage);
 
@@ -2519,6 +3413,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         using namespace ::ZufyUI::dsl;
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 19);
 
 
         AddSection(col, L"主题系统：切换浅色 / 深色 / 高对比度（也可模拟系统主题变化）");
@@ -2530,6 +3425,84 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"模拟系统:高对比度").on<&Button::Clicked>([]() { ThemeManager::DebugForceSystemTheme(true, false, true); }),
             ZBtn(L"关闭模拟").on<&Button::Clicked>([]() { ThemeManager::DebugForceSystemTheme(false, false, false); })
         ).spacing(8.0f).shared());
+
+        AddSection(col, L"StyleProvider v2：默认 Fluent / 厂商渐变 / Gallery / 紧凑主题（只换绘制值，不改交互与布局）");
+        auto vendor = MakeShowcaseProvider(false);
+        auto gallery = MakeShowcaseProvider(true);
+        auto compact = std::make_shared<StyleSheetProvider>();
+        {
+            auto& button = compact->AddResourceRule(L"Button");
+            button.SetCorners(StyleTokens::CornerRadius, StyleCorners(2.0f));
+            button.SetFill(StyleTokens::BackgroundFill,
+                StyleFill::Solid(Color::FromArgb(255, 24, 24, 27)));
+            button.SetColor(StyleTokens::TextColor,
+                Color::FromArgb(255, 245, 245, 245));
+            auto& card = compact->AddResourceRule(L"Card");
+            card.SetCorners(StyleTokens::CornerRadius, StyleCorners(2.0f));
+            card.SetColor(StyleTokens::BorderColor, Color::FromArgb(255, 64, 64, 70));
+            auto& list = compact->AddResourceRule(L"ListView");
+            list.SetCorners(StyleTokens::CornerRadius, StyleCorners(2.0f));
+            list.SetFill(StyleTokens::RowHoverFill,
+                StyleFill::Solid(Color::FromArgb(70, 255, 255, 255)));
+        }
+        col->AddChild(ZRow(
+            ZBtn(L"默认 Fluent").on<&Button::Clicked>([&win]() {
+                win.ClearStyleProvider();
+            }),
+            ZBtn(L"厂商渐变").on<&Button::Clicked>([&win, vendor]() {
+                win.SetStyleProvider(vendor);
+            }),
+            ZBtn(L"Gallery 全控件").on<&Button::Clicked>([&win, navList, gallery]() {
+                win.SetStyleProvider(gallery);
+                navList->SetSelectedIndex(kPageCount - 1);
+            }),
+            ZBtn(L"紧凑黑色").on<&Button::Clicked>([&win, compact]() {
+                win.SetStyleProvider(compact);
+            })
+        ).spacing(8.0f).shared());
+
+        AddSection(col, L"阴影模式：Filled / Outer / OuterInner（半透明大表面实际效果）");
+        col->AddChild(ZLbl(L"三种模式使用相同颜色、偏移和模糊；Outer 挖空内部，OuterInner 再叠加向内渐隐阴影。")
+            .with(&Label::SetTextOverflow, Label::TextOverflow::Wrap).shared());
+        auto shadowSamples = std::make_shared<GridLayout>();
+        shadowSamples->SetColumnCount(3);
+        shadowSamples->SetRowCount(1);
+        shadowSamples->SetSpacing(18.0f, 10.0f);
+        shadowSamples->SetHeight(150.0f);
+        shadowSamples->SetFillWidth(true);
+        for (int i = 0; i < 3; ++i) shadowSamples->SetColumnStretch(i, 1.0f);
+        const ShadowMode modes[] = {
+            ShadowMode::Filled, ShadowMode::Outer, ShadowMode::OuterInner
+        };
+        const wchar_t* modeNames[] = { L"Filled", L"Outer", L"OuterInner" };
+        const wchar_t* modeDetails[] = {
+            L"旧式填充：半透明中心会看到阴影",
+            L"仅外轮廓：中心保持通透",
+            L"外阴影 + 向内渐隐的边缘阴影"
+        };
+        for (int i = 0; i < 3; ++i) {
+            auto card = std::make_shared<Card>();
+            card->SetPadding(16.0f);
+            card->SetShadow(true);
+            card->SetShadowMode(modes[i]);
+            card->SetShadowBlur(14.0f);
+            card->SetShadowOffset(0.0f, 4.0f);
+            card->SetShadowColor(Color::FromArgb(110, 0, 0, 0));
+            auto body = std::make_shared<ColumnBox>();
+            body->SetSpacing(8.0f);
+            body->SetJustify(Justify::Center);
+            auto title = std::make_shared<Label>(modeNames[i]);
+            title->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            title->SetFontSize(16.0f);
+            auto detail = std::make_shared<Label>(modeDetails[i]);
+            detail->SetFontSize(12.0f);
+            detail->SetTextOverflow(Label::TextOverflow::Wrap);
+            body->AddChild(title);
+            body->AddChild(detail);
+            card->SetLayout(body);
+            shadowSamples->AddChild(card, 0, i);
+        }
+        col->AddChild(shadowSamples);
 
         AddSection(col, L"当前主题每个 ThemeRole 的取值（色卡）");
         auto swatch = std::make_shared<ThemeSwatch>();
@@ -2557,6 +3530,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ).spacing(8.0f).shared());
 
         pageTheme->SetLayout(ZScroll().fill(true)
+                                     .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                      .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                      .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
@@ -2579,6 +3553,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto tint = [](ThemeRole r) { Color c = ThemeManager::AppTheme().Get(r); c.a = 0.16f; return c; };
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 20);
 
 
         AddSection(col, L"链式构造 + 连信号（多个按钮共用一个计数）");
@@ -2628,6 +3603,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ).spacing(8.0f).shared());
 
         pageDsl->SetLayout(ZScroll().fill(true)
+                                   .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                   .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                   .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
@@ -2641,6 +3617,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 21);
 
 
         // ---- 1. 主题 × 背景：3×3 = 9 种组合，可逐个切换或循环遍历 ----
@@ -2784,6 +3761,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         };
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(12, 12, 12, 12));
+        AddDemoPageHeader(col, 22);
         auto tip = ZLbl(L"原生 HWND 子控件（HwndView）复杂布局测试：GDI 实时画「全色条 + 彩虹渐变 + 移动扫描线」。\n放入 Card / Grid / 嵌套 Column / ScrollViewer；注意 airspace：HWND 盖在 ZufyUI 内容之上、不随 ScrollViewer 裁剪。");
         tip->SetTextOverflow(Label::TextOverflow::Wrap);
         col->AddChild(tip.shared());
@@ -2864,6 +3842,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         using namespace ::ZufyUI::dsl;
 
         auto contentCol = ZCol().spacing(10.0f).margin(Thickness(20, 20, 20, 20));
+        AddDemoPageHeader(contentCol, 23);
         auto panelCol = ZCol().spacing(10.0f);
 
         auto drawerState = ZLbl(L"抽屉：关闭").shared();
@@ -2950,8 +3929,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         panelCol->AddChild(filterList.shared());
 
         auto contentScroll = ZScroll().fillWidth(true).fillHeight(true)
+            .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
             .with(&ScrollViewer::SetContent, contentCol.shared());
         auto panelScroll = ZScroll().fillWidth(true).fillHeight(true)
+            .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
             .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
             .with(&ScrollViewer::SetContent, panelCol.shared());
 
@@ -3639,7 +4620,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         labRoot->SetSpacing(8.0f);
         labRoot->SetMargin(Thickness(12, 12, 12, 12));
         labRoot->SetFillHeight(true);
-        auto labTitle = std::make_shared<Label>(L"布局压力测试：5 个 Tab，每个 Tab 组合 5~6 组复杂布局与真实控件");
+        AddDemoPageHeader(labRoot, 24);
+        auto labTitle = std::make_shared<Label>(L"选择实验组：每个页签包含 5~6 组复杂布局与真实控件");
         labTitle->SetFontSize(18.0f);
         labRoot->AddChild(labTitle);
         labRoot->AddChild(tabs);
@@ -3653,6 +4635,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto col = std::make_shared<ColumnBox>();
         col->SetSpacing(8.0f);
         col->SetMargin(Thickness(14, 14, 14, 14));
+        AddDemoPageHeader(col, 25);
 
         AddSection(col, L"弹窗行为完整测试：位置 / owner 跟随 / 移动边界 / 关闭策略 / 标题栏 / 首帧");
         auto intro = std::make_shared<Label>(
@@ -3910,11 +4893,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     {
         auto col = std::make_shared<ColumnBox>();
         col->SetSpacing(12.0f);
-
-        auto pageTitle = std::make_shared<Label>(L"全控件总览：所有控件与所有容器在同一页，统一参与真实布局");
-        pageTitle->SetFontSize(20.0f);
-        pageTitle->SetTextOverflow(Label::TextOverflow::Wrap);
-        col->AddChild(pageTitle);
+        AddDemoPageHeader(col, 27);
 
         auto intro = std::make_shared<Label>(
             L"本页用于一次性检查：基础控件、输入控件、选择控件、进度控件、文本编辑、数据视图、图表、"
@@ -4318,6 +5297,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     {
         using namespace ::ZufyUI::dsl;
         auto col = ZCol().spacing(8.0f).margin(Thickness(16, 16, 16, 16));
+        AddDemoPageHeader(col, 26);
         auto info = ZLbl(L"点按钮打开不同构造方式的右键菜单；卡片空白处可直接右键。").shared();
         AddSection(col, L"右键菜单横向行：Inline / IconTop / Equal / ContentFit / 禁用 / danger / 快捷键 / 子菜单");
         col->AddChild(info);
