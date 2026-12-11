@@ -1,4 +1,4 @@
-﻿# ZufyUI API Reference
+# ZufyUI API Reference
 
 > This document covers the entire public API of the ZufyUI framework, **organized by usage category** (not by code/header order).
 > Companion reading: [Project README & build](https://github.com/zhc9968/ZufyUI/blob/master/README.en.md).
@@ -2273,7 +2273,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - send commands with a timeout (`SendMessageTimeout` without `SMTO_BLOCK`), or the debugger hangs when the target is busy. `ZUFYUI_DEBUG` is a **compile-time** switch (logging); `SetDebugEnabled` is a **runtime** switch (channel/stats) — do not conflate.
 ###block_red_end
 
-###chapter: Version digest | v1.15.0 → v1.29.1
+###chapter: Version digest | v1.15.0 → v2.0.0
 
 > Only the changes that affect your code are listed.
 
@@ -2388,6 +2388,9 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
   - **New · `Drawer`**: left/right/top/bottom × Overlay / Push / Permanent; rounded scrim, rounded panel/border/outer shadow, Esc and outside-click dismiss.
   - **New · `Window::AddKeyHandler / RemoveKeyHandler`**: temporary window-level key handlers.
   - **Improvement**: `ScrollViewer` clip bleed follows the content `GetBleed()`; tests renamed to `zufyui_tests`, signal-focused and Drawer tests added (213 assertions).
+- **v1.30.0**: context menus support horizontal `MenuItem::Type::Row` rows (2–6 columns, Inline/IconTop, Equal/ContentFit, in-row dividers, independent states, glyph/image icons, shortcuts and submenus); menu-bar placement again honors the content root's margins.
+- **v1.31.0**: `TableView` gains precise cell hit-testing, no-scroll selection restore and scroll-offset access; `Label::SetText` invalidates its cache explicitly; `ComboBox` drawing, hit-testing, animation and width clamping share the final popup geometry; Home/End and in-row arrow navigation skip unusable menu items.
+- **v2.0.0**: adds the resource/template/state three-layer `StyleProvider` with app, window, element and part cascades; the built-in Fluent baseline plus Gallery, vendor-gradient and compact examples; 40% translucent large surfaces with global/per-element overrides; whole-card interaction, no default card cache and `Filled/Outer/OuterInner` shadows; unified Row/ComboBox/ScrollViewer width constraints, scrollbar-axis routing, post-wheel Hover refresh and frame-wise exponential scrolling.
 - **v1.29.1**: fixed PageHost EaseOut reverse progress, animated hit-test transforms and page-removal indices; `OnPointerCancel` is wired to `WM_CANCELMODE/WM_CAPTURECHANGED` with an OLE drag-out exemption; `Opening`/`Opened` work again for menus and non-DWM windows.
 - **v1.29.0**: pointer/focus/input feedback (cursor states, pointer cancel, TextBox focus styling/caret/password eye, ComboBox keyboard, Slider release, data-view/scrollbar/Expander cursors); window transitions (`SetTransitionDurations` / `PresentationState` / `DefaultWindowSetup`); menu `QueueToUIThread` and PageHost reverse navigation; Expander/SettingsList/chart font inheritance, MenuBar/Button/EnsureVisible fixes; API doc mojibake and chapter 8 title fixes.
 - **v1.28.0**: nonblocking Present / high-refresh pacing (`SetNonBlockingPresent` / `SetDisplayFramePacing` / `GetDisplayRefreshHz`); private `IDWriteFontCollection`; UIA root/child provider teardown and `WM_DESTROY` event-map cleanup; menus opt into the same presentation policy by default.

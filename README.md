@@ -1,4 +1,4 @@
-﻿# ZufyUI
+# ZufyUI
 
 **轻量到几 MB，快到原生合成。** 纯头文件、零第三方依赖的 C++20 Windows 自绘 UI 框架，直接构建在 Direct2D 1.1 + DirectComposition 之上。
 
@@ -234,15 +234,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 - `Ref<T>`：`with / on / add / apply`；`Make / Wrap / Col / Row / Grid`；`Cell(row,col,...)` 坐标。
 - 各控件短工厂 + `make_*` 无歧义别名；SFINAE 门控的尺寸/权重/配色/间距/对齐/数据视图/菜单糖。
 - `dsl::App()` / `WindowApp`：链式配置、`hidden`、窗口信号、自动 `Show()`、`run()`。
-- `tests/zufyui_tests.cpp`：175 项编译期+运行期断言；不建可见窗口（`UIThread` 取消测试用隐藏 dispatcher）。
+- `tests/zufyui_tests.cpp`：约 680 个断言点，覆盖动画与异步循环后 x64 Release 共执行 7582 项检查、x86 Release 共执行 7586 项检查；不建可见窗口（`UIThread` 取消测试用隐藏 dispatcher）。
 
 ### 工程、工具与示例
 
 - Visual Studio 解决方案/工程；任意工具集，C++20；支持 x64 / x86。
 - `tools/build.ps1`（补 BOM → 构建 demo + Debugger → 跑自检）、`ensure_bom.ps1`、`run_tests.ps1`、`check_api_parity.py`、`colorscan.py`。
 - `ZufyUIDebugger`：进程外调试器（UIA + 调试通道）。
-- `ZufyUI.cpp`：26 页综合 demo（布局/控件/数据视图/图表/主题/多窗口/原生 HWND/进程外生产者/DSL/全控件总览…），兼作冒烟测试。
-- 双语文档 23 章 + 易错点总表 + 完整 CHANGELOG。
+- `ZufyUI.cpp`：28 页综合 demo（布局/控件/数据视图/图表/主题/多窗口/原生 HWND/进程外生产者/DSL/全控件总览…），兼作冒烟测试。
+- 双语文档 24 章 + 易错点总表 + 完整 CHANGELOG。
 
 </details>
 
@@ -385,7 +385,7 @@ ZufyUI/
 ## 文档
 
 - 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
-- API 参考（中文，23 章）：<https://zhc9968.github.io/ZufyUI/docs/API.html>
+- API 参考（中文，24 章）：<https://zhc9968.github.io/ZufyUI/docs/API.html>
 - API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/API.en.html>
 - 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（入口：[docs/README.md](docs/README.md)）
 

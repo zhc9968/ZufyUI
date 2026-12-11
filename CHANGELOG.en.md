@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 > Full history with per-item details. README keeps a concise version history.
 

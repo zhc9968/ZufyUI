@@ -1,4 +1,4 @@
-﻿# ZufyUI
+# ZufyUI
 
 **A few MB light, native-composition fast.** A header-only, zero-dependency C++20 Windows UI framework built directly on Direct2D 1.1 + DirectComposition.
 
@@ -234,15 +234,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - `Ref<T>`: `with / on / add / apply`; `Make / Wrap / Col / Row / Grid`; `Cell(row,col,...)`.
 - All short factories use a `Z` prefix (`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` ...), so they no longer collide with class names; SFINAE-gated sugar for size/weights/colours/spacing/alignment/data views/menus.
 - `dsl::ZApp()` / `WindowApp`: fluent configuration, `hidden`, window signals, automatic `Show()`, `run()`.
-- `tests/zufyui_tests.cpp`: 175 compile-time + runtime assertions; no visible window (the UIThread cancellation test uses a hidden dispatcher).
+- `tests/zufyui_tests.cpp`: about 680 assertion sites; animated/asynchronous loops execute 7,582 checks in x64 Release and 7,586 in x86 Release; no visible window (the UIThread cancellation test uses a hidden dispatcher).
 
 ### Engineering, tools & demo
 
 - Visual Studio solution/project; any toolset, C++20; x64 / x86.
 - `tools/build.ps1` (BOM → build demo + Debugger → run self-tests), `ensure_bom.ps1`, `run_tests.ps1`, `check_api_parity.py`, `colorscan.py`.
 - `ZufyUIDebugger`: out-of-process debugger (UIA + debug channel).
-- `ZufyUI.cpp`: 26-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
-- Bilingual 23-chapter docs + pitfall index + full CHANGELOG.
+- `ZufyUI.cpp`: 28-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
+- Bilingual 24-chapter docs + pitfall index + full CHANGELOG.
 
 </details>
 
@@ -386,7 +386,7 @@ If you need something (a control, platform integration, performance/compatibilit
 
 - Repository: GitHub <https://github.com/zhc9968/ZufyUI> · Gitee <https://gitee.com/zhc9968/ZufyUI>
 - Online documentation: <https://zhc9968.github.io/ZufyUI/>
-- API Reference (English, 23 chapters): <https://zhc9968.github.io/ZufyUI/docs/API.en.html>
+- API Reference (English, 24 chapters): <https://zhc9968.github.io/ZufyUI/docs/API.en.html>
 - API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/API.html>
 - Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (entry: [docs/README.md](docs/README.md))
 

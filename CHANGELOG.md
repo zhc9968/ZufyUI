@@ -1,4 +1,4 @@
-﻿# 更新日志（CHANGELOG）
+# 更新日志（CHANGELOG）
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
