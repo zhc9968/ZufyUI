@@ -401,7 +401,7 @@ WindowApp ZApp();
 - Usage: `using namespace ZufyUI::dsl;` then `ZRow(ZBtn(L"OK").size(100,36).on&lt;&amp;Button::Clicked&gt;([]{...}), ...)`. Every short factory uses a `Z` prefix, so combining it with `using namespace ZufyUI;` no longer collides with class names.
 - **`add()` dispatches on the container's real API**: `ColumnBox`/`RowBox`/`Label` → `AddChild`; `PageHost` → `AddPage` (non-`Page` arguments are skipped); `GridLayout` needs coordinates, so use `.cell(row,col,child[,rowSpan,colSpan])` or `dsl::ZCell(...)`. Null children (`nullptr` / empty `Ref`) are always ignored — no null dereference.
 - **ZGrid coordinates**: `ZGrid(ZCell(1,2,ZLbl(L"x")), ZCell(0,0,btn,1,2))` places cells explicitly; bare children are still accepted (old behaviour: `(i,0)` in order), so existing code is unaffected.
-- **Window builder**: `dsl::ZApp()` → `WindowApp` (chain `size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/root/titleBar/menuBar/statusBar/hidden`; signals via `on&lt;&amp;Window::Closed&gt;(...)`). `root()` accepts **any `Layout` subclass** (`ZCol`/`ZRow`/`ZGrid`), and `titleBar/menuBar/statusBar` take a `Ref&lt;T&gt;` directly.
+- **Window builder**: `dsl::ZApp()` → `WindowApp` (chain `size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/fullscreen/displayAffinity/root/titleBar/menuBar/statusBar/hidden`; signals via `on&lt;&amp;Window::Closed&gt;(...)`). `root()` accepts **any `Layout` subclass** (`ZCol`/`ZRow`/`ZGrid`), and `titleBar/menuBar/statusBar` take a `Ref&lt;T&gt;` directly.
 - **Per-control sugar** (**SFINAE-gated**: exists only when the control has the method): `text/checked/value/placeholder/padding(float and Thickness)/category/series/slice/item/menu/separator/submenu/items/rows/cols/header/cell/root(s)/background/textColor/spacing(f and h,v)/align/image/imageFit`; extra short factories: `ZPage()`/`ZMenu()`/`ZSettings()`/`ZRadioGroup()`/`ZScrollBar()`/`ZGlyph()`.
 
 ###block_red_start
@@ -424,7 +424,7 @@ WindowApp ZApp();
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-1b073805', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-90650402', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUI.h"</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
@@ -452,7 +452,7 @@ WindowApp ZApp();
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ZApp</span><span class="p">().</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL example"</span><span class="p">).</span><span class="n">size</span><span class="p">(</span><span class="mi">760</span><span class="p">,</span><span class="w"> </span><span class="mi">520</span><span class="p">).</span><span class="n">root</span><span class="p">(</span><span class="n">root</span><span class="p">).</span><span class="n">run</span><span class="p">();</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-1b073805" style="display: none;">#include "ZufyUI.h"
+<pre id="code-90650402" style="display: none;">#include "ZufyUI.h"
 #include "ZufyUIWidgets.h"
 #include "ZufyUIDsl.h"
 
@@ -498,7 +498,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-2e345ae5', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-12581c2e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">nameBox</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">TextBox</span><span class="o">&gt;</span><span class="p">();</span>
 <span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">SetPlaceholder</span><span class="p">(</span><span class="sa">L</span><span class="s">"Type here..."</span><span class="p">);</span>
@@ -509,7 +509,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
 <span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">Connect</span><span class="p">(</span><span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">TextChanged</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{});</span>
 </pre></div>
-<pre id="code-2e345ae5" style="display: none;">auto nameBox = std::make_shared&lt;TextBox&gt;();
+<pre id="code-12581c2e" style="display: none;">auto nameBox = std::make_shared&lt;TextBox&gt;();
 nameBox-&gt;SetPlaceholder(L"Type here...");
 
 auto root = ZCol(
@@ -524,12 +524,12 @@ nameBox-&gt;Connect(nameBox-&gt;TextChanged, [](const std::wstring&amp;) {});</p
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-468edd7e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-0e84b7cf', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">dsl</span><span class="o">::</span><span class="n">Ref</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="w"> </span><span class="n">status_</span><span class="p">;</span><span class="w">          </span><span class="c1">// empty handle; wait for assignment</span>
 <span class="n">status_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dsl</span><span class="o">::</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"Ready"</span><span class="p">);</span><span class="w">    </span><span class="c1">// now points at a real control</span>
 </pre></div>
-<pre id="code-468edd7e" style="display: none;">dsl::Ref&lt;Label&gt; status_;          // empty handle; wait for assignment
+<pre id="code-0e84b7cf" style="display: none;">dsl::Ref&lt;Label&gt; status_;          // empty handle; wait for assignment
 status_ = dsl::ZLbl(L"Ready");    // now points at a real control</pre>
 </div>
 <h2 id="event-binding">Event binding</h2>
@@ -543,7 +543,7 @@ status_ = dsl::ZLbl(L"Ready");    // now points at a real control</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-36fe76b1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-8339efb7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">return</span><span class="w"> </span><span class="n">ZApp</span><span class="p">()</span>
 <span class="w">    </span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL example"</span><span class="p">)</span>
@@ -551,7 +551,7 @@ status_ = dsl::ZLbl(L"Ready");    // now points at a real control</pre>
 <span class="w">    </span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"Hello"</span><span class="p">)))</span>
 <span class="w">    </span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-36fe76b1" style="display: none;">return ZApp()
+<pre id="code-8339efb7" style="display: none;">return ZApp()
     .title(L"ZufyUI DSL example")
     .size(760, 520)
     .root(ZCol(ZLbl(L"Hello")))
@@ -561,7 +561,7 @@ status_ = dsl::ZLbl(L"Ready");    // now points at a real control</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3d73cb66', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-237e763c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">WindowApp</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZApp</span><span class="p">();</span>
 <span class="n">app</span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL example"</span><span class="p">);</span>
@@ -569,7 +569,7 @@ status_ = dsl::ZLbl(L"Ready");    // now points at a real control</pre>
 <span class="n">app</span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"Hello"</span><span class="p">)));</span>
 <span class="k">return</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-3d73cb66" style="display: none;">WindowApp app = ZApp();
+<pre id="code-237e763c" style="display: none;">WindowApp app = ZApp();
 app.title(L"ZufyUI DSL example");
 app.size(760, 520);
 app.root(ZCol(ZLbl(L"Hello")));
@@ -635,7 +635,7 @@ return app.run();</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-822c08b2', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-1ccefaeb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="c1">// header: ZufyUIDsl.h (optional, non-intrusive; changes no existing control)</span>
 <span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="o">::</span><span class="nn">dsl</span><span class="w"> </span><span class="p">{</span>
@@ -694,7 +694,7 @@ return app.run();</pre>
 <span class="n">WindowApp</span><span class="w"> </span><span class="nf">ZApp</span><span class="p">();</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-822c08b2" style="display: none;">// header: ZufyUIDsl.h (optional, non-intrusive; changes no existing control)
+<pre id="code-1ccefaeb" style="display: none;">// header: ZufyUIDsl.h (optional, non-intrusive; changes no existing control)
 namespace ZufyUI::dsl {
 template&lt;class T&gt; class Ref {                      // wraps shared_ptr&lt;T&gt;
     T* operator-&gt;() const;   std::shared_ptr&lt;T&gt; shared() const;
@@ -755,7 +755,7 @@ WindowApp ZApp();
 <li>Usage: <code>using namespace ZufyUI::dsl;</code> then <code>ZRow(ZBtn(L"OK").size(100,36).on&lt;&amp;Button::Clicked&gt;([]{...}), ...)</code>. Every short factory uses a <code>Z</code> prefix, so combining it with <code>using namespace ZufyUI;</code> no longer collides with class names.</li>
 <li><strong><code>add()</code> dispatches on the container's real API</strong>: <code>ColumnBox</code>/<code>RowBox</code>/<code>Label</code> → <code>AddChild</code>; <code>PageHost</code> → <code>AddPage</code> (non-<code>Page</code> arguments are skipped); <code>GridLayout</code> needs coordinates, so use <code>.cell(row,col,child[,rowSpan,colSpan])</code> or <code>dsl::ZCell(...)</code>. Null children (<code>nullptr</code> / empty <code>Ref</code>) are always ignored — no null dereference.</li>
 <li><strong>ZGrid coordinates</strong>: <code>ZGrid(ZCell(1,2,ZLbl(L"x")), ZCell(0,0,btn,1,2))</code> places cells explicitly; bare children are still accepted (old behaviour: <code>(i,0)</code> in order), so existing code is unaffected.</li>
-<li><strong>Window builder</strong>: <code>dsl::ZApp()</code> → <code>WindowApp</code> (chain <code>size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/root/titleBar/menuBar/statusBar/hidden</code>; signals via <code>on&lt;&amp;Window::Closed&gt;(...)</code>). <code>root()</code> accepts <strong>any <code>Layout</code> subclass</strong> (<code>ZCol</code>/<code>ZRow</code>/<code>ZGrid</code>), and <code>titleBar/menuBar/statusBar</code> take a <code>Ref&lt;T&gt;</code> directly.</li>
+<li><strong>Window builder</strong>: <code>dsl::ZApp()</code> → <code>WindowApp</code> (chain <code>size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/fullscreen/displayAffinity/root/titleBar/menuBar/statusBar/hidden</code>; signals via <code>on&lt;&amp;Window::Closed&gt;(...)</code>). <code>root()</code> accepts <strong>any <code>Layout</code> subclass</strong> (<code>ZCol</code>/<code>ZRow</code>/<code>ZGrid</code>), and <code>titleBar/menuBar/statusBar</code> take a <code>Ref&lt;T&gt;</code> directly.</li>
 <li><strong>Per-control sugar</strong> (<strong>SFINAE-gated</strong>: exists only when the control has the method): <code>text/checked/value/placeholder/padding(float and Thickness)/category/series/slice/item/menu/separator/submenu/items/rows/cols/header/cell/root(s)/background/textColor/spacing(f and h,v)/align/image/imageFit</code>; extra short factories: <code>ZPage()</code>/<code>ZMenu()</code>/<code>ZSettings()</code>/<code>ZRadioGroup()</code>/<code>ZScrollBar()</code>/<code>ZGlyph()</code>.</li>
 </ul>
 <div class="red">

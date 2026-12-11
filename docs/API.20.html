@@ -401,7 +401,7 @@ WindowApp ZApp();
 - 用法：`using namespace ZufyUI::dsl;` 后 `ZRow(ZBtn(L"OK").size(100,36).on&lt;&amp;Button::Clicked&gt;([]{...}), ...)`。所有短工厂统一 `Z` 前缀，因此与 `using namespace ZufyUI;` 同时用时也不会和类名冲突。
 - **容器 `add()` 按真实接口分派**：`ColumnBox`/`RowBox`/`Label` → `AddChild`；`PageHost` → `AddPage`（非 `Page` 实参会被跳过）；`GridLayout` 需要坐标，用 `.cell(row,col,child[,rowSpan,colSpan])` 或 `dsl::ZCell(...)`。空元素（`nullptr` / 空 `Ref`）一律被忽略，不会解引用空指针。
 - **ZGrid 坐标**：`ZGrid(ZCell(1,2,ZLbl(L"x")), ZCell(0,0,btn,1,2))` 显式定位；也仍接受**裸子元素**（沿用旧行为，按出现顺序排 `(i,0)`，现有代码不受影响）。
-- **窗口构建器**：`dsl::ZApp()` → `WindowApp`（链式 `size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/root/titleBar/menuBar/statusBar/hidden`；信号用 `on&lt;&amp;Window::Closed&gt;(...)`）。`root()` 接受**任意 `Layout` 子类**（`ZCol`/`ZRow`/`ZGrid` 都行），`titleBar/menuBar/statusBar` 可直接收 `Ref&lt;T&gt;`。
+- **窗口构建器**：`dsl::ZApp()` → `WindowApp`（链式 `size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/fullscreen/displayAffinity/root/titleBar/menuBar/statusBar/hidden`；信号用 `on&lt;&amp;Window::Closed&gt;(...)`）。`root()` 接受**任意 `Layout` 子类**（`ZCol`/`ZRow`/`ZGrid` 都行），`titleBar/menuBar/statusBar` 可直接收 `Ref&lt;T&gt;`。
 - **控件专属糖**（**SFINAE 门控**：仅当控件有该方法时才存在）：`text/checked/value/placeholder/padding(float 与 Thickness)/category/series/slice/item/menu/separator/submenu/items/rows/cols/header/cell/root(s)/background/textColor/spacing(f 与 h,v)/align/image/imageFit`；短工厂另有 `ZPage()`/`ZMenu()`/`ZSettings()`/`ZRadioGroup()`/`ZScrollBar()`/`ZGlyph()`。
 
 ###block_red_start
@@ -424,7 +424,7 @@ WindowApp ZApp();
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-953849dc', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-88ef02d5', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUI.h"</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
@@ -452,7 +452,7 @@ WindowApp ZApp();
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ZApp</span><span class="p">().</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL 示例"</span><span class="p">).</span><span class="n">size</span><span class="p">(</span><span class="mi">760</span><span class="p">,</span><span class="w"> </span><span class="mi">520</span><span class="p">).</span><span class="n">root</span><span class="p">(</span><span class="n">root</span><span class="p">).</span><span class="n">run</span><span class="p">();</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-953849dc" style="display: none;">#include "ZufyUI.h"
+<pre id="code-88ef02d5" style="display: none;">#include "ZufyUI.h"
 #include "ZufyUIWidgets.h"
 #include "ZufyUIDsl.h"
 
@@ -498,7 +498,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-71e4a73d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-7adbacf4', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">nameBox</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">TextBox</span><span class="o">&gt;</span><span class="p">();</span>
 <span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">SetPlaceholder</span><span class="p">(</span><span class="sa">L</span><span class="s">"在这里输入..."</span><span class="p">);</span>
@@ -509,7 +509,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
 <span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">Connect</span><span class="p">(</span><span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">TextChanged</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{});</span>
 </pre></div>
-<pre id="code-71e4a73d" style="display: none;">auto nameBox = std::make_shared&lt;TextBox&gt;();
+<pre id="code-7adbacf4" style="display: none;">auto nameBox = std::make_shared&lt;TextBox&gt;();
 nameBox-&gt;SetPlaceholder(L"在这里输入...");
 
 auto root = ZCol(
@@ -524,12 +524,12 @@ nameBox-&gt;Connect(nameBox-&gt;TextChanged, [](const std::wstring&amp;) {});</p
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3129da9d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-199a6cbf', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">dsl</span><span class="o">::</span><span class="n">Ref</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="w"> </span><span class="n">status_</span><span class="p">;</span><span class="w">          </span><span class="c1">// 空句柄，等待赋值</span>
 <span class="n">status_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dsl</span><span class="o">::</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"就绪"</span><span class="p">);</span><span class="w">     </span><span class="c1">// 赋值后才指向真实控件</span>
 </pre></div>
-<pre id="code-3129da9d" style="display: none;">dsl::Ref&lt;Label&gt; status_;          // 空句柄，等待赋值
+<pre id="code-199a6cbf" style="display: none;">dsl::Ref&lt;Label&gt; status_;          // 空句柄，等待赋值
 status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件</pre>
 </div>
 <h2 id="事件绑定">事件绑定</h2>
@@ -543,7 +543,7 @@ status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-00614832', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-a2270699', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">return</span><span class="w"> </span><span class="n">ZApp</span><span class="p">()</span>
 <span class="w">    </span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL 示例"</span><span class="p">)</span>
@@ -551,7 +551,7 @@ status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件</pre>
 <span class="w">    </span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"你好"</span><span class="p">)))</span>
 <span class="w">    </span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-00614832" style="display: none;">return ZApp()
+<pre id="code-a2270699" style="display: none;">return ZApp()
     .title(L"ZufyUI DSL 示例")
     .size(760, 520)
     .root(ZCol(ZLbl(L"你好")))
@@ -561,7 +561,7 @@ status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-16646360', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-7e374f08', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">WindowApp</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZApp</span><span class="p">();</span>
 <span class="n">app</span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL 示例"</span><span class="p">);</span>
@@ -569,7 +569,7 @@ status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件</pre>
 <span class="n">app</span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"你好"</span><span class="p">)));</span>
 <span class="k">return</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-16646360" style="display: none;">WindowApp app = ZApp();
+<pre id="code-7e374f08" style="display: none;">WindowApp app = ZApp();
 app.title(L"ZufyUI DSL 示例");
 app.size(760, 520);
 app.root(ZCol(ZLbl(L"你好")));
@@ -635,7 +635,7 @@ return app.run();</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-97217699', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-6963e031', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="c1">// 头文件：ZufyUIDsl.h（可选，零侵入；不改任何现有控件）</span>
 <span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="o">::</span><span class="nn">dsl</span><span class="w"> </span><span class="p">{</span>
@@ -694,7 +694,7 @@ return app.run();</pre>
 <span class="n">WindowApp</span><span class="w"> </span><span class="nf">ZApp</span><span class="p">();</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-97217699" style="display: none;">// 头文件：ZufyUIDsl.h（可选，零侵入；不改任何现有控件）
+<pre id="code-6963e031" style="display: none;">// 头文件：ZufyUIDsl.h（可选，零侵入；不改任何现有控件）
 namespace ZufyUI::dsl {
 template&lt;class T&gt; class Ref {                      // 包装 shared_ptr&lt;T&gt;
     T* operator-&gt;() const;   std::shared_ptr&lt;T&gt; shared() const;
@@ -755,7 +755,7 @@ WindowApp ZApp();
 <li>用法：<code>using namespace ZufyUI::dsl;</code> 后 <code>ZRow(ZBtn(L"OK").size(100,36).on&lt;&amp;Button::Clicked&gt;([]{...}), ...)</code>。所有短工厂统一 <code>Z</code> 前缀，因此与 <code>using namespace ZufyUI;</code> 同时用时也不会和类名冲突。</li>
 <li><strong>容器 <code>add()</code> 按真实接口分派</strong>：<code>ColumnBox</code>/<code>RowBox</code>/<code>Label</code> → <code>AddChild</code>；<code>PageHost</code> → <code>AddPage</code>（非 <code>Page</code> 实参会被跳过）；<code>GridLayout</code> 需要坐标，用 <code>.cell(row,col,child[,rowSpan,colSpan])</code> 或 <code>dsl::ZCell(...)</code>。空元素（<code>nullptr</code> / 空 <code>Ref</code>）一律被忽略，不会解引用空指针。</li>
 <li><strong>ZGrid 坐标</strong>：<code>ZGrid(ZCell(1,2,ZLbl(L"x")), ZCell(0,0,btn,1,2))</code> 显式定位；也仍接受<strong>裸子元素</strong>（沿用旧行为，按出现顺序排 <code>(i,0)</code>，现有代码不受影响）。</li>
-<li><strong>窗口构建器</strong>：<code>dsl::ZApp()</code> → <code>WindowApp</code>（链式 <code>size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/root/titleBar/menuBar/statusBar/hidden</code>；信号用 <code>on&lt;&amp;Window::Closed&gt;(...)</code>）。<code>root()</code> 接受<strong>任意 <code>Layout</code> 子类</strong>（<code>ZCol</code>/<code>ZRow</code>/<code>ZGrid</code> 都行），<code>titleBar/menuBar/statusBar</code> 可直接收 <code>Ref&lt;T&gt;</code>。</li>
+<li><strong>窗口构建器</strong>：<code>dsl::ZApp()</code> → <code>WindowApp</code>（链式 <code>size/title/resizable/corner/backdrop/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar/fullscreen/displayAffinity/root/titleBar/menuBar/statusBar/hidden</code>；信号用 <code>on&lt;&amp;Window::Closed&gt;(...)</code>）。<code>root()</code> 接受<strong>任意 <code>Layout</code> 子类</strong>（<code>ZCol</code>/<code>ZRow</code>/<code>ZGrid</code> 都行），<code>titleBar/menuBar/statusBar</code> 可直接收 <code>Ref&lt;T&gt;</code>。</li>
 <li><strong>控件专属糖</strong>（<strong>SFINAE 门控</strong>：仅当控件有该方法时才存在）：<code>text/checked/value/placeholder/padding(float 与 Thickness)/category/series/slice/item/menu/separator/submenu/items/rows/cols/header/cell/root(s)/background/textColor/spacing(f 与 h,v)/align/image/imageFit</code>；短工厂另有 <code>ZPage()</code>/<code>ZMenu()</code>/<code>ZSettings()</code>/<code>ZRadioGroup()</code>/<code>ZScrollBar()</code>/<code>ZGlyph()</code>。</li>
 </ul>
 <div class="red">
