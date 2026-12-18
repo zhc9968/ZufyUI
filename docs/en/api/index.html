@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="From core types and layout through controls, StyleProvider themes, charts, and window extensions.">
+    <title>Complete API manual · ZufyUI Documentation</title>
+    <link rel="icon" href="../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../" data-route="en/api/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="index.html" aria-current="page">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="1/index.html">Conventions</a>      <a class="site-nav-link" href="2/index.html">Quick start</a>      <a class="site-nav-link" href="3/index.html">Basic types</a>      <a class="site-nav-link" href="4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="6/index.html">Element base</a>      <a class="site-nav-link" href="7/index.html">Layout system</a>      <a class="site-nav-link" href="8/index.html">Window</a>      <a class="site-nav-link" href="9/index.html">Basic controls</a>      <a class="site-nav-link" href="10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="11/index.html">Progress</a>      <a class="site-nav-link" href="12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="14/index.html">Data views</a>      <a class="site-nav-link" href="15/index.html">Charts</a>      <a class="site-nav-link" href="16/index.html">Window extras</a>      <a class="site-nav-link" href="17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="18/index.html">Theme system</a>      <a class="site-nav-link" href="19/index.html">Style Provider</a>      <a class="site-nav-link" href="20/index.html">DSL</a>      <a class="site-nav-link" href="21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="22/index.html">Version digest</a>      <a class="site-nav-link" href="23/index.html">Pitfall index</a>      <a class="site-nav-link" href="24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Complete API manual</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../index.html">简体中文</option><option value="../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Complete API manual</h1><p class="site-doc-lead">From core types and layout through controls, StyleProvider themes, charts, and window extensions.</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre># ZufyUI API Reference
+
+&gt; This document covers the entire public API of the ZufyUI framework, **organized by usage category** (not by code/header order).
+&gt; Companion reading: [Project README &amp; build](https://github.com/zhc9968/ZufyUI/blob/master/README.en.md).
+
+&gt; **How to read**: this is not just a signature list — each class first explains overall behavior, then each method's side effects, defaults and pitfalls. **You can use it correctly without reading the source.**
+
+&gt; **Two markers used throughout**:
+&gt; - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
+&gt; - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.0.1**.
+</pre></div></div><div class="site-prose">
+<blockquote>
+<p>This document covers the entire public API of the ZufyUI framework, <strong>organized by usage category</strong> (not by code/header order).
+Companion reading: <a href="https://github.com/zhc9968/ZufyUI/blob/master/README.en.md">Project README &amp; build</a>.</p>
+<p><strong>How to read</strong>: this is not just a signature list — each class first explains overall behavior, then each method's side effects, defaults and pitfalls. <strong>You can use it correctly without reading the source.</strong></p>
+<p><strong>Two markers used throughout</strong>:
+- <strong><code>Pitfall</code></strong>: real traps / counter-intuitive behavior — read these first.
+- <strong><code>Version</code></strong>: the release in which the API or its semantics changed notably (<code>added</code>/<code>changed</code>/<code>deprecated</code>). Current release is <strong>v2.0.1</strong>.</p>
+</blockquote></div><nav class="site-page-nav" aria-label="Document navigation"><a class="next next-only" href="1/index.html"><small>Next &#8594;</small><strong>Conventions</strong></a></nav></div></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource"># ZufyUI API Reference
+
+&gt; This document covers the entire public API of the ZufyUI framework, **organized by usage category** (not by code/header order).
+&gt; Companion reading: [Project README &amp; build](https://github.com/zhc9968/ZufyUI/blob/master/README.en.md).
+
+&gt; **How to read**: this is not just a signature list — each class first explains overall behavior, then each method's side effects, defaults and pitfalls. **You can use it correctly without reading the source.**
+
+&gt; **Two markers used throughout**:
+&gt; - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
+&gt; - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.0.1**.
+</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

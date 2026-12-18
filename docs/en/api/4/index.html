@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ZSignal, Connection, cross-thread">
+    <title>Events &amp; Signals · ZufyUI Documentation</title>
+    <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/4/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="index.html" aria-current="page">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Events &amp; Signals</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Events &amp; Signals</h1><p class="site-doc-lead">ZSignal, Connection, cross-thread</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>## When to use signals
+
+- Built-in `ZSignal` for control notifications (click, selection, value change).
+- Custom controls: declare your own `ZSignal&lt;...&gt;` members and `Fire` them.
+
+## ConnectionThread
+
+```cpp
+enum class ConnectionThread { CurrentThread, NewThread, UIThread };
+```
+- `CurrentThread` (default): slot runs synchronously on the firing thread.
+- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead.
+- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction.
+
+###block_red_start
+**Pitfall**
+
+- `Fire` should run on the UI thread by default; firing from a worker with `CurrentThread` slots runs UI slots on that worker — that is a caller contract violation. For cross-thread firing, use `UIThread` slots or guarantee subscriber lifetime yourself.
+- `NewThread` + a raw `this` capture + a receiver that may die early = UAF; use `ConnectWeak` to keep it alive, or `UIThread`.
+###block_red_end
+
+- **`Version`**: cross-thread/locking semantics hardened in `v1.15.0`; queued tasks gained liveness checks in `v1.24.0`.
+
+## Connection (Qt-style passive handle)
+
+```cpp
+class Connection {
+    void disconnect();
+    bool isConnected() const;
+    explicit operator bool() const;   // destructor does NOT auto-disconnect
+};
+```
+- Disconnected by the receiver's `ConnectionGroup` on destruction; **`Connection`'s own destructor does not**.
+- `disconnect()` logically invalidates pending `UIThread` / `NewThread` tasks, but **does not interrupt a slot already running**.
+
+###block_red_start
+**Pitfall**
+
+- `Connection` is **not an RAII guard**; a temporary handle's destructor does not disconnect. Call `disconnect()` explicitly or rely on the receiver's group.
+- it is safe to ignore the return of `connect`; calling `disconnect` after the signal is destroyed is safe (`alive` is atomic).
+###block_red_end
+
+- **`Version`**: passive-handle semantics since `v1.8.1`; the alive flag became atomic and pending tasks are cancelled since `v1.24.0`.
+
+## ConnectionGroup
+
+```cpp
+class ConnectionGroup : public std::enable_shared_from_this&lt;ConnectionGroup&gt; {
+    void disconnectAll(); size_t size() const;
+};
+```
+- Used internally by `UIElement` / `Window` to disconnect all connections they own.
+- `size()` counts only live connections; manually disconnected connections are not counted.
+
+###block_red_start
+**Pitfall**
+
+- `disconnectAll()` only removes connections; it does not invoke user slots.
+###block_red_end
+
+## ZSignal
+
+```cpp
+template&lt;typename... TArgs&gt; class ZSignal {
+    using SlotType = std::function&lt;void(TArgs...)&gt;;
+    Connection connect(SlotType slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread,
+                       std::shared_ptr&lt;ConnectionGroup&gt; group = nullptr);
+    template&lt;class Receiver, class Slot&gt;
+    Connection connect(Receiver* receiver, Slot&amp;&amp; slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread);
+    void Fire(TArgs... targs) const;
+    void operator()(TArgs... targs) const;
+};
+```
+- Fire with `Fire` (**there is no `emit` macro**).
+- `ZSignal` is **not copyable or movable**; it is a member of controls/windows — never put it in a movable container.
+- Signal arguments are passed to slots as **lvalues**; do not declare `T&amp;&amp;` slot parameters, and prefer `const T&amp;` for large objects.
+
+###block_red_start
+**Pitfall**
+
+- `Fire` iterates a **snapshot**, so a slot may safely `disconnect`; re-firing the same signal inside a slot goes through the "reentrant" path (local copy) — avoid deep recursion there.
+- `Fire` concurrent with `ZSignal` destruction is UB; fire and destroy a signal on the same thread.
+- an exception thrown by a slot propagates out of `Fire`; later slots do not run. Avoid throwing from signal slots.
+###block_red_end
+
+- **`Version`**: `v1.18.0` adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since `v1.24.0`.
+
+## Receiver context and ConnectWeak
+
+- `elem-&gt;Connect(sig, slot)`, `Connect(elem, sig, slot)` and `sig.connect(elem, slot)` register the connection on `elem`'s `ConnectionGroup` and disconnect when `elem` is destroyed; `Window` supports the same.
+- `ConnectWeak(self, sig, slot)` holds a weak reference; the slot's first parameter is `T*` or `T&amp;`, keeps `self` alive during execution, and does nothing if the object is gone.
+- Member-function pointers go through the free `Connect` / `ConnectWeak` only (compile-time type check); `elem-&gt;Connect(sig, &amp;Class::Method)` is no longer supported.
+
+```cpp
+auto panel = std::make_shared&lt;Panel&gt;();
+
+panel-&gt;Connect(btn-&gt;Clicked, [this] { Refresh(); });
+Connect(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
+btn-&gt;Clicked.connect(panel, [this] { Refresh(); });
+
+ConnectWeak(panel, btn-&gt;Clicked, [](Panel* self) { self-&gt;Refresh(); });
+ConnectWeak(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
+```
+
+###block_orange_start
+
+###block_red_start
+**Pitfall**
+
+- do not capture `self`'s `shared_ptr` by value inside a `ConnectWeak` slot — that creates a signal → slot → self → signal strong cycle.
+###block_red_end
+
+## Async tasks / RunAsync
+
+```cpp
+enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
+class AsyncOwner { /* weak owner: callbacks are dropped after it dies */ };
+class AsyncCancelToken { bool IsCancellationRequested() const; void ThrowIfCancellationRequested() const; };
+class AsyncProgress { void Report(float value, const std::wstring&amp; message = {}); };
+template&lt;class T&gt; class AsyncTask { bool Cancel(); bool Wait(); AsyncTaskStatus GetStatus() const; AsyncCancelToken GetCancelToken() const; };
+template&lt;class T, class Work&gt; std::shared_ptr&lt;AsyncTask&lt;T&gt;&gt; RunAsync(AsyncOwner, Work&amp;&amp;,
+    std::function&lt;void(T)&gt; onCompleted, std::function&lt;void(std::exception_ptr)&gt; onFailed = {},
+    std::function&lt;void(float, const std::wstring&amp;)&gt; onProgress = {}, std::function&lt;void()&gt; onCanceled = {});
+```
+
+- **v1.27.2 async:** `RunAsync&lt;T&gt;` runs on a worker, `AsyncCancelToken` cancels cooperatively, `AsyncProgress::Report` coalesces to the UI thread; completion/failure/cancel callbacks are delivered on the UI thread and dropped once `AsyncOwner` expires.
+
+## ViewCore / virtual view scaffolding
+
+```cpp
+struct ScrollAxis { float offset, target, viewport, content, maxOffset;
+    void SetMetrics(float viewport, float content);  void ScrollTo(float);  void EnsureVisible(float start, float size);
+    Range VisibleRange(float itemExtent, float overscan = 0, int itemCount = -1) const; };
+template&lt;class T&gt; class RecyclePool { std::shared_ptr&lt;T&gt; Acquire();  void Release(std::shared_ptr&lt;T&gt;);
+    void Trim(size_t maxIdle);  void Clear(); };
+template&lt;class Result&gt; class FetchFlow { void Start(AsyncOwner, Work, Ready, Error = {}, Progress = {}, Canceled = {});
+    void Cancel();  bool Wait();  FetchState GetState() const; };
+```
+
+- ViewCore only abstracts scrolling, element recycling and request lifecycle; it does not define a universal data source. ListView already uses `ScrollAxis` for vertical scroll state.
+
+## Global signals UIZSignals
+
+```cpp
+namespace UIZSignals {
+    inline ZSignal&lt;Window*, ID2D1RenderTarget*&gt; DrawOverlay;
+    inline ZSignal&lt;Window*, float, float&gt; GlobalMouseDown;
+    inline ZSignal&lt;Window*&gt; WindowActivated, WindowDeactivated;
+    inline ZSignal&lt;Window*, UIElement*&gt; ElementCaptureRequest, ElementCaptureRelease, RepaintRequest;
+    inline ZSignal&lt;Window*&gt; LayoutInvalidated;
+    inline ZSignal&lt;&gt; DeviceReset, ReloadAcrylic;
+    inline ZSignal&lt;const std::wstring&amp;&gt; Error;         // v1.16.0
+}
+```
+- `RepaintRequest`/`LayoutInvalidated`/capture signals only fall back for **unmounted** elements; mounted ones route directly via `Window`.
+- `DeviceReset`: release all caches keyed to the render target/device (e.g. `ImageDeviceCache`).
+
+###block_red_start
+**Pitfall**
+
+- `DrawOverlay` carries a `Window*`; subscribers **must** filter by `GetWindow()`, or window A's overlay draws onto window B (classic multi-window cross-talk).
+###block_red_end</pre></div></div><div class="site-prose"><h2 id="when-to-use-signals">When to use signals</h2>
+<ul>
+<li>Built-in <code>ZSignal</code> for control notifications (click, selection, value change).</li>
+<li>Custom controls: declare your own <code>ZSignal&lt;...&gt;</code> members and <code>Fire</code> them.</li>
+</ul>
+<h2 id="connectionthread">ConnectionThread</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-ce0c38fe', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ConnectionThread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">CurrentThread</span><span class="p">,</span><span class="w"> </span><span class="n">NewThread</span><span class="p">,</span><span class="w"> </span><span class="n">UIThread</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+<pre id="code-ce0c38fe" style="display: none;">enum class ConnectionThread { CurrentThread, NewThread, UIThread };</pre>
+</div>
+<ul>
+<li><code>CurrentThread</code> (default): slot runs synchronously on the firing thread.</li>
+<li><code>NewThread</code>: <strong>spawns a detached thread per Fire</strong> — do not touch UI inside; a running slot cannot be cancelled midway; <strong>not suitable for high-frequency signals</strong> — use <code>UIThread</code> or your own pool instead.</li>
+<li><code>UIThread</code>: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after <code>disconnect</code> / receiver destruction.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>Fire</code> should run on the UI thread by default; firing from a worker with <code>CurrentThread</code> slots runs UI slots on that worker — that is a caller contract violation. For cross-thread firing, use <code>UIThread</code> slots or guarantee subscriber lifetime yourself.</li>
+<li><code>NewThread</code> + a raw <code>this</code> capture + a receiver that may die early = UAF; use <code>ConnectWeak</code> to keep it alive, or <code>UIThread</code>.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: cross-thread/locking semantics hardened in <code>v1.15.0</code>; queued tasks gained liveness checks in <code>v1.24.0</code>.</li>
+</ul>
+<h2 id="connection-qt-style-passive-handle">Connection (Qt-style passive handle)</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-4303eacb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Connection</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">disconnect</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">isConnected</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="k">operator</span><span class="w"> </span><span class="kt">bool</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// destructor does NOT auto-disconnect</span>
+<span class="p">};</span>
+</pre></div>
+<pre id="code-4303eacb" style="display: none;">class Connection {
+    void disconnect();
+    bool isConnected() const;
+    explicit operator bool() const;   // destructor does NOT auto-disconnect
+};</pre>
+</div>
+<ul>
+<li>Disconnected by the receiver's <code>ConnectionGroup</code> on destruction; <strong><code>Connection</code>'s own destructor does not</strong>.</li>
+<li><code>disconnect()</code> logically invalidates pending <code>UIThread</code> / <code>NewThread</code> tasks, but <strong>does not interrupt a slot already running</strong>.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>Connection</code> is <strong>not an RAII guard</strong>; a temporary handle's destructor does not disconnect. Call <code>disconnect()</code> explicitly or rely on the receiver's group.</li>
+<li>it is safe to ignore the return of <code>connect</code>; calling <code>disconnect</code> after the signal is destroyed is safe (<code>alive</code> is atomic).</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: passive-handle semantics since <code>v1.8.1</code>; the alive flag became atomic and pending tasks are cancelled since <code>v1.24.0</code>.</li>
+</ul>
+<h2 id="connectiongroup">ConnectionGroup</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-f5234180', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">ConnectionGroup</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">enable_shared_from_this</span><span class="o">&lt;</span><span class="n">ConnectionGroup</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">disconnectAll</span><span class="p">();</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="nf">size</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="p">};</span>
+</pre></div>
+<pre id="code-f5234180" style="display: none;">class ConnectionGroup : public std::enable_shared_from_this&lt;ConnectionGroup&gt; {
+    void disconnectAll(); size_t size() const;
+};</pre>
+</div>
+<ul>
+<li>Used internally by <code>UIElement</code> / <code>Window</code> to disconnect all connections they own.</li>
+<li><code>size()</code> counts only live connections; manually disconnected connections are not counted.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>disconnectAll()</code> only removes connections; it does not invoke user slots.</li>
+</ul>
+</div>
+<h2 id="zsignal">ZSignal</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-b82e23a3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="p">...</span><span class="w"> </span><span class="n">TArgs</span><span class="o">&gt;</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ZSignal</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="n">SlotType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">TArgs</span><span class="p">...)</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Connection</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">SlotType</span><span class="w"> </span><span class="n">slot</span><span class="p">,</span>
+<span class="w">                       </span><span class="n">ConnectionThread</span><span class="w"> </span><span class="kr">thread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConnectionThread</span><span class="o">::</span><span class="n">CurrentThread</span><span class="p">,</span>
+<span class="w">                       </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">ConnectionGroup</span><span class="o">&gt;</span><span class="w"> </span><span class="n">group</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span>
+<span class="w">    </span><span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">Receiver</span><span class="p">,</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Slot</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="n">Connection</span><span class="w"> </span><span class="n">connect</span><span class="p">(</span><span class="n">Receiver</span><span class="o">*</span><span class="w"> </span><span class="n">receiver</span><span class="p">,</span><span class="w"> </span><span class="n">Slot</span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">slot</span><span class="p">,</span>
+<span class="w">                       </span><span class="n">ConnectionThread</span><span class="w"> </span><span class="kr">thread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConnectionThread</span><span class="o">::</span><span class="n">CurrentThread</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">Fire</span><span class="p">(</span><span class="n">TArgs</span><span class="p">...</span><span class="w"> </span><span class="n">targs</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">operator</span><span class="p">()(</span><span class="n">TArgs</span><span class="p">...</span><span class="w"> </span><span class="n">targs</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="p">};</span>
+</pre></div>
+<pre id="code-b82e23a3" style="display: none;">template&lt;typename... TArgs&gt; class ZSignal {
+    using SlotType = std::function&lt;void(TArgs...)&gt;;
+    Connection connect(SlotType slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread,
+                       std::shared_ptr&lt;ConnectionGroup&gt; group = nullptr);
+    template&lt;class Receiver, class Slot&gt;
+    Connection connect(Receiver* receiver, Slot&amp;&amp; slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread);
+    void Fire(TArgs... targs) const;
+    void operator()(TArgs... targs) const;
+};</pre>
+</div>
+<ul>
+<li>Fire with <code>Fire</code> (<strong>there is no <code>emit</code> macro</strong>).</li>
+<li><code>ZSignal</code> is <strong>not copyable or movable</strong>; it is a member of controls/windows — never put it in a movable container.</li>
+<li>Signal arguments are passed to slots as <strong>lvalues</strong>; do not declare <code>T&amp;&amp;</code> slot parameters, and prefer <code>const T&amp;</code> for large objects.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>Fire</code> iterates a <strong>snapshot</strong>, so a slot may safely <code>disconnect</code>; re-firing the same signal inside a slot goes through the "reentrant" path (local copy) — avoid deep recursion there.</li>
+<li><code>Fire</code> concurrent with <code>ZSignal</code> destruction is UB; fire and destroy a signal on the same thread.</li>
+<li>an exception thrown by a slot propagates out of <code>Fire</code>; later slots do not run. Avoid throwing from signal slots.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.18.0</code> adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since <code>v1.24.0</code>.</li>
+</ul>
+<h2 id="receiver-context-and-connectweak">Receiver context and ConnectWeak</h2>
+<ul>
+<li><code>elem-&gt;Connect(sig, slot)</code>, <code>Connect(elem, sig, slot)</code> and <code>sig.connect(elem, slot)</code> register the connection on <code>elem</code>'s <code>ConnectionGroup</code> and disconnect when <code>elem</code> is destroyed; <code>Window</code> supports the same.</li>
+<li><code>ConnectWeak(self, sig, slot)</code> holds a weak reference; the slot's first parameter is <code>T*</code> or <code>T&amp;</code>, keeps <code>self</code> alive during execution, and does nothing if the object is gone.</li>
+<li>Member-function pointers go through the free <code>Connect</code> / <code>ConnectWeak</code> only (compile-time type check); <code>elem-&gt;Connect(sig, &amp;Class::Method)</code> is no longer supported.</li>
+</ul>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-4122b82c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">panel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">Panel</span><span class="o">&gt;</span><span class="p">();</span>
+
+<span class="n">panel</span><span class="o">-&gt;</span><span class="n">Connect</span><span class="p">(</span><span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Refresh</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+<span class="n">Connect</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span><span class="w"> </span><span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Panel</span><span class="o">::</span><span class="n">OnClick</span><span class="p">);</span>
+<span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">.</span><span class="n">connect</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Refresh</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+
+<span class="n">ConnectWeak</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span><span class="w"> </span><span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="n">Panel</span><span class="o">*</span><span class="w"> </span><span class="n">self</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">self</span><span class="o">-&gt;</span><span class="n">Refresh</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+<span class="n">ConnectWeak</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span><span class="w"> </span><span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Panel</span><span class="o">::</span><span class="n">OnClick</span><span class="p">);</span>
+</pre></div>
+<pre id="code-4122b82c" style="display: none;">auto panel = std::make_shared&lt;Panel&gt;();
+
+panel-&gt;Connect(btn-&gt;Clicked, [this] { Refresh(); });
+Connect(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
+btn-&gt;Clicked.connect(panel, [this] { Refresh(); });
+
+ConnectWeak(panel, btn-&gt;Clicked, [](Panel* self) { self-&gt;Refresh(); });
+ConnectWeak(panel, btn-&gt;Clicked, &amp;Panel::OnClick);</pre>
+</div>
+<h3 id="block_orange_start">block_orange_start</h3>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>do not capture <code>self</code>'s <code>shared_ptr</code> by value inside a <code>ConnectWeak</code> slot — that creates a signal → slot → self → signal strong cycle.</li>
+</ul>
+</div>
+<h2 id="async-tasks-runasync">Async tasks / RunAsync</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-996e73ce', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AsyncTaskStatus</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Pending</span><span class="p">,</span><span class="w"> </span><span class="n">Running</span><span class="p">,</span><span class="w"> </span><span class="n">Completed</span><span class="p">,</span><span class="w"> </span><span class="n">Canceled</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AsyncOwner</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* weak owner: callbacks are dropped after it dies */</span><span class="w"> </span><span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AsyncCancelToken</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsCancellationRequested</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">ThrowIfCancellationRequested</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AsyncProgress</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">Report</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span><span class="w"> </span><span class="p">};</span>
+<span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AsyncTask</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">Cancel</span><span class="p">();</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">Wait</span><span class="p">();</span><span class="w"> </span><span class="n">AsyncTaskStatus</span><span class="w"> </span><span class="nf">GetStatus</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="n">AsyncCancelToken</span><span class="w"> </span><span class="nf">GetCancelToken</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="p">,</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Work</span><span class="o">&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">AsyncTask</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">RunAsync</span><span class="p">(</span><span class="n">AsyncOwner</span><span class="p">,</span><span class="w"> </span><span class="n">Work</span><span class="o">&amp;&amp;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onCompleted</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">exception_ptr</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onFailed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="kt">float</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onProgress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onCanceled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+</pre></div>
+<pre id="code-996e73ce" style="display: none;">enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
+class AsyncOwner { /* weak owner: callbacks are dropped after it dies */ };
+class AsyncCancelToken { bool IsCancellationRequested() const; void ThrowIfCancellationRequested() const; };
+class AsyncProgress { void Report(float value, const std::wstring&amp; message = {}); };
+template&lt;class T&gt; class AsyncTask { bool Cancel(); bool Wait(); AsyncTaskStatus GetStatus() const; AsyncCancelToken GetCancelToken() const; };
+template&lt;class T, class Work&gt; std::shared_ptr&lt;AsyncTask&lt;T&gt;&gt; RunAsync(AsyncOwner, Work&amp;&amp;,
+    std::function&lt;void(T)&gt; onCompleted, std::function&lt;void(std::exception_ptr)&gt; onFailed = {},
+    std::function&lt;void(float, const std::wstring&amp;)&gt; onProgress = {}, std::function&lt;void()&gt; onCanceled = {});</pre>
+</div>
+<ul>
+<li><strong>v1.27.2 async:</strong> <code>RunAsync&lt;T&gt;</code> runs on a worker, <code>AsyncCancelToken</code> cancels cooperatively, <code>AsyncProgress::Report</code> coalesces to the UI thread; completion/failure/cancel callbacks are delivered on the UI thread and dropped once <code>AsyncOwner</code> expires.</li>
+</ul>
+<h2 id="viewcore-virtual-view-scaffolding">ViewCore / virtual view scaffolding</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-e88c1091', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">ScrollAxis</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">offset</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">,</span><span class="w"> </span><span class="n">viewport</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="n">maxOffset</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetMetrics</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">viewport</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">content</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ScrollTo</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">EnsureVisible</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Range</span><span class="w"> </span><span class="nf">VisibleRange</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">itemExtent</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">overscan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">itemCount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RecyclePool</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Acquire</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Release</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">Trim</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">maxIdle</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Clear</span><span class="p">();</span><span class="w"> </span><span class="p">};</span>
+<span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">Result</span><span class="o">&gt;</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">FetchFlow</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">Start</span><span class="p">(</span><span class="n">AsyncOwner</span><span class="p">,</span><span class="w"> </span><span class="n">Work</span><span class="p">,</span><span class="w"> </span><span class="n">Ready</span><span class="p">,</span><span class="w"> </span><span class="n">Error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">Progress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">Canceled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">Cancel</span><span class="p">();</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">Wait</span><span class="p">();</span><span class="w">  </span><span class="n">FetchState</span><span class="w"> </span><span class="nf">GetState</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+<pre id="code-e88c1091" style="display: none;">struct ScrollAxis { float offset, target, viewport, content, maxOffset;
+    void SetMetrics(float viewport, float content);  void ScrollTo(float);  void EnsureVisible(float start, float size);
+    Range VisibleRange(float itemExtent, float overscan = 0, int itemCount = -1) const; };
+template&lt;class T&gt; class RecyclePool { std::shared_ptr&lt;T&gt; Acquire();  void Release(std::shared_ptr&lt;T&gt;);
+    void Trim(size_t maxIdle);  void Clear(); };
+template&lt;class Result&gt; class FetchFlow { void Start(AsyncOwner, Work, Ready, Error = {}, Progress = {}, Canceled = {});
+    void Cancel();  bool Wait();  FetchState GetState() const; };</pre>
+</div>
+<ul>
+<li>ViewCore only abstracts scrolling, element recycling and request lifecycle; it does not define a universal data source. ListView already uses <code>ScrollAxis</code> for vertical scroll state.</li>
+</ul>
+<h2 id="global-signals-uizsignals">Global signals UIZSignals</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-81b5955c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">namespace</span><span class="w"> </span><span class="nn">UIZSignals</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">ID2D1RenderTarget</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">DrawOverlay</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GlobalMouseDown</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">WindowActivated</span><span class="p">,</span><span class="w"> </span><span class="n">WindowDeactivated</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">UIElement</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">ElementCaptureRequest</span><span class="p">,</span><span class="w"> </span><span class="n">ElementCaptureRelease</span><span class="p">,</span><span class="w"> </span><span class="n">RepaintRequest</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">LayoutInvalidated</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">DeviceReset</span><span class="p">,</span><span class="w"> </span><span class="n">ReloadAcrylic</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">inline</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;&gt;</span><span class="w"> </span><span class="n">Error</span><span class="p">;</span><span class="w">         </span><span class="c1">// v1.16.0</span>
+<span class="p">}</span>
+</pre></div>
+<pre id="code-81b5955c" style="display: none;">namespace UIZSignals {
+    inline ZSignal&lt;Window*, ID2D1RenderTarget*&gt; DrawOverlay;
+    inline ZSignal&lt;Window*, float, float&gt; GlobalMouseDown;
+    inline ZSignal&lt;Window*&gt; WindowActivated, WindowDeactivated;
+    inline ZSignal&lt;Window*, UIElement*&gt; ElementCaptureRequest, ElementCaptureRelease, RepaintRequest;
+    inline ZSignal&lt;Window*&gt; LayoutInvalidated;
+    inline ZSignal&lt;&gt; DeviceReset, ReloadAcrylic;
+    inline ZSignal&lt;const std::wstring&amp;&gt; Error;         // v1.16.0
+}</pre>
+</div>
+<ul>
+<li><code>RepaintRequest</code>/<code>LayoutInvalidated</code>/capture signals only fall back for <strong>unmounted</strong> elements; mounted ones route directly via <code>Window</code>.</li>
+<li><code>DeviceReset</code>: release all caches keyed to the render target/device (e.g. <code>ImageDeviceCache</code>).</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>DrawOverlay</code> carries a <code>Window*</code>; subscribers <strong>must</strong> filter by <code>GetWindow()</code>, or window A's overlay draws onto window B (classic multi-window cross-talk).</li>
+</ul>
+</div></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../3/index.html"><small>&#8592; Previous</small><strong>Basic types</strong></a><a class="next" href="../5/index.html"><small>Next &#8594;</small><strong>Fonts &amp; Icons</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="when-to-use-signals"><div class="toc-row"><a href="#when-to-use-signals" data-target="when-to-use-signals">When to use signals</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="connectionthread"><div class="toc-row"><a href="#connectionthread" data-target="connectionthread">ConnectionThread</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="connection-qt-style-passive-handle"><div class="toc-row"><a href="#connection-qt-style-passive-handle" data-target="connection-qt-style-passive-handle">Connection (Qt-style passive handle)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="connectiongroup"><div class="toc-row"><a href="#connectiongroup" data-target="connectiongroup">ConnectionGroup</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="zsignal"><div class="toc-row"><a href="#zsignal" data-target="zsignal">ZSignal</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="receiver-context-and-connectweak"><div class="toc-row"><a href="#receiver-context-and-connectweak" data-target="receiver-context-and-connectweak">Receiver context and ConnectWeak</a><button class="toc-caret" data-toc="receiver-context-and-connectweak" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="async-tasks-runasync"><div class="toc-row"><a href="#async-tasks-runasync" data-target="async-tasks-runasync">Async tasks / RunAsync</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="viewcore-virtual-view-scaffolding"><div class="toc-row"><a href="#viewcore-virtual-view-scaffolding" data-target="viewcore-virtual-view-scaffolding">ViewCore / virtual view scaffolding</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="global-signals-uizsignals"><div class="toc-row"><a href="#global-signals-uizsignals" data-target="global-signals-uizsignals">Global signals UIZSignals</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">## When to use signals
+
+- Built-in `ZSignal` for control notifications (click, selection, value change).
+- Custom controls: declare your own `ZSignal&lt;...&gt;` members and `Fire` them.
+
+## ConnectionThread
+
+```cpp
+enum class ConnectionThread { CurrentThread, NewThread, UIThread };
+```
+- `CurrentThread` (default): slot runs synchronously on the firing thread.
+- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead.
+- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction.
+
+###block_red_start
+**Pitfall**
+
+- `Fire` should run on the UI thread by default; firing from a worker with `CurrentThread` slots runs UI slots on that worker — that is a caller contract violation. For cross-thread firing, use `UIThread` slots or guarantee subscriber lifetime yourself.
+- `NewThread` + a raw `this` capture + a receiver that may die early = UAF; use `ConnectWeak` to keep it alive, or `UIThread`.
+###block_red_end
+
+- **`Version`**: cross-thread/locking semantics hardened in `v1.15.0`; queued tasks gained liveness checks in `v1.24.0`.
+
+## Connection (Qt-style passive handle)
+
+```cpp
+class Connection {
+    void disconnect();
+    bool isConnected() const;
+    explicit operator bool() const;   // destructor does NOT auto-disconnect
+};
+```
+- Disconnected by the receiver's `ConnectionGroup` on destruction; **`Connection`'s own destructor does not**.
+- `disconnect()` logically invalidates pending `UIThread` / `NewThread` tasks, but **does not interrupt a slot already running**.
+
+###block_red_start
+**Pitfall**
+
+- `Connection` is **not an RAII guard**; a temporary handle's destructor does not disconnect. Call `disconnect()` explicitly or rely on the receiver's group.
+- it is safe to ignore the return of `connect`; calling `disconnect` after the signal is destroyed is safe (`alive` is atomic).
+###block_red_end
+
+- **`Version`**: passive-handle semantics since `v1.8.1`; the alive flag became atomic and pending tasks are cancelled since `v1.24.0`.
+
+## ConnectionGroup
+
+```cpp
+class ConnectionGroup : public std::enable_shared_from_this&lt;ConnectionGroup&gt; {
+    void disconnectAll(); size_t size() const;
+};
+```
+- Used internally by `UIElement` / `Window` to disconnect all connections they own.
+- `size()` counts only live connections; manually disconnected connections are not counted.
+
+###block_red_start
+**Pitfall**
+
+- `disconnectAll()` only removes connections; it does not invoke user slots.
+###block_red_end
+
+## ZSignal
+
+```cpp
+template&lt;typename... TArgs&gt; class ZSignal {
+    using SlotType = std::function&lt;void(TArgs...)&gt;;
+    Connection connect(SlotType slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread,
+                       std::shared_ptr&lt;ConnectionGroup&gt; group = nullptr);
+    template&lt;class Receiver, class Slot&gt;
+    Connection connect(Receiver* receiver, Slot&amp;&amp; slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread);
+    void Fire(TArgs... targs) const;
+    void operator()(TArgs... targs) const;
+};
+```
+- Fire with `Fire` (**there is no `emit` macro**).
+- `ZSignal` is **not copyable or movable**; it is a member of controls/windows — never put it in a movable container.
+- Signal arguments are passed to slots as **lvalues**; do not declare `T&amp;&amp;` slot parameters, and prefer `const T&amp;` for large objects.
+
+###block_red_start
+**Pitfall**
+
+- `Fire` iterates a **snapshot**, so a slot may safely `disconnect`; re-firing the same signal inside a slot goes through the "reentrant" path (local copy) — avoid deep recursion there.
+- `Fire` concurrent with `ZSignal` destruction is UB; fire and destroy a signal on the same thread.
+- an exception thrown by a slot propagates out of `Fire`; later slots do not run. Avoid throwing from signal slots.
+###block_red_end
+
+- **`Version`**: `v1.18.0` adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since `v1.24.0`.
+
+## Receiver context and ConnectWeak
+
+- `elem-&gt;Connect(sig, slot)`, `Connect(elem, sig, slot)` and `sig.connect(elem, slot)` register the connection on `elem`'s `ConnectionGroup` and disconnect when `elem` is destroyed; `Window` supports the same.
+- `ConnectWeak(self, sig, slot)` holds a weak reference; the slot's first parameter is `T*` or `T&amp;`, keeps `self` alive during execution, and does nothing if the object is gone.
+- Member-function pointers go through the free `Connect` / `ConnectWeak` only (compile-time type check); `elem-&gt;Connect(sig, &amp;Class::Method)` is no longer supported.
+
+```cpp
+auto panel = std::make_shared&lt;Panel&gt;();
+
+panel-&gt;Connect(btn-&gt;Clicked, [this] { Refresh(); });
+Connect(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
+btn-&gt;Clicked.connect(panel, [this] { Refresh(); });
+
+ConnectWeak(panel, btn-&gt;Clicked, [](Panel* self) { self-&gt;Refresh(); });
+ConnectWeak(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
+```
+
+###block_orange_start
+
+###block_red_start
+**Pitfall**
+
+- do not capture `self`'s `shared_ptr` by value inside a `ConnectWeak` slot — that creates a signal → slot → self → signal strong cycle.
+###block_red_end
+
+## Async tasks / RunAsync
+
+```cpp
+enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
+class AsyncOwner { /* weak owner: callbacks are dropped after it dies */ };
+class AsyncCancelToken { bool IsCancellationRequested() const; void ThrowIfCancellationRequested() const; };
+class AsyncProgress { void Report(float value, const std::wstring&amp; message = {}); };
+template&lt;class T&gt; class AsyncTask { bool Cancel(); bool Wait(); AsyncTaskStatus GetStatus() const; AsyncCancelToken GetCancelToken() const; };
+template&lt;class T, class Work&gt; std::shared_ptr&lt;AsyncTask&lt;T&gt;&gt; RunAsync(AsyncOwner, Work&amp;&amp;,
+    std::function&lt;void(T)&gt; onCompleted, std::function&lt;void(std::exception_ptr)&gt; onFailed = {},
+    std::function&lt;void(float, const std::wstring&amp;)&gt; onProgress = {}, std::function&lt;void()&gt; onCanceled = {});
+```
+
+- **v1.27.2 async:** `RunAsync&lt;T&gt;` runs on a worker, `AsyncCancelToken` cancels cooperatively, `AsyncProgress::Report` coalesces to the UI thread; completion/failure/cancel callbacks are delivered on the UI thread and dropped once `AsyncOwner` expires.
+
+## ViewCore / virtual view scaffolding
+
+```cpp
+struct ScrollAxis { float offset, target, viewport, content, maxOffset;
+    void SetMetrics(float viewport, float content);  void ScrollTo(float);  void EnsureVisible(float start, float size);
+    Range VisibleRange(float itemExtent, float overscan = 0, int itemCount = -1) const; };
+template&lt;class T&gt; class RecyclePool { std::shared_ptr&lt;T&gt; Acquire();  void Release(std::shared_ptr&lt;T&gt;);
+    void Trim(size_t maxIdle);  void Clear(); };
+template&lt;class Result&gt; class FetchFlow { void Start(AsyncOwner, Work, Ready, Error = {}, Progress = {}, Canceled = {});
+    void Cancel();  bool Wait();  FetchState GetState() const; };
+```
+
+- ViewCore only abstracts scrolling, element recycling and request lifecycle; it does not define a universal data source. ListView already uses `ScrollAxis` for vertical scroll state.
+
+## Global signals UIZSignals
+
+```cpp
+namespace UIZSignals {
+    inline ZSignal&lt;Window*, ID2D1RenderTarget*&gt; DrawOverlay;
+    inline ZSignal&lt;Window*, float, float&gt; GlobalMouseDown;
+    inline ZSignal&lt;Window*&gt; WindowActivated, WindowDeactivated;
+    inline ZSignal&lt;Window*, UIElement*&gt; ElementCaptureRequest, ElementCaptureRelease, RepaintRequest;
+    inline ZSignal&lt;Window*&gt; LayoutInvalidated;
+    inline ZSignal&lt;&gt; DeviceReset, ReloadAcrylic;
+    inline ZSignal&lt;const std::wstring&amp;&gt; Error;         // v1.16.0
+}
+```
+- `RepaintRequest`/`LayoutInvalidated`/capture signals only fall back for **unmounted** elements; mounted ones route directly via `Window`.
+- `DeviceReset`: release all caches keyed to the render target/device (e.g. `ImageDeviceCache`).
+
+###block_red_start
+**Pitfall**
+
+- `DrawOverlay` carries a `Window*`; subscribers **must** filter by `GetWindow()`, or window A's overlay draws onto window B (classic multi-window cross-talk).
+###block_red_end</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

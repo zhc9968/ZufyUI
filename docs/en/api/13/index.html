@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Menu, MenuItem, MenuWindow, MessageBox">
+    <title>Menus &amp; Popups · ZufyUI Documentation</title>
+    <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/13/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="index.html" aria-current="page">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Menus &amp; Popups</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Menus &amp; Popups</h1><p class="site-doc-lead">Menu, MenuItem, MenuWindow, MessageBox</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>## MenuItem
+
+```cpp
+enum class Type { Normal, Separator, Submenu, Row };
+enum class MenuRowLayout { Inline, IconTop };
+enum class MenuRowWidth { Equal, ContentFit };
+struct MenuRowOptions {
+    int columns = 0;   float gap = 4.0f;   float minItemWidth = 72.0f;   float maxItemWidth = 180.0f;
+    float inlineHeight = 32.0f;   float iconTopHeight = 64.0f;
+    float iconSize = 18.0f;   float iconTopSize = 24.0f;
+    MenuRowLayout layout = MenuRowLayout::Inline;   MenuRowWidth width = MenuRowWidth::Equal;
+    bool showShortcuts = false;
+};
+std::wstring text;   ZSignal&lt;&gt; Clicked;   std::shared_ptr&lt;Menu&gt; submenu;
+Type type = Normal;   bool enabled = true;   int id = 0;
+bool checkable = false, checked = false, radio = false, isDefault = false, danger = false;
+std::wstring shortcut;   std::optional&lt;Color&gt; bgColor, textColor;   std::optional&lt;FontSpec&gt; font;
+std::shared_ptr&lt;UIElement&gt; icon;
+std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; children;   MenuRowOptions rowOptions;
+void SetGlyphIcon(Icon, float size = 0.0f);   void SetImageIcon(std::shared_ptr&lt;Image&gt;, float w = 0, float h = 0);
+```
+
+## Menu
+
+```cpp
+void AddItem(const std::wstring&amp; text, std::function&lt;void()&gt; cb = nullptr, int id = 0);
+void AddCheckItem(const std::wstring&amp; text, bool checked);
+void AddCheckItemCb(const std::wstring&amp; text, bool checked, std::function&lt;void(bool)&gt; onToggle);
+void AddCheckItemRadio(const std::wstring&amp; text, bool checked, std::function&lt;void(bool)&gt; onToggle);
+void AddSeparator();   void AddSubmenu(const std::wstring&amp; text, std::shared_ptr&lt;Menu&gt; submenu, int id=0);
+static std::shared_ptr&lt;MenuItem&gt; MakeItem(const std::wstring&amp; text, std::function&lt;void()&gt; cb = nullptr, int id = 0);
+static std::shared_ptr&lt;MenuItem&gt; MakeSeparator();
+void AddRow(std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; children, MenuRowOptions options = {});
+std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; items;
+std::function&lt;void(Menu&amp;)&gt; onOpening;   ZSignal&lt;int&gt; ItemSelected;
+std::function&lt;void()&gt; onClosed;   // fired after the popup closes
+void ShowAt(int screenX, int screenY);   void ShowAtCursor();   // standalone popup (tray / right-click)
+```
+- `AddRow` creates a horizontal row (`Type::Row`); children keep independent icon/text/enabled/danger/shortcut/submenu state. Each cell has its own hover area; the Row itself is not a clickable command.
+- `MenuRowLayout::IconTop` puts the icon above centered text; `ContentFit` measures content before distributing width, while `Equal` divides the row evenly. Insert a vertical divider inside a Row with `Menu::MakeSeparator()`.
+- `MenuItem::icon` is an independent `UIElement`; `SetGlyphIcon` / `SetImageIcon` create their own `Label`. Do not reuse one visual element across menu items.
+- Menu callbacks are still deferred to the UI frame; a Row child callback fires exactly once.
+- `AddCheckItemCb` / `AddCheckItemRadio` observe the menu item through a weak reference; if the item is deleted before the callback runs, the old callback expires and never accesses the destroyed object.
+
+###block_red_start
+**Pitfall**
+
+- item callbacks are deferred via `PostToUIThread` (they often open modal dialogs; closing the menu on the current WndProc stack would cause UAF).
+###block_red_end
+
+## MenuWindowBase / MenuWindow
+
+```cpp
+class MenuWindowBase : public Window {
+    bool CreatePopup(int widthDip, int heightDip, int screenX, int screenY);
+    void ShowAtPoint(int x, int y);  void Hide();  void CloseAll();
+    void SetStandalone(bool);  bool IsPointInPopupTree(POINT ptScreen);
+    virtual bool OnMenuKeyDown(int vk);
+};
+class MenuWindow : public MenuWindowBase {
+    MenuWindow(std::shared_ptr&lt;Menu&gt; menu, HWND ownerHwnd, int x, int y);
+};
+```
+- Popups use `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`, no DWM frame, return `MA_NOACTIVATE` so they never steal focus.
+
+###block_red_start
+**Pitfall**
+
+- `CloseAll()` destroys HWNDs only; the object `shared_ptr`/`unique_ptr` destructs outside the message handler.
+###block_red_end
+
+## MenuBar / StatusBar (v1.19.2)
+
+```cpp
+class MenuBar : public UIElement {
+    int AddMenu(const std::wstring&amp; title, std::shared_ptr&lt;Menu&gt; menu = nullptr);   // auto-created if omitted
+    std::shared_ptr&lt;Menu&gt; GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
+    void SetFont(const FontSpec&amp;);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
+};
+class StatusBar : public UIElement {
+    int AddPanel(const std::wstring&amp; text, bool rightAlign = false);
+    int AddPanel(Icon, const std::wstring&amp; text, bool rightAlign = false);
+    void SetPanelText(int i, const std::wstring&amp;);   void SetPanelIcon(int i, Icon);   int PanelCount() const;
+    void SetFont(const FontSpec&amp;);   void SetColors(Color bg, Color border, Color text);
+};
+```
+- `MenuBar` opens the entry's `Menu` on click (reusing the menu popup); hovering only highlights, it does **not** auto-expand; the open entry stays "pressed" until the menu closes.
+- Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
+
+###block_orange_start
+
+## MessageBox / FastButton
+
+```cpp
+enum class FastButton : unsigned { None=0, OK=1&lt;&lt;0, Cancel=1&lt;&lt;1, Apply=1&lt;&lt;2, Close=1&lt;&lt;3, Yes=1&lt;&lt;4, No=1&lt;&lt;5, Help=1&lt;&lt;6 };
+bool HasFlag(FastButton set, FastButton flag);
+class MessageBox : public Window {
+    enum class Icon { None, Info, Warning, Error, Question };
+    enum class Lang { English, Chinese };
+    MessageBox(Window* parent, const std::wstring&amp; title, const std::wstring&amp; content,
+               Icon icon = Icon::None, FastButton buttons = FastButton::OK, bool blocking = true);
+    FastButton GetResult() const;   ZSignal&lt;FastButton&gt; ButtonClicked;   void EndDialog(FastButton);
+    void SetUserContent(std::shared_ptr&lt;UIElement&gt;);
+};
+```
+- Enter = leftmost; ESC = Cancel/Close (else leftmost).
+
+###block_red_start
+**Pitfall**
+
+- `ZufyUIWindowTool.h` `#undef`s the Win32 `MessageBox` macro — call `MessageBoxW/A` for Win32.
+- `blocking=true` runs the modal loop **inside the constructor**; after `SetUserContent` there are no preset buttons, so you must `EndDialog`.
+###block_red_end</pre></div></div><div class="site-prose"><h2 id="menuitem">MenuItem</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-a7865860', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Normal</span><span class="p">,</span><span class="w"> </span><span class="n">Separator</span><span class="p">,</span><span class="w"> </span><span class="n">Submenu</span><span class="p">,</span><span class="w"> </span><span class="n">Row</span><span class="w"> </span><span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MenuRowLayout</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Inline</span><span class="p">,</span><span class="w"> </span><span class="n">IconTop</span><span class="w"> </span><span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MenuRowWidth</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Equal</span><span class="p">,</span><span class="w"> </span><span class="n">ContentFit</span><span class="w"> </span><span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">MenuRowOptions</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="n">gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.0f</span><span class="p">;</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="n">minItemWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">72.0f</span><span class="p">;</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="n">maxItemWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">180.0f</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">inlineHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">32.0f</span><span class="p">;</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="n">iconTopHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">64.0f</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">iconSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">18.0f</span><span class="p">;</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="n">iconTopSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">24.0f</span><span class="p">;</span>
+<span class="w">    </span><span class="n">MenuRowLayout</span><span class="w"> </span><span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MenuRowLayout</span><span class="o">::</span><span class="n">Inline</span><span class="p">;</span><span class="w">   </span><span class="n">MenuRowWidth</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MenuRowWidth</span><span class="o">::</span><span class="n">Equal</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">showShortcuts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">text</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Clicked</span><span class="p">;</span><span class="w">   </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="w"> </span><span class="n">submenu</span><span class="p">;</span>
+<span class="n">Type</span><span class="w"> </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Normal</span><span class="p">;</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="kt">bool</span><span class="w"> </span><span class="n">checkable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">checked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">radio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">isDefault</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">danger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">shortcut</span><span class="p">;</span><span class="w">   </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">Color</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bgColor</span><span class="p">,</span><span class="w"> </span><span class="n">textColor</span><span class="p">;</span><span class="w">   </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">FontSpec</span><span class="o">&gt;</span><span class="w"> </span><span class="n">font</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="w"> </span><span class="n">icon</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">children</span><span class="p">;</span><span class="w">   </span><span class="n">MenuRowOptions</span><span class="w"> </span><span class="n">rowOptions</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetGlyphIcon</span><span class="p">(</span><span class="n">Icon</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetImageIcon</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Image</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</pre></div>
+<pre id="code-a7865860" style="display: none;">enum class Type { Normal, Separator, Submenu, Row };
+enum class MenuRowLayout { Inline, IconTop };
+enum class MenuRowWidth { Equal, ContentFit };
+struct MenuRowOptions {
+    int columns = 0;   float gap = 4.0f;   float minItemWidth = 72.0f;   float maxItemWidth = 180.0f;
+    float inlineHeight = 32.0f;   float iconTopHeight = 64.0f;
+    float iconSize = 18.0f;   float iconTopSize = 24.0f;
+    MenuRowLayout layout = MenuRowLayout::Inline;   MenuRowWidth width = MenuRowWidth::Equal;
+    bool showShortcuts = false;
+};
+std::wstring text;   ZSignal&lt;&gt; Clicked;   std::shared_ptr&lt;Menu&gt; submenu;
+Type type = Normal;   bool enabled = true;   int id = 0;
+bool checkable = false, checked = false, radio = false, isDefault = false, danger = false;
+std::wstring shortcut;   std::optional&lt;Color&gt; bgColor, textColor;   std::optional&lt;FontSpec&gt; font;
+std::shared_ptr&lt;UIElement&gt; icon;
+std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; children;   MenuRowOptions rowOptions;
+void SetGlyphIcon(Icon, float size = 0.0f);   void SetImageIcon(std::shared_ptr&lt;Image&gt;, float w = 0, float h = 0);</pre>
+</div>
+<h2 id="menu">Menu</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-a9a41e06', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">AddItem</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="n">cb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AddCheckItem</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">checked</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AddCheckItemCb</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">checked</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="kt">bool</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onToggle</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AddCheckItemRadio</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">checked</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="kt">bool</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onToggle</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AddSeparator</span><span class="p">();</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">AddSubmenu</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="w"> </span><span class="n">submenu</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;</span><span class="w"> </span><span class="n">MakeItem</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="n">cb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;</span><span class="w"> </span><span class="n">MakeSeparator</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AddRow</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">children</span><span class="p">,</span><span class="w"> </span><span class="n">MenuRowOptions</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">items</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">Menu</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onOpening</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ItemSelected</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onClosed</span><span class="p">;</span><span class="w">   </span><span class="c1">// fired after the popup closes</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ShowAt</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">screenX</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">screenY</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">ShowAtCursor</span><span class="p">();</span><span class="w">   </span><span class="c1">// standalone popup (tray / right-click)</span>
+</pre></div>
+<pre id="code-a9a41e06" style="display: none;">void AddItem(const std::wstring&amp; text, std::function&lt;void()&gt; cb = nullptr, int id = 0);
+void AddCheckItem(const std::wstring&amp; text, bool checked);
+void AddCheckItemCb(const std::wstring&amp; text, bool checked, std::function&lt;void(bool)&gt; onToggle);
+void AddCheckItemRadio(const std::wstring&amp; text, bool checked, std::function&lt;void(bool)&gt; onToggle);
+void AddSeparator();   void AddSubmenu(const std::wstring&amp; text, std::shared_ptr&lt;Menu&gt; submenu, int id=0);
+static std::shared_ptr&lt;MenuItem&gt; MakeItem(const std::wstring&amp; text, std::function&lt;void()&gt; cb = nullptr, int id = 0);
+static std::shared_ptr&lt;MenuItem&gt; MakeSeparator();
+void AddRow(std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; children, MenuRowOptions options = {});
+std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; items;
+std::function&lt;void(Menu&amp;)&gt; onOpening;   ZSignal&lt;int&gt; ItemSelected;
+std::function&lt;void()&gt; onClosed;   // fired after the popup closes
+void ShowAt(int screenX, int screenY);   void ShowAtCursor();   // standalone popup (tray / right-click)</pre>
+</div>
+<ul>
+<li><code>AddRow</code> creates a horizontal row (<code>Type::Row</code>); children keep independent icon/text/enabled/danger/shortcut/submenu state. Each cell has its own hover area; the Row itself is not a clickable command.</li>
+<li><code>MenuRowLayout::IconTop</code> puts the icon above centered text; <code>ContentFit</code> measures content before distributing width, while <code>Equal</code> divides the row evenly. Insert a vertical divider inside a Row with <code>Menu::MakeSeparator()</code>.</li>
+<li><code>MenuItem::icon</code> is an independent <code>UIElement</code>; <code>SetGlyphIcon</code> / <code>SetImageIcon</code> create their own <code>Label</code>. Do not reuse one visual element across menu items.</li>
+<li>Menu callbacks are still deferred to the UI frame; a Row child callback fires exactly once.</li>
+<li><code>AddCheckItemCb</code> / <code>AddCheckItemRadio</code> observe the menu item through a weak reference; if the item is deleted before the callback runs, the old callback expires and never accesses the destroyed object.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>item callbacks are deferred via <code>PostToUIThread</code> (they often open modal dialogs; closing the menu on the current WndProc stack would cause UAF).</li>
+</ul>
+</div>
+<h2 id="menuwindowbase-menuwindow">MenuWindowBase / MenuWindow</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-fc0b6166', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MenuWindowBase</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Window</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">CreatePopup</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">widthDip</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">heightDip</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">screenX</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">screenY</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">ShowAtPoint</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Hide</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">CloseAll</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetStandalone</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsPointInPopupTree</span><span class="p">(</span><span class="n">POINT</span><span class="w"> </span><span class="n">ptScreen</span><span class="p">);</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">OnMenuKeyDown</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vk</span><span class="p">);</span>
+<span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MenuWindow</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">MenuWindowBase</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">MenuWindow</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="w"> </span><span class="n">menu</span><span class="p">,</span><span class="w"> </span><span class="n">HWND</span><span class="w"> </span><span class="n">ownerHwnd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+<span class="p">};</span>
+</pre></div>
+<pre id="code-fc0b6166" style="display: none;">class MenuWindowBase : public Window {
+    bool CreatePopup(int widthDip, int heightDip, int screenX, int screenY);
+    void ShowAtPoint(int x, int y);  void Hide();  void CloseAll();
+    void SetStandalone(bool);  bool IsPointInPopupTree(POINT ptScreen);
+    virtual bool OnMenuKeyDown(int vk);
+};
+class MenuWindow : public MenuWindowBase {
+    MenuWindow(std::shared_ptr&lt;Menu&gt; menu, HWND ownerHwnd, int x, int y);
+};</pre>
+</div>
+<ul>
+<li>Popups use <code>WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST</code>, no DWM frame, return <code>MA_NOACTIVATE</code> so they never steal focus.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>CloseAll()</code> destroys HWNDs only; the object <code>shared_ptr</code>/<code>unique_ptr</code> destructs outside the message handler.</li>
+</ul>
+</div>
+<h2 id="menubar-statusbar-v1192">MenuBar / StatusBar (v1.19.2)</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-4d2b5688', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MenuBar</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">UIElement</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddMenu</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="w"> </span><span class="n">menu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span><span class="w">   </span><span class="c1">// auto-created if omitted</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetMenu</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="nf">MenuCount</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">CloseMenu</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetFont</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">FontSpec</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTextColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetHoverColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetOpenColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
+<span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">StatusBar</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">UIElement</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddPanel</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">rightAlign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddPanel</span><span class="p">(</span><span class="n">Icon</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">rightAlign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelText</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelIcon</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">Icon</span><span class="p">);</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="nf">PanelCount</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetFont</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">FontSpec</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetColors</span><span class="p">(</span><span class="n">Color</span><span class="w"> </span><span class="n">bg</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">border</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">text</span><span class="p">);</span>
+<span class="p">};</span>
+</pre></div>
+<pre id="code-4d2b5688" style="display: none;">class MenuBar : public UIElement {
+    int AddMenu(const std::wstring&amp; title, std::shared_ptr&lt;Menu&gt; menu = nullptr);   // auto-created if omitted
+    std::shared_ptr&lt;Menu&gt; GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
+    void SetFont(const FontSpec&amp;);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
+};
+class StatusBar : public UIElement {
+    int AddPanel(const std::wstring&amp; text, bool rightAlign = false);
+    int AddPanel(Icon, const std::wstring&amp; text, bool rightAlign = false);
+    void SetPanelText(int i, const std::wstring&amp;);   void SetPanelIcon(int i, Icon);   int PanelCount() const;
+    void SetFont(const FontSpec&amp;);   void SetColors(Color bg, Color border, Color text);
+};</pre>
+</div>
+<ul>
+<li><code>MenuBar</code> opens the entry's <code>Menu</code> on click (reusing the menu popup); hovering only highlights, it does <strong>not</strong> auto-expand; the open entry stays "pressed" until the menu closes.</li>
+<li>Attach to a window with <code>Window::SetMenuBar</code> / <code>SetStatusBar</code> (see "Custom title bar").</li>
+</ul>
+<h3 id="block_orange_start">block_orange_start</h3>
+<h2 id="messagebox-fastbutton">MessageBox / FastButton</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-98627e4a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">FastButton</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">OK</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Cancel</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">Apply</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">Close</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">Yes</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">No</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">Help</span><span class="o">=</span><span class="mi">1</span><span class="o">&lt;&lt;</span><span class="mi">6</span><span class="w"> </span><span class="p">};</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">HasFlag</span><span class="p">(</span><span class="n">FastButton</span><span class="w"> </span><span class="n">set</span><span class="p">,</span><span class="w"> </span><span class="n">FastButton</span><span class="w"> </span><span class="n">flag</span><span class="p">);</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MessageBox</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Window</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Icon</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Info</span><span class="p">,</span><span class="w"> </span><span class="n">Warning</span><span class="p">,</span><span class="w"> </span><span class="n">Error</span><span class="p">,</span><span class="w"> </span><span class="n">Question</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Lang</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">English</span><span class="p">,</span><span class="w"> </span><span class="n">Chinese</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="n">MessageBox</span><span class="p">(</span><span class="n">Window</span><span class="o">*</span><span class="w"> </span><span class="n">parent</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">content</span><span class="p">,</span>
+<span class="w">               </span><span class="n">Icon</span><span class="w"> </span><span class="n">icon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Icon</span><span class="o">::</span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">FastButton</span><span class="w"> </span><span class="n">buttons</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FastButton</span><span class="o">::</span><span class="n">OK</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">blocking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="w">    </span><span class="n">FastButton</span><span class="w"> </span><span class="nf">GetResult</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">FastButton</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ButtonClicked</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">EndDialog</span><span class="p">(</span><span class="n">FastButton</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetUserContent</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="p">};</span>
+</pre></div>
+<pre id="code-98627e4a" style="display: none;">enum class FastButton : unsigned { None=0, OK=1&lt;&lt;0, Cancel=1&lt;&lt;1, Apply=1&lt;&lt;2, Close=1&lt;&lt;3, Yes=1&lt;&lt;4, No=1&lt;&lt;5, Help=1&lt;&lt;6 };
+bool HasFlag(FastButton set, FastButton flag);
+class MessageBox : public Window {
+    enum class Icon { None, Info, Warning, Error, Question };
+    enum class Lang { English, Chinese };
+    MessageBox(Window* parent, const std::wstring&amp; title, const std::wstring&amp; content,
+               Icon icon = Icon::None, FastButton buttons = FastButton::OK, bool blocking = true);
+    FastButton GetResult() const;   ZSignal&lt;FastButton&gt; ButtonClicked;   void EndDialog(FastButton);
+    void SetUserContent(std::shared_ptr&lt;UIElement&gt;);
+};</pre>
+</div>
+<ul>
+<li>Enter = leftmost; ESC = Cancel/Close (else leftmost).</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>ZufyUIWindowTool.h</code> <code>#undef</code>s the Win32 <code>MessageBox</code> macro — call <code>MessageBoxW/A</code> for Win32.</li>
+<li><code>blocking=true</code> runs the modal loop <strong>inside the constructor</strong>; after <code>SetUserContent</code> there are no preset buttons, so you must <code>EndDialog</code>.</li>
+</ul>
+</div></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../12/index.html"><small>&#8592; Previous</small><strong>Containers &amp; scrolling</strong></a><a class="next" href="../14/index.html"><small>Next &#8594;</small><strong>Data views</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="menuitem"><div class="toc-row"><a href="#menuitem" data-target="menuitem">MenuItem</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="menu"><div class="toc-row"><a href="#menu" data-target="menu">Menu</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="menuwindowbase-menuwindow"><div class="toc-row"><a href="#menuwindowbase-menuwindow" data-target="menuwindowbase-menuwindow">MenuWindowBase / MenuWindow</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="menubar-statusbar-v1192"><div class="toc-row"><a href="#menubar-statusbar-v1192" data-target="menubar-statusbar-v1192">MenuBar / StatusBar (v1.19.2)</a><button class="toc-caret" data-toc="menubar-statusbar-v1192" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="messagebox-fastbutton"><div class="toc-row"><a href="#messagebox-fastbutton" data-target="messagebox-fastbutton">MessageBox / FastButton</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">## MenuItem
+
+```cpp
+enum class Type { Normal, Separator, Submenu, Row };
+enum class MenuRowLayout { Inline, IconTop };
+enum class MenuRowWidth { Equal, ContentFit };
+struct MenuRowOptions {
+    int columns = 0;   float gap = 4.0f;   float minItemWidth = 72.0f;   float maxItemWidth = 180.0f;
+    float inlineHeight = 32.0f;   float iconTopHeight = 64.0f;
+    float iconSize = 18.0f;   float iconTopSize = 24.0f;
+    MenuRowLayout layout = MenuRowLayout::Inline;   MenuRowWidth width = MenuRowWidth::Equal;
+    bool showShortcuts = false;
+};
+std::wstring text;   ZSignal&lt;&gt; Clicked;   std::shared_ptr&lt;Menu&gt; submenu;
+Type type = Normal;   bool enabled = true;   int id = 0;
+bool checkable = false, checked = false, radio = false, isDefault = false, danger = false;
+std::wstring shortcut;   std::optional&lt;Color&gt; bgColor, textColor;   std::optional&lt;FontSpec&gt; font;
+std::shared_ptr&lt;UIElement&gt; icon;
+std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; children;   MenuRowOptions rowOptions;
+void SetGlyphIcon(Icon, float size = 0.0f);   void SetImageIcon(std::shared_ptr&lt;Image&gt;, float w = 0, float h = 0);
+```
+
+## Menu
+
+```cpp
+void AddItem(const std::wstring&amp; text, std::function&lt;void()&gt; cb = nullptr, int id = 0);
+void AddCheckItem(const std::wstring&amp; text, bool checked);
+void AddCheckItemCb(const std::wstring&amp; text, bool checked, std::function&lt;void(bool)&gt; onToggle);
+void AddCheckItemRadio(const std::wstring&amp; text, bool checked, std::function&lt;void(bool)&gt; onToggle);
+void AddSeparator();   void AddSubmenu(const std::wstring&amp; text, std::shared_ptr&lt;Menu&gt; submenu, int id=0);
+static std::shared_ptr&lt;MenuItem&gt; MakeItem(const std::wstring&amp; text, std::function&lt;void()&gt; cb = nullptr, int id = 0);
+static std::shared_ptr&lt;MenuItem&gt; MakeSeparator();
+void AddRow(std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; children, MenuRowOptions options = {});
+std::vector&lt;std::shared_ptr&lt;MenuItem&gt;&gt; items;
+std::function&lt;void(Menu&amp;)&gt; onOpening;   ZSignal&lt;int&gt; ItemSelected;
+std::function&lt;void()&gt; onClosed;   // fired after the popup closes
+void ShowAt(int screenX, int screenY);   void ShowAtCursor();   // standalone popup (tray / right-click)
+```
+- `AddRow` creates a horizontal row (`Type::Row`); children keep independent icon/text/enabled/danger/shortcut/submenu state. Each cell has its own hover area; the Row itself is not a clickable command.
+- `MenuRowLayout::IconTop` puts the icon above centered text; `ContentFit` measures content before distributing width, while `Equal` divides the row evenly. Insert a vertical divider inside a Row with `Menu::MakeSeparator()`.
+- `MenuItem::icon` is an independent `UIElement`; `SetGlyphIcon` / `SetImageIcon` create their own `Label`. Do not reuse one visual element across menu items.
+- Menu callbacks are still deferred to the UI frame; a Row child callback fires exactly once.
+- `AddCheckItemCb` / `AddCheckItemRadio` observe the menu item through a weak reference; if the item is deleted before the callback runs, the old callback expires and never accesses the destroyed object.
+
+###block_red_start
+**Pitfall**
+
+- item callbacks are deferred via `PostToUIThread` (they often open modal dialogs; closing the menu on the current WndProc stack would cause UAF).
+###block_red_end
+
+## MenuWindowBase / MenuWindow
+
+```cpp
+class MenuWindowBase : public Window {
+    bool CreatePopup(int widthDip, int heightDip, int screenX, int screenY);
+    void ShowAtPoint(int x, int y);  void Hide();  void CloseAll();
+    void SetStandalone(bool);  bool IsPointInPopupTree(POINT ptScreen);
+    virtual bool OnMenuKeyDown(int vk);
+};
+class MenuWindow : public MenuWindowBase {
+    MenuWindow(std::shared_ptr&lt;Menu&gt; menu, HWND ownerHwnd, int x, int y);
+};
+```
+- Popups use `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`, no DWM frame, return `MA_NOACTIVATE` so they never steal focus.
+
+###block_red_start
+**Pitfall**
+
+- `CloseAll()` destroys HWNDs only; the object `shared_ptr`/`unique_ptr` destructs outside the message handler.
+###block_red_end
+
+## MenuBar / StatusBar (v1.19.2)
+
+```cpp
+class MenuBar : public UIElement {
+    int AddMenu(const std::wstring&amp; title, std::shared_ptr&lt;Menu&gt; menu = nullptr);   // auto-created if omitted
+    std::shared_ptr&lt;Menu&gt; GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
+    void SetFont(const FontSpec&amp;);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
+};
+class StatusBar : public UIElement {
+    int AddPanel(const std::wstring&amp; text, bool rightAlign = false);
+    int AddPanel(Icon, const std::wstring&amp; text, bool rightAlign = false);
+    void SetPanelText(int i, const std::wstring&amp;);   void SetPanelIcon(int i, Icon);   int PanelCount() const;
+    void SetFont(const FontSpec&amp;);   void SetColors(Color bg, Color border, Color text);
+};
+```
+- `MenuBar` opens the entry's `Menu` on click (reusing the menu popup); hovering only highlights, it does **not** auto-expand; the open entry stays "pressed" until the menu closes.
+- Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
+
+###block_orange_start
+
+## MessageBox / FastButton
+
+```cpp
+enum class FastButton : unsigned { None=0, OK=1&lt;&lt;0, Cancel=1&lt;&lt;1, Apply=1&lt;&lt;2, Close=1&lt;&lt;3, Yes=1&lt;&lt;4, No=1&lt;&lt;5, Help=1&lt;&lt;6 };
+bool HasFlag(FastButton set, FastButton flag);
+class MessageBox : public Window {
+    enum class Icon { None, Info, Warning, Error, Question };
+    enum class Lang { English, Chinese };
+    MessageBox(Window* parent, const std::wstring&amp; title, const std::wstring&amp; content,
+               Icon icon = Icon::None, FastButton buttons = FastButton::OK, bool blocking = true);
+    FastButton GetResult() const;   ZSignal&lt;FastButton&gt; ButtonClicked;   void EndDialog(FastButton);
+    void SetUserContent(std::shared_ptr&lt;UIElement&gt;);
+};
+```
+- Enter = leftmost; ESC = Cancel/Close (else leftmost).
+
+###block_red_start
+**Pitfall**
+
+- `ZufyUIWindowTool.h` `#undef`s the Win32 `MessageBox` macro — call `MessageBoxW/A` for Win32.
+- `blocking=true` runs the modal loop **inside the constructor**; after `SetUserContent` there are no preset buttons, so you must `EndDialog`.
+###block_red_end</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

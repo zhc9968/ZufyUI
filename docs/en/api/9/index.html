@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Label, Button, TextBox, TextEdit, ComboBox">
+    <title>Basic controls · ZufyUI Documentation</title>
+    <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/9/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="index.html" aria-current="page">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Basic controls</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Basic controls</h1><p class="site-doc-lead">Label, Button, TextBox, TextEdit, ComboBox</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>&gt; Shared pitfalls: text layout is globally cached by `(text, box, format)`; change internal strings via setters (or you bypass invalidation); `Color` components are [0,1]; `SetEnabled(false)` ≠ `SetVisible(false)`.
+
+## Label
+
+```cpp
+enum class TextOverflow { Wrap, Ellipsis };
+enum class HAlign { Left, Center, Right };   enum class VAlign { Top, Center, Bottom };
+Label(const std::wstring&amp; text = L"");   // default empty; no automatic "Label" text
+void SetText(const std::wstring&amp;);   std::wstring GetText() const;
+void SetTextFast(const std::wstring&amp;);   // pool rebind only: self-dirty, no bubble, no repaint
+struct LabelRun { std::wstring text; std::optional&lt;FontSpec&gt; font; Color color = Color(0,0,0,0); bool underline = false; };
+void SetRichText(const std::vector&lt;LabelRun&gt;&amp;);  void ClearRichText();  bool HasRichText() const;
+enum class RichTextClip { None, Clip, Ellipsis };  void SetRichTextClip(RichTextClip);  RichTextClip GetRichTextClip() const;
+void SetTextColor(Color);   void SetTextOverflow(TextOverflow);
+void SetAlignment(HAlign, VAlign);   void SetPadding(const Thickness&amp;);
+void SetBackgroundColor(Color);  void SetBackgroundCornerRadius(float);
+void SetLineSpacing(float);  void SetMaxLines(int);   // only meaningful with Wrap
+void SetImage(std::shared_ptr&lt;Image&gt;);   void SetIcon(Icon, float size=0);
+void AddChild(std::shared_ptr&lt;UIElement&gt;);
+std::wstring GetToolTip() const override;   // auto full-text tooltip when ellipsized (v1.17.0)
+```
+
+###block_red_start
+**Pitfall**
+
+- `SetTextFast` does not repaint — pooled containers (ListView/TableView) use it plus their own repaint. Direct use may look "not updated".
+- when both image and glyph are set, **image wins**.
+- `GetDesiredSize()` is only the last `Measure` result; measuring with `FLT_MAX` gives the ideal size, not the parent-constrained size.
+###block_red_end
+- Ellipsis decisions use the same 0.5 DIP tolerance as Arrange, preventing valid text from being elided at fractional font sizes.
+
+- **`Version`**: `SetIcon` family `v1.13.0`; auto tooltip `v1.17.0`.
+
+## Button
+
+```cpp
+ZSignal&lt;&gt; Clicked;   ZSignal&lt;bool&gt; Toggled;     // Toggled needs SetCheckable(true)
+ZSignal&lt;int&gt; DropSelected;   ZSignal&lt;&gt; DropMenuOpened;   // selected index / menu opened
+Button(const std::wstring&amp; text = L"Button");
+void SetText/SetIcon/SetIconColor(...);
+void SetColors(Color normal, Color hover, Color pressed);   void SetTextColor(Color);
+void SetCornerRadius(float);   void SetHoverAnimationSpeed(float);
+void SetCheckable(bool);  void SetChecked(bool);  bool IsChecked() const;
+void SetAutoRepeat(bool enable, float intervalMs=400);
+void SetAutoSizeToText(bool);   inline static bool AutoSizeToText;   // default true: grow to fit text
+std::shared_ptr&lt;Label&gt; GetLabel();  void SetContent(std::shared_ptr&lt;UIElement&gt;);  void ClearContent();
+void SetDropWriteBack(bool);  void SetDropOpenOnClick(bool);   // two independent switches (2x2)
+void SetDropItems(const std::vector&lt;std::wstring&gt;&amp;, int selected=-1);  void SetDropMenu(std::shared_ptr&lt;Menu&gt;);  void ShowDropMenu();
+```
+- Default `120×36`; `Clicked` fires whenever press+release are both inside the button (**click always calls back**).
+- **Rich content**: the internal `Label` is a real child now, so `GetLabel()-&gt;AddChild(...)` children are laid out/composited/drawn; `SetContent` replaces it with any `UIElement`.
+- **Drop 2x2**: `SetDropWriteBack` controls whether a menu selection writes its text back to the button; `SetDropOpenOnClick` controls whether the button opens the menu after `Clicked`. The menu is **single-select** (the previous choice is marked); selecting fires `DropSelected(index)`, readable via `GetDropSelectedIndex/GetDropSelectedText`. `SetDropItems` is the text-list shortcut; use `SetDropMenu` for custom menus.
+- **Main area / expand zone**: clicking the main area always fires `Clicked`; the right expand zone (separated by a short, theme-coloured divider) **only opens the menu and never fires `Clicked`**; clicking a menu item fires only `DropSelected`, never `Clicked`. With `DropOpenOnClick=false` the main area only calls back; the expand zone still opens the menu.
+- Mouse, keyboard, and UIA `Invoke` share the same activation path; a repeated MouseDown within one press is ignored. If an activation or `Toggled` callback hides, disables, or destroys the button, later logic never accesses the dead button; `DropOpenOnClick` opens the menu only when the button is still alive and available.
+- Auto-repeat stops on key release, pointer cancellation, keyboard focus loss, hiding, or window detachment. Dropdown selection tracks `MenuItem` object identity rather than a stale index: after reordering, `GetDropSelectedIndex()` returns the new position; after removing the item it returns `-1`; and callbacks are not dispatched after the button, menu, or item has been destroyed.
+
+###block_red_start
+**Pitfall**
+
+- `IsChecked()` is meaningless unless checkable; `SetContent` lays out inside the rect left after `padding` and the right arrow.
+###block_red_end
+
+- **`Version`**: since `v1.21.0` a Button **grows to fit its own text by default**; `v1.23.3` adds rich content and the drop 2x2 combinations.
+
+## TextBox (single-line)
+
+```cpp
+ZSignal&lt;const std::wstring&amp;&gt; TextChanged;   ZSignal&lt;&gt; ReturnPressed;
+void SetText(const std::wstring&amp;);   // strips \r\n, truncates to maxLength, clears undo
+void SetPlaceholder(...);  void SetPasswordMode(bool);  void SetMaxLength(int);   // -1 = unlimited
+void SetRevealPassword(bool);  bool IsPasswordRevealed() const;  void TogglePasswordReveal();
+void SetPasswordRevealButtonVisible(bool);  bool IsPasswordRevealButtonVisible() const;
+void SetReadOnly(bool);    void SetInputFilter(std::function&lt;bool(wchar_t)&gt;);
+void SetError(bool);   void SetImeEnabled(bool);        // v1.12.0
+void SetCursorBlinkInterval(float);  void SetCursorColor(Color);  void SetCursorThickness(float);
+void SetFocusedBackgroundColor(Color);  void ClearFocusedBackgroundColor();
+void SetFocusedBorderColor(Color);  void ClearFocusedBorderColor();  void SetIndicatorAlwaysVisible(bool);
+void SelectAll/Copy/Cut/Paste/Undo/Redo();
+int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);
+```
+
+###block_red_start
+**Pitfall**
+
+- `SetImeEnabled(false)` suppresses IME/on-screen keyboard (`IsTextInput()` returns `imeEnabled_`).
+- programmatic `SetText` does **not** create an undo step.
+- `SetMaxLength` counts UTF-16 code units; when a length cut would split a surrogate pair, truncation backs up to before the high surrogate so the pair is never split. User typing and paste both pass through the input filter, length limit, and whole-surrogate-pair validation; when an insertion is rejected, the text remains unchanged.
+- A read-only or disabled `TextBox`/`TextEdit` does not accept drop insertion. Detaching from a window (including the detach phase of a cross-window move) clears focus, hover, mouse capture, pending surrogates, and IME composition state so stale input state cannot enter another window.
+###block_red_end
+
+- **`Version`**: error/indicator/IME `v1.12.0`; `v1.18.0` fixes shift+click semantics.
+
+Password mode is hidden by default; the eye button on the right toggles masked/plain text. Use `SetRevealPassword` / `TogglePasswordReveal` from code, and `SetPasswordRevealButtonVisible(false)` to hide the button.
+
+## TextEdit (multi-line editor / viewer) — v1.18.0
+
+```cpp
+enum class WrapMode { NoWrap, WidgetWidth };
+ZSignal&lt;const std::wstring&amp;&gt; TextChanged;   ZSignal&lt;int,int&gt; CursorPositionChanged;  ZSignal&lt;&gt; SelectionChanged;
+std::wstring ToPlainText() const;  void SetPlainText(const std::wstring&amp;);   // clears undo
+void AppendPlainText(...);  void InsertPlainText(...);
+void SetRichText(const std::vector&lt;std::vector&lt;TextRun&gt;&gt;&amp;);   // forces read-only; TextRun{ text, font, color, underline }
+void SetReadOnly(bool);  void SetShowLineNumbers(bool);  void SetShowNewlines(bool);
+void SetWrapMode(WrapMode);  void SetTabSize(int);  void SetInsertSpaces(bool);
+int GetCursorLine/Column() const;  void SetCursorLineColumn(int,int);   // 0-based
+void SelectLine(int);  void SelectWordAt(int);  bool Find(const std::wstring&amp;, bool fwd=true, bool matchCase=false);
+void EnsureCursorVisible();  float GetScrollOffsetY() const;  void SetScrollOffsetY(float);
+bool UseCache() const override { return false; }
+bool AcceptsTab() const override { return !readOnly_; }
+```
+- Default `Consolas 14`, `320×160`, tabSize 4.
+
+Minimal example:
+```cpp
+auto edit = std::make_shared&lt;TextEdit&gt;();
+edit-&gt;SetPlainText(L"hello\nworld");
+edit-&gt;SetShowLineNumbers(true);
+root-&gt;AddChild(edit);                 // give it a size or let the layout fill it
+```
+
+###block_red_start
+**Pitfall**
+
+- changing wrap width **rebuilds every line layout**.
+- rich text is **read-only**; line/column APIs are **0-based**.
+- because `AcceptsTab` is true, Tab **inserts an indent** (not focus navigation).
+###block_red_end
+
+## ComboBox
+
+```cpp
+ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;&gt; DropDownOpened, DropDownClosed;
+void AddItem/SetItems/InsertItem/RemoveItemAt/ClearItems(...);
+void SetSelectedIndex(int);  int GetSelectedIndex() const;             // filtered/visible index
+void SetSelectedSourceIndex(int);  int GetSelectedSourceIndex() const; // v1.15.0: source index
+void SetItemDisabled(int visibleIndex, bool);   // persists by source index
+void SetEditable(bool);  void SetFilterEnabled(bool);  void ApplyFilter();
+void SetMaxPopupWidth(float);   float GetMaxPopupWidth() const;   // popup width cap
+void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // default false
+```
+
+###block_red_start
+**Pitfall**
+
+- the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds.
+- the popup defaults to a 360 px maximum width; long items ellipsize instead of stretching forever.
+- the collapsed control keeps its configured width by default; opt into growth with `SetAutoSizeToContent(true)`.
+- `GetSelectedIndex()` is the **filtered/visible** index; `SetItemDisabled` persists by **source** index (v1.15.0).
+- `SetSelectedIndex` commits the internal selection, text, and collapsed state before emitting `SelectionChanged`; the callback may replace the data or destroy the control, and execution never touches the old data after it returns. Filtering preserves selection by source index first (stable even for duplicate text); insert/remove adjust the mapping, and automatic selection skips disabled items.
+###block_red_end
+
+- **`Version`**: dropdown geometry/state `v1.12.0`; source-index API `v1.15.0`; the dropdown arrow rotates with expansion progress (smoothstep, `v1.19.0`). Since `v1.31.0`, drawing, hover, click and width clamping share one animated geometry rectangle.</pre></div></div><div class="site-prose"><blockquote>
+<p>Shared pitfalls: text layout is globally cached by <code>(text, box, format)</code>; change internal strings via setters (or you bypass invalidation); <code>Color</code> components are [0,1]; <code>SetEnabled(false)</code> ≠ <code>SetVisible(false)</code>.</p>
+</blockquote>
+<h2 id="label">Label</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-cd37709a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TextOverflow</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Wrap</span><span class="p">,</span><span class="w"> </span><span class="n">Ellipsis</span><span class="w"> </span><span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">HAlign</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="n">Center</span><span class="p">,</span><span class="w"> </span><span class="n">Right</span><span class="w"> </span><span class="p">};</span><span class="w">   </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">VAlign</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Top</span><span class="p">,</span><span class="w"> </span><span class="n">Center</span><span class="p">,</span><span class="w"> </span><span class="n">Bottom</span><span class="w"> </span><span class="p">};</span>
+<span class="n">Label</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sa">L</span><span class="s">""</span><span class="p">);</span><span class="w">   </span><span class="c1">// default empty; no automatic "Label" text</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetText</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">GetText</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetTextFast</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="c1">// pool rebind only: self-dirty, no bubble, no repaint</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">LabelRun</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">text</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">FontSpec</span><span class="o">&gt;</span><span class="w"> </span><span class="n">font</span><span class="p">;</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Color</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">underline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetRichText</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">LabelRun</span><span class="o">&gt;&amp;</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearRichText</span><span class="p">();</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">HasRichText</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RichTextClip</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Clip</span><span class="p">,</span><span class="w"> </span><span class="n">Ellipsis</span><span class="w"> </span><span class="p">};</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetRichTextClip</span><span class="p">(</span><span class="n">RichTextClip</span><span class="p">);</span><span class="w">  </span><span class="n">RichTextClip</span><span class="w"> </span><span class="nf">GetRichTextClip</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetTextColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTextOverflow</span><span class="p">(</span><span class="n">TextOverflow</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetAlignment</span><span class="p">(</span><span class="n">HAlign</span><span class="p">,</span><span class="w"> </span><span class="n">VAlign</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPadding</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Thickness</span><span class="o">&amp;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetBackgroundColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetBackgroundCornerRadius</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetLineSpacing</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetMaxLines</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">   </span><span class="c1">// only meaningful with Wrap</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetImage</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Image</span><span class="o">&gt;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetIcon</span><span class="p">(</span><span class="n">Icon</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">size</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AddChild</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">GetToolTip</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="p">;</span><span class="w">   </span><span class="c1">// auto full-text tooltip when ellipsized (v1.17.0)</span>
+</pre></div>
+<pre id="code-cd37709a" style="display: none;">enum class TextOverflow { Wrap, Ellipsis };
+enum class HAlign { Left, Center, Right };   enum class VAlign { Top, Center, Bottom };
+Label(const std::wstring&amp; text = L"");   // default empty; no automatic "Label" text
+void SetText(const std::wstring&amp;);   std::wstring GetText() const;
+void SetTextFast(const std::wstring&amp;);   // pool rebind only: self-dirty, no bubble, no repaint
+struct LabelRun { std::wstring text; std::optional&lt;FontSpec&gt; font; Color color = Color(0,0,0,0); bool underline = false; };
+void SetRichText(const std::vector&lt;LabelRun&gt;&amp;);  void ClearRichText();  bool HasRichText() const;
+enum class RichTextClip { None, Clip, Ellipsis };  void SetRichTextClip(RichTextClip);  RichTextClip GetRichTextClip() const;
+void SetTextColor(Color);   void SetTextOverflow(TextOverflow);
+void SetAlignment(HAlign, VAlign);   void SetPadding(const Thickness&amp;);
+void SetBackgroundColor(Color);  void SetBackgroundCornerRadius(float);
+void SetLineSpacing(float);  void SetMaxLines(int);   // only meaningful with Wrap
+void SetImage(std::shared_ptr&lt;Image&gt;);   void SetIcon(Icon, float size=0);
+void AddChild(std::shared_ptr&lt;UIElement&gt;);
+std::wstring GetToolTip() const override;   // auto full-text tooltip when ellipsized (v1.17.0)</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>SetTextFast</code> does not repaint — pooled containers (ListView/TableView) use it plus their own repaint. Direct use may look "not updated".</li>
+<li>when both image and glyph are set, <strong>image wins</strong>.</li>
+<li><code>GetDesiredSize()</code> is only the last <code>Measure</code> result; measuring with <code>FLT_MAX</code> gives the ideal size, not the parent-constrained size.</li>
+</ul>
+</div>
+<ul>
+<li>
+<p>Ellipsis decisions use the same 0.5 DIP tolerance as Arrange, preventing valid text from being elided at fractional font sizes.</p>
+</li>
+<li>
+<p><strong><code>Version</code></strong>: <code>SetIcon</code> family <code>v1.13.0</code>; auto tooltip <code>v1.17.0</code>.</p>
+</li>
+</ul>
+<h2 id="button">Button</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-b65ac88e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Clicked</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">     </span><span class="c1">// Toggled needs SetCheckable(true)</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">DropSelected</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">DropMenuOpened</span><span class="p">;</span><span class="w">   </span><span class="c1">// selected index / menu opened</span>
+<span class="n">Button</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sa">L</span><span class="s">"Button"</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SetText</span><span class="o">/</span><span class="n">SetIcon</span><span class="o">/</span><span class="n">SetIconColor</span><span class="p">(...);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetColors</span><span class="p">(</span><span class="n">Color</span><span class="w"> </span><span class="n">normal</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">hover</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">pressed</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTextColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetCornerRadius</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetHoverAnimationSpeed</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetCheckable</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetChecked</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsChecked</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoRepeat</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">enable</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">intervalMs</span><span class="o">=</span><span class="mi">400</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoSizeToText</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">AutoSizeToText</span><span class="p">;</span><span class="w">   </span><span class="c1">// default true: grow to fit text</span>
+<span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetLabel</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetContent</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearContent</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetDropWriteBack</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDropOpenOnClick</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="c1">// two independent switches (2x2)</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetDropItems</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&gt;&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">selected</span><span class="o">=</span><span class="mi">-1</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDropMenu</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ShowDropMenu</span><span class="p">();</span>
+</pre></div>
+<pre id="code-b65ac88e" style="display: none;">ZSignal&lt;&gt; Clicked;   ZSignal&lt;bool&gt; Toggled;     // Toggled needs SetCheckable(true)
+ZSignal&lt;int&gt; DropSelected;   ZSignal&lt;&gt; DropMenuOpened;   // selected index / menu opened
+Button(const std::wstring&amp; text = L"Button");
+void SetText/SetIcon/SetIconColor(...);
+void SetColors(Color normal, Color hover, Color pressed);   void SetTextColor(Color);
+void SetCornerRadius(float);   void SetHoverAnimationSpeed(float);
+void SetCheckable(bool);  void SetChecked(bool);  bool IsChecked() const;
+void SetAutoRepeat(bool enable, float intervalMs=400);
+void SetAutoSizeToText(bool);   inline static bool AutoSizeToText;   // default true: grow to fit text
+std::shared_ptr&lt;Label&gt; GetLabel();  void SetContent(std::shared_ptr&lt;UIElement&gt;);  void ClearContent();
+void SetDropWriteBack(bool);  void SetDropOpenOnClick(bool);   // two independent switches (2x2)
+void SetDropItems(const std::vector&lt;std::wstring&gt;&amp;, int selected=-1);  void SetDropMenu(std::shared_ptr&lt;Menu&gt;);  void ShowDropMenu();</pre>
+</div>
+<ul>
+<li>Default <code>120×36</code>; <code>Clicked</code> fires whenever press+release are both inside the button (<strong>click always calls back</strong>).</li>
+<li><strong>Rich content</strong>: the internal <code>Label</code> is a real child now, so <code>GetLabel()-&gt;AddChild(...)</code> children are laid out/composited/drawn; <code>SetContent</code> replaces it with any <code>UIElement</code>.</li>
+<li><strong>Drop 2x2</strong>: <code>SetDropWriteBack</code> controls whether a menu selection writes its text back to the button; <code>SetDropOpenOnClick</code> controls whether the button opens the menu after <code>Clicked</code>. The menu is <strong>single-select</strong> (the previous choice is marked); selecting fires <code>DropSelected(index)</code>, readable via <code>GetDropSelectedIndex/GetDropSelectedText</code>. <code>SetDropItems</code> is the text-list shortcut; use <code>SetDropMenu</code> for custom menus.</li>
+<li><strong>Main area / expand zone</strong>: clicking the main area always fires <code>Clicked</code>; the right expand zone (separated by a short, theme-coloured divider) <strong>only opens the menu and never fires <code>Clicked</code></strong>; clicking a menu item fires only <code>DropSelected</code>, never <code>Clicked</code>. With <code>DropOpenOnClick=false</code> the main area only calls back; the expand zone still opens the menu.</li>
+<li>Mouse, keyboard, and UIA <code>Invoke</code> share the same activation path; a repeated MouseDown within one press is ignored. If an activation or <code>Toggled</code> callback hides, disables, or destroys the button, later logic never accesses the dead button; <code>DropOpenOnClick</code> opens the menu only when the button is still alive and available.</li>
+<li>Auto-repeat stops on key release, pointer cancellation, keyboard focus loss, hiding, or window detachment. Dropdown selection tracks <code>MenuItem</code> object identity rather than a stale index: after reordering, <code>GetDropSelectedIndex()</code> returns the new position; after removing the item it returns <code>-1</code>; and callbacks are not dispatched after the button, menu, or item has been destroyed.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>IsChecked()</code> is meaningless unless checkable; <code>SetContent</code> lays out inside the rect left after <code>padding</code> and the right arrow.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: since <code>v1.21.0</code> a Button <strong>grows to fit its own text by default</strong>; <code>v1.23.3</code> adds rich content and the drop 2x2 combinations.</li>
+</ul>
+<h2 id="textbox-single-line">TextBox (single-line)</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-6e730def', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;&gt;</span><span class="w"> </span><span class="n">TextChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">ReturnPressed</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetText</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="c1">// strips \r\n, truncates to maxLength, clears undo</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetPlaceholder</span><span class="p">(...);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPasswordMode</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetMaxLength</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">   </span><span class="c1">// -1 = unlimited</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetRevealPassword</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsPasswordRevealed</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">TogglePasswordReveal</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetPasswordRevealButtonVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsPasswordRevealButtonVisible</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetReadOnly</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetInputFilter</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">bool</span><span class="p">(</span><span class="kt">wchar_t</span><span class="p">)</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetError</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetImeEnabled</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">        </span><span class="c1">// v1.12.0</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetCursorBlinkInterval</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetCursorColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetCursorThickness</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetFocusedBackgroundColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearFocusedBackgroundColor</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetFocusedBorderColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearFocusedBorderColor</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetIndicatorAlwaysVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SelectAll</span><span class="o">/</span><span class="n">Copy</span><span class="o">/</span><span class="n">Cut</span><span class="o">/</span><span class="n">Paste</span><span class="o">/</span><span class="n">Undo</span><span class="o">/</span><span class="n">Redo</span><span class="p">();</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">GetSelectionStart</span><span class="o">/</span><span class="n">End</span><span class="o">/</span><span class="n">CursorPosition</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSelection</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="kt">int</span><span class="p">);</span>
+</pre></div>
+<pre id="code-6e730def" style="display: none;">ZSignal&lt;const std::wstring&amp;&gt; TextChanged;   ZSignal&lt;&gt; ReturnPressed;
+void SetText(const std::wstring&amp;);   // strips \r\n, truncates to maxLength, clears undo
+void SetPlaceholder(...);  void SetPasswordMode(bool);  void SetMaxLength(int);   // -1 = unlimited
+void SetRevealPassword(bool);  bool IsPasswordRevealed() const;  void TogglePasswordReveal();
+void SetPasswordRevealButtonVisible(bool);  bool IsPasswordRevealButtonVisible() const;
+void SetReadOnly(bool);    void SetInputFilter(std::function&lt;bool(wchar_t)&gt;);
+void SetError(bool);   void SetImeEnabled(bool);        // v1.12.0
+void SetCursorBlinkInterval(float);  void SetCursorColor(Color);  void SetCursorThickness(float);
+void SetFocusedBackgroundColor(Color);  void ClearFocusedBackgroundColor();
+void SetFocusedBorderColor(Color);  void ClearFocusedBorderColor();  void SetIndicatorAlwaysVisible(bool);
+void SelectAll/Copy/Cut/Paste/Undo/Redo();
+int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>SetImeEnabled(false)</code> suppresses IME/on-screen keyboard (<code>IsTextInput()</code> returns <code>imeEnabled_</code>).</li>
+<li>programmatic <code>SetText</code> does <strong>not</strong> create an undo step.</li>
+<li><code>SetMaxLength</code> counts UTF-16 code units; when a length cut would split a surrogate pair, truncation backs up to before the high surrogate so the pair is never split. User typing and paste both pass through the input filter, length limit, and whole-surrogate-pair validation; when an insertion is rejected, the text remains unchanged.</li>
+<li>A read-only or disabled <code>TextBox</code>/<code>TextEdit</code> does not accept drop insertion. Detaching from a window (including the detach phase of a cross-window move) clears focus, hover, mouse capture, pending surrogates, and IME composition state so stale input state cannot enter another window.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: error/indicator/IME <code>v1.12.0</code>; <code>v1.18.0</code> fixes shift+click semantics.</li>
+</ul>
+<p>Password mode is hidden by default; the eye button on the right toggles masked/plain text. Use <code>SetRevealPassword</code> / <code>TogglePasswordReveal</code> from code, and <code>SetPasswordRevealButtonVisible(false)</code> to hide the button.</p>
+<h2 id="textedit-multi-line-editor-viewer-v1180">TextEdit (multi-line editor / viewer) — v1.18.0</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-434d247b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">WrapMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">NoWrap</span><span class="p">,</span><span class="w"> </span><span class="n">WidgetWidth</span><span class="w"> </span><span class="p">};</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;&gt;</span><span class="w"> </span><span class="n">TextChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CursorPositionChanged</span><span class="p">;</span><span class="w">  </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">SelectionChanged</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">ToPlainText</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPlainText</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="c1">// clears undo</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">AppendPlainText</span><span class="p">(...);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">InsertPlainText</span><span class="p">(...);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetRichText</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">TextRun</span><span class="o">&gt;&gt;&amp;</span><span class="p">);</span><span class="w">   </span><span class="c1">// forces read-only; TextRun{ text, font, color, underline }</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetReadOnly</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetShowLineNumbers</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetShowNewlines</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetWrapMode</span><span class="p">(</span><span class="n">WrapMode</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTabSize</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetInsertSpaces</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">GetCursorLine</span><span class="o">/</span><span class="n">Column</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetCursorLineColumn</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="kt">int</span><span class="p">);</span><span class="w">   </span><span class="c1">// 0-based</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SelectLine</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SelectWordAt</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">Find</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fwd</span><span class="o">=</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">matchCase</span><span class="o">=</span><span class="nb">false</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">EnsureCursorVisible</span><span class="p">();</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetScrollOffsetY</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetScrollOffsetY</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">UseCache</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">AcceptsTab</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">!</span><span class="n">readOnly_</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<pre id="code-434d247b" style="display: none;">enum class WrapMode { NoWrap, WidgetWidth };
+ZSignal&lt;const std::wstring&amp;&gt; TextChanged;   ZSignal&lt;int,int&gt; CursorPositionChanged;  ZSignal&lt;&gt; SelectionChanged;
+std::wstring ToPlainText() const;  void SetPlainText(const std::wstring&amp;);   // clears undo
+void AppendPlainText(...);  void InsertPlainText(...);
+void SetRichText(const std::vector&lt;std::vector&lt;TextRun&gt;&gt;&amp;);   // forces read-only; TextRun{ text, font, color, underline }
+void SetReadOnly(bool);  void SetShowLineNumbers(bool);  void SetShowNewlines(bool);
+void SetWrapMode(WrapMode);  void SetTabSize(int);  void SetInsertSpaces(bool);
+int GetCursorLine/Column() const;  void SetCursorLineColumn(int,int);   // 0-based
+void SelectLine(int);  void SelectWordAt(int);  bool Find(const std::wstring&amp;, bool fwd=true, bool matchCase=false);
+void EnsureCursorVisible();  float GetScrollOffsetY() const;  void SetScrollOffsetY(float);
+bool UseCache() const override { return false; }
+bool AcceptsTab() const override { return !readOnly_; }</pre>
+</div>
+<ul>
+<li>Default <code>Consolas 14</code>, <code>320×160</code>, tabSize 4.</li>
+</ul>
+<p>Minimal example:</p>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-34a28393', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">edit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">TextEdit</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="n">edit</span><span class="o">-&gt;</span><span class="n">SetPlainText</span><span class="p">(</span><span class="sa">L</span><span class="s">"hello</span><span class="se">\n</span><span class="s">world"</span><span class="p">);</span>
+<span class="n">edit</span><span class="o">-&gt;</span><span class="n">SetShowLineNumbers</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span>
+<span class="n">root</span><span class="o">-&gt;</span><span class="n">AddChild</span><span class="p">(</span><span class="n">edit</span><span class="p">);</span><span class="w">                 </span><span class="c1">// give it a size or let the layout fill it</span>
+</pre></div>
+<pre id="code-34a28393" style="display: none;">auto edit = std::make_shared&lt;TextEdit&gt;();
+edit-&gt;SetPlainText(L"hello\nworld");
+edit-&gt;SetShowLineNumbers(true);
+root-&gt;AddChild(edit);                 // give it a size or let the layout fill it</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>changing wrap width <strong>rebuilds every line layout</strong>.</li>
+<li>rich text is <strong>read-only</strong>; line/column APIs are <strong>0-based</strong>.</li>
+<li>because <code>AcceptsTab</code> is true, Tab <strong>inserts an indent</strong> (not focus navigation).</li>
+</ul>
+</div>
+<h2 id="combobox">ComboBox</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-ed327b6f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SelectionChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">DropDownOpened</span><span class="p">,</span><span class="w"> </span><span class="n">DropDownClosed</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">AddItem</span><span class="o">/</span><span class="n">SetItems</span><span class="o">/</span><span class="n">InsertItem</span><span class="o">/</span><span class="n">RemoveItemAt</span><span class="o">/</span><span class="n">ClearItems</span><span class="p">(...);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSelectedIndex</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetSelectedIndex</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">             </span><span class="c1">// filtered/visible index</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSelectedSourceIndex</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetSelectedSourceIndex</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="c1">// v1.15.0: source index</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetItemDisabled</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">visibleIndex</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="c1">// persists by source index</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetEditable</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetFilterEnabled</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ApplyFilter</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetMaxPopupWidth</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetMaxPopupWidth</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// popup width cap</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoSizeToContent</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsAutoSizeToContent</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// default false</span>
+</pre></div>
+<pre id="code-ed327b6f" style="display: none;">ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;&gt; DropDownOpened, DropDownClosed;
+void AddItem/SetItems/InsertItem/RemoveItemAt/ClearItems(...);
+void SetSelectedIndex(int);  int GetSelectedIndex() const;             // filtered/visible index
+void SetSelectedSourceIndex(int);  int GetSelectedSourceIndex() const; // v1.15.0: source index
+void SetItemDisabled(int visibleIndex, bool);   // persists by source index
+void SetEditable(bool);  void SetFilterEnabled(bool);  void ApplyFilter();
+void SetMaxPopupWidth(float);   float GetMaxPopupWidth() const;   // popup width cap
+void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // default false</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>the dropdown draws on the global <code>DrawOverlay</code> and may exceed the control's bounds.</li>
+<li>the popup defaults to a 360 px maximum width; long items ellipsize instead of stretching forever.</li>
+<li>the collapsed control keeps its configured width by default; opt into growth with <code>SetAutoSizeToContent(true)</code>.</li>
+<li><code>GetSelectedIndex()</code> is the <strong>filtered/visible</strong> index; <code>SetItemDisabled</code> persists by <strong>source</strong> index (v1.15.0).</li>
+<li><code>SetSelectedIndex</code> commits the internal selection, text, and collapsed state before emitting <code>SelectionChanged</code>; the callback may replace the data or destroy the control, and execution never touches the old data after it returns. Filtering preserves selection by source index first (stable even for duplicate text); insert/remove adjust the mapping, and automatic selection skips disabled items.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: dropdown geometry/state <code>v1.12.0</code>; source-index API <code>v1.15.0</code>; the dropdown arrow rotates with expansion progress (smoothstep, <code>v1.19.0</code>). Since <code>v1.31.0</code>, drawing, hover, click and width clamping share one animated geometry rectangle.</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../8/index.html"><small>&#8592; Previous</small><strong>Window</strong></a><a class="next" href="../10/index.html"><small>Next &#8594;</small><strong>Selection &amp; input</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="label"><div class="toc-row"><a href="#label" data-target="label">Label</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="button"><div class="toc-row"><a href="#button" data-target="button">Button</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="textbox-single-line"><div class="toc-row"><a href="#textbox-single-line" data-target="textbox-single-line">TextBox (single-line)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="textedit-multi-line-editor-viewer-v1180"><div class="toc-row"><a href="#textedit-multi-line-editor-viewer-v1180" data-target="textedit-multi-line-editor-viewer-v1180">TextEdit (multi-line editor / viewer) — v1.18.0</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="combobox"><div class="toc-row"><a href="#combobox" data-target="combobox">ComboBox</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">&gt; Shared pitfalls: text layout is globally cached by `(text, box, format)`; change internal strings via setters (or you bypass invalidation); `Color` components are [0,1]; `SetEnabled(false)` ≠ `SetVisible(false)`.
+
+## Label
+
+```cpp
+enum class TextOverflow { Wrap, Ellipsis };
+enum class HAlign { Left, Center, Right };   enum class VAlign { Top, Center, Bottom };
+Label(const std::wstring&amp; text = L"");   // default empty; no automatic "Label" text
+void SetText(const std::wstring&amp;);   std::wstring GetText() const;
+void SetTextFast(const std::wstring&amp;);   // pool rebind only: self-dirty, no bubble, no repaint
+struct LabelRun { std::wstring text; std::optional&lt;FontSpec&gt; font; Color color = Color(0,0,0,0); bool underline = false; };
+void SetRichText(const std::vector&lt;LabelRun&gt;&amp;);  void ClearRichText();  bool HasRichText() const;
+enum class RichTextClip { None, Clip, Ellipsis };  void SetRichTextClip(RichTextClip);  RichTextClip GetRichTextClip() const;
+void SetTextColor(Color);   void SetTextOverflow(TextOverflow);
+void SetAlignment(HAlign, VAlign);   void SetPadding(const Thickness&amp;);
+void SetBackgroundColor(Color);  void SetBackgroundCornerRadius(float);
+void SetLineSpacing(float);  void SetMaxLines(int);   // only meaningful with Wrap
+void SetImage(std::shared_ptr&lt;Image&gt;);   void SetIcon(Icon, float size=0);
+void AddChild(std::shared_ptr&lt;UIElement&gt;);
+std::wstring GetToolTip() const override;   // auto full-text tooltip when ellipsized (v1.17.0)
+```
+
+###block_red_start
+**Pitfall**
+
+- `SetTextFast` does not repaint — pooled containers (ListView/TableView) use it plus their own repaint. Direct use may look "not updated".
+- when both image and glyph are set, **image wins**.
+- `GetDesiredSize()` is only the last `Measure` result; measuring with `FLT_MAX` gives the ideal size, not the parent-constrained size.
+###block_red_end
+- Ellipsis decisions use the same 0.5 DIP tolerance as Arrange, preventing valid text from being elided at fractional font sizes.
+
+- **`Version`**: `SetIcon` family `v1.13.0`; auto tooltip `v1.17.0`.
+
+## Button
+
+```cpp
+ZSignal&lt;&gt; Clicked;   ZSignal&lt;bool&gt; Toggled;     // Toggled needs SetCheckable(true)
+ZSignal&lt;int&gt; DropSelected;   ZSignal&lt;&gt; DropMenuOpened;   // selected index / menu opened
+Button(const std::wstring&amp; text = L"Button");
+void SetText/SetIcon/SetIconColor(...);
+void SetColors(Color normal, Color hover, Color pressed);   void SetTextColor(Color);
+void SetCornerRadius(float);   void SetHoverAnimationSpeed(float);
+void SetCheckable(bool);  void SetChecked(bool);  bool IsChecked() const;
+void SetAutoRepeat(bool enable, float intervalMs=400);
+void SetAutoSizeToText(bool);   inline static bool AutoSizeToText;   // default true: grow to fit text
+std::shared_ptr&lt;Label&gt; GetLabel();  void SetContent(std::shared_ptr&lt;UIElement&gt;);  void ClearContent();
+void SetDropWriteBack(bool);  void SetDropOpenOnClick(bool);   // two independent switches (2x2)
+void SetDropItems(const std::vector&lt;std::wstring&gt;&amp;, int selected=-1);  void SetDropMenu(std::shared_ptr&lt;Menu&gt;);  void ShowDropMenu();
+```
+- Default `120×36`; `Clicked` fires whenever press+release are both inside the button (**click always calls back**).
+- **Rich content**: the internal `Label` is a real child now, so `GetLabel()-&gt;AddChild(...)` children are laid out/composited/drawn; `SetContent` replaces it with any `UIElement`.
+- **Drop 2x2**: `SetDropWriteBack` controls whether a menu selection writes its text back to the button; `SetDropOpenOnClick` controls whether the button opens the menu after `Clicked`. The menu is **single-select** (the previous choice is marked); selecting fires `DropSelected(index)`, readable via `GetDropSelectedIndex/GetDropSelectedText`. `SetDropItems` is the text-list shortcut; use `SetDropMenu` for custom menus.
+- **Main area / expand zone**: clicking the main area always fires `Clicked`; the right expand zone (separated by a short, theme-coloured divider) **only opens the menu and never fires `Clicked`**; clicking a menu item fires only `DropSelected`, never `Clicked`. With `DropOpenOnClick=false` the main area only calls back; the expand zone still opens the menu.
+- Mouse, keyboard, and UIA `Invoke` share the same activation path; a repeated MouseDown within one press is ignored. If an activation or `Toggled` callback hides, disables, or destroys the button, later logic never accesses the dead button; `DropOpenOnClick` opens the menu only when the button is still alive and available.
+- Auto-repeat stops on key release, pointer cancellation, keyboard focus loss, hiding, or window detachment. Dropdown selection tracks `MenuItem` object identity rather than a stale index: after reordering, `GetDropSelectedIndex()` returns the new position; after removing the item it returns `-1`; and callbacks are not dispatched after the button, menu, or item has been destroyed.
+
+###block_red_start
+**Pitfall**
+
+- `IsChecked()` is meaningless unless checkable; `SetContent` lays out inside the rect left after `padding` and the right arrow.
+###block_red_end
+
+- **`Version`**: since `v1.21.0` a Button **grows to fit its own text by default**; `v1.23.3` adds rich content and the drop 2x2 combinations.
+
+## TextBox (single-line)
+
+```cpp
+ZSignal&lt;const std::wstring&amp;&gt; TextChanged;   ZSignal&lt;&gt; ReturnPressed;
+void SetText(const std::wstring&amp;);   // strips \r\n, truncates to maxLength, clears undo
+void SetPlaceholder(...);  void SetPasswordMode(bool);  void SetMaxLength(int);   // -1 = unlimited
+void SetRevealPassword(bool);  bool IsPasswordRevealed() const;  void TogglePasswordReveal();
+void SetPasswordRevealButtonVisible(bool);  bool IsPasswordRevealButtonVisible() const;
+void SetReadOnly(bool);    void SetInputFilter(std::function&lt;bool(wchar_t)&gt;);
+void SetError(bool);   void SetImeEnabled(bool);        // v1.12.0
+void SetCursorBlinkInterval(float);  void SetCursorColor(Color);  void SetCursorThickness(float);
+void SetFocusedBackgroundColor(Color);  void ClearFocusedBackgroundColor();
+void SetFocusedBorderColor(Color);  void ClearFocusedBorderColor();  void SetIndicatorAlwaysVisible(bool);
+void SelectAll/Copy/Cut/Paste/Undo/Redo();
+int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);
+```
+
+###block_red_start
+**Pitfall**
+
+- `SetImeEnabled(false)` suppresses IME/on-screen keyboard (`IsTextInput()` returns `imeEnabled_`).
+- programmatic `SetText` does **not** create an undo step.
+- `SetMaxLength` counts UTF-16 code units; when a length cut would split a surrogate pair, truncation backs up to before the high surrogate so the pair is never split. User typing and paste both pass through the input filter, length limit, and whole-surrogate-pair validation; when an insertion is rejected, the text remains unchanged.
+- A read-only or disabled `TextBox`/`TextEdit` does not accept drop insertion. Detaching from a window (including the detach phase of a cross-window move) clears focus, hover, mouse capture, pending surrogates, and IME composition state so stale input state cannot enter another window.
+###block_red_end
+
+- **`Version`**: error/indicator/IME `v1.12.0`; `v1.18.0` fixes shift+click semantics.
+
+Password mode is hidden by default; the eye button on the right toggles masked/plain text. Use `SetRevealPassword` / `TogglePasswordReveal` from code, and `SetPasswordRevealButtonVisible(false)` to hide the button.
+
+## TextEdit (multi-line editor / viewer) — v1.18.0
+
+```cpp
+enum class WrapMode { NoWrap, WidgetWidth };
+ZSignal&lt;const std::wstring&amp;&gt; TextChanged;   ZSignal&lt;int,int&gt; CursorPositionChanged;  ZSignal&lt;&gt; SelectionChanged;
+std::wstring ToPlainText() const;  void SetPlainText(const std::wstring&amp;);   // clears undo
+void AppendPlainText(...);  void InsertPlainText(...);
+void SetRichText(const std::vector&lt;std::vector&lt;TextRun&gt;&gt;&amp;);   // forces read-only; TextRun{ text, font, color, underline }
+void SetReadOnly(bool);  void SetShowLineNumbers(bool);  void SetShowNewlines(bool);
+void SetWrapMode(WrapMode);  void SetTabSize(int);  void SetInsertSpaces(bool);
+int GetCursorLine/Column() const;  void SetCursorLineColumn(int,int);   // 0-based
+void SelectLine(int);  void SelectWordAt(int);  bool Find(const std::wstring&amp;, bool fwd=true, bool matchCase=false);
+void EnsureCursorVisible();  float GetScrollOffsetY() const;  void SetScrollOffsetY(float);
+bool UseCache() const override { return false; }
+bool AcceptsTab() const override { return !readOnly_; }
+```
+- Default `Consolas 14`, `320×160`, tabSize 4.
+
+Minimal example:
+```cpp
+auto edit = std::make_shared&lt;TextEdit&gt;();
+edit-&gt;SetPlainText(L"hello\nworld");
+edit-&gt;SetShowLineNumbers(true);
+root-&gt;AddChild(edit);                 // give it a size or let the layout fill it
+```
+
+###block_red_start
+**Pitfall**
+
+- changing wrap width **rebuilds every line layout**.
+- rich text is **read-only**; line/column APIs are **0-based**.
+- because `AcceptsTab` is true, Tab **inserts an indent** (not focus navigation).
+###block_red_end
+
+## ComboBox
+
+```cpp
+ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;&gt; DropDownOpened, DropDownClosed;
+void AddItem/SetItems/InsertItem/RemoveItemAt/ClearItems(...);
+void SetSelectedIndex(int);  int GetSelectedIndex() const;             // filtered/visible index
+void SetSelectedSourceIndex(int);  int GetSelectedSourceIndex() const; // v1.15.0: source index
+void SetItemDisabled(int visibleIndex, bool);   // persists by source index
+void SetEditable(bool);  void SetFilterEnabled(bool);  void ApplyFilter();
+void SetMaxPopupWidth(float);   float GetMaxPopupWidth() const;   // popup width cap
+void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // default false
+```
+
+###block_red_start
+**Pitfall**
+
+- the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds.
+- the popup defaults to a 360 px maximum width; long items ellipsize instead of stretching forever.
+- the collapsed control keeps its configured width by default; opt into growth with `SetAutoSizeToContent(true)`.
+- `GetSelectedIndex()` is the **filtered/visible** index; `SetItemDisabled` persists by **source** index (v1.15.0).
+- `SetSelectedIndex` commits the internal selection, text, and collapsed state before emitting `SelectionChanged`; the callback may replace the data or destroy the control, and execution never touches the old data after it returns. Filtering preserves selection by source index first (stable even for duplicate text); insert/remove adjust the mapping, and automatic selection skips disabled items.
+###block_red_end
+
+- **`Version`**: dropdown geometry/state `v1.12.0`; source-index API `v1.15.0`; the dropdown arrow rotates with expansion progress (smoothstep, `v1.19.0`). Since `v1.31.0`, drawing, hover, click and width clamping share one animated geometry rectangle.</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

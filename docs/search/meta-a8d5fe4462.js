@@ -1,0 +1,1 @@
+window.MD2HTML_SEARCH_META={"shards":["search/shard-000-546a0fec11.js","search/shard-001-55be7a8e95.js","search/shard-002-8e32908353.js"],"weights":{"title":10.0,"page":4.0,"group":2.0,"description":2.0,"text":1.0,"prefix":4.0},"prefix":true};

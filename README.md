@@ -9,7 +9,7 @@
 - **系统窗口能力。** 应用级 / 单窗口截屏保护，以及可恢复的无边框显示器全屏。
 
 
-**👉 [下载 Release Demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [在线 API](https://zhc9968.github.io/ZufyUI/docs/API.html) · [English](README.en.md) · MIT
+**👉 [下载 Release Demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [在线 API](https://zhc9968.github.io/ZufyUI/docs/api/) · [English](README.en.md) · MIT
 
 ![ZufyUI Demo](docs/images/demo-main.png)
 
@@ -98,7 +98,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 ![自定义标题栏](docs/images/custom-titlebar.png)
 
 **第 4 步：接下来看什么**
-- 布局与控件总览：[API 参考 · 布局系统 / 基础控件](https://zhc9968.github.io/ZufyUI/docs/API.html)
+- 布局与控件总览：[API 参考 · 布局系统 / 基础控件](https://zhc9968.github.io/ZufyUI/docs/api/)
 - 数据界面（列表 / 表格 / 树）：API 参考「数据视图」章
 - 画图表：API 参考「图表」章（`BarChart` / `LineChart` / `PieChart`）
 - 窗口周边（标题栏 / 托盘 / 系统对话框）：API 参考「窗口周边」章
@@ -112,7 +112,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 
 ## 功能总览
 
-> 下面按模块列出**当前已实现**的主要能力。API 细节、默认值与易错点见 [在线 API](https://zhc9968.github.io/ZufyUI/docs/API.html)（[源文件](docs/src/API.md)）；逐项变更见 [CHANGELOG.md](CHANGELOG.md)。
+> 下面按模块列出**当前已实现**的主要能力。API 细节、默认值与易错点见 [在线 API](https://zhc9968.github.io/ZufyUI/docs/api/)（[源文件](docs/src/API.md)）；逐项变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 <details>
 <summary>展开查看完整模块清单（布局 / 控件 / 数据视图 / 图表 / 主题 / 原生嵌入 …）</summary>
@@ -387,8 +387,8 @@ ZufyUI/
 ## 文档
 
 - 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
-- API 参考（中文，24 章）：<https://zhc9968.github.io/ZufyUI/docs/API.html>
-- API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/API.en.html>
+- API 参考（中文，24 章）：<https://zhc9968.github.io/ZufyUI/docs/api/>
+- API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/en/api/>
 - 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（入口：[docs/README.md](docs/README.md)）
 
 ## 第三方代码与致谢

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Theme (v1.19.0+)">
+    <title>Theme system · ZufyUI Documentation</title>
+    <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/18/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="index.html" aria-current="page">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Theme system</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Theme system</h1><p class="site-doc-lead">Theme (v1.19.0+)</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>```cpp
+// semantic color roles (look colors up by ROLE, not by control)
+enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
+    Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
+    Control, ControlHover, ControlPressed, ControlDisabled,
+    Accent, AccentHover, AccentPressed,
+    Border, Divider, FocusRing, Selection,
+    ScrollTrack, ScrollThumb, ScrollThumbHover,
+    Danger, Warning, Success, Info, Shadow, Count };
+struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
+    Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
+    static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
+
+// app level
+void ThemeManager::SetAppTheme(const Theme&amp;);   void ThemeManager::SetLight/DarkAppTheme();
+Theme&amp; ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
+// follow system (registry AppsUseLightTheme + DWM AccentColor; auto re-resolve on WM_SETTINGCHANGE etc.)
+void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
+bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
+// test hook: emulate the system theme (bypass the registry)
+void ThemeManager::DebugForceSystemTheme(bool enable, bool dark, bool highContrast);
+// color remap: any hard-coded color → theme color (exact table; passthrough + keeps alpha on miss)
+void ThemeManager::SetColorMap(std::unordered_map&lt;uint32_t, Color&gt;);   Color ThemeManager::Map(Color);
+// Hook registration: returns a RAII HookHandle (auto-disconnect on destruction); own fixed hooks use RegisterHookPermanent.
+HookHandle ThemeManager::RegisterHook(std::function&lt;void(const Theme&amp;)&gt;);
+HookHandle ThemeManager::RegisterSubtreeApplier(std::function&lt;void(UIElement*, const Theme&amp;)&gt;);
+// debug: theme name + each Role as AARRGGBB (debug channel cmd 23 GetTheme)
+std::wstring ThemeManager::Dump();
+
+// window level
+void Window::SetTheme(const Theme&amp;);   const Theme&amp; Window::GetTheme();
+void Window::SetUseAppTheme(bool = true);   bool Window::IsUsingAppTheme();   void Window::RefreshTheme();
+ZSignal&lt;Window*&gt; UIZSignals::ThemeChanged;   // nullptr = app-wide
+ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // re-apply to visible subtree after page/tab switch
+```
+- Color priority: **explicit instance color &gt; window theme &gt; app theme**. Once a control's `Set*Color` is called explicitly it is flagged "user-colored" and the theme **no longer overrides it**; all other controls follow the theme.
+- `Theme::surfaceOpacity` defaults to `0.40` for large surfaces (Card, List/Table/Tree, Tab content, Expander, Drawer), allowing the window Acrylic/Mica through; High Contrast defaults to `1.0`. Adjust globally with `ThemeManager::SetSurfaceOpacity()` or per element with `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity`.
+
+###block_red_start
+**Pitfall**
+
+- `Backdrop` is the **window/background base color** (white in light, black in dark); after an explicit `SetBackdrop/SetBackgroundColor` tint, the theme no longer changes it.
+###block_red_end
+
+- **`Version`**: introduced in `v1.19.0`; window periphery (caption buttons) follows the **system** theme, not the window theme; `WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` auto re-resolve.</pre></div></div><div class="site-prose"><div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-9a2fcb7a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="c1">// semantic color roles (look colors up by ROLE, not by control)</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ThemeRole</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">,</span><span class="w"> </span><span class="n">TextSecondary</span><span class="p">,</span><span class="w"> </span><span class="n">TextDisabled</span><span class="p">,</span><span class="w"> </span><span class="n">TextOnAccent</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Surface</span><span class="p">,</span><span class="w"> </span><span class="n">SurfaceAlt</span><span class="p">,</span><span class="w"> </span><span class="n">SurfaceRaised</span><span class="p">,</span><span class="w"> </span><span class="n">Backdrop</span><span class="p">,</span><span class="w"> </span><span class="n">Overlay</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Control</span><span class="p">,</span><span class="w"> </span><span class="n">ControlHover</span><span class="p">,</span><span class="w"> </span><span class="n">ControlPressed</span><span class="p">,</span><span class="w"> </span><span class="n">ControlDisabled</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Accent</span><span class="p">,</span><span class="w"> </span><span class="n">AccentHover</span><span class="p">,</span><span class="w"> </span><span class="n">AccentPressed</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Border</span><span class="p">,</span><span class="w"> </span><span class="n">Divider</span><span class="p">,</span><span class="w"> </span><span class="n">FocusRing</span><span class="p">,</span><span class="w"> </span><span class="n">Selection</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ScrollTrack</span><span class="p">,</span><span class="w"> </span><span class="n">ScrollThumb</span><span class="p">,</span><span class="w"> </span><span class="n">ScrollThumbHover</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Danger</span><span class="p">,</span><span class="w"> </span><span class="n">Warning</span><span class="p">,</span><span class="w"> </span><span class="n">Success</span><span class="p">,</span><span class="w"> </span><span class="n">Info</span><span class="p">,</span><span class="w"> </span><span class="n">Shadow</span><span class="p">,</span><span class="w"> </span><span class="n">Count</span><span class="w"> </span><span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">Theme</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">colors</span><span class="p">[(</span><span class="kt">int</span><span class="p">)</span><span class="n">ThemeRole</span><span class="o">::</span><span class="n">Count</span><span class="p">];</span><span class="w"> </span><span class="n">FontSpec</span><span class="w"> </span><span class="n">font</span><span class="p">,</span><span class="w"> </span><span class="n">fontCaption</span><span class="p">,</span><span class="w"> </span><span class="n">fontMono</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">cornerRadius</span><span class="p">;</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">surfaceOpacity</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">isDark</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">name</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Color</span><span class="w"> </span><span class="nf">Get</span><span class="p">(</span><span class="n">ThemeRole</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">Set</span><span class="p">(</span><span class="n">ThemeRole</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="p">);</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">Theme</span><span class="w"> </span><span class="nf">Light</span><span class="p">();</span><span class="w">   </span><span class="k">static</span><span class="w"> </span><span class="n">Theme</span><span class="w"> </span><span class="nf">Dark</span><span class="p">();</span><span class="w">   </span><span class="k">static</span><span class="w"> </span><span class="n">Theme</span><span class="w"> </span><span class="nf">HighContrast</span><span class="p">();</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// app level</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetAppTheme</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Theme</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="n">ThemeManager</span><span class="o">::</span><span class="n">SetLight</span><span class="o">/</span><span class="n">DarkAppTheme</span><span class="p">();</span>
+<span class="n">Theme</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">ThemeManager::AppTheme</span><span class="p">();</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">ThemeManager::IsDark</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetSurfaceOpacity</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">   </span><span class="kt">float</span><span class="w"> </span><span class="nf">ThemeManager::GetSurfaceOpacity</span><span class="p">();</span>
+<span class="c1">// follow system (registry AppsUseLightTheme + DWM AccentColor; auto re-resolve on WM_SETTINGCHANGE etc.)</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetFollowSystem</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">ThemeManager::IsFollowingSystem</span><span class="p">();</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">ThemeManager::SystemPrefersDark</span><span class="p">();</span><span class="w">   </span><span class="n">Color</span><span class="w"> </span><span class="nf">ThemeManager::SystemAccent</span><span class="p">();</span><span class="w">   </span><span class="n">Theme</span><span class="w"> </span><span class="nf">ThemeManager::SystemTheme</span><span class="p">();</span>
+<span class="c1">// test hook: emulate the system theme (bypass the registry)</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::DebugForceSystemTheme</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">enable</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">dark</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">highContrast</span><span class="p">);</span>
+<span class="c1">// color remap: any hard-coded color → theme color (exact table; passthrough + keeps alpha on miss)</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ThemeManager::SetColorMap</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">unordered_map</span><span class="o">&lt;</span><span class="kt">uint32_t</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="o">&gt;</span><span class="p">);</span><span class="w">   </span><span class="n">Color</span><span class="w"> </span><span class="nf">ThemeManager::Map</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
+<span class="c1">// Hook registration: returns a RAII HookHandle (auto-disconnect on destruction); own fixed hooks use RegisterHookPermanent.</span>
+<span class="n">HookHandle</span><span class="w"> </span><span class="nf">ThemeManager::RegisterHook</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Theme</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="n">HookHandle</span><span class="w"> </span><span class="nf">ThemeManager::RegisterSubtreeApplier</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">UIElement</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Theme</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="c1">// debug: theme name + each Role as AARRGGBB (debug channel cmd 23 GetTheme)</span>
+<span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">ThemeManager::Dump</span><span class="p">();</span>
+
+<span class="c1">// window level</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">Window::SetTheme</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Theme</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="k">const</span><span class="w"> </span><span class="n">Theme</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">Window::GetTheme</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">Window::SetUseAppTheme</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">Window::IsUsingAppTheme</span><span class="p">();</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">Window::RefreshTheme</span><span class="p">();</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">UIZSignals</span><span class="o">::</span><span class="n">ThemeChanged</span><span class="p">;</span><span class="w">   </span><span class="c1">// nullptr = app-wide</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">UIZSignals</span><span class="o">::</span><span class="n">ThemeReapply</span><span class="p">;</span><span class="w">   </span><span class="c1">// re-apply to visible subtree after page/tab switch</span>
+</pre></div>
+<pre id="code-9a2fcb7a" style="display: none;">// semantic color roles (look colors up by ROLE, not by control)
+enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
+    Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
+    Control, ControlHover, ControlPressed, ControlDisabled,
+    Accent, AccentHover, AccentPressed,
+    Border, Divider, FocusRing, Selection,
+    ScrollTrack, ScrollThumb, ScrollThumbHover,
+    Danger, Warning, Success, Info, Shadow, Count };
+struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
+    Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
+    static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
+
+// app level
+void ThemeManager::SetAppTheme(const Theme&amp;);   void ThemeManager::SetLight/DarkAppTheme();
+Theme&amp; ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
+// follow system (registry AppsUseLightTheme + DWM AccentColor; auto re-resolve on WM_SETTINGCHANGE etc.)
+void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
+bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
+// test hook: emulate the system theme (bypass the registry)
+void ThemeManager::DebugForceSystemTheme(bool enable, bool dark, bool highContrast);
+// color remap: any hard-coded color → theme color (exact table; passthrough + keeps alpha on miss)
+void ThemeManager::SetColorMap(std::unordered_map&lt;uint32_t, Color&gt;);   Color ThemeManager::Map(Color);
+// Hook registration: returns a RAII HookHandle (auto-disconnect on destruction); own fixed hooks use RegisterHookPermanent.
+HookHandle ThemeManager::RegisterHook(std::function&lt;void(const Theme&amp;)&gt;);
+HookHandle ThemeManager::RegisterSubtreeApplier(std::function&lt;void(UIElement*, const Theme&amp;)&gt;);
+// debug: theme name + each Role as AARRGGBB (debug channel cmd 23 GetTheme)
+std::wstring ThemeManager::Dump();
+
+// window level
+void Window::SetTheme(const Theme&amp;);   const Theme&amp; Window::GetTheme();
+void Window::SetUseAppTheme(bool = true);   bool Window::IsUsingAppTheme();   void Window::RefreshTheme();
+ZSignal&lt;Window*&gt; UIZSignals::ThemeChanged;   // nullptr = app-wide
+ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // re-apply to visible subtree after page/tab switch</pre>
+</div>
+<ul>
+<li>Color priority: <strong>explicit instance color &gt; window theme &gt; app theme</strong>. Once a control's <code>Set*Color</code> is called explicitly it is flagged "user-colored" and the theme <strong>no longer overrides it</strong>; all other controls follow the theme.</li>
+<li><code>Theme::surfaceOpacity</code> defaults to <code>0.40</code> for large surfaces (Card, List/Table/Tree, Tab content, Expander, Drawer), allowing the window Acrylic/Mica through; High Contrast defaults to <code>1.0</code>. Adjust globally with <code>ThemeManager::SetSurfaceOpacity()</code> or per element with <code>SetSurfaceOpacity()</code> / <code>StyleTokens::SurfaceOpacity</code>.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>Backdrop</code> is the <strong>window/background base color</strong> (white in light, black in dark); after an explicit <code>SetBackdrop/SetBackgroundColor</code> tint, the theme no longer changes it.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: introduced in <code>v1.19.0</code>; window periphery (caption buttons) follows the <strong>system</strong> theme, not the window theme; <code>WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE</code> auto re-resolve.</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../17/index.html"><small>&#8592; Previous</small><strong>Drag &amp; Drop, cards</strong></a><a class="next" href="../19/index.html"><small>Next &#8594;</small><strong>Style Provider</strong></a></nav></div></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">```cpp
+// semantic color roles (look colors up by ROLE, not by control)
+enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
+    Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
+    Control, ControlHover, ControlPressed, ControlDisabled,
+    Accent, AccentHover, AccentPressed,
+    Border, Divider, FocusRing, Selection,
+    ScrollTrack, ScrollThumb, ScrollThumbHover,
+    Danger, Warning, Success, Info, Shadow, Count };
+struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
+    Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
+    static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
+
+// app level
+void ThemeManager::SetAppTheme(const Theme&amp;);   void ThemeManager::SetLight/DarkAppTheme();
+Theme&amp; ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
+// follow system (registry AppsUseLightTheme + DWM AccentColor; auto re-resolve on WM_SETTINGCHANGE etc.)
+void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
+bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
+// test hook: emulate the system theme (bypass the registry)
+void ThemeManager::DebugForceSystemTheme(bool enable, bool dark, bool highContrast);
+// color remap: any hard-coded color → theme color (exact table; passthrough + keeps alpha on miss)
+void ThemeManager::SetColorMap(std::unordered_map&lt;uint32_t, Color&gt;);   Color ThemeManager::Map(Color);
+// Hook registration: returns a RAII HookHandle (auto-disconnect on destruction); own fixed hooks use RegisterHookPermanent.
+HookHandle ThemeManager::RegisterHook(std::function&lt;void(const Theme&amp;)&gt;);
+HookHandle ThemeManager::RegisterSubtreeApplier(std::function&lt;void(UIElement*, const Theme&amp;)&gt;);
+// debug: theme name + each Role as AARRGGBB (debug channel cmd 23 GetTheme)
+std::wstring ThemeManager::Dump();
+
+// window level
+void Window::SetTheme(const Theme&amp;);   const Theme&amp; Window::GetTheme();
+void Window::SetUseAppTheme(bool = true);   bool Window::IsUsingAppTheme();   void Window::RefreshTheme();
+ZSignal&lt;Window*&gt; UIZSignals::ThemeChanged;   // nullptr = app-wide
+ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // re-apply to visible subtree after page/tab switch
+```
+- Color priority: **explicit instance color &gt; window theme &gt; app theme**. Once a control's `Set*Color` is called explicitly it is flagged "user-colored" and the theme **no longer overrides it**; all other controls follow the theme.
+- `Theme::surfaceOpacity` defaults to `0.40` for large surfaces (Card, List/Table/Tree, Tab content, Expander, Drawer), allowing the window Acrylic/Mica through; High Contrast defaults to `1.0`. Adjust globally with `ThemeManager::SetSurfaceOpacity()` or per element with `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity`.
+
+###block_red_start
+**Pitfall**
+
+- `Backdrop` is the **window/background base color** (white in light, black in dark); after an explicit `SetBackdrop/SetBackgroundColor` tint, the theme no longer changes it.
+###block_red_end
+
+- **`Version`**: introduced in `v1.19.0`; window periphery (caption buttons) follows the **system** theme, not the window theme; `WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` auto re-resolve.</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

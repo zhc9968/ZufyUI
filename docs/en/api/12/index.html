@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ScrollViewer, ScrollBar, SplitView, Drawer, TabView">
+    <title>Containers &amp; scrolling · ZufyUI Documentation</title>
+    <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/12/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="index.html" aria-current="page">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Containers &amp; scrolling</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Containers &amp; scrolling</h1><p class="site-doc-lead">ScrollViewer, ScrollBar, SplitView, Drawer, TabView</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>## ScrollViewer
+
+```cpp
+enum class ScrollBarVisibility { Auto, Always, Hidden };
+ZSignal&lt;float,float&gt; ScrollChanged;
+void SetContent(std::shared_ptr&lt;UIElement&gt;);
+void SetVertical/HorizontalScrollEnabled(bool);
+void SetVertical/HorizontalScrollBarVisibility(ScrollBarVisibility);
+void SetScrollBarWidth(float);  void SetScrollWheelStep(float);  void SetAnimationSpeed(float);
+void ScrollTo(float x,float y,bool animated=true);  void ScrollBy(...);
+float GetScrollOffsetX/Y() const;
+```
+
+###block_red_start
+**Pitfall**
+
+- `Hidden` still allows programmatic/wheel scrolling.
+- Default wheel step is 42 DIP with `animationSpeed = 14` and frame-wise exponential smoothing; `SetScrollWheelStep` changes distance and `SetAnimationSpeed` changes convergence speed. High-frequency wheel/trackpad events no longer restart the animation origin.
+###block_red_end
+
+- **`Version`**: `v1.18.0` — `ScrollViewer::UseCache()==false`.
+
+## ScrollBar (standalone, reusable)
+
+```cpp
+std::function&lt;void(float value, bool animate)&gt; ValueChanged;
+explicit ScrollBar(bool vertical);
+void SetRange(float value, float maxValue, float viewportSize);   // host pushes each frame
+void SetBarWidth(float);  void SetMinLength(float);  void SetHitExtra(float);
+void SetColors(D2D1_COLOR_F thumb, D2D1_COLOR_F hoverThumb, D2D1_COLOR_F track);
+void SetIdleDelay(float);  void SetAutoShrink(bool);  void MarkActive();
+inline static float ShrunkWidthRatio;   // default 0.30
+```
+- Drag → `animate=false`; track click → `animate=true`. Hover expands, idle shrinks; hosts reserve gutter space via `ShrunkWidthRatio`.
+
+###block_red_start
+**Pitfall**
+
+- `ValueChanged` is a `std::function` (not `ZSignal`), signature `(float, bool)`.
+- the idle-shrink countdown is **not** counted as an active animation — otherwise it put the whole window into animation mode and stopped data repaints from landing. Cost: idle shrink is **lazy** (triggered by the next frame).
+###block_red_end
+
+- **`Version`**: reusable since `v1.11.0`; `ShrunkWidthRatio` `v1.13.0`.
+
+## SplitView
+
+```cpp
+enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
+ZSignal&lt;float&gt; SplitChanged;
+void SetFirst/SetSecond(std::shared_ptr&lt;UIElement&gt;);
+void SetSplitRatio(float);  void SetSplitterWidth(float);  void SetMinFirst/MinSecond(float);
+void SetInsufficientSpaceDefaultSide(int);  int GetInsufficientSpaceDefaultSide() const;
+void SetAutoCollapseOnInsufficientSpace(bool);  bool GetAutoCollapseOnInsufficientSpace() const;
+ZSignal&lt;int&gt; CollapsedChanged;   // 0=expanded 1=first pane 2=second pane
+void SetCollapseEnabled(bool);   bool IsCollapseEnabled() const;   void SetCollapseThreshold(float);
+void CollapseFirst/CollapseSecond();   void Expand();   bool IsFirstCollapsed/IsSecondCollapsed() const;
+void SetExpandButtonColors(Color,Color,Color);   void SetExpandButtonSize(float w,float h);
+void SwitchToFirst/SwitchToSecond(bool animate = true);  void SwitchToPane(int side, bool animate = true);
+void SetSwitchAnimationDuration(float);  void SetSwitchAnimationEasing(Easing);
+bool IsSwitching() const;  float GetSwitchProgress() const;  int GetActivePane() const;
+ZSignal&lt;int&gt; ActivePaneChanged;   // 1=first, 2=second
+bool UseCache() const override { return false; }
+```
+- **Collapse (`v1.21.0`)**: drag the splitter to within `CollapseThreshold` (default 28px) of one side's edge → a translucent accent **overlay plus an arrow pointing in the collapse direction fades in ON TOP OF that pane's content** (the content is *not* changed yet); the pane actually collapses **on mouse release** (its size eases from the current value to 0). Once collapsed, a small button appears at that edge (rounded light grey + arrow pointing in the expand direction + hover easing); clicking it eases that side from 0 to its **minimum limit** (`SetMinFirst/MinSecond`, or back to the pre-collapse ratio if no minimum is set). The whole feature can be turned off with `SetCollapseEnabled(false)`.
+- **Full-pane switch (v1.28.0)**: `SwitchToFirst/Second` slides from one fully expanded pane to the other (PageHost-style) even when both panes cannot fit at once; duration/easing are configurable, and the collapse state is committed with `ActivePaneChanged` when the transition finishes.
+- When the available space cannot fit `minFirst + minSecond`, the expand button stays visible but is greyed out and non-interactive; it becomes enabled again when enough space returns.
+
+###block_red_start
+**Pitfall**
+
+- `Orientation` naming is counter-intuitive (`Vertical` = vertical splitter, horizontal arrangement).
+- the overlay is an internal `Overlay` **child element placed last** (the framework draws children in order), which is why it naturally ends up above both panes; do not try to paint such decorations from `SplitView::Draw` (the children would cover them).
+###block_red_end
+
+- **`Version`**: `v1.12.0`; NaN/Inf guard `v1.14.0`; collapse + expand button `v1.21.0`.
+
+## Drawer (v1.25.0)
+
+```cpp
+enum class DrawerSide { Left, Right, Top, Bottom };
+enum class DrawerMode { Overlay, Push, Permanent };
+ZSignal&lt;bool&gt; OpenChanged;  ZSignal&lt;&gt; Opened, Closed, ScrimClicked;
+void SetContent/SetPanel(std::shared_ptr&lt;UIElement&gt;);
+void SetSide(DrawerSide);  void SetMode(DrawerMode);  void SetPanelSize(float);
+void SetPanelPadding(const Thickness&amp;);  void SetPanelCornerRadius(float);
+void SetPanelBackgroundColor(Color);  void SetPanelBorderColor(Color);
+void SetPanelShadow(bool);  void SetPanelShadowColor(Color);
+void SetContentBorder(bool);  void SetContentBorderColor(Color);  void SetContentBorderCornerRadius(float);
+void SetScrimColor(Color);  void SetScrimOpacity(float);  void SetModal(bool);
+void SetDismissOnScrimClick(bool);  void SetDismissOnEscape(bool);
+void SetFocusOnOpen(std::shared_ptr&lt;UIElement&gt;);
+void SetAnimationDuration(float);  void SetAnimationEasing(Easing);
+void Open/Close/Toggle();  bool IsOpen/IsAnimating() const;  float GetOpenProgress() const;
+```
+###block_list_start
+###block_item_start
+**Overlay**
+
+Rounded scrim over content; dismiss with outside click or Esc. Good for navigation and filters.
+###block_item_end
+###block_item_start
+**Push**
+
+Content yields while the panel is open and participates in layout; good for list + detail side by side.
+###block_item_end
+###block_item_start
+**Permanent**
+
+Always open, no animation/scrim, `Close` ignored; good for persistent navigation or settings.
+###block_item_end
+###block_list_end
+
+###block_green_start
+**Recommended**
+
+Use `Drawer` as the root layout or a `GridLayout` cell; Overlay for temporary content, Push when content should shrink, Permanent for long-lived navigation. Put panel content in `SetPanel` and the main content in `SetContent`.
+###block_green_end
+
+###block_orange_start
+
+###block_red_start
+**Pitfall**
+
+- `SetContent` is the main content (covered/yielded by the drawer); `SetPanel` is the drawer panel. Putting panel content in `SetContent` skips the panel background, padding, rounded corners and shadow.
+- `SetPanelSize` is the **outer** panel size; the default 16 px padding is subtracted from the panel content (e.g. outer `200` leaves `168` for content). Increase `SetPanelSize` or reduce `SetPanelPadding` when the panel needs more room.
+- `Drawer` is a layout control and covers only its own arranged rect (the root layout or one `GridLayout` cell), **not** the window title bar/menu bar. Put it at the outermost level of the area you want to dim.
+- `Open()` sets the target state and raises `OpenChanged` immediately; `Opened`/`Closed` fire only after the animation ends. `IsOpen()` returns the target state, not the current progress; use `IsAnimating()` / `GetOpenProgress()` during a transition.
+- `Permanent` forces open, progress 1, no animation/scrim; `Close()` / `SetOpen(false)` are ignored. Switching back to Overlay/Push **does not auto-close**; call `Close()` explicitly.
+- the scrim exists only in Overlay; `SetDismissOnScrimClick` / `ScrimClicked` work only with `SetModal(true)` and progress &gt; 0. With `SetModal(false)`, clicks reach the content and `ScrimClicked` never fires.
+- `SetScrimOpacity(0)` makes the scrim visually transparent but keeps modal hit-testing (clicks are still blocked); use `SetModal(false)` for click-through.
+- `SetContentBorder` is drawn only in Overlay; Push/Permanent have no content border. The inner layers of `SetPanelShadow` are covered by the opaque panel background; only the outer shadow remains, and the border is painted last.
+- Esc handling and `SetFocusOnOpen` require the `Drawer` to be attached to a `Window`; before attach, no Esc handler is registered and focus is not applied.
+###block_red_end
+
+- **`Version`**: `v1.25.0`.
+
+## TabView
+
+```cpp
+struct Tab { std::shared_ptr&lt;Label&gt; label; std::shared_ptr&lt;Page&gt; page; bool closable; ... };
+ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;int&gt; TabCloseRequested;
+int  AddTab(const std::wstring&amp;, std::shared_ptr&lt;UIElement&gt; content=nullptr, bool closable=false, int id=-1);
+int  AddTab(std::shared_ptr&lt;Label&gt;, ...);  int FindTabById(int) const;  int GetTabId(int) const;  bool RemoveTabById(int);
+void InsertTab(int, ...);  void RemoveTab(int);  void ClearTabs();
+void SetTabTitle(int, const std::wstring&amp;);  void SetTabLabel(int, std::shared_ptr&lt;Label&gt;);  void SetTabContent(int, ...);
+void SetSelectedIndex(int);  int GetSelectedIndex() const;
+void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransitionDirection(bool);
+```
+
+###block_red_start
+**Pitfall**
+
+- content is hosted by an internal `PageHost`; `AddTab` auto-selects the first tab and raises `SelectionChanged`.
+- `SetSelectedIndex`/switching is **asynchronous** (settles after the transition); `GetSelectedContent()`/index may be stale during it.
+###block_red_end
+
+- **`Version`**: `v1.11.0`; Label-based titles + `SetTabLabel` `v1.13.0`; locking `v1.15.0`.</pre></div></div><div class="site-prose"><h2 id="scrollviewer">ScrollViewer</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-4f36bb13', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ScrollBarVisibility</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Auto</span><span class="p">,</span><span class="w"> </span><span class="n">Always</span><span class="p">,</span><span class="w"> </span><span class="n">Hidden</span><span class="w"> </span><span class="p">};</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">float</span><span class="p">,</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ScrollChanged</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetContent</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SetVertical</span><span class="o">/</span><span class="n">HorizontalScrollEnabled</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SetVertical</span><span class="o">/</span><span class="n">HorizontalScrollBarVisibility</span><span class="p">(</span><span class="n">ScrollBarVisibility</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetScrollBarWidth</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetScrollWheelStep</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAnimationSpeed</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ScrollTo</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="kt">float</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="kt">bool</span><span class="w"> </span><span class="n">animated</span><span class="o">=</span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ScrollBy</span><span class="p">(...);</span>
+<span class="kt">float</span><span class="w"> </span><span class="n">GetScrollOffsetX</span><span class="o">/</span><span class="n">Y</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+</pre></div>
+<pre id="code-4f36bb13" style="display: none;">enum class ScrollBarVisibility { Auto, Always, Hidden };
+ZSignal&lt;float,float&gt; ScrollChanged;
+void SetContent(std::shared_ptr&lt;UIElement&gt;);
+void SetVertical/HorizontalScrollEnabled(bool);
+void SetVertical/HorizontalScrollBarVisibility(ScrollBarVisibility);
+void SetScrollBarWidth(float);  void SetScrollWheelStep(float);  void SetAnimationSpeed(float);
+void ScrollTo(float x,float y,bool animated=true);  void ScrollBy(...);
+float GetScrollOffsetX/Y() const;</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>Hidden</code> still allows programmatic/wheel scrolling.</li>
+<li>Default wheel step is 42 DIP with <code>animationSpeed = 14</code> and frame-wise exponential smoothing; <code>SetScrollWheelStep</code> changes distance and <code>SetAnimationSpeed</code> changes convergence speed. High-frequency wheel/trackpad events no longer restart the animation origin.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.18.0</code> — <code>ScrollViewer::UseCache()==false</code>.</li>
+</ul>
+<h2 id="scrollbar-standalone-reusable">ScrollBar (standalone, reusable)</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-8fbfd375', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">animate</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ValueChanged</span><span class="p">;</span>
+<span class="k">explicit</span><span class="w"> </span><span class="n">ScrollBar</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">vertical</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetRange</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">maxValue</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">viewportSize</span><span class="p">);</span><span class="w">   </span><span class="c1">// host pushes each frame</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetBarWidth</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetMinLength</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetHitExtra</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetColors</span><span class="p">(</span><span class="n">D2D1_COLOR_F</span><span class="w"> </span><span class="n">thumb</span><span class="p">,</span><span class="w"> </span><span class="n">D2D1_COLOR_F</span><span class="w"> </span><span class="n">hoverThumb</span><span class="p">,</span><span class="w"> </span><span class="n">D2D1_COLOR_F</span><span class="w"> </span><span class="n">track</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetIdleDelay</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoShrink</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">MarkActive</span><span class="p">();</span>
+<span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">ShrunkWidthRatio</span><span class="p">;</span><span class="w">   </span><span class="c1">// default 0.30</span>
+</pre></div>
+<pre id="code-8fbfd375" style="display: none;">std::function&lt;void(float value, bool animate)&gt; ValueChanged;
+explicit ScrollBar(bool vertical);
+void SetRange(float value, float maxValue, float viewportSize);   // host pushes each frame
+void SetBarWidth(float);  void SetMinLength(float);  void SetHitExtra(float);
+void SetColors(D2D1_COLOR_F thumb, D2D1_COLOR_F hoverThumb, D2D1_COLOR_F track);
+void SetIdleDelay(float);  void SetAutoShrink(bool);  void MarkActive();
+inline static float ShrunkWidthRatio;   // default 0.30</pre>
+</div>
+<ul>
+<li>Drag → <code>animate=false</code>; track click → <code>animate=true</code>. Hover expands, idle shrinks; hosts reserve gutter space via <code>ShrunkWidthRatio</code>.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>ValueChanged</code> is a <code>std::function</code> (not <code>ZSignal</code>), signature <code>(float, bool)</code>.</li>
+<li>the idle-shrink countdown is <strong>not</strong> counted as an active animation — otherwise it put the whole window into animation mode and stopped data repaints from landing. Cost: idle shrink is <strong>lazy</strong> (triggered by the next frame).</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: reusable since <code>v1.11.0</code>; <code>ShrunkWidthRatio</code> <code>v1.13.0</code>.</li>
+</ul>
+<h2 id="splitview">SplitView</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-5c07aa6f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Orientation</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Vertical</span><span class="p">,</span><span class="w"> </span><span class="n">Horizontal</span><span class="w"> </span><span class="p">};</span><span class="w">   </span><span class="c1">// Vertical = left/right panes + vertical splitter</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SplitChanged</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SetFirst</span><span class="o">/</span><span class="n">SetSecond</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSplitRatio</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSplitterWidth</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">SetMinFirst</span><span class="o">/</span><span class="n">MinSecond</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetInsufficientSpaceDefaultSide</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetInsufficientSpaceDefaultSide</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoCollapseOnInsufficientSpace</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">GetAutoCollapseOnInsufficientSpace</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CollapsedChanged</span><span class="p">;</span><span class="w">   </span><span class="c1">// 0=expanded 1=first pane 2=second pane</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetCollapseEnabled</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsCollapseEnabled</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetCollapseThreshold</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">CollapseFirst</span><span class="o">/</span><span class="n">CollapseSecond</span><span class="p">();</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">Expand</span><span class="p">();</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="n">IsFirstCollapsed</span><span class="o">/</span><span class="n">IsSecondCollapsed</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetExpandButtonColors</span><span class="p">(</span><span class="n">Color</span><span class="p">,</span><span class="n">Color</span><span class="p">,</span><span class="n">Color</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetExpandButtonSize</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="kt">float</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SwitchToFirst</span><span class="o">/</span><span class="n">SwitchToSecond</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">animate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SwitchToPane</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">side</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">animate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSwitchAnimationDuration</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSwitchAnimationEasing</span><span class="p">(</span><span class="n">Easing</span><span class="p">);</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">IsSwitching</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetSwitchProgress</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetActivePane</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ActivePaneChanged</span><span class="p">;</span><span class="w">   </span><span class="c1">// 1=first, 2=second</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">UseCache</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<pre id="code-5c07aa6f" style="display: none;">enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
+ZSignal&lt;float&gt; SplitChanged;
+void SetFirst/SetSecond(std::shared_ptr&lt;UIElement&gt;);
+void SetSplitRatio(float);  void SetSplitterWidth(float);  void SetMinFirst/MinSecond(float);
+void SetInsufficientSpaceDefaultSide(int);  int GetInsufficientSpaceDefaultSide() const;
+void SetAutoCollapseOnInsufficientSpace(bool);  bool GetAutoCollapseOnInsufficientSpace() const;
+ZSignal&lt;int&gt; CollapsedChanged;   // 0=expanded 1=first pane 2=second pane
+void SetCollapseEnabled(bool);   bool IsCollapseEnabled() const;   void SetCollapseThreshold(float);
+void CollapseFirst/CollapseSecond();   void Expand();   bool IsFirstCollapsed/IsSecondCollapsed() const;
+void SetExpandButtonColors(Color,Color,Color);   void SetExpandButtonSize(float w,float h);
+void SwitchToFirst/SwitchToSecond(bool animate = true);  void SwitchToPane(int side, bool animate = true);
+void SetSwitchAnimationDuration(float);  void SetSwitchAnimationEasing(Easing);
+bool IsSwitching() const;  float GetSwitchProgress() const;  int GetActivePane() const;
+ZSignal&lt;int&gt; ActivePaneChanged;   // 1=first, 2=second
+bool UseCache() const override { return false; }</pre>
+</div>
+<ul>
+<li><strong>Collapse (<code>v1.21.0</code>)</strong>: drag the splitter to within <code>CollapseThreshold</code> (default 28px) of one side's edge → a translucent accent <strong>overlay plus an arrow pointing in the collapse direction fades in ON TOP OF that pane's content</strong> (the content is <em>not</em> changed yet); the pane actually collapses <strong>on mouse release</strong> (its size eases from the current value to 0). Once collapsed, a small button appears at that edge (rounded light grey + arrow pointing in the expand direction + hover easing); clicking it eases that side from 0 to its <strong>minimum limit</strong> (<code>SetMinFirst/MinSecond</code>, or back to the pre-collapse ratio if no minimum is set). The whole feature can be turned off with <code>SetCollapseEnabled(false)</code>.</li>
+<li><strong>Full-pane switch (v1.28.0)</strong>: <code>SwitchToFirst/Second</code> slides from one fully expanded pane to the other (PageHost-style) even when both panes cannot fit at once; duration/easing are configurable, and the collapse state is committed with <code>ActivePaneChanged</code> when the transition finishes.</li>
+<li>When the available space cannot fit <code>minFirst + minSecond</code>, the expand button stays visible but is greyed out and non-interactive; it becomes enabled again when enough space returns.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>Orientation</code> naming is counter-intuitive (<code>Vertical</code> = vertical splitter, horizontal arrangement).</li>
+<li>the overlay is an internal <code>Overlay</code> <strong>child element placed last</strong> (the framework draws children in order), which is why it naturally ends up above both panes; do not try to paint such decorations from <code>SplitView::Draw</code> (the children would cover them).</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.12.0</code>; NaN/Inf guard <code>v1.14.0</code>; collapse + expand button <code>v1.21.0</code>.</li>
+</ul>
+<h2 id="drawer-v1250">Drawer (v1.25.0)</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-89724f49', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DrawerSide</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="n">Right</span><span class="p">,</span><span class="w"> </span><span class="n">Top</span><span class="p">,</span><span class="w"> </span><span class="n">Bottom</span><span class="w"> </span><span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DrawerMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Overlay</span><span class="p">,</span><span class="w"> </span><span class="n">Push</span><span class="p">,</span><span class="w"> </span><span class="n">Permanent</span><span class="w"> </span><span class="p">};</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">OpenChanged</span><span class="p">;</span><span class="w">  </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Opened</span><span class="p">,</span><span class="w"> </span><span class="n">Closed</span><span class="p">,</span><span class="w"> </span><span class="n">ScrimClicked</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">SetContent</span><span class="o">/</span><span class="n">SetPanel</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSide</span><span class="p">(</span><span class="n">DrawerSide</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetMode</span><span class="p">(</span><span class="n">DrawerMode</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelSize</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelPadding</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Thickness</span><span class="o">&amp;</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelCornerRadius</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelBackgroundColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelBorderColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelShadow</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetPanelShadowColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetContentBorder</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetContentBorderColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetContentBorderCornerRadius</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetScrimColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetScrimOpacity</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetModal</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetDismissOnScrimClick</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDismissOnEscape</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetFocusOnOpen</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetAnimationDuration</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAnimationEasing</span><span class="p">(</span><span class="n">Easing</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">Open</span><span class="o">/</span><span class="n">Close</span><span class="o">/</span><span class="n">Toggle</span><span class="p">();</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="n">IsOpen</span><span class="o">/</span><span class="n">IsAnimating</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetOpenProgress</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+</pre></div>
+<pre id="code-89724f49" style="display: none;">enum class DrawerSide { Left, Right, Top, Bottom };
+enum class DrawerMode { Overlay, Push, Permanent };
+ZSignal&lt;bool&gt; OpenChanged;  ZSignal&lt;&gt; Opened, Closed, ScrimClicked;
+void SetContent/SetPanel(std::shared_ptr&lt;UIElement&gt;);
+void SetSide(DrawerSide);  void SetMode(DrawerMode);  void SetPanelSize(float);
+void SetPanelPadding(const Thickness&amp;);  void SetPanelCornerRadius(float);
+void SetPanelBackgroundColor(Color);  void SetPanelBorderColor(Color);
+void SetPanelShadow(bool);  void SetPanelShadowColor(Color);
+void SetContentBorder(bool);  void SetContentBorderColor(Color);  void SetContentBorderCornerRadius(float);
+void SetScrimColor(Color);  void SetScrimOpacity(float);  void SetModal(bool);
+void SetDismissOnScrimClick(bool);  void SetDismissOnEscape(bool);
+void SetFocusOnOpen(std::shared_ptr&lt;UIElement&gt;);
+void SetAnimationDuration(float);  void SetAnimationEasing(Easing);
+void Open/Close/Toggle();  bool IsOpen/IsAnimating() const;  float GetOpenProgress() const;</pre>
+</div>
+<div class="feature-list">
+<div class="feature-item" onmouseout="resetFeature(this)" onmouseover="animateFeature(this)">
+<p><strong>Overlay</strong></p>
+<p>Rounded scrim over content; dismiss with outside click or Esc. Good for navigation and filters.</p>
+</div>
+<div class="feature-item" onmouseout="resetFeature(this)" onmouseover="animateFeature(this)">
+<p><strong>Push</strong></p>
+<p>Content yields while the panel is open and participates in layout; good for list + detail side by side.</p>
+</div>
+<div class="feature-item" onmouseout="resetFeature(this)" onmouseover="animateFeature(this)">
+<p><strong>Permanent</strong></p>
+<p>Always open, no animation/scrim, <code>Close</code> ignored; good for persistent navigation or settings.</p>
+</div>
+</div>
+<div class="green">
+<p><strong>Recommended</strong></p>
+<p>Use <code>Drawer</code> as the root layout or a <code>GridLayout</code> cell; Overlay for temporary content, Push when content should shrink, Permanent for long-lived navigation. Put panel content in <code>SetPanel</code> and the main content in <code>SetContent</code>.</p>
+</div>
+<h3 id="block_orange_start">block_orange_start</h3>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>SetContent</code> is the main content (covered/yielded by the drawer); <code>SetPanel</code> is the drawer panel. Putting panel content in <code>SetContent</code> skips the panel background, padding, rounded corners and shadow.</li>
+<li><code>SetPanelSize</code> is the <strong>outer</strong> panel size; the default 16 px padding is subtracted from the panel content (e.g. outer <code>200</code> leaves <code>168</code> for content). Increase <code>SetPanelSize</code> or reduce <code>SetPanelPadding</code> when the panel needs more room.</li>
+<li><code>Drawer</code> is a layout control and covers only its own arranged rect (the root layout or one <code>GridLayout</code> cell), <strong>not</strong> the window title bar/menu bar. Put it at the outermost level of the area you want to dim.</li>
+<li><code>Open()</code> sets the target state and raises <code>OpenChanged</code> immediately; <code>Opened</code>/<code>Closed</code> fire only after the animation ends. <code>IsOpen()</code> returns the target state, not the current progress; use <code>IsAnimating()</code> / <code>GetOpenProgress()</code> during a transition.</li>
+<li><code>Permanent</code> forces open, progress 1, no animation/scrim; <code>Close()</code> / <code>SetOpen(false)</code> are ignored. Switching back to Overlay/Push <strong>does not auto-close</strong>; call <code>Close()</code> explicitly.</li>
+<li>the scrim exists only in Overlay; <code>SetDismissOnScrimClick</code> / <code>ScrimClicked</code> work only with <code>SetModal(true)</code> and progress &gt; 0. With <code>SetModal(false)</code>, clicks reach the content and <code>ScrimClicked</code> never fires.</li>
+<li><code>SetScrimOpacity(0)</code> makes the scrim visually transparent but keeps modal hit-testing (clicks are still blocked); use <code>SetModal(false)</code> for click-through.</li>
+<li><code>SetContentBorder</code> is drawn only in Overlay; Push/Permanent have no content border. The inner layers of <code>SetPanelShadow</code> are covered by the opaque panel background; only the outer shadow remains, and the border is painted last.</li>
+<li>Esc handling and <code>SetFocusOnOpen</code> require the <code>Drawer</code> to be attached to a <code>Window</code>; before attach, no Esc handler is registered and focus is not applied.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.25.0</code>.</li>
+</ul>
+<h2 id="tabview">TabView</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-1a2345d5', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">Tab</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="w"> </span><span class="n">label</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Page</span><span class="o">&gt;</span><span class="w"> </span><span class="n">page</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">closable</span><span class="p">;</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SelectionChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">TabCloseRequested</span><span class="p">;</span>
+<span class="kt">int</span><span class="w">  </span><span class="nf">AddTab</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="w"> </span><span class="n">content</span><span class="o">=</span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">closable</span><span class="o">=</span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">-1</span><span class="p">);</span>
+<span class="kt">int</span><span class="w">  </span><span class="nf">AddTab</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">FindTabById</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetTabId</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">RemoveTabById</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">InsertTab</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">RemoveTab</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearTabs</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetTabTitle</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTabLabel</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTabContent</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSelectedIndex</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetSelectedIndex</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetTransitionDirection</span><span class="p">(</span><span class="n">PageHost</span><span class="o">::</span><span class="n">TransitionDirection</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoTransitionDirection</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+</pre></div>
+<pre id="code-1a2345d5" style="display: none;">struct Tab { std::shared_ptr&lt;Label&gt; label; std::shared_ptr&lt;Page&gt; page; bool closable; ... };
+ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;int&gt; TabCloseRequested;
+int  AddTab(const std::wstring&amp;, std::shared_ptr&lt;UIElement&gt; content=nullptr, bool closable=false, int id=-1);
+int  AddTab(std::shared_ptr&lt;Label&gt;, ...);  int FindTabById(int) const;  int GetTabId(int) const;  bool RemoveTabById(int);
+void InsertTab(int, ...);  void RemoveTab(int);  void ClearTabs();
+void SetTabTitle(int, const std::wstring&amp;);  void SetTabLabel(int, std::shared_ptr&lt;Label&gt;);  void SetTabContent(int, ...);
+void SetSelectedIndex(int);  int GetSelectedIndex() const;
+void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransitionDirection(bool);</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>content is hosted by an internal <code>PageHost</code>; <code>AddTab</code> auto-selects the first tab and raises <code>SelectionChanged</code>.</li>
+<li><code>SetSelectedIndex</code>/switching is <strong>asynchronous</strong> (settles after the transition); <code>GetSelectedContent()</code>/index may be stale during it.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.11.0</code>; Label-based titles + <code>SetTabLabel</code> <code>v1.13.0</code>; locking <code>v1.15.0</code>.</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../11/index.html"><small>&#8592; Previous</small><strong>Progress</strong></a><a class="next" href="../13/index.html"><small>Next &#8594;</small><strong>Menus &amp; Popups</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="scrollviewer"><div class="toc-row"><a href="#scrollviewer" data-target="scrollviewer">ScrollViewer</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="scrollbar-standalone-reusable"><div class="toc-row"><a href="#scrollbar-standalone-reusable" data-target="scrollbar-standalone-reusable">ScrollBar (standalone, reusable)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="splitview"><div class="toc-row"><a href="#splitview" data-target="splitview">SplitView</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="drawer-v1250"><div class="toc-row"><a href="#drawer-v1250" data-target="drawer-v1250">Drawer (v1.25.0)</a><button class="toc-caret" data-toc="drawer-v1250" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="tabview"><div class="toc-row"><a href="#tabview" data-target="tabview">TabView</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">## ScrollViewer
+
+```cpp
+enum class ScrollBarVisibility { Auto, Always, Hidden };
+ZSignal&lt;float,float&gt; ScrollChanged;
+void SetContent(std::shared_ptr&lt;UIElement&gt;);
+void SetVertical/HorizontalScrollEnabled(bool);
+void SetVertical/HorizontalScrollBarVisibility(ScrollBarVisibility);
+void SetScrollBarWidth(float);  void SetScrollWheelStep(float);  void SetAnimationSpeed(float);
+void ScrollTo(float x,float y,bool animated=true);  void ScrollBy(...);
+float GetScrollOffsetX/Y() const;
+```
+
+###block_red_start
+**Pitfall**
+
+- `Hidden` still allows programmatic/wheel scrolling.
+- Default wheel step is 42 DIP with `animationSpeed = 14` and frame-wise exponential smoothing; `SetScrollWheelStep` changes distance and `SetAnimationSpeed` changes convergence speed. High-frequency wheel/trackpad events no longer restart the animation origin.
+###block_red_end
+
+- **`Version`**: `v1.18.0` — `ScrollViewer::UseCache()==false`.
+
+## ScrollBar (standalone, reusable)
+
+```cpp
+std::function&lt;void(float value, bool animate)&gt; ValueChanged;
+explicit ScrollBar(bool vertical);
+void SetRange(float value, float maxValue, float viewportSize);   // host pushes each frame
+void SetBarWidth(float);  void SetMinLength(float);  void SetHitExtra(float);
+void SetColors(D2D1_COLOR_F thumb, D2D1_COLOR_F hoverThumb, D2D1_COLOR_F track);
+void SetIdleDelay(float);  void SetAutoShrink(bool);  void MarkActive();
+inline static float ShrunkWidthRatio;   // default 0.30
+```
+- Drag → `animate=false`; track click → `animate=true`. Hover expands, idle shrinks; hosts reserve gutter space via `ShrunkWidthRatio`.
+
+###block_red_start
+**Pitfall**
+
+- `ValueChanged` is a `std::function` (not `ZSignal`), signature `(float, bool)`.
+- the idle-shrink countdown is **not** counted as an active animation — otherwise it put the whole window into animation mode and stopped data repaints from landing. Cost: idle shrink is **lazy** (triggered by the next frame).
+###block_red_end
+
+- **`Version`**: reusable since `v1.11.0`; `ShrunkWidthRatio` `v1.13.0`.
+
+## SplitView
+
+```cpp
+enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
+ZSignal&lt;float&gt; SplitChanged;
+void SetFirst/SetSecond(std::shared_ptr&lt;UIElement&gt;);
+void SetSplitRatio(float);  void SetSplitterWidth(float);  void SetMinFirst/MinSecond(float);
+void SetInsufficientSpaceDefaultSide(int);  int GetInsufficientSpaceDefaultSide() const;
+void SetAutoCollapseOnInsufficientSpace(bool);  bool GetAutoCollapseOnInsufficientSpace() const;
+ZSignal&lt;int&gt; CollapsedChanged;   // 0=expanded 1=first pane 2=second pane
+void SetCollapseEnabled(bool);   bool IsCollapseEnabled() const;   void SetCollapseThreshold(float);
+void CollapseFirst/CollapseSecond();   void Expand();   bool IsFirstCollapsed/IsSecondCollapsed() const;
+void SetExpandButtonColors(Color,Color,Color);   void SetExpandButtonSize(float w,float h);
+void SwitchToFirst/SwitchToSecond(bool animate = true);  void SwitchToPane(int side, bool animate = true);
+void SetSwitchAnimationDuration(float);  void SetSwitchAnimationEasing(Easing);
+bool IsSwitching() const;  float GetSwitchProgress() const;  int GetActivePane() const;
+ZSignal&lt;int&gt; ActivePaneChanged;   // 1=first, 2=second
+bool UseCache() const override { return false; }
+```
+- **Collapse (`v1.21.0`)**: drag the splitter to within `CollapseThreshold` (default 28px) of one side's edge → a translucent accent **overlay plus an arrow pointing in the collapse direction fades in ON TOP OF that pane's content** (the content is *not* changed yet); the pane actually collapses **on mouse release** (its size eases from the current value to 0). Once collapsed, a small button appears at that edge (rounded light grey + arrow pointing in the expand direction + hover easing); clicking it eases that side from 0 to its **minimum limit** (`SetMinFirst/MinSecond`, or back to the pre-collapse ratio if no minimum is set). The whole feature can be turned off with `SetCollapseEnabled(false)`.
+- **Full-pane switch (v1.28.0)**: `SwitchToFirst/Second` slides from one fully expanded pane to the other (PageHost-style) even when both panes cannot fit at once; duration/easing are configurable, and the collapse state is committed with `ActivePaneChanged` when the transition finishes.
+- When the available space cannot fit `minFirst + minSecond`, the expand button stays visible but is greyed out and non-interactive; it becomes enabled again when enough space returns.
+
+###block_red_start
+**Pitfall**
+
+- `Orientation` naming is counter-intuitive (`Vertical` = vertical splitter, horizontal arrangement).
+- the overlay is an internal `Overlay` **child element placed last** (the framework draws children in order), which is why it naturally ends up above both panes; do not try to paint such decorations from `SplitView::Draw` (the children would cover them).
+###block_red_end
+
+- **`Version`**: `v1.12.0`; NaN/Inf guard `v1.14.0`; collapse + expand button `v1.21.0`.
+
+## Drawer (v1.25.0)
+
+```cpp
+enum class DrawerSide { Left, Right, Top, Bottom };
+enum class DrawerMode { Overlay, Push, Permanent };
+ZSignal&lt;bool&gt; OpenChanged;  ZSignal&lt;&gt; Opened, Closed, ScrimClicked;
+void SetContent/SetPanel(std::shared_ptr&lt;UIElement&gt;);
+void SetSide(DrawerSide);  void SetMode(DrawerMode);  void SetPanelSize(float);
+void SetPanelPadding(const Thickness&amp;);  void SetPanelCornerRadius(float);
+void SetPanelBackgroundColor(Color);  void SetPanelBorderColor(Color);
+void SetPanelShadow(bool);  void SetPanelShadowColor(Color);
+void SetContentBorder(bool);  void SetContentBorderColor(Color);  void SetContentBorderCornerRadius(float);
+void SetScrimColor(Color);  void SetScrimOpacity(float);  void SetModal(bool);
+void SetDismissOnScrimClick(bool);  void SetDismissOnEscape(bool);
+void SetFocusOnOpen(std::shared_ptr&lt;UIElement&gt;);
+void SetAnimationDuration(float);  void SetAnimationEasing(Easing);
+void Open/Close/Toggle();  bool IsOpen/IsAnimating() const;  float GetOpenProgress() const;
+```
+###block_list_start
+###block_item_start
+**Overlay**
+
+Rounded scrim over content; dismiss with outside click or Esc. Good for navigation and filters.
+###block_item_end
+###block_item_start
+**Push**
+
+Content yields while the panel is open and participates in layout; good for list + detail side by side.
+###block_item_end
+###block_item_start
+**Permanent**
+
+Always open, no animation/scrim, `Close` ignored; good for persistent navigation or settings.
+###block_item_end
+###block_list_end
+
+###block_green_start
+**Recommended**
+
+Use `Drawer` as the root layout or a `GridLayout` cell; Overlay for temporary content, Push when content should shrink, Permanent for long-lived navigation. Put panel content in `SetPanel` and the main content in `SetContent`.
+###block_green_end
+
+###block_orange_start
+
+###block_red_start
+**Pitfall**
+
+- `SetContent` is the main content (covered/yielded by the drawer); `SetPanel` is the drawer panel. Putting panel content in `SetContent` skips the panel background, padding, rounded corners and shadow.
+- `SetPanelSize` is the **outer** panel size; the default 16 px padding is subtracted from the panel content (e.g. outer `200` leaves `168` for content). Increase `SetPanelSize` or reduce `SetPanelPadding` when the panel needs more room.
+- `Drawer` is a layout control and covers only its own arranged rect (the root layout or one `GridLayout` cell), **not** the window title bar/menu bar. Put it at the outermost level of the area you want to dim.
+- `Open()` sets the target state and raises `OpenChanged` immediately; `Opened`/`Closed` fire only after the animation ends. `IsOpen()` returns the target state, not the current progress; use `IsAnimating()` / `GetOpenProgress()` during a transition.
+- `Permanent` forces open, progress 1, no animation/scrim; `Close()` / `SetOpen(false)` are ignored. Switching back to Overlay/Push **does not auto-close**; call `Close()` explicitly.
+- the scrim exists only in Overlay; `SetDismissOnScrimClick` / `ScrimClicked` work only with `SetModal(true)` and progress &gt; 0. With `SetModal(false)`, clicks reach the content and `ScrimClicked` never fires.
+- `SetScrimOpacity(0)` makes the scrim visually transparent but keeps modal hit-testing (clicks are still blocked); use `SetModal(false)` for click-through.
+- `SetContentBorder` is drawn only in Overlay; Push/Permanent have no content border. The inner layers of `SetPanelShadow` are covered by the opaque panel background; only the outer shadow remains, and the border is painted last.
+- Esc handling and `SetFocusOnOpen` require the `Drawer` to be attached to a `Window`; before attach, no Esc handler is registered and focus is not applied.
+###block_red_end
+
+- **`Version`**: `v1.25.0`.
+
+## TabView
+
+```cpp
+struct Tab { std::shared_ptr&lt;Label&gt; label; std::shared_ptr&lt;Page&gt; page; bool closable; ... };
+ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;int&gt; TabCloseRequested;
+int  AddTab(const std::wstring&amp;, std::shared_ptr&lt;UIElement&gt; content=nullptr, bool closable=false, int id=-1);
+int  AddTab(std::shared_ptr&lt;Label&gt;, ...);  int FindTabById(int) const;  int GetTabId(int) const;  bool RemoveTabById(int);
+void InsertTab(int, ...);  void RemoveTab(int);  void ClearTabs();
+void SetTabTitle(int, const std::wstring&amp;);  void SetTabLabel(int, std::shared_ptr&lt;Label&gt;);  void SetTabContent(int, ...);
+void SetSelectedIndex(int);  int GetSelectedIndex() const;
+void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransitionDirection(bool);
+```
+
+###block_red_start
+**Pitfall**
+
+- content is hosted by an internal `PageHost`; `AddTab` auto-selects the first tab and raises `SelectionChanged`.
+- `SetSelectedIndex`/switching is **asynchronous** (settles after the transition); `GetSelectedContent()`/index may be stale during it.
+###block_red_end
+
+- **`Version`**: `v1.11.0`; Label-based titles + `SetTabLabel` `v1.13.0`; locking `v1.15.0`.</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

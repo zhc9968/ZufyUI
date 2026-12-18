@@ -119,7 +119,7 @@ body.no-sidebar .toc-toggle { display: none; }
 /* ---------- 章节预览卡片 ---------- */
 .chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin: 24px 0; }
 .chapter-card { display: block; text-decoration: none; color: inherit; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px 18px; transition: all .25s ease; }
-.chapter-card:hover { transform: translateY(-4px); border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
+.chapter-card:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
 .chapter-card .card-no { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; }
 .chapter-card h3 { margin: 0.2em 0 0.4em; color: var(--primary-color); border: none; font-size: 1.1rem; }
 .chapter-card p { margin: 0; font-size: 0.85rem; color: var(--muted-color); text-align: left; }
@@ -127,7 +127,7 @@ body.no-sidebar .toc-toggle { display: none; }
 /* ---------- 上一章 / 下一章 跳转框 ---------- */
 .chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 52px 0 8px; }
 .chapter-nav a { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 18px; background: var(--panel-bg); transition: all .25s ease; }
-.chapter-nav a:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); transform: translateY(-2px); }
+.chapter-nav a:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
 .chapter-nav .nav-label { font-size: 0.75rem; color: var(--muted-color); }
 .chapter-nav .nav-title { display: block; color: var(--primary-color); font-weight: 600; margin: 2px 0; font-size: 1rem; }
 .chapter-nav .nav-desc { font-size: 0.82rem; color: var(--muted-color); display: block; }
@@ -140,7 +140,7 @@ img:hover { transform: scale(1.02); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
 .code-header { display: flex; justify-content: space-between; align-items: center; background-color: rgba(0,0,0,0.1); padding: 5px 10px; border-radius: 5px 5px 0 0; font-size: 0.8em; }
 .code-language { color: var(--text-color); opacity: 0.8; font-weight: bold; }
 .copy-btn { background-color: var(--primary-color); color: white; border: none; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-size: 0.7em; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, filter .18s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transform: scale(1); }
-.copy-btn.hover, .copy-btn:hover { transform: scale(1.12); filter: brightness(1.15); box-shadow: 0 3px 10px rgba(0,0,0,0.28); }
+.copy-btn.hover, .copy-btn:hover { filter: brightness(1.1) saturate(1.08); box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
 .copy-btn:active { transform: scale(0.96); }
 .copy-btn.copied { background-color: #2ecc71; transform: scale(1.12); }
 pre, code, .highlight { font-family: 'Fira Code', 'Consolas', 'Monaco', 'Andale Mono', 'Noto Sans SC', monospace; font-size: 0.95em; line-height: 1.5; }
@@ -162,11 +162,11 @@ tr:hover td { background-color: rgba(0,0,0,0.05); }
 th { background-color: var(--primary-color); color: white; }
 .feature-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin: 20px 0; }
 .feature-item { background-color: rgba(127,127,127,0.08); padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.3s ease; cursor: pointer; border: 1px solid rgba(127,127,127,0.12); }
-.feature-item:hover { transform: translateY(-5px) scale(1.02); box-shadow: var(--hover-shadow); z-index: 2; }
+.feature-item:hover { box-shadow: var(--hover-shadow); border-color: var(--primary-color); }
 ul { padding-left: 20px; }
 li { margin: 5px 0; }
 pre { line-height: 125%; }
-.highlight { background: #f8f8f8; }
+.highlight { background: var(--code-bg); }
 .highlight .hll { background-color: #ffffcc }
 .highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #3D7B7B; font-style: italic }
 .highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kr, .highlight .nb, .highlight .bp { color: #008000; font-weight: bold }
@@ -175,6 +175,46 @@ pre { line-height: 125%; }
 .highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #666 }
 .highlight .nc, .highlight .nn, .highlight .nf, .highlight .fm { color: #0000FF }
 .highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .vm { color: #19177C }
+html[data-theme="dark"] .highlight .c,
+html[data-theme="dark"] .highlight .ch,
+html[data-theme="dark"] .highlight .cm,
+html[data-theme="dark"] .highlight .cpf,
+html[data-theme="dark"] .highlight .c1,
+html[data-theme="dark"] .highlight .cs { color: #8fb8b5; }
+html[data-theme="dark"] .highlight .k,
+html[data-theme="dark"] .highlight .kc,
+html[data-theme="dark"] .highlight .kd,
+html[data-theme="dark"] .highlight .kn,
+html[data-theme="dark"] .highlight .kr,
+html[data-theme="dark"] .highlight .nb,
+html[data-theme="dark"] .highlight .bp { color: #80d6a8; }
+html[data-theme="dark"] .highlight .s,
+html[data-theme="dark"] .highlight .sa,
+html[data-theme="dark"] .highlight .sb,
+html[data-theme="dark"] .highlight .sc,
+html[data-theme="dark"] .highlight .dl,
+html[data-theme="dark"] .highlight .sd,
+html[data-theme="dark"] .highlight .s2,
+html[data-theme="dark"] .highlight .sh,
+html[data-theme="dark"] .highlight .sx,
+html[data-theme="dark"] .highlight .s1,
+html[data-theme="dark"] .highlight .sr { color: #ff9f8f; }
+html[data-theme="dark"] .highlight .m,
+html[data-theme="dark"] .highlight .mb,
+html[data-theme="dark"] .highlight .mf,
+html[data-theme="dark"] .highlight .mh,
+html[data-theme="dark"] .highlight .mi,
+html[data-theme="dark"] .highlight .mo,
+html[data-theme="dark"] .highlight .il { color: #dfcf8a; }
+html[data-theme="dark"] .highlight .nc,
+html[data-theme="dark"] .highlight .nn,
+html[data-theme="dark"] .highlight .nf,
+html[data-theme="dark"] .highlight .fm { color: #89c8ff; }
+html[data-theme="dark"] .highlight .nv,
+html[data-theme="dark"] .highlight .vc,
+html[data-theme="dark"] .highlight .vg,
+html[data-theme="dark"] .highlight .vi,
+html[data-theme="dark"] .highlight .vm { color: #b9b6ff; }
 
 /* ---------- 顶部统一搜索 ---------- */
 .doc-search { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 210; width: min(520px, calc(100vw - 180px)); }
@@ -236,7 +276,7 @@ For AI agents: the "Reading aid" section on this page contains the raw Markdown 
 - **Native window capabilities.** App-wide or per-window capture protection, plus restored borderless monitor fullscreen.
 
 
-**👉 [Download the release demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [Online API](https://zhc9968.github.io/ZufyUI/docs/API.en.html) · [简体中文](README.md) · MIT
+**👉 [Download the release demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [Online API](https://zhc9968.github.io/ZufyUI/docs/en/api/) · [简体中文](README.md) · MIT
 
 ![ZufyUI Demo](docs/images/demo-main.png)
 
@@ -325,7 +365,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 ![Custom title bar](docs/images/custom-titlebar.png)
 
 **Step 4: what to read next**
-- Layout &amp; controls overview: [API Reference · Layout / Basic controls](https://zhc9968.github.io/ZufyUI/docs/API.en.html)
+- Layout &amp; controls overview: [API Reference · Layout / Basic controls](https://zhc9968.github.io/ZufyUI/docs/en/api/)
 - Data UI (list / table / tree): the "Data views" chapter
 - Charts: the "Charts" chapter (`BarChart` / `LineChart` / `PieChart`)
 - Window extras (title bar / tray / system dialogs): the "Window extras" chapter
@@ -339,7 +379,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 ## Feature overview
 
-&gt; Every major capability currently implemented, grouped by module. API details, defaults and pitfalls are in the [online API reference](https://zhc9968.github.io/ZufyUI/docs/API.en.html) ([source](docs/src/API.en.md)); per-item changes are in [CHANGELOG.en.md](CHANGELOG.en.md).
+&gt; Every major capability currently implemented, grouped by module. API details, defaults and pitfalls are in the [online API reference](https://zhc9968.github.io/ZufyUI/docs/en/api/) ([source](docs/src/API.en.md)); per-item changes are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 &lt;details&gt;
 &lt;summary&gt;Show the full module list (layout / controls / data views / charts / theme / native embedding ...)&lt;/summary&gt;
@@ -615,8 +655,8 @@ If you need something (a control, platform integration, performance/compatibilit
 
 - Repository: GitHub &lt;https://github.com/zhc9968/ZufyUI&gt; · Gitee &lt;https://gitee.com/zhc9968/ZufyUI&gt;
 - Online documentation: &lt;https://zhc9968.github.io/ZufyUI/&gt;
-- API Reference (English, 24 chapters): &lt;https://zhc9968.github.io/ZufyUI/docs/API.en.html&gt;
-- API 参考（中文）: &lt;https://zhc9968.github.io/ZufyUI/docs/API.html&gt;
+- API Reference (English, 24 chapters): &lt;https://zhc9968.github.io/ZufyUI/docs/en/api/&gt;
+- API 参考（中文）: &lt;https://zhc9968.github.io/ZufyUI/docs/api/&gt;
 - Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (entry: [docs/README.md](docs/README.md))
 
 ## Third-party code and acknowledgements
@@ -644,7 +684,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <li><strong>Embed native content.</strong> <code>HwndView</code> hosts WebView2, cameras, third-party controls and even out-of-process HWNDs inside the layout (cross-process, region-clipped, moves with the window).</li>
 <li><strong>Native window capabilities.</strong> App-wide or per-window capture protection, plus restored borderless monitor fullscreen.</li>
 </ul>
-<p><strong>👉 <a href="https://github.com/zhc9968/ZufyUI/releases">Download the release demo</a></strong> · <a href="https://gitee.com/zhc9968/ZufyUI/releases">Gitee Releases</a> · <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">Online API</a> · <a href="README.html">简体中文</a> · MIT</p>
+<p><strong>👉 <a href="https://github.com/zhc9968/ZufyUI/releases">Download the release demo</a></strong> · <a href="https://gitee.com/zhc9968/ZufyUI/releases">Gitee Releases</a> · <a href="https://zhc9968.github.io/ZufyUI/docs/en/api/">Online API</a> · <a href="README.html">简体中文</a> · MIT</p>
 <p><img alt="ZufyUI Demo" src="docs/images/demo-main.png"/></p>
 <h2 id="quick-start">Quick start</h2>
 <blockquote>
@@ -660,7 +700,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3b33aae7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-a59180a7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -696,7 +736,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-3b33aae7" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-a59180a7" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -745,18 +785,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-0d1f4a2c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-46dd1b2e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// Mica + fully transparent tint</span>
 </pre></div>
-<pre id="code-0d1f4a2c" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
+<pre id="code-46dd1b2e" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
 </div>
 <p><img alt="Backdrop: manual Mica" src="docs/images/backdrop-mica.png"/></p>
 <p><strong>Step 3: a custom title bar.</strong> Swap the title bar (plus switch to Mica so it stands out):</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-78dfac15', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-7c311443', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWindowTool.h"</span><span class="w">   </span><span class="c1">// DefaultTitleBar lives here</span>
 
@@ -764,7 +804,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <span class="n">win</span><span class="p">.</span><span class="n">SetCustomTitleBar</span><span class="p">(</span><span class="n">bar</span><span class="p">);</span>
 <span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// also switch to Mica</span>
 </pre></div>
-<pre id="code-78dfac15" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
+<pre id="code-7c311443" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
 
 auto bar = std::make_shared&lt;DefaultTitleBar&gt;();
 win.SetCustomTitleBar(bar);
@@ -772,7 +812,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 </div>
 <p><img alt="Custom title bar" src="docs/images/custom-titlebar.png"/></p>
 <p><strong>Step 4: what to read next</strong>
-- Layout &amp; controls overview: <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">API Reference · Layout / Basic controls</a>
+- Layout &amp; controls overview: <a href="https://zhc9968.github.io/ZufyUI/docs/en/api/">API Reference · Layout / Basic controls</a>
 - Data UI (list / table / tree): the "Data views" chapter
 - Charts: the "Charts" chapter (<code>BarChart</code> / <code>LineChart</code> / <code>PieChart</code>)
 - Window extras (title bar / tray / system dialogs): the "Window extras" chapter
@@ -783,7 +823,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 3. <strong>Entry point / subsystem</strong>: <code>wWinMain</code> + <code>/SUBSYSTEM:WINDOWS</code> (or the "Entry point pitfall" above).</p>
 <h2 id="feature-overview">Feature overview</h2>
 <blockquote>
-<p>Every major capability currently implemented, grouped by module. API details, defaults and pitfalls are in the <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">online API reference</a> (<a href="docs/src/API.en.html">source</a>); per-item changes are in <a href="CHANGELOG.en.html">CHANGELOG.en.md</a>.</p>
+<p>Every major capability currently implemented, grouped by module. API details, defaults and pitfalls are in the <a href="https://zhc9968.github.io/ZufyUI/docs/en/api/">online API reference</a> (<a href="docs/src/API.en.html">source</a>); per-item changes are in <a href="CHANGELOG.en.html">CHANGELOG.en.md</a>.</p>
 </blockquote>
 <details>
 <summary>Show the full module list (layout / controls / data views / charts / theme / native embedding ...)</summary>
@@ -972,11 +1012,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">bash</span>
-<button class="copy-btn" onclick="copyCode('code-768736e2', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-89dbea6d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>msbuild<span class="w"> </span>ZufyUI.slnx<span class="w"> </span>/p:Configuration<span class="o">=</span>Release<span class="w"> </span>/p:Platform<span class="o">=</span>x64
 </pre></div>
-<pre id="code-768736e2" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
+<pre id="code-89dbea6d" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
 </div>
 <blockquote>
 <p><code>ZufyUI.cpp</code> is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own <code>WinMain</code>.</p>
@@ -986,11 +1026,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-4718c293', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-5c777fa9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-4718c293" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-5c777fa9" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <ul>
 <li>Output goes to <code>dist/ascii/</code> (already excluded by <code>.gitignore</code>, never committed).</li>
@@ -1003,7 +1043,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-0982a1ed', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-07d1ecbe', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
@@ -1043,7 +1083,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
     ├── vs_tools.ps1      # Auto-detect VS / MSBuild (no hard-coded paths)
     └── colorscan.py      # Hard-coded colour audit
 </pre></div>
-<pre id="code-0982a1ed" style="display: none;">ZufyUI/
+<pre id="code-07d1ecbe" style="display: none;">ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
 ├── ZufyUIWidgets.h       # Basic controls: Label / Button / TextBox / TextEdit / ComboBox / ToggleSwitch / ScrollViewer / ProgressBar / Slider / MenuBar / StatusBar …
 ├── ZDataViewer.h         # Data views: ListView / TableView / TreeView
@@ -1132,8 +1172,8 @@ Only "roughly what changed/fixed" (noun level); full per-item details are in <a 
 <ul>
 <li>Repository: GitHub <a href="https://github.com/zhc9968/ZufyUI">https://github.com/zhc9968/ZufyUI</a> · Gitee <a href="https://gitee.com/zhc9968/ZufyUI">https://gitee.com/zhc9968/ZufyUI</a></li>
 <li>Online documentation: <a href="https://zhc9968.github.io/ZufyUI/">https://zhc9968.github.io/ZufyUI/</a></li>
-<li>API Reference (English, 24 chapters): <a href="https://zhc9968.github.io/ZufyUI/docs/API.en.html">https://zhc9968.github.io/ZufyUI/docs/API.en.html</a></li>
-<li>API 参考（中文）: <a href="https://zhc9968.github.io/ZufyUI/docs/API.html">https://zhc9968.github.io/ZufyUI/docs/API.html</a></li>
+<li>API Reference (English, 24 chapters): <a href="https://zhc9968.github.io/ZufyUI/docs/en/api/">https://zhc9968.github.io/ZufyUI/docs/en/api/</a></li>
+<li>API 参考（中文）: <a href="https://zhc9968.github.io/ZufyUI/docs/api/">https://zhc9968.github.io/ZufyUI/docs/api/</a></li>
 <li>Sources: <a href="docs/src/API.en.html">docs/src/API.en.md</a> / <a href="docs/src/API.html">docs/src/API.md</a> (entry: <a href="docs/README.html">docs/README.md</a>)</li>
 </ul>
 <h2 id="third-party-code-and-acknowledgements">Third-party code and acknowledgements</h2>
@@ -1378,8 +1418,8 @@ function copyCode(id, btn) {
 }
 function animateButton(btn) { btn.classList.add('hover'); }
 function resetButton(btn) { btn.classList.remove('hover'); }
-function animateFeature(item) { item.style.transform = 'translateY(-5px) scale(1.02)'; item.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)'; item.style.zIndex = '2'; }
-function resetFeature(item) { item.style.transform = ''; item.style.boxShadow = ''; item.style.zIndex = ''; }
+function animateFeature(item) { item.classList.add('hover'); }
+function resetFeature(item) { item.classList.remove('hover'); }
 
     </script>
 </body>

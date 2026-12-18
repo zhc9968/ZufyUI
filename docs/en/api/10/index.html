@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CheckBox, RadioButton, RadioGroup, ToggleSwitch, Slider, NumberBox">
+    <title>Selection &amp; input · ZufyUI Documentation</title>
+    <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/10/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="index.html" aria-current="page">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Selection &amp; input</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Selection &amp; input</h1><p class="site-doc-lead">CheckBox, RadioButton, RadioGroup, ToggleSwitch, Slider, NumberBox</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>&gt; Several of these emit a "live" signal during the drag and a separate "commit" signal. The static `DrawBox` is shared with data views, so changing its look changes list/table/tree check rows too.
+
+- State/value signals on `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, and `ProgressBar` are synchronous. Their state setters and mouse-down/drag/mouse-up paths check whether a callback destroyed the control and stop further access if so; callers must not assume the control still exists after a synchronous callback.
+
+## CheckBox
+
+```cpp
+enum class State { Unchecked, PartiallyChecked, Checked };
+ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
+void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+static void DrawBox(...);
+```
+
+## RadioButton / RadioGroup
+
+```cpp
+class RadioButton { ZSignal&lt;bool&gt; CheckedChanged; ZSignal&lt;&gt; Clicked; void SetChecked(bool); };
+class RadioGroup  { enum class Orientation { Vertical, Horizontal };
+                    ZSignal&lt;int&gt; SelectionChanged;
+                    std::function&lt;bool(int newIdx, int oldIdx)&gt; SelectionChanging;   // false vetoes
+                    int AddItem(const std::wstring&amp;);   int AddItemSelected(const std::wstring&amp;, bool selected);
+                    int AddButton(std::shared_ptr&lt;RadioButton&gt;);   int AddButtonSelected(std::shared_ptr&lt;RadioButton&gt;, bool selected);
+                    std::shared_ptr&lt;RadioButton&gt; GetButton(int index) const; int GetItemCount() const; void SetSelectedIndex(int); ... };
+```
+
+###block_red_start
+**Pitfall**
+
+- a lone `RadioButton` does not enforce exclusion — `RadioGroup` does.
+###block_red_end
+
+- **`Version`**: `v1.11.0`.
+
+## ToggleSwitch
+
+```cpp
+ZSignal&lt;bool&gt; Toggled;   void SetOn(bool);  bool IsOn() const;
+void SetIndeterminate(bool);   // half-selected appearance
+inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18
+```
+- Default 50×24.
+- Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress &gt;= 0.5. The track colour follows the drag progress.
+- **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
+
+## Slider
+
+```cpp
+ZSignal&lt;float&gt; ValueChanged;   ZSignal&lt;&gt; SliderReleased;
+void SetRange(float min,float max);  void SetValue(float);  void SetStep(float);  void SetSnapToStep(bool);
+float GetDisplayValue() const;   // animated display value (thumb position); useful for debug/tests
+```
+
+###block_red_start
+**Pitfall**
+
+- `ValueChanged` fires **continuously** during a drag; commit with `SliderReleased`.
+- Normal dragging is **immediate** (the thumb follows the pointer); only clicking the track or using `SetSnapToStep` eases the display value to the target/snap point.
+###block_red_end
+
+- **`Version`**: `v1.18.0` fixes the zero-width NaN path; `v1.26.0` distinguishes drag/click/snap easing and adds `GetDisplayValue()`.
+
+## NumberBox (with internal SpinButton)
+
+```cpp
+ZSignal&lt;double&gt; ValueChanged;   ZSignal&lt;const std::wstring&amp;&gt; TextChanged;
+void SetValue(double, bool fire=true);  void SetRange(double lo,double hi);
+void SetStep(double);  void SetDecimals(int);  void SetWrap(bool);
+void SetDefaultValue(double);  void ResetToDefault();
+void SetReadOnly(bool);  bool IsReadOnly() const;
+```
+
+###block_red_start
+**Pitfall**
+
+- Numeric text accepts only an optional sign, decimal digits, and at most one decimal point; empty input, a bare sign, extra decimal points, whitespace, exponential notation, and `NaN`/`Inf` are invalid. Invalid text keeps the previous valid value and shows the error state; blur or Enter does not commit it as 0, while `Esc` restores the current valid value.
+- `SetValue` accepts only finite values and clamps them to `[min,max]`; `SetRange` rejects non-finite values or `lo &gt; hi`, `SetStep` falls back to 1 for non-finite/non-positive input, and `SetDecimals` is clamped to `0..12`. `SetDefaultValue` accepts finite values only.
+- When editable, `Up`/`Down` step the value and `Esc` reverts uncommitted text; read-only mode blocks typing, step buttons, the clear button, the wheel, and arrow keys, and `SetEnabled` propagates to the inner text field. Step buttons commit the current valid edit first; if a `ValueChanged` callback re-enters and changes the value or destroys the control, the outer update stops immediately.
+###block_red_end
+
+- **`Version`**: `v1.12.0`; `ResetToDefault` error-clear `v1.12.2`.</pre></div></div><div class="site-prose"><blockquote>
+<p>Several of these emit a "live" signal during the drag and a separate "commit" signal. The static <code>DrawBox</code> is shared with data views, so changing its look changes list/table/tree check rows too.</p>
+</blockquote>
+<ul>
+<li>State/value signals on <code>CheckBox</code>, <code>RadioButton</code>, <code>ToggleSwitch</code>, <code>Slider</code>, and <code>ProgressBar</code> are synchronous. Their state setters and mouse-down/drag/mouse-up paths check whether a callback destroyed the control and stop further access if so; callers must not assume the control still exists after a synchronous callback.</li>
+</ul>
+<h2 id="checkbox">CheckBox</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-fc746f38', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unchecked</span><span class="p">,</span><span class="w"> </span><span class="n">PartiallyChecked</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="w"> </span><span class="p">};</span>
+<span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">State</span><span class="o">&gt;</span><span class="w"> </span><span class="n">StateChanged</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetChecked</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetState</span><span class="p">(</span><span class="n">State</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Toggle</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTriState</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">DrawBox</span><span class="p">(...);</span>
+</pre></div>
+<pre id="code-fc746f38" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
+ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
+void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+static void DrawBox(...);</pre>
+</div>
+<h2 id="radiobutton-radiogroup">RadioButton / RadioGroup</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-0c65ca00', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">RadioButton</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CheckedChanged</span><span class="p">;</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Clicked</span><span class="p">;</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetChecked</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w"> </span><span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RadioGroup</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Orientation</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Vertical</span><span class="p">,</span><span class="w"> </span><span class="n">Horizontal</span><span class="w"> </span><span class="p">};</span>
+<span class="w">                    </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SelectionChanged</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">bool</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">newIdx</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">oldIdx</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SelectionChanging</span><span class="p">;</span><span class="w">   </span><span class="c1">// false vetoes</span>
+<span class="w">                    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddItem</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddItemSelected</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">selected</span><span class="p">);</span>
+<span class="w">                    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddButton</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">RadioButton</span><span class="o">&gt;</span><span class="p">);</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddButtonSelected</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">RadioButton</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">selected</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">RadioButton</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetButton</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetItemCount</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSelectedIndex</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+<pre id="code-0c65ca00" style="display: none;">class RadioButton { ZSignal&lt;bool&gt; CheckedChanged; ZSignal&lt;&gt; Clicked; void SetChecked(bool); };
+class RadioGroup  { enum class Orientation { Vertical, Horizontal };
+                    ZSignal&lt;int&gt; SelectionChanged;
+                    std::function&lt;bool(int newIdx, int oldIdx)&gt; SelectionChanging;   // false vetoes
+                    int AddItem(const std::wstring&amp;);   int AddItemSelected(const std::wstring&amp;, bool selected);
+                    int AddButton(std::shared_ptr&lt;RadioButton&gt;);   int AddButtonSelected(std::shared_ptr&lt;RadioButton&gt;, bool selected);
+                    std::shared_ptr&lt;RadioButton&gt; GetButton(int index) const; int GetItemCount() const; void SetSelectedIndex(int); ... };</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>a lone <code>RadioButton</code> does not enforce exclusion — <code>RadioGroup</code> does.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.11.0</code>.</li>
+</ul>
+<h2 id="toggleswitch">ToggleSwitch</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-bf7cd8ca', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetOn</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsOn</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetIndeterminate</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="c1">// half-selected appearance</span>
+<span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">DefaultAnimationDuration</span><span class="p">;</span><span class="w">   </span><span class="c1">// full animation duration (s), default 0.18</span>
+</pre></div>
+<pre id="code-bf7cd8ca" style="display: none;">ZSignal&lt;bool&gt; Toggled;   void SetOn(bool);  bool IsOn() const;
+void SetIndeterminate(bool);   // half-selected appearance
+inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18</pre>
+</div>
+<ul>
+<li>Default 50×24.</li>
+<li>Click toggles on <strong>mouse up</strong>; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress &gt;= 0.5. The track colour follows the drag progress.</li>
+<li><strong><code>Version</code></strong>: since <code>v1.21.0</code> the knob/track/hover animation is <strong>duration-driven ease-in-out</strong>; <code>v1.26.0</code> adds WinUI3-style press-drag and changes the default duration to 0.18 s. <code>SetAnimationSpeed</code> still means "larger = faster" (converted to a duration multiplier).</li>
+</ul>
+<h2 id="slider">Slider</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-1320bd08', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ValueChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">SliderReleased</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetRange</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">min</span><span class="p">,</span><span class="kt">float</span><span class="w"> </span><span class="n">max</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetValue</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetStep</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSnapToStep</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">float</span><span class="w"> </span><span class="nf">GetDisplayValue</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// animated display value (thumb position); useful for debug/tests</span>
+</pre></div>
+<pre id="code-1320bd08" style="display: none;">ZSignal&lt;float&gt; ValueChanged;   ZSignal&lt;&gt; SliderReleased;
+void SetRange(float min,float max);  void SetValue(float);  void SetStep(float);  void SetSnapToStep(bool);
+float GetDisplayValue() const;   // animated display value (thumb position); useful for debug/tests</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li><code>ValueChanged</code> fires <strong>continuously</strong> during a drag; commit with <code>SliderReleased</code>.</li>
+<li>Normal dragging is <strong>immediate</strong> (the thumb follows the pointer); only clicking the track or using <code>SetSnapToStep</code> eases the display value to the target/snap point.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.18.0</code> fixes the zero-width NaN path; <code>v1.26.0</code> distinguishes drag/click/snap easing and adds <code>GetDisplayValue()</code>.</li>
+</ul>
+<h2 id="numberbox-with-internal-spinbutton">NumberBox (with internal SpinButton)</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-21a765e3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ValueChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;&gt;</span><span class="w"> </span><span class="n">TextChanged</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetValue</span><span class="p">(</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fire</span><span class="o">=</span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetRange</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="kt">double</span><span class="w"> </span><span class="n">hi</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetStep</span><span class="p">(</span><span class="kt">double</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDecimals</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetWrap</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetDefaultValue</span><span class="p">(</span><span class="kt">double</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ResetToDefault</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetReadOnly</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsReadOnly</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+</pre></div>
+<pre id="code-21a765e3" style="display: none;">ZSignal&lt;double&gt; ValueChanged;   ZSignal&lt;const std::wstring&amp;&gt; TextChanged;
+void SetValue(double, bool fire=true);  void SetRange(double lo,double hi);
+void SetStep(double);  void SetDecimals(int);  void SetWrap(bool);
+void SetDefaultValue(double);  void ResetToDefault();
+void SetReadOnly(bool);  bool IsReadOnly() const;</pre>
+</div>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>Numeric text accepts only an optional sign, decimal digits, and at most one decimal point; empty input, a bare sign, extra decimal points, whitespace, exponential notation, and <code>NaN</code>/<code>Inf</code> are invalid. Invalid text keeps the previous valid value and shows the error state; blur or Enter does not commit it as 0, while <code>Esc</code> restores the current valid value.</li>
+<li><code>SetValue</code> accepts only finite values and clamps them to <code>[min,max]</code>; <code>SetRange</code> rejects non-finite values or <code>lo &gt; hi</code>, <code>SetStep</code> falls back to 1 for non-finite/non-positive input, and <code>SetDecimals</code> is clamped to <code>0..12</code>. <code>SetDefaultValue</code> accepts finite values only.</li>
+<li>When editable, <code>Up</code>/<code>Down</code> step the value and <code>Esc</code> reverts uncommitted text; read-only mode blocks typing, step buttons, the clear button, the wheel, and arrow keys, and <code>SetEnabled</code> propagates to the inner text field. Step buttons commit the current valid edit first; if a <code>ValueChanged</code> callback re-enters and changes the value or destroys the control, the outer update stops immediately.</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>Version</code></strong>: <code>v1.12.0</code>; <code>ResetToDefault</code> error-clear <code>v1.12.2</code>.</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../9/index.html"><small>&#8592; Previous</small><strong>Basic controls</strong></a><a class="next" href="../11/index.html"><small>Next &#8594;</small><strong>Progress</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="checkbox"><div class="toc-row"><a href="#checkbox" data-target="checkbox">CheckBox</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="radiobutton-radiogroup"><div class="toc-row"><a href="#radiobutton-radiogroup" data-target="radiobutton-radiogroup">RadioButton / RadioGroup</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="toggleswitch"><div class="toc-row"><a href="#toggleswitch" data-target="toggleswitch">ToggleSwitch</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="slider"><div class="toc-row"><a href="#slider" data-target="slider">Slider</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="numberbox-with-internal-spinbutton"><div class="toc-row"><a href="#numberbox-with-internal-spinbutton" data-target="numberbox-with-internal-spinbutton">NumberBox (with internal SpinButton)</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with md2html</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">&gt; Several of these emit a "live" signal during the drag and a separate "commit" signal. The static `DrawBox` is shared with data views, so changing its look changes list/table/tree check rows too.
+
+- State/value signals on `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, and `ProgressBar` are synchronous. Their state setters and mouse-down/drag/mouse-up paths check whether a callback destroyed the control and stop further access if so; callers must not assume the control still exists after a synchronous callback.
+
+## CheckBox
+
+```cpp
+enum class State { Unchecked, PartiallyChecked, Checked };
+ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
+void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+static void DrawBox(...);
+```
+
+## RadioButton / RadioGroup
+
+```cpp
+class RadioButton { ZSignal&lt;bool&gt; CheckedChanged; ZSignal&lt;&gt; Clicked; void SetChecked(bool); };
+class RadioGroup  { enum class Orientation { Vertical, Horizontal };
+                    ZSignal&lt;int&gt; SelectionChanged;
+                    std::function&lt;bool(int newIdx, int oldIdx)&gt; SelectionChanging;   // false vetoes
+                    int AddItem(const std::wstring&amp;);   int AddItemSelected(const std::wstring&amp;, bool selected);
+                    int AddButton(std::shared_ptr&lt;RadioButton&gt;);   int AddButtonSelected(std::shared_ptr&lt;RadioButton&gt;, bool selected);
+                    std::shared_ptr&lt;RadioButton&gt; GetButton(int index) const; int GetItemCount() const; void SetSelectedIndex(int); ... };
+```
+
+###block_red_start
+**Pitfall**
+
+- a lone `RadioButton` does not enforce exclusion — `RadioGroup` does.
+###block_red_end
+
+- **`Version`**: `v1.11.0`.
+
+## ToggleSwitch
+
+```cpp
+ZSignal&lt;bool&gt; Toggled;   void SetOn(bool);  bool IsOn() const;
+void SetIndeterminate(bool);   // half-selected appearance
+inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18
+```
+- Default 50×24.
+- Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress &gt;= 0.5. The track colour follows the drag progress.
+- **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
+
+## Slider
+
+```cpp
+ZSignal&lt;float&gt; ValueChanged;   ZSignal&lt;&gt; SliderReleased;
+void SetRange(float min,float max);  void SetValue(float);  void SetStep(float);  void SetSnapToStep(bool);
+float GetDisplayValue() const;   // animated display value (thumb position); useful for debug/tests
+```
+
+###block_red_start
+**Pitfall**
+
+- `ValueChanged` fires **continuously** during a drag; commit with `SliderReleased`.
+- Normal dragging is **immediate** (the thumb follows the pointer); only clicking the track or using `SetSnapToStep` eases the display value to the target/snap point.
+###block_red_end
+
+- **`Version`**: `v1.18.0` fixes the zero-width NaN path; `v1.26.0` distinguishes drag/click/snap easing and adds `GetDisplayValue()`.
+
+## NumberBox (with internal SpinButton)
+
+```cpp
+ZSignal&lt;double&gt; ValueChanged;   ZSignal&lt;const std::wstring&amp;&gt; TextChanged;
+void SetValue(double, bool fire=true);  void SetRange(double lo,double hi);
+void SetStep(double);  void SetDecimals(int);  void SetWrap(bool);
+void SetDefaultValue(double);  void ResetToDefault();
+void SetReadOnly(bool);  bool IsReadOnly() const;
+```
+
+###block_red_start
+**Pitfall**
+
+- Numeric text accepts only an optional sign, decimal digits, and at most one decimal point; empty input, a bare sign, extra decimal points, whitespace, exponential notation, and `NaN`/`Inf` are invalid. Invalid text keeps the previous valid value and shows the error state; blur or Enter does not commit it as 0, while `Esc` restores the current valid value.
+- `SetValue` accepts only finite values and clamps them to `[min,max]`; `SetRange` rejects non-finite values or `lo &gt; hi`, `SetStep` falls back to 1 for non-finite/non-positive input, and `SetDecimals` is clamped to `0..12`. `SetDefaultValue` accepts finite values only.
+- When editable, `Up`/`Down` step the value and `Esc` reverts uncommitted text; read-only mode blocks typing, step buttons, the clear button, the wheel, and arrow keys, and `SetEnabled` propagates to the inner text field. Step buttons commit the current valid edit first; if a `ValueChanged` callback re-enters and changes the value or destroys the control, the outer update stops immediately.
+###block_red_end
+
+- **`Version`**: `v1.12.0`; `ResetToDefault` error-clear `v1.12.2`.</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+</body>
+</html>

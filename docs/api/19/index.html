@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="资源、模板、状态（v2.0.0）">
+    <title>样式 Provider · ZufyUI 文档</title>
+    <link rel="icon" href="../../assets/icon.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var theme = localStorage.getItem('md2html-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../../assets/md2html/runtime-c5a025e59f.css">
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../" data-route="api/19/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI 文档</strong><small>文档首页</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="文档首页">    <a class="site-nav-home" href="../../index.html"><span>文档首页</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>API 参考</h2>    <a class="site-nav-link" href="../index.html">完整 API 手册</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">约定</a>      <a class="site-nav-link" href="../2/index.html">快速开始</a>      <a class="site-nav-link" href="../3/index.html">基础类型</a>      <a class="site-nav-link" href="../4/index.html">事件与信号</a>      <a class="site-nav-link" href="../5/index.html">字体与图标</a>      <a class="site-nav-link" href="../6/index.html">元素基类</a>      <a class="site-nav-link" href="../7/index.html">布局系统</a>      <a class="site-nav-link" href="../8/index.html">窗口</a>      <a class="site-nav-link" href="../9/index.html">基础控件</a>      <a class="site-nav-link" href="../10/index.html">选择与输入</a>      <a class="site-nav-link" href="../11/index.html">进度</a>      <a class="site-nav-link" href="../12/index.html">容器与滚动</a>      <a class="site-nav-link" href="../13/index.html">菜单与弹窗</a>      <a class="site-nav-link" href="../14/index.html">数据视图</a>      <a class="site-nav-link" href="../15/index.html">图表</a>      <a class="site-nav-link" href="../16/index.html">窗口周边</a>      <a class="site-nav-link" href="../17/index.html">拖放与卡片组件</a>      <a class="site-nav-link" href="../18/index.html">主题系统</a>      <a class="site-nav-link" href="index.html" aria-current="page">样式 Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">无障碍与调试通道</a>      <a class="site-nav-link" href="../22/index.html">版本变化摘录</a>      <a class="site-nav-link" href="../23/index.html">易错点总表</a>      <a class="site-nav-link" href="../24/index.html">附录</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub 仓库</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="调整侧边栏宽度" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="收起侧边栏">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../../index.html">ZufyUI 文档</a><span class="site-sep">&#8250;</span><span>API 参考</span><span class="site-sep">&#8250;</span><span class="site-current">样式 Provider</span><span class="site-version">2.0.1</span>
+                </div>
+<div class="site-variant-selectors"><label class="site-variant-control"><span>语言</span><select aria-label="语言" onchange="if(this.value)window.location.href=this.value"><option value="../../index.html" selected>简体中文</option><option value="../../en/index.html">English</option></select></label></div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <input id="siteSearchInput" type="search" placeholder="搜索文档" autocomplete="off" spellcheck="false" aria-label="搜索文档">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="切换主题（浅色/深色）">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="站点设置" aria-label="打开站点设置">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>站点设置</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="关闭站点设置">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>显示阅读辅助</strong><small>在每页顶部提供原始 Markdown 阅读入口</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>自动换行代码</strong><small>长代码在正文宽度内换行，不横向滚动</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>启用界面动画</strong><small>关闭后减少侧栏、卡片和滚动动画</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">设置会保存在当前浏览器</span><button class="site-settings-reset" id="siteSettingsReset" type="button">恢复默认设置</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API 参考</div><h1>样式 Provider</h1><p class="site-doc-lead">资源、模板、状态（v2.0.0）</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">复制 Markdown</button><a class="site-action" href="index.md" download>下载 Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>&gt; 主题不是重写控件，而是把“已经存在的绘制逻辑”接到可替换的视觉值上。动画、命中、布局、滚动和裁剪仍由控件自己负责；Provider 只决定颜色、填充、圆角、边框、字体和 part 模板。
+
+```cpp
+enum class StyleState : uint32_t {
+    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
+    Expanded, Dragging, Indeterminate, Invalid
+};
+struct StyleFill {
+    enum class Kind { Inherit, None, Solid, LinearGradient };
+    static StyleFill None();
+    static StyleFill Solid(Color);
+    static StyleFill Linear(float x1, float y1, float x2, float y2,
+                            std::vector&lt;StyleGradientStop&gt;);
+};
+struct StyleCorners {
+    StyleCorners(); explicit StyleCorners(float uniform);
+    StyleCorners(float tl, float tr, float br, float bl);
+};
+using StyleValue = std::variant&lt;Color, float, bool, Thickness,
+                                FontSpec, StyleFill, StyleCorners&gt;;
+
+class StyleProvider {
+public:
+    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
+    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
+    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
+    virtual std::shared_ptr&lt;const ControlTemplate&gt;
+        ResolveTemplate(const TemplateQuery&amp;) const;
+};
+class StyleSheetProvider : public StyleProvider {
+public:
+    StyleRule&amp; AddRule(std::wstring controlType = {});
+    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
+    void Clear();
+};
+void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void Window::ClearStyleProvider();
+void Window::RefreshStyle();
+void Window::SetUseAppStyleProvider(bool = true);
+StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
+    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
+    int subItem = -1, std::wstring_view controlType = {});
+std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
+    const UIElement*, std::wstring_view region, StyleState,
+    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
+    int item = -1, int subItem = -1,
+    std::wstring_view controlType = {});
+void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
+void UIElement::AddStyleClass(const std::wstring&amp;);
+void UIElement::SetStyleValue(uint64_t, StyleValue);
+void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
+```
+
+- **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
+- **规则顺序**：`AddResourceRule` 先于状态规则；同一层中 `controlType`、`part`、class 越多越具体，状态位越多越具体，相同具体度按添加顺序后者覆盖前者。
+- `StyleTokens` 提供颜色、填充、字体、边框、圆角、透明度、行/表头/指示器/滚动条等 token。`StyleFill::None()` 可用于让控件透出窗口的 Acrylic/Mica 背景。
+- 控件类型和 part 是语义名，例如 `Button/root`、`TextBox/root`、`ListView/row`、`ComboBox/dropdown.item`、`Menu/item`、`Tooltip/root`。Provider 不知道控件内部指针或布局，只接收 `StyleQuery`。
+- `ControlTemplate` / `TemplateNode` 负责可替换的 part 结构、间距和指示器尺寸；未提供模板时沿用控件 Fluent 模板。
+- 没有 Provider 时窗口走默认 Fluent 快路径，不构造规则查询；自定义 Provider 的视觉效果只改变绘制值，不应修改动画、命中、滚动或裁剪逻辑。
+###block_red_start
+**易错**
+
+- 不要用 Provider 覆盖圆角的几何边界；圆角填充会向控件矩形内部收，禁止扩大到父容器或下拉框外面。
+- 动画禁止“先变暗再变亮”。状态过渡应从当前视觉值直接混合到目标值；按钮、下拉项、标题栏按钮也应遵守。
+###block_red_end
+
+- **`版本`**：`v2.0.0` 引入三层 Provider；当前阶段不包含任意 Direct2D `PaintOverride`、背景图片和控件内部 Acrylic 合成，这些属于后续绘制插件层。</pre></div></div><div class="site-prose"><blockquote>
+<p>主题不是重写控件，而是把“已经存在的绘制逻辑”接到可替换的视觉值上。动画、命中、布局、滚动和裁剪仍由控件自己负责；Provider 只决定颜色、填充、圆角、边框、字体和 part 模板。</p>
+</blockquote>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">cpp</span>
+<button class="copy-btn" onclick="copyCode('code-6e3782d6', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+</div>
+<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleState</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Normal</span><span class="p">,</span><span class="w"> </span><span class="n">Hover</span><span class="p">,</span><span class="w"> </span><span class="n">Pressed</span><span class="p">,</span><span class="w"> </span><span class="n">Selected</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="p">,</span><span class="w"> </span><span class="n">Focused</span><span class="p">,</span><span class="w"> </span><span class="n">Disabled</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Expanded</span><span class="p">,</span><span class="w"> </span><span class="n">Dragging</span><span class="p">,</span><span class="w"> </span><span class="n">Indeterminate</span><span class="p">,</span><span class="w"> </span><span class="n">Invalid</span>
+<span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">StyleFill</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Kind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Inherit</span><span class="p">,</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Solid</span><span class="p">,</span><span class="w"> </span><span class="n">LinearGradient</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">None</span><span class="p">();</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Solid</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Linear</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">x1</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">y1</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">y2</span><span class="p">,</span>
+<span class="w">                            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">StyleGradientStop</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">StyleCorners</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">StyleCorners</span><span class="p">();</span><span class="w"> </span><span class="k">explicit</span><span class="w"> </span><span class="n">StyleCorners</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">uniform</span><span class="p">);</span>
+<span class="w">    </span><span class="n">StyleCorners</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">tl</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">tr</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">br</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bl</span><span class="p">);</span>
+<span class="p">};</span>
+<span class="k">using</span><span class="w"> </span><span class="n">StyleValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Color</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="n">Thickness</span><span class="p">,</span>
+<span class="w">                                </span><span class="n">FontSpec</span><span class="p">,</span><span class="w"> </span><span class="n">StyleFill</span><span class="p">,</span><span class="w"> </span><span class="n">StyleCorners</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">StyleProvider</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="n">ResolveBase</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="o">&amp;</span><span class="p">);</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">ResolveResources</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">ResolveState</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span>
+<span class="w">        </span><span class="n">ResolveTemplate</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TemplateQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">StyleSheetProvider</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">StyleProvider</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">StyleRule</span><span class="o">&amp;</span><span class="w"> </span><span class="n">AddRule</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="n">StyleRule</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">AddResourceRule</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">Clear</span><span class="p">();</span>
+<span class="p">};</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">Window::SetStyleProvider</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">StyleProvider</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">Window::ClearStyleProvider</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">Window::RefreshStyle</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">Window::SetUseAppStyleProvider</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">Window::ResolveStyle</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">UIElement</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">part</span><span class="p">,</span>
+<span class="w">    </span><span class="n">StyleState</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="o">&amp;</span><span class="w"> </span><span class="n">fluentDefaults</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">subItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Window</span><span class="o">::</span><span class="n">ResolveTemplate</span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">UIElement</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">region</span><span class="p">,</span><span class="w"> </span><span class="n">StyleState</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span><span class="w"> </span><span class="n">fluentDefault</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">subItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">StyleManager::SetAppProvider</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">StyleProvider</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">StyleManager::ClearAppProvider</span><span class="p">();</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">StyleManager::Invalidate</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::AddStyleClass</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetStyleValue</span><span class="p">(</span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">StyleValue</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetStyleValueForPart</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">StyleValue</span><span class="p">);</span>
+</pre></div>
+<pre id="code-6e3782d6" style="display: none;">enum class StyleState : uint32_t {
+    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
+    Expanded, Dragging, Indeterminate, Invalid
+};
+struct StyleFill {
+    enum class Kind { Inherit, None, Solid, LinearGradient };
+    static StyleFill None();
+    static StyleFill Solid(Color);
+    static StyleFill Linear(float x1, float y1, float x2, float y2,
+                            std::vector&lt;StyleGradientStop&gt;);
+};
+struct StyleCorners {
+    StyleCorners(); explicit StyleCorners(float uniform);
+    StyleCorners(float tl, float tr, float br, float bl);
+};
+using StyleValue = std::variant&lt;Color, float, bool, Thickness,
+                                FontSpec, StyleFill, StyleCorners&gt;;
+
+class StyleProvider {
+public:
+    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
+    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
+    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
+    virtual std::shared_ptr&lt;const ControlTemplate&gt;
+        ResolveTemplate(const TemplateQuery&amp;) const;
+};
+class StyleSheetProvider : public StyleProvider {
+public:
+    StyleRule&amp; AddRule(std::wstring controlType = {});
+    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
+    void Clear();
+};
+void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void Window::ClearStyleProvider();
+void Window::RefreshStyle();
+void Window::SetUseAppStyleProvider(bool = true);
+StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
+    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
+    int subItem = -1, std::wstring_view controlType = {});
+std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
+    const UIElement*, std::wstring_view region, StyleState,
+    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
+    int item = -1, int subItem = -1,
+    std::wstring_view controlType = {});
+void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
+void UIElement::AddStyleClass(const std::wstring&amp;);
+void UIElement::SetStyleValue(uint64_t, StyleValue);
+void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);</pre>
+</div>
+<ul>
+<li><strong>级联顺序</strong>：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（<code>SetStyleValue</code>）→ 元素 part 值（<code>SetStyleValueForPart</code>）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。</li>
+<li><strong>规则顺序</strong>：<code>AddResourceRule</code> 先于状态规则；同一层中 <code>controlType</code>、<code>part</code>、class 越多越具体，状态位越多越具体，相同具体度按添加顺序后者覆盖前者。</li>
+<li><code>StyleTokens</code> 提供颜色、填充、字体、边框、圆角、透明度、行/表头/指示器/滚动条等 token。<code>StyleFill::None()</code> 可用于让控件透出窗口的 Acrylic/Mica 背景。</li>
+<li>控件类型和 part 是语义名，例如 <code>Button/root</code>、<code>TextBox/root</code>、<code>ListView/row</code>、<code>ComboBox/dropdown.item</code>、<code>Menu/item</code>、<code>Tooltip/root</code>。Provider 不知道控件内部指针或布局，只接收 <code>StyleQuery</code>。</li>
+<li><code>ControlTemplate</code> / <code>TemplateNode</code> 负责可替换的 part 结构、间距和指示器尺寸；未提供模板时沿用控件 Fluent 模板。</li>
+<li>没有 Provider 时窗口走默认 Fluent 快路径，不构造规则查询；自定义 Provider 的视觉效果只改变绘制值，不应修改动画、命中、滚动或裁剪逻辑。</li>
+</ul>
+<div class="red">
+<p><strong>易错</strong></p>
+<ul>
+<li>不要用 Provider 覆盖圆角的几何边界；圆角填充会向控件矩形内部收，禁止扩大到父容器或下拉框外面。</li>
+<li>动画禁止“先变暗再变亮”。状态过渡应从当前视觉值直接混合到目标值；按钮、下拉项、标题栏按钮也应遵守。</li>
+</ul>
+</div>
+<ul>
+<li><strong><code>版本</code></strong>：<code>v2.0.0</code> 引入三层 Provider；当前阶段不包含任意 Direct2D <code>PaintOverride</code>、背景图片和控件内部 Acrylic 合成，这些属于后续绘制插件层。</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../18/index.html"><small>&#8592; 上一篇</small><strong>主题系统</strong></a><a class="next" href="../20/index.html"><small>下一篇 &#8594;</small><strong>DSL</strong></a></nav></div></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI 文档</span>
+                <span>由 md2html 生成</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="返回顶部" aria-label="返回顶部">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">&gt; 主题不是重写控件，而是把“已经存在的绘制逻辑”接到可替换的视觉值上。动画、命中、布局、滚动和裁剪仍由控件自己负责；Provider 只决定颜色、填充、圆角、边框、字体和 part 模板。
+
+```cpp
+enum class StyleState : uint32_t {
+    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
+    Expanded, Dragging, Indeterminate, Invalid
+};
+struct StyleFill {
+    enum class Kind { Inherit, None, Solid, LinearGradient };
+    static StyleFill None();
+    static StyleFill Solid(Color);
+    static StyleFill Linear(float x1, float y1, float x2, float y2,
+                            std::vector&lt;StyleGradientStop&gt;);
+};
+struct StyleCorners {
+    StyleCorners(); explicit StyleCorners(float uniform);
+    StyleCorners(float tl, float tr, float br, float bl);
+};
+using StyleValue = std::variant&lt;Color, float, bool, Thickness,
+                                FontSpec, StyleFill, StyleCorners&gt;;
+
+class StyleProvider {
+public:
+    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
+    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
+    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
+    virtual std::shared_ptr&lt;const ControlTemplate&gt;
+        ResolveTemplate(const TemplateQuery&amp;) const;
+};
+class StyleSheetProvider : public StyleProvider {
+public:
+    StyleRule&amp; AddRule(std::wstring controlType = {});
+    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
+    void Clear();
+};
+void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void Window::ClearStyleProvider();
+void Window::RefreshStyle();
+void Window::SetUseAppStyleProvider(bool = true);
+StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
+    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
+    int subItem = -1, std::wstring_view controlType = {});
+std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
+    const UIElement*, std::wstring_view region, StyleState,
+    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
+    int item = -1, int subItem = -1,
+    std::wstring_view controlType = {});
+void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
+void UIElement::AddStyleClass(const std::wstring&amp;);
+void UIElement::SetStyleValue(uint64_t, StyleValue);
+void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
+```
+
+- **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
+- **规则顺序**：`AddResourceRule` 先于状态规则；同一层中 `controlType`、`part`、class 越多越具体，状态位越多越具体，相同具体度按添加顺序后者覆盖前者。
+- `StyleTokens` 提供颜色、填充、字体、边框、圆角、透明度、行/表头/指示器/滚动条等 token。`StyleFill::None()` 可用于让控件透出窗口的 Acrylic/Mica 背景。
+- 控件类型和 part 是语义名，例如 `Button/root`、`TextBox/root`、`ListView/row`、`ComboBox/dropdown.item`、`Menu/item`、`Tooltip/root`。Provider 不知道控件内部指针或布局，只接收 `StyleQuery`。
+- `ControlTemplate` / `TemplateNode` 负责可替换的 part 结构、间距和指示器尺寸；未提供模板时沿用控件 Fluent 模板。
+- 没有 Provider 时窗口走默认 Fluent 快路径，不构造规则查询；自定义 Provider 的视觉效果只改变绘制值，不应修改动画、命中、滚动或裁剪逻辑。
+###block_red_start
+**易错**
+
+- 不要用 Provider 覆盖圆角的几何边界；圆角填充会向控件矩形内部收，禁止扩大到父容器或下拉框外面。
+- 动画禁止“先变暗再变亮”。状态过渡应从当前视觉值直接混合到目标值；按钮、下拉项、标题栏按钮也应遵守。
+###block_red_end
+
+- **`版本`**：`v2.0.0` 引入三层 Provider；当前阶段不包含任意 Direct2D `PaintOverride`、背景图片和控件内部 Acrylic 合成，这些属于后续绘制插件层。</pre>
+    <script>window.MD2HTML_SEARCH_META_URL="../../search/meta-a8d5fe4462.js";</script>
+    <script src="../../assets/md2html/runtime-4d344a8cef.js"></script>
+</body>
+</html>

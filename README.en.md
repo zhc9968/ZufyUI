@@ -9,7 +9,7 @@
 - **Native window capabilities.** App-wide or per-window capture protection, plus restored borderless monitor fullscreen.
 
 
-**👉 [Download the release demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [Online API](https://zhc9968.github.io/ZufyUI/docs/API.en.html) · [简体中文](README.md) · MIT
+**👉 [Download the release demo](https://github.com/zhc9968/ZufyUI/releases)** · [Gitee Releases](https://gitee.com/zhc9968/ZufyUI/releases) · [Online API](https://zhc9968.github.io/ZufyUI/docs/en/api/) · [简体中文](README.md) · MIT
 
 ![ZufyUI Demo](docs/images/demo-main.png)
 
@@ -98,7 +98,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 ![Custom title bar](docs/images/custom-titlebar.png)
 
 **Step 4: what to read next**
-- Layout & controls overview: [API Reference · Layout / Basic controls](https://zhc9968.github.io/ZufyUI/docs/API.en.html)
+- Layout & controls overview: [API Reference · Layout / Basic controls](https://zhc9968.github.io/ZufyUI/docs/en/api/)
 - Data UI (list / table / tree): the "Data views" chapter
 - Charts: the "Charts" chapter (`BarChart` / `LineChart` / `PieChart`)
 - Window extras (title bar / tray / system dialogs): the "Window extras" chapter
@@ -112,7 +112,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 ## Feature overview
 
-> Every major capability currently implemented, grouped by module. API details, defaults and pitfalls are in the [online API reference](https://zhc9968.github.io/ZufyUI/docs/API.en.html) ([source](docs/src/API.en.md)); per-item changes are in [CHANGELOG.en.md](CHANGELOG.en.md).
+> Every major capability currently implemented, grouped by module. API details, defaults and pitfalls are in the [online API reference](https://zhc9968.github.io/ZufyUI/docs/en/api/) ([source](docs/src/API.en.md)); per-item changes are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 <details>
 <summary>Show the full module list (layout / controls / data views / charts / theme / native embedding ...)</summary>
@@ -388,8 +388,8 @@ If you need something (a control, platform integration, performance/compatibilit
 
 - Repository: GitHub <https://github.com/zhc9968/ZufyUI> · Gitee <https://gitee.com/zhc9968/ZufyUI>
 - Online documentation: <https://zhc9968.github.io/ZufyUI/>
-- API Reference (English, 24 chapters): <https://zhc9968.github.io/ZufyUI/docs/API.en.html>
-- API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/API.html>
+- API Reference (English, 24 chapters): <https://zhc9968.github.io/ZufyUI/docs/en/api/>
+- API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/api/>
 - Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (entry: [docs/README.md](docs/README.md))
 
 ## Third-party code and acknowledgements
