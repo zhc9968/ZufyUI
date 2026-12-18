@@ -1,0 +1,134 @@
+{
+  "title": "ZufyUI 文档",
+  "description": "ZufyUI 原生自绘 UI 框架的完整 API 参考。",
+  "version": "{{ZUFYUI_VERSION}}",
+  "icon": "icon.ico",
+  "repo_url": "https://github.com/zhc9968/ZufyUI",
+  "repo_label": "GitHub 仓库",
+  "layout": "docs",
+  "theme": "auto",
+  "build": {
+    "theme": "auto",
+    "lang": "zh",
+    "toc_depth": 3,
+    "strict": true,
+    "clean": true,
+    "shared_runtime": true,
+    "search": {
+      "shard_size": 100,
+      "prefix": true,
+      "weights": {
+        "title": 10,
+        "page": 4,
+        "group": 2,
+        "description": 2,
+        "text": 1,
+        "prefix": 4
+      }
+    }
+  },
+  "settings": {
+    "reading_aid": true,
+    "code_wrap": false,
+    "motion": true
+  },
+  "markdown": {
+    "extensions": ["footnotes", "def_list", "attr_list"]
+  },
+  "assets": [
+    "images"
+  ],
+  "home": {
+    "eyebrow": "C++20 / WINDOWS / HEADER-ONLY",
+    "title": "ZufyUI\n原生自绘 UI 框架",
+    "description": "直接构建在 Direct2D 与 DirectComposition 之上，提供 Fluent 风格的默认外观，也允许通过 StyleProvider 定义完整的窗口主题。",
+    "primary_label": "阅读 API 参考",
+    "primary_href": "api/",
+    "secondary_label": "查看源码",
+    "secondary_href": "https://github.com/zhc9968/ZufyUI",
+    "paths_title": "文档入口",
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/zhc9968/ZufyUI"
+      },
+      {
+        "label": "Gitee",
+        "href": "https://gitee.com/zhc9968/ZufyUI"
+      }
+    ]
+  },
+  "nav": [
+    {
+      "title": "API 参考",
+      "description": "按主题查阅接口、默认值、行为契约与易错点。",
+      "items": [
+        {
+          "title": "完整 API 手册",
+          "description": "从基础类型、布局与控件，到主题 Provider、图表和窗口扩展。",
+          "source": "src/API.md",
+          "route": "api/",
+          "split_chapters": true
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "zh",
+      "label": "简体中文",
+      "locale": "zh",
+      "locale_label": "简体中文",
+      "prefix": "",
+      "lang": "zh-CN",
+      "ui_lang": "zh"
+    },
+    {
+      "id": "en",
+      "label": "English",
+      "locale": "en",
+      "locale_label": "English",
+      "prefix": "en/",
+      "lang": "en",
+      "ui_lang": "en",
+      "title": "ZufyUI Documentation",
+      "description": "Complete API reference for the ZufyUI native-rendered Windows UI framework.",
+      "repo_label": "GitHub repository",
+      "home": {
+        "eyebrow": "C++20 / WINDOWS / HEADER-ONLY",
+        "title": "ZufyUI\nNative-rendered UI",
+        "description": "Built directly on Direct2D and DirectComposition, with a Fluent default style and StyleProvider-driven customization across every window.",
+        "primary_label": "Read the API",
+        "primary_href": "api/",
+        "secondary_label": "View source",
+        "secondary_href": "https://github.com/zhc9968/ZufyUI",
+        "paths_title": "Documentation",
+        "links": [
+          {
+            "label": "GitHub",
+            "href": "https://github.com/zhc9968/ZufyUI"
+          },
+          {
+            "label": "Gitee",
+            "href": "https://gitee.com/zhc9968/ZufyUI"
+          }
+        ]
+      },
+      "nav": [
+        {
+          "title": "API Reference",
+          "description": "Interfaces, defaults, behavioural contracts, and pitfalls by topic.",
+          "items": [
+            {
+              "title": "Complete API manual",
+              "description": "From core types and layout through controls, StyleProvider themes, charts, and window extensions.",
+              "source": "src/API.en.md",
+              "route": "api/",
+              "split_chapters": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

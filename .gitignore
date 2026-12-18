@@ -37,6 +37,17 @@ ZufyUI_Release_1.5_fontUpdate1/
 /docs/API*.html
 /docs/API*.md
 /docs/API*.search.json
+/docs/index.html
+/docs/index.md
+/docs/api/
+/docs/en/
+/docs/search/
+/docs/search.json
+/docs/assets/md2html/
+/docs/assets/icon.ico
+/docs/.md2html-manifest.json
+/docs/.site-build-*.json
+/docs/.nojekyll
 *.lnk
 
 # gh-pages 站点工作副本（内嵌 git 仓库，仅在本机维护，不纳入主仓库）
