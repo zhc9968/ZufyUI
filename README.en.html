@@ -657,12 +657,12 @@ If you need something (a control, platform integration, performance/compatibilit
 - Online documentation: &lt;https://zhc9968.github.io/ZufyUI/&gt;
 - API Reference (English, 24 chapters): &lt;https://zhc9968.github.io/ZufyUI/docs/en/api/&gt;
 - API 参考（中文）: &lt;https://zhc9968.github.io/ZufyUI/docs/api/&gt;
-- Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (entry: [docs/README.md](docs/README.md))
+- Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (site entry: &lt;https://zhc9968.github.io/ZufyUI/docs/en/&gt;)
 
 ## Third-party code and acknowledgements
 
 - The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22**'s ZufyUI fork (MIT, commit `33c9d7e`, &lt;https://gitee.com/whrct22/ZufyUI&gt;).
-- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the source, author, and license details.
+- See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
 
 ## About
 
@@ -672,7 +672,7 @@ ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the s
 
 ## License
 
-This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for details.
+This project is licensed under the **MIT** License; see [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE) for details.
 </pre></div></div>
 
 <h1 id="zufyui">ZufyUI</h1>
@@ -700,7 +700,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a59180a7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-4c34f014', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -736,7 +736,7 @@ This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for d
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-a59180a7" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-4c34f014" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -785,18 +785,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-46dd1b2e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-f17407b1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// Mica + fully transparent tint</span>
 </pre></div>
-<pre id="code-46dd1b2e" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
+<pre id="code-f17407b1" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
 </div>
 <p><img alt="Backdrop: manual Mica" src="docs/images/backdrop-mica.png"/></p>
 <p><strong>Step 3: a custom title bar.</strong> Swap the title bar (plus switch to Mica so it stands out):</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-7c311443', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-3ca27167', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWindowTool.h"</span><span class="w">   </span><span class="c1">// DefaultTitleBar lives here</span>
 
@@ -804,7 +804,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <span class="n">win</span><span class="p">.</span><span class="n">SetCustomTitleBar</span><span class="p">(</span><span class="n">bar</span><span class="p">);</span>
 <span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// also switch to Mica</span>
 </pre></div>
-<pre id="code-7c311443" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
+<pre id="code-3ca27167" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
 
 auto bar = std::make_shared&lt;DefaultTitleBar&gt;();
 win.SetCustomTitleBar(bar);
@@ -1012,11 +1012,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">bash</span>
-<button class="copy-btn" onclick="copyCode('code-89dbea6d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-bd856783', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>msbuild<span class="w"> </span>ZufyUI.slnx<span class="w"> </span>/p:Configuration<span class="o">=</span>Release<span class="w"> </span>/p:Platform<span class="o">=</span>x64
 </pre></div>
-<pre id="code-89dbea6d" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
+<pre id="code-bd856783" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
 </div>
 <blockquote>
 <p><code>ZufyUI.cpp</code> is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own <code>WinMain</code>.</p>
@@ -1026,11 +1026,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-5c777fa9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-92283a3d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-5c777fa9" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-92283a3d" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <ul>
 <li>Output goes to <code>dist/ascii/</code> (already excluded by <code>.gitignore</code>, never committed).</li>
@@ -1043,7 +1043,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-07d1ecbe', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-5cfabb23', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
@@ -1083,7 +1083,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
     ├── vs_tools.ps1      # Auto-detect VS / MSBuild (no hard-coded paths)
     └── colorscan.py      # Hard-coded colour audit
 </pre></div>
-<pre id="code-07d1ecbe" style="display: none;">ZufyUI/
+<pre id="code-5cfabb23" style="display: none;">ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
 ├── ZufyUIWidgets.h       # Basic controls: Label / Button / TextBox / TextEdit / ComboBox / ToggleSwitch / ScrollViewer / ProgressBar / Slider / MenuBar / StatusBar …
 ├── ZDataViewer.h         # Data views: ListView / TableView / TreeView
@@ -1174,17 +1174,17 @@ Only "roughly what changed/fixed" (noun level); full per-item details are in <a 
 <li>Online documentation: <a href="https://zhc9968.github.io/ZufyUI/">https://zhc9968.github.io/ZufyUI/</a></li>
 <li>API Reference (English, 24 chapters): <a href="https://zhc9968.github.io/ZufyUI/docs/en/api/">https://zhc9968.github.io/ZufyUI/docs/en/api/</a></li>
 <li>API 参考（中文）: <a href="https://zhc9968.github.io/ZufyUI/docs/api/">https://zhc9968.github.io/ZufyUI/docs/api/</a></li>
-<li>Sources: <a href="docs/src/API.en.html">docs/src/API.en.md</a> / <a href="docs/src/API.html">docs/src/API.md</a> (entry: <a href="docs/README.html">docs/README.md</a>)</li>
+<li>Sources: <a href="docs/src/API.en.html">docs/src/API.en.md</a> / <a href="docs/src/API.html">docs/src/API.md</a> (site entry: <a href="https://zhc9968.github.io/ZufyUI/docs/en/">https://zhc9968.github.io/ZufyUI/docs/en/</a>)</li>
 </ul>
 <h2 id="third-party-code-and-acknowledgements">Third-party code and acknowledgements</h2>
 <ul>
 <li>The window popup behavior (<code>Placement</code> / <code>MoveBounds</code> / <code>CloseReason</code>, owner following and move bounds, close veto, <code>DefaultTitleBar</code> button sync, popup first frame) was adapted from <strong>whrct22</strong>'s ZufyUI fork (MIT, commit <code>33c9d7e</code>, <a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a>).</li>
-<li>See <a href="THIRD_PARTY_NOTICES.html">THIRD_PARTY_NOTICES.md</a> for the source, author, and license details.</li>
+<li>See <a href="https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> for the source, author, and license details.</li>
 </ul>
 <h2 id="about">About</h2>
 <p>ZufyUI was originally named <code>ZUI</code> (to avoid clashes with other projects of the same name).</p>
 <h2 id="license">License</h2>
-<p>This project is licensed under the <strong>MIT</strong> License; see <a href="LICENSE">LICENSE</a> for details.</p>
+<p>This project is licensed under the <strong>MIT</strong> License; see <a href="https://github.com/zhc9968/ZufyUI/blob/master/LICENSE">LICENSE</a> for details.</p>
 
         </main>
     </div>

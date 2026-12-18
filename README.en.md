@@ -390,12 +390,12 @@ If you need something (a control, platform integration, performance/compatibilit
 - Online documentation: <https://zhc9968.github.io/ZufyUI/>
 - API Reference (English, 24 chapters): <https://zhc9968.github.io/ZufyUI/docs/en/api/>
 - API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/api/>
-- Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (entry: [docs/README.md](docs/README.md))
+- Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (site entry: <https://zhc9968.github.io/ZufyUI/docs/en/>)
 
 ## Third-party code and acknowledgements
 
 - The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22**'s ZufyUI fork (MIT, commit `33c9d7e`, <https://gitee.com/whrct22/ZufyUI>).
-- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the source, author, and license details.
+- See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
 
 ## About
 
@@ -405,4 +405,4 @@ ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the s
 
 ## License
 
-This project is licensed under the **MIT** License; see [LICENSE](LICENSE) for details.
+This project is licensed under the **MIT** License; see [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE) for details.
