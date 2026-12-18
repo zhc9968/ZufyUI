@@ -42,10 +42,20 @@
     "eyebrow": "C++20 / WINDOWS / HEADER-ONLY",
     "title": "ZufyUI\n原生自绘 UI 框架",
     "description": "直接构建在 Direct2D 与 DirectComposition 之上，提供 Fluent 风格的默认外观，也允许通过 StyleProvider 定义完整的窗口主题。",
-    "primary_label": "阅读 API 参考",
-    "primary_href": "api/",
-    "secondary_label": "查看源码",
-    "secondary_href": "https://github.com/zhc9968/ZufyUI",
+    "primary_label": "阅读 README",
+    "primary_href": "readme/",
+    "secondary_label": "API 参考",
+    "secondary_href": "api/",
+    "sample": {
+      "title": "minimal.cpp",
+      "language": "cpp",
+      "source": "snippets/minimal.cpp",
+      "note": "一个窗口、一个按钮：最小可运行应用。",
+      "link": {
+        "label": "查看完整 README",
+        "href": "readme/"
+      }
+    },
     "paths_title": "文档入口",
     "links": [
       {
@@ -59,6 +69,24 @@
     ]
   },
   "nav": [
+    {
+      "title": "项目文档",
+      "description": "先了解构建方式、设计定位和版本变化。",
+      "items": [
+        {
+          "title": "README",
+          "description": "快速开始、功能总览、构建与项目结构。",
+          "source": "../README.md",
+          "route": "readme/"
+        },
+        {
+          "title": "更新日志",
+          "description": "按版本查看新增能力、行为变更与修复。",
+          "source": "../CHANGELOG.md",
+          "route": "changelog/"
+        }
+      ]
+    },
     {
       "title": "API 参考",
       "description": "按主题查阅接口、默认值、行为契约与易错点。",
@@ -98,10 +126,20 @@
         "eyebrow": "C++20 / WINDOWS / HEADER-ONLY",
         "title": "ZufyUI\nNative-rendered UI",
         "description": "Built directly on Direct2D and DirectComposition, with a Fluent default style and StyleProvider-driven customization across every window.",
-        "primary_label": "Read the API",
-        "primary_href": "api/",
-        "secondary_label": "View source",
-        "secondary_href": "https://github.com/zhc9968/ZufyUI",
+        "primary_label": "Read the README",
+        "primary_href": "readme/",
+        "secondary_label": "API reference",
+        "secondary_href": "api/",
+        "sample": {
+          "title": "minimal.cpp",
+          "language": "cpp",
+          "source": "snippets/minimal.cpp",
+          "note": "One window and one button: the smallest runnable application.",
+          "link": {
+            "label": "Open the full README",
+            "href": "readme/"
+          }
+        },
         "paths_title": "Documentation",
         "links": [
           {
@@ -115,6 +153,24 @@
         ]
       },
       "nav": [
+        {
+          "title": "Project",
+          "description": "Start with the build, project scope, and release history.",
+          "items": [
+            {
+              "title": "README",
+              "description": "Quick start, feature overview, build steps, and project layout.",
+              "source": "../README.en.md",
+              "route": "readme/"
+            },
+            {
+              "title": "Changelog",
+              "description": "Features, behavioural changes, and fixes by release.",
+              "source": "../CHANGELOG.en.md",
+              "route": "changelog/"
+            }
+          ]
+        },
         {
           "title": "API Reference",
           "description": "Interfaces, defaults, behavioural contracts, and pitfalls by topic.",

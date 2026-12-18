@@ -389,12 +389,12 @@ ZufyUI/
 - 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
 - API 参考（中文，24 章）：<https://zhc9968.github.io/ZufyUI/docs/api/>
 - API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/en/api/>
-- 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（入口：[docs/README.md](docs/README.md)）
+- 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（站点入口：<https://zhc9968.github.io/ZufyUI/docs/>）
 
 ## 第三方代码与致谢
 
 - 窗口弹窗行为（`Placement`/`MoveBounds`/`CloseReason`、owner 跟随与移动边界、关闭拦截、`DefaultTitleBar` 按钮联动、弹窗首帧）参考并适配自 **whrct22** 的 ZufyUI 分支（MIT，commit `33c9d7e`，<https://gitee.com/whrct22/ZufyUI>）。
-- 完整来源、作者与许可证声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 完整来源、作者与许可证声明见 [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md)。
 
 ## 关于
 
@@ -404,4 +404,4 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 
 ## 许可证
 
-本项目采用 **MIT** 许可证，详见 [LICENSE](LICENSE)。
+本项目采用 **MIT** 许可证，详见 [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE)。
