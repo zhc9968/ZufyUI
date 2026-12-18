@@ -539,6 +539,7 @@ class MenuWindowBase;
 class Window;
 class DragDataBuilder;
     namespace detail { class RenderHost; }   // 独立渲染线程（架构 B）
+    namespace detail { class WindowDropTarget; }
 namespace detail { LRESULT HandleDebugCopyData(HWND, WPARAM, LPARAM); }   // 调试/自动化通道（定义在 ZufyUIWindowTool.h）
 namespace detail { inline bool DebugEnabled(); }                          // 前向声明（定义在本文件后部，供调度窗口使用）
     class Timer;   // 基于信号的框架定时器
@@ -1733,6 +1734,7 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
     };
 
     class UIElement;  // 前向声明
+    class TabView;
 
     namespace UIZSignals {
         // 叠加绘制（参数：所属窗口, 渲染目标）。订阅者必须按窗口过滤，避免把 A 窗口的弹层画到 B 窗口。
@@ -2322,6 +2324,7 @@ StyleSnapshot ResolveElementStyle(
                 if (!visible_) {
                     cacheBitmap_.Reset();
                     cacheValid_ = false;
+                    ReleaseFocusInSubtree();
                 }
                 OnVisibilityChanged(visible);
                 InvalidateLayout();
@@ -2334,6 +2337,7 @@ StyleSnapshot ResolveElementStyle(
                 if (!visible_) {
                     cacheBitmap_.Reset();
                     cacheValid_ = false;
+                    ReleaseFocusInSubtree();
                 }
                 OnVisibilityChanged(visible);
             }
@@ -2393,7 +2397,13 @@ StyleSnapshot ResolveElementStyle(
 
         // ---------- 禁用态 ----------
         void SetEnabled(bool enabled) {
-            if (enabled_ != enabled) { enabled_ = enabled; cacheValid_ = false; RequestRepaint(); RefreshPointerCursor(); }
+            if (enabled_ != enabled) {
+                enabled_ = enabled;
+                cacheValid_ = false;
+                if (!enabled_) ReleaseFocusInSubtree();
+                RequestRepaint();
+                RefreshPointerCursor();
+            }
         }
         bool IsEnabled() const { return enabled_; }
         // 考虑父链的实际可用性
@@ -2694,7 +2704,17 @@ StyleSnapshot ResolveElementStyle(
         }
 
     protected:
+        friend class detail::WindowDropTarget;
         struct LifetimeState { std::atomic<bool> alive{ true }; };
+        // A UI element has exactly one owner. Detached, unparented elements may be
+        // adopted only when doing so cannot create a parent/descendant cycle.
+        bool CanAdoptChild(const UIElement* child) const {
+            if (!child || child->parent_ || child->GetWindow()) return false;
+            for (const UIElement* ancestor = this; ancestor; ancestor = ancestor->parent_)
+                if (ancestor == child) return false;
+            return true;
+        }
+        void ReleaseFocusInSubtree();
         std::shared_ptr<LifetimeState> lifetime_ = std::make_shared<LifetimeState>();
         float bleed_ = 4.0f;  // 离屏缓存出血尺寸（四周额外空间）
         UIElement* parent_;
@@ -2754,8 +2774,12 @@ StyleSnapshot ResolveElementStyle(
     class ColumnBox : public Layout {
     public:
         ColumnBox() : spacing_(0) {}
+        ~ColumnBox() override {
+            for (auto& child : children_)
+                if (child && child->GetParent() == this) child->SetParent(nullptr);
+        }
         void AddChild(std::shared_ptr<UIElement> child) {
-            if (!child) return;   // 空子元素直接忽略（DSL 的 variadic 转发可能送来 null）
+            if (!CanAdoptChild(child.get())) return;
             children_.push_back(child);
             child->SetParent(this);
             InvalidateLayout();
@@ -2784,7 +2808,7 @@ StyleSnapshot ResolveElementStyle(
             InvalidateLayout();
         }
         void InsertChild(int index, std::shared_ptr<UIElement> child) {
-            if (!child) return;
+            if (!CanAdoptChild(child.get())) return;
             index = max(0, min(index, (int)children_.size()));
             children_.insert(children_.begin() + index, child);
             child->SetParent(this);
@@ -2961,11 +2985,15 @@ StyleSnapshot ResolveElementStyle(
     public:
         inline static bool DefaultFitToAvailable = false;
         RowBox() : spacing_(0), fitToAvailable_(DefaultFitToAvailable) {}
+        ~RowBox() override {
+            for (auto& child : children_)
+                if (child && child->GetParent() == this) child->SetParent(nullptr);
+        }
         void SetFitToAvailable(bool fit) { fitToAvailable_ = fit; InvalidateLayout(); }
         bool IsFitToAvailable() const { return fitToAvailable_; }
         static void SetDefaultFitToAvailable(bool fit) { DefaultFitToAvailable = fit; }
         void AddChild(std::shared_ptr<UIElement> child) {
-            if (!child) return;   // 空子元素直接忽略
+            if (!CanAdoptChild(child.get())) return;
             children_.push_back(child);
             child->SetParent(this);
             InvalidateLayout();
@@ -2994,7 +3022,7 @@ StyleSnapshot ResolveElementStyle(
             InvalidateLayout();
         }
         void InsertChild(int index, std::shared_ptr<UIElement> child) {
-            if (!child) return;
+            if (!CanAdoptChild(child.get())) return;
             index = max(0, min(index, (int)children_.size()));
             children_.insert(children_.begin() + index, child);
             child->SetParent(this);
@@ -3192,10 +3220,14 @@ StyleSnapshot ResolveElementStyle(
 
         GridLayout() : horizontalSpacing_(0), verticalSpacing_(0),
             horizontalAlignment_(Alignment::Start), verticalAlignment_(Alignment::Start) {}
+        ~GridLayout() override {
+            for (auto& item : items_)
+                if (item.element && item.element->GetParent() == this) item.element->SetParent(nullptr);
+        }
 
         void AddChild(std::shared_ptr<UIElement> child, int row, int col, int rowSpan = 1, int colSpan = 1,
                       Alignment hAlign = Alignment::Stretch, Alignment vAlign = Alignment::Stretch) {
-            if (!child) return;   // 空子元素直接忽略
+            if (!CanAdoptChild(child.get())) return;
             GridItem item;
             item.element = child;
             item.row = max(0, row);
@@ -3594,15 +3626,23 @@ StyleSnapshot ResolveElementStyle(
     class LayoutHost : public UIElement {
     public:
         LayoutHost() = default;
-        virtual ~LayoutHost() = default;
+        ~LayoutHost() override {
+            if (layout_ && layout_->GetParent() == this) layout_->SetParent(nullptr);
+        }
         std::wstring_view GetStyleControlType() const override { return L"Container"; }
 
         std::shared_ptr<UIElement> GetLayout() const { return layout_; }
 
         void SetLayout(std::shared_ptr<UIElement> layout) {
-            if (!layout || layout.get() == this) return;
-            layout_ = layout;
-            layout_->SetParent(this);
+            if (layout == layout_) return;
+            if (layout && !CanAdoptChild(layout.get())) return;
+            auto previous = std::move(layout_);
+            layout_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
+            layout_ = std::move(layout);
+            if (layout_) layout_->SetParent(this);
             InvalidateLayout();
         }
 
@@ -4136,19 +4176,26 @@ StyleSnapshot ResolveElementStyle(
             fillWidth_ = true;
             fillHeight_ = true;
         }
+        ~PageHost() override {
+            for (auto& page : pages_)
+                if (page && page->GetParent() == this) page->SetParent(nullptr);
+        }
 
         void AddPage(std::shared_ptr<Page> page) {
             auto _rg = GuardRender();
-            if (!page) return;
+            if (!CanAdoptChild(page.get())) return;
             pages_.push_back(page);
             hiddenAt_.push_back(0.0);
             page->SetParent(this);
             if (currentIndex_ == -1) currentIndex_ = 0;
+            SyncPages();
             InvalidateLayout();
         }
         void RemovePage(int index) {
             auto _rg = GuardRender();
             if (index < 0 || index >= (int)pages_.size()) return;
+            if (pages_[(size_t)index] && pages_[(size_t)index]->GetParent() == this)
+                pages_[(size_t)index]->SetParent(nullptr);
             const bool wasAnimating = animating_;
             int oldFrom = fromIndex_, oldTo = toIndex_;
             pages_.erase(pages_.begin() + index);
@@ -4169,15 +4216,17 @@ StyleSnapshot ResolveElementStyle(
                     }
                 }
             }
-            MarkChildrenDirty();
+            SyncPages();
             InvalidateLayout();
             RequestRepaint();
         }
         void ClearPages() {
             auto _rg = GuardRender();
+            for (auto& page : pages_)
+                if (page && page->GetParent() == this) page->SetParent(nullptr);
             pages_.clear(); hiddenAt_.clear(); currentIndex_ = -1;
             animating_ = false; fromIndex_ = -1; toIndex_ = -1;
-            MarkChildrenDirty();
+            SyncPages();
             InvalidateLayout();
             RequestRepaint();
         }
@@ -4190,7 +4239,7 @@ StyleSnapshot ResolveElementStyle(
             auto _rg = GuardRender();
             if (index < 0 || index >= (int)pages_.size()) return;
             animating_ = false; currentIndex_ = index; fromIndex_ = -1; toIndex_ = -1;
-            MarkChildrenDirty();
+            SyncPages();
             UIZSignals::ThemeReapply.Fire(GetWindow());   // 新页出现 → 重新套用主题
             RequestRepaint();
         }
@@ -4210,7 +4259,7 @@ StyleSnapshot ResolveElementStyle(
                     case TransitionDirection::Up: activeDirection_ = TransitionDirection::Down; break;
                     case TransitionDirection::Down: activeDirection_ = TransitionDirection::Up; break;
                     }
-                    MarkChildrenDirty();
+                    SyncPages();
                     UIZSignals::ThemeReapply.Fire(GetWindow()); RequestRepaint();
                     return;
                 }
@@ -4220,7 +4269,7 @@ StyleSnapshot ResolveElementStyle(
             activeDirection_ = direction_;
             animating_ = true;
             animProgress_ = 0.0f;
-            MarkChildrenDirty();
+            SyncPages();
             UIZSignals::ThemeReapply.Fire(GetWindow());
             RequestRepaint();
         }
@@ -4355,7 +4404,6 @@ StyleSnapshot ResolveElementStyle(
                     currentIndex_ = toIndex_;
                     fromIndex_ = -1;
                     toIndex_ = -1;
-                    MarkChildrenDirty();   // 子元素列表随 animating_ 变化
                 }
                 // A6：过渡只改变换（GetChildRenderTransform），页面内容不变 —— 不再每帧 RequestRepaint 两个
                 // 页面（那会每帧重建两页的离屏缓存）。窗口重合成由 PageHost 的活跃动画 + lastActiveAnimElements_ 驱动。
@@ -4373,11 +4421,11 @@ StyleSnapshot ResolveElementStyle(
             }
 
             // 同步页面可见性：非当前、非过渡页设为不可见（可让其中的展开控件自动收起，且不参与绘制）
+            SyncPages();
             for (size_t i = 0; i < pages_.size(); ++i) {
                 if (!pages_[i]) continue;
                 bool shouldBeVisible = ((int)i == currentIndex_) ||
                     (animating_ && ((int)i == fromIndex_ || (int)i == toIndex_));
-                pages_[i]->SetVisibleNoInvalidate(shouldBeVisible);   // page 填满 host，可见性不影响布局
                 // 隐藏页的离屏缓存**延迟释放**：短时间内又被切回来则直接复用，避免高频切换不停
                 // "建位图→删位图"造成的内存增长（D2D/DXGI 释放本身有延迟）。隐藏超过 grace 后一次性释放。
                 if (hiddenAt_.size() != pages_.size()) hiddenAt_.resize(pages_.size(), 0.0);
@@ -4444,6 +4492,28 @@ StyleSnapshot ResolveElementStyle(
 
     private:
         // 把 animProgress_ 按当前缓动曲线映射为 [0,1]（默认 smoothstep 缓入缓出）
+        friend class TabView;
+        void ReplacePages(std::vector<std::shared_ptr<Page>> pages, int selected) {
+            auto guard = GuardRender();
+            std::unordered_set<Page*> retained;
+            for (const auto& page : pages) retained.insert(page.get());
+            childrenView_.clear();
+            for (const auto& page : pages_)
+                if (!retained.contains(page.get()) && page->GetParent() == this)
+                    page->SetParent(nullptr);
+            pages_ = std::move(pages);
+            hiddenAt_.assign(pages_.size(), 0.0);
+            for (const auto& page : pages_)
+                if (page && page->GetParent() != this) page->SetParent(this);
+            if (pages_.empty()) {
+                ClearPages();
+            }
+            else {
+                selected = clamp(selected, 0, (int)pages_.size() - 1);
+                SetCurrentIndexInstant(selected);
+            }
+        }
+        void SyncPages();
         float EasedProgress() const {
             float t = clamp(animProgress_, 0.0f, 1.0f);
             switch (easing_) {
@@ -4538,7 +4608,10 @@ StyleSnapshot ResolveElementStyle(
             item->checked = checked;
             item->radio = radio;
             if (onToggle) {
-                item->Clicked.connect([item, onToggle]() { onToggle(item->checked); });
+                std::weak_ptr<MenuItem> weak = item;
+                item->Clicked.connect([weak, onToggle = std::move(onToggle)]() {
+                    if (auto current = weak.lock()) onToggle(current->checked);
+                });
             }
             items.push_back(item);
         }
@@ -6709,6 +6782,7 @@ StyleSnapshot ResolveElementStyle(
             if (focusedElement_ == elem) {
                 focusedElement_ = nullptr;
                 focusDirty_ = true;
+                if (hasComposition_) ResetImeState();
                 UpdateIMEAssociation();
             }
             if (pressedElement_ == elem) pressedElement_ = nullptr;
@@ -7766,9 +7840,16 @@ StyleSnapshot ResolveElementStyle(
                 rt->PopAxisAlignedClip();
             }
         }
+        static bool IsVisibleInTree(const UIElement* elem) {
+            if (!elem || !elem->IsEffectivelyEnabled()) return false;
+            for (const UIElement* e = elem; e; e = e->GetParent())
+                if (!e->IsVisible()) return false;
+            return true;
+        }
         void CollectFocusable(UIElement* elem, std::vector<UIElement*>& out) {
             if (!elem || !elem->IsVisible() || !elem->IsEffectivelyEnabled()) return;
             if (elem->IsFocusable()) out.push_back(elem);
+            elem->RefreshChildren();
             for (auto* c : elem->GetChildren()) CollectFocusable(c, out);
         }
     public:
@@ -7786,11 +7867,13 @@ StyleSnapshot ResolveElementStyle(
     private:
 
         void SetFocusElement(UIElement* e, bool showRing = false) {
+            if (e && (e->GetWindow() != this || !IsVisibleInTree(e))) e = nullptr;
             showFocusRing_ = showRing;
             if (focusedElement_ == e) { focusDirty_ = true; return; }
             bool leftText = (focusedElement_ && focusedElement_->IsTextInput());
             if (focusedElement_) focusedElement_->OnBlur();
             if (leftText) ResetImeState();   // 离开文本控件：取消 IME 组合（程序侧输入法状态复位）
+            if (e && !IsVisibleInTree(e)) e = nullptr;
             focusedElement_ = e;
             if (focusedElement_) { focusedElement_->OnFocus(); focusedElement_->AccessibilityNotifyFocus(); }
             UpdateIMEAssociation();
@@ -9506,6 +9589,35 @@ StyleSnapshot ResolveElementStyle(
         // 挂到已属于某窗口的父级时，立即把自己的子树也归属到该窗口；
         // 若父级尚未挂载，则等父级挂载时由 AttachWindowRecursive 统一传播。
         AttachWindowRecursive(parent ? parent->GetWindow() : nullptr);
+    }
+    inline void UIElement::ReleaseFocusInSubtree() {
+        if (Window* w = GetWindow()) {
+            for (UIElement* f = w->GetFocusedElement(); f; f = f->GetParent()) {
+                if (f == this) {
+                    w->FocusElement(nullptr);
+                    return;
+                }
+            }
+        }
+    }
+    inline void PageHost::SyncPages() {
+        MarkChildrenDirty();
+        const int inputIndex = animating_ ? toIndex_ : currentIndex_;
+        Page* inputPage = inputIndex >= 0 && inputIndex < (int)pages_.size()
+            ? pages_[(size_t)inputIndex].get() : nullptr;
+        for (size_t i = 0; i < pages_.size(); ++i) {
+            if (!pages_[i]) continue;
+            const bool shown = (int)i == inputIndex ||
+                (animating_ && (int)i == fromIndex_);
+            pages_[i]->SetVisibleNoInvalidate(shown);
+        }
+        if (Window* w = GetWindow()) {
+            for (UIElement* e = w->GetFocusedElement(); e; e = e->GetParent()) {
+                if (e->GetParent() != this) continue;
+                if (e != inputPage) w->FocusElement(nullptr);
+                break;
+            }
+        }
     }
     inline std::unique_lock<std::recursive_mutex> UIElement::GuardRender() const {
         if (Window* w = GetWindow()) return w->LockRender();

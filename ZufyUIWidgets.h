@@ -223,6 +223,10 @@ namespace ZufyUI {
 
         Label(const std::wstring& text = L"") : text_(text), textColor_(DefaultTextColor),
             overflow_(DefaultOverflow), hAlign_(DefaultHAlign), vAlign_(DefaultVAlign) {}
+        ~Label() override {
+            for (auto& child : children_)
+                if (child && child->GetParent() == this) child->SetParent(nullptr);
+        }
 
         ZSignal<const std::wstring&> TextChanged;   // SetText / SetTextFast 内容变化时触发
         void SetText(const std::wstring& text) {
@@ -272,10 +276,17 @@ namespace ZufyUI {
         void OnMouseDown(float x, float y) override { if (dragSource_) { dragArm_ = true; dragMoved_ = false; dragStartX_ = x; dragStartY_ = y; } }
         void OnMouseMove(float x, float y) override {
             if (dragArm_ && !dragMoved_ && (fabs(x - dragStartX_) + fabs(y - dragStartY_) > 4.0f)) {
+                auto life = lifetime_;
+                auto build = dragSource_;
+                Window* w = GetWindow();
+                dragArm_ = false;
                 dragMoved_ = true;
-                DragDataBuilder b; dragSource_(b);
-                Window* w = GetWindow(); if (w) w->BeginDrag(b, dragAllowed_);
-                dragArm_ = false; RequestRepaint();
+                RequestRepaint();
+                if (!build) return;
+                DragDataBuilder b;
+                build(b);
+                if (life->alive.load(std::memory_order_acquire) && w && GetWindow() == w)
+                    w->BeginDrag(b, dragAllowed_, this);
             }
         }
         void OnMouseUp(float, float) override { dragArm_ = false; }
@@ -354,7 +365,7 @@ namespace ZufyUI {
 
         // ---------------- 嵌套子控件（内联横排：图标 + 文本 + 子控件） ----------------
         void AddChild(std::shared_ptr<UIElement> child) {
-            if (!child || child.get() == this) return;
+            if (!CanAdoptChild(child.get())) return;
             child->SetParent(this);
             children_.push_back(std::move(child));
             InvalidateLayout(); RequestRepaint();
@@ -911,7 +922,7 @@ namespace ZufyUI {
             if (dropMenu_) state |= StyleState::Expanded;
             return state;
         }
-        void AccessibilityInvoke() override { Clicked.Fire(); }   // UIA Invoke
+        void AccessibilityInvoke() override { if (CanActivate()) ActivateButton(); }
         float DebugAnimationProgress() const override { return hover_.Value(); }
         inline static float DefaultHoverAnimationSpeed = 10.0f;
         inline static Color DefaultNormalColor = Color::FromArgb(255, 0, 120, 212);
@@ -956,12 +967,22 @@ namespace ZufyUI {
             // Button 的字体跟随自己，标签作为子元素继承显示
             SetFont(Button::DefaultFontSpec);
         }
+        ~Button() override {
+            if (content_ && content_->GetParent() == this) content_->SetParent(nullptr);
+            if (label_ && label_->GetParent() == this) {
+                label_->SetParent(nullptr);
+                if (content_) label_->SetVisibleNoInvalidate(true);
+            }
+        }
 
         void SetText(const std::wstring& text) {
+            auto life = lifetime_;
+            auto label = label_;
             text_ = text;
-            if (label_) label_->SetText(text_);
+            if (label) label->SetText(text_);
+            if (!life->alive.load(std::memory_order_acquire)) return;
             InvalidateLayout();
-            RequestRepaint();
+            if (life->alive.load(std::memory_order_acquire)) RequestRepaint();
         }
         std::wstring GetText() const { return text_; }
 
@@ -973,11 +994,15 @@ namespace ZufyUI {
         bool HasContent() const { return content_ != nullptr; }
         void SetContent(std::shared_ptr<UIElement> content) {
             if (content == content_ || content == label_) return;
-            if (content_) content_->SetParent(nullptr);
+            if (content && !CanAdoptChild(content.get())) return;
+            auto previous = std::move(content_);
+            content_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
             content_ = std::move(content);
             if (content_) { content_->SetParent(this); content_->SetVisible(true); }
             if (label_) label_->SetVisible(content_ == nullptr);
-            childrenDirty_ = true;
             InvalidateLayout();
             RequestRepaint();
         }
@@ -987,6 +1012,7 @@ namespace ZufyUI {
         //   dropWriteBack_  : 菜单项选中后是否把文字写回按钮
         //   dropOpenOnClick_: 按钮 Clicked 之后是否打开菜单
         void SetDropMenu(std::shared_ptr<Menu> menu) {
+            if (menu != dropMenu_) selectedDropItem_.reset();
             dropMenu_ = std::move(menu);
             InvalidateLayout(); RequestRepaint();
         }
@@ -1006,32 +1032,49 @@ namespace ZufyUI {
         // 文字列表：单选菜单；选中后更新 selectedDropIndex_、可选回写、触发 DropSelected。
         void SetDropItems(const std::vector<std::wstring>& items, int selected = -1) {
             auto menu = std::make_shared<Menu>();
+            auto life = lifetime_;
+            std::weak_ptr<Menu> menuOwner = menu;
             for (size_t i = 0; i < items.size(); ++i) {
-                const std::wstring text = items[i];
-                menu->AddCheckItemRadio(text, (int)i == selected, [this, i](bool) {
-                    selectedDropIndex_ = (int)i;
-                    if (dropMenu_) {
-                        for (size_t k = 0; k < dropMenu_->items.size(); ++k)
-                            dropMenu_->items[k]->checked = ((int)k == (int)i);
-                    }
+                menu->AddCheckItemRadio(items[i], (int)i == selected, nullptr);
+                std::weak_ptr<MenuItem> entry = menu->items.back();
+                menu->items.back()->Clicked.connect([this, life, menuOwner, entry]() {
+                    auto current = menuOwner.lock();
+                    auto item = entry.lock();
+                    if (!life->alive.load(std::memory_order_acquire) || !current ||
+                        dropMenu_ != current || !item || !item->enabled) return;
+                    if (std::find(current->items.begin(), current->items.end(), item) == current->items.end()) return;
+                    selectedDropItem_ = item;
+                    SyncDropChecks(*current);
                     if (dropWriteBack_) ApplyDropText();
-                    DropSelected((int)i);
+                    if (!life->alive.load(std::memory_order_acquire) ||
+                        dropMenu_ != current || selectedDropItem_.lock() != item) return;
+                    const int index = GetDropSelectedIndex();
+                    if (index >= 0) DropSelected(index);
                 });
             }
-            menu->onOpening = [this](Menu& m) {
-                for (size_t k = 0; k < m.items.size(); ++k)
-                    m.items[k]->checked = ((int)k == selectedDropIndex_);
+            menu->onOpening = [this, life, menuOwner](Menu& m) {
+                if (life->alive.load(std::memory_order_acquire) && dropMenu_.get() == &m &&
+                    menuOwner.lock() == dropMenu_)
+                    SyncDropChecks(m);
             };
             dropMenu_ = std::move(menu);
-            if (selected >= 0 && selected < (int)items.size()) selectedDropIndex_ = selected;
+            selectedDropItem_.reset();
+            if (selected >= 0 && selected < (int)items.size())
+                selectedDropItem_ = dropMenu_->items[(size_t)selected];
+            InvalidateLayout();
+            if (!life->alive.load(std::memory_order_acquire)) return;
+            RequestRepaint();
             if (dropWriteBack_) ApplyDropText();
-            InvalidateLayout(); RequestRepaint();
         }
-        int GetDropSelectedIndex() const { return selectedDropIndex_; }
+        int GetDropSelectedIndex() const {
+            auto item = selectedDropItem_.lock();
+            if (!dropMenu_ || !item) return -1;
+            auto it = std::find(dropMenu_->items.begin(), dropMenu_->items.end(), item);
+            return it == dropMenu_->items.end() ? -1 : (int)(it - dropMenu_->items.begin());
+        }
         std::wstring GetDropSelectedText() const {
-            if (dropMenu_ && selectedDropIndex_ >= 0 && selectedDropIndex_ < (int)dropMenu_->items.size())
-                return dropMenu_->items[(size_t)selectedDropIndex_]->text;
-            return L"";
+            const int index = GetDropSelectedIndex();
+            return index < 0 ? L"" : dropMenu_->items[(size_t)index]->text;
         }
         void ShowDropMenu() { OpenDropMenuInternal(); }
 
@@ -1079,7 +1122,12 @@ namespace ZufyUI {
         }
         void SetCheckable(bool checkable) { checkable_ = checkable; if (!checkable) checked_ = false; RequestRepaint(); }
         bool IsCheckable() const { return checkable_; }
-        void SetChecked(bool checked) { if (checkable_ && checked_ != checked) { checked_ = checked; Toggled(checked_); RequestRepaint(); } }
+        void SetChecked(bool checked) {
+            if (!checkable_ || checked_ == checked) return;
+            checked_ = checked;
+            RequestRepaint();
+            Toggled(checked);
+        }
         bool IsChecked() const { return checked_; }
         void SetTextAlignment(Label::HAlign align) { hAlign_ = align; if (label_) label_->SetAlignment(align, Label::VAlign::Center); RequestRepaint(); }
         void SetPadding(float p) { padding_ = max(0.0f, p); InvalidateLayout(); RequestRepaint(); }
@@ -1112,6 +1160,7 @@ namespace ZufyUI {
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         void AttachWindowRecursive(Window* w) override {
+            if (!w) CancelPress();
             windowId_.store(WindowIdOf(w));
             if (content_) content_->AttachWindowRecursive(w);
             if (label_) label_->AttachWindowRecursive(w);
@@ -1242,7 +1291,8 @@ namespace ZufyUI {
 
         bool HasActiveAnimation() const override {
             bool childAnim = content_ ? content_->HasActiveAnimation() : (label_ ? label_->HasActiveAnimation() : false);
-            return UIElement::HasActiveAnimation() || childAnim;
+            return UIElement::HasActiveAnimation() || childAnim ||
+                (autoRepeat_ && isPressed_ && autoRepeatInterval_ > 0.0f);
         }
 
         void OnMouseEnter() override {
@@ -1251,12 +1301,17 @@ namespace ZufyUI {
             RequestRepaint(); MouseEnter.Fire();
         }
         void OnMouseLeave() override {
-            hovered_ = false; isPressed_ = false; dropPressed_ = false;
+            if (!pressedKey_) {
+                isPressed_ = false;
+                dropPressed_ = false;
+            }
+            hovered_ = false;
             hover_.To(0.0f, hoverDuration_, Easing::EaseOut);
             RequestRepaint(); MouseLeave.Fire();
         }
         void OnMouseDown(float x, float y) override {
-            if (!IsEffectivelyEnabled()) return;
+            if (!IsEffectivelyEnabled() || pressedKey_ || isPressed_ || dropPressed_) return;
+            dragArm_ = dragMoved_ = false;
             if (InDropArrowZone(x, y)) {
                 dropPressed_ = true; isPressed_ = false;
                 RequestRepaint(); MouseDown.Fire(x, y);
@@ -1268,35 +1323,33 @@ namespace ZufyUI {
         }
         void OnMouseMove(float x, float y) override {
             if (dragArm_ && !dragMoved_ && (fabs(x - dragStartX_) + fabs(y - dragStartY_) > 4.0f)) {
-                dragMoved_ = true;
-                DragDataBuilder b; dragSource_(b);
+                auto life = lifetime_;
+                auto build = dragSource_;
+                const DWORD allowed = dragAllowed_;
                 Window* w = GetWindow();
-                if (w) w->BeginDrag(b, dragAllowed_);
-                isPressed_ = false; hovered_ = false; dragArm_ = false; RequestRepaint();   // 拖完重置按下/悬停
+                isPressed_ = hovered_ = dragArm_ = false;
+                dragMoved_ = true;
+                RequestRepaint();
+                if (!CanActivate() || !build) return;
+                DragDataBuilder b;
+                build(b);
+                if (life->alive.load(std::memory_order_acquire) && w && GetWindow() == w && CanActivate())
+                    w->BeginDrag(b, allowed, this);
             }
         }
         void OnMouseUp(float x, float y) override {
-            if (!IsEffectivelyEnabled()) { dropPressed_ = false; dragArm_ = false; return; }
-            if (dropPressed_) {
-                bool fire = InDropArrowZone(x, y);
-                dropPressed_ = false;
-                if (fire) ShowDropMenu();      // 展开区只开菜单，不触发 Clicked
-                RequestRepaint();
-                MouseUp.Fire(x, y);
-                return;
-            }
-            if (isPressed_ && !dragMoved_) {   // 拖动过就不再触发点击
-                if (checkable_) SetChecked(!checked_);
-                auto life = lifetime_;
-                Clicked();                     // 按钮点击始终回调
-                if (!life->alive.load(std::memory_order_acquire)) return;
-                if (dropOpenOnClick_ && dropMenu_) ShowDropMenu();
-            }
-            isPressed_ = false; dragArm_ = false;
+            if (pressedKey_) { MouseUp.Fire(x, y); return; }
+            const bool arrow = dropPressed_ && InDropArrowZone(x, y);
+            const bool click = isPressed_ && !dragMoved_;
+            isPressed_ = dropPressed_ = dragArm_ = dragMoved_ = false;
             RequestRepaint();
-            MouseUp.Fire(x, y);
+            if (!CanActivate()) return;
+            auto life = lifetime_;
+            if (arrow) ShowDropMenu();
+            else if (click) ActivateButton();
+            if (life->alive.load(std::memory_order_acquire)) MouseUp.Fire(x, y);
         }
-        void OnPointerCancel() override { isPressed_ = false; dropPressed_ = false; dragArm_ = false; dragMoved_ = false; OnMouseLeave(); }
+        void OnPointerCancel() override { pressedKey_ = 0; isPressed_ = false; dropPressed_ = false; dragArm_ = false; dragMoved_ = false; OnMouseLeave(); }
         // 拖源模式：按住并拖动 → 用 builder 组装数据发起 OLE 拖出（替代点击）
         void SetDragSource(std::function<void(DragDataBuilder&)> fn, DWORD allowed = DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK) { dragSource_ = std::move(fn); dragAllowed_ = allowed; }
         std::function<void(DragDataBuilder&)> dragSource_;
@@ -1304,24 +1357,28 @@ namespace ZufyUI {
         bool dragArm_ = false, dragMoved_ = false;
         float dragStartX_ = 0, dragStartY_ = 0;
         bool IsFocusable() const override { return true; }
+        void OnVisibilityChanged(bool visible) override { if (!visible) CancelPress(); }
         void OnKeyDown(WPARAM key, LPARAM lParam) override {
             if (!IsEffectivelyEnabled()) return;
-            if ((key == VK_SPACE || key == VK_RETURN) && !isPressed_) { isPressed_ = true; lastRepeatTick_ = GetTickCount(); RequestRepaint(); }
+            if ((key == VK_SPACE || key == VK_RETURN) && !isPressed_ && !dropPressed_) {
+                pressedKey_ = key;
+                isPressed_ = true;
+                lastRepeatTick_ = GetTickCount();
+                RequestRepaint();
+            }
             KeyDown.Fire(key, lParam);
         }
         void OnKeyUp(WPARAM key, LPARAM lParam) override {
-            if (!IsEffectivelyEnabled()) return;
-            if ((key == VK_SPACE || key == VK_RETURN) && isPressed_) {
-                if (checkable_) SetChecked(!checked_);
+            const bool click = pressedKey_ && key == pressedKey_;
+            if (click) CancelKeyPress();
+            if (click && CanActivate()) {
                 auto life = lifetime_;
-                Clicked();
+                ActivateButton();
                 if (!life->alive.load(std::memory_order_acquire)) return;
-                if (dropOpenOnClick_ && dropMenu_) ShowDropMenu();
-                isPressed_ = false;
-                RequestRepaint();
             }
             KeyUp.Fire(key, lParam);
         }
+        void OnBlur() override { CancelKeyPress(); }
 
         // 字体变化时，label 也要跟着变
         void OnFontChanged() override {
@@ -1346,6 +1403,32 @@ namespace ZufyUI {
         }
 
     private:
+        WPARAM pressedKey_ = 0;
+        bool CanActivate() const {
+            if (!IsEffectivelyEnabled()) return false;
+            for (const UIElement* p = this; p; p = p->GetParent())
+                if (!p->IsVisible()) return false;
+            return true;
+        }
+        void CancelKeyPress() {
+            if (!pressedKey_) return;
+            pressedKey_ = 0;
+            isPressed_ = false;
+            RequestRepaint();
+        }
+        void CancelPress() {
+            pressedKey_ = 0;
+            isPressed_ = dropPressed_ = dragArm_ = dragMoved_ = false;
+            RequestRepaint();
+        }
+        void ActivateButton() {
+            auto life = lifetime_;
+            if (checkable_) SetChecked(!checked_);
+            if (!life->alive.load(std::memory_order_acquire)) return;
+            Clicked();
+            if (life->alive.load(std::memory_order_acquire) && CanActivate() &&
+                dropOpenOnClick_ && dropMenu_) ShowDropMenu();
+        }
         bool InDropArrowZone(float x, float y) const {
             if (!dropMenu_ || !IsEffectivelyEnabled()) return false;
             const Rect& r = arrangedRect_;
@@ -1356,17 +1439,25 @@ namespace ZufyUI {
             if (!dropMenu_) return;
             Window* w = GetWindow();
             if (!w) return;
+            auto life = lifetime_;
+            auto menu = dropMenu_;
             float s = w->GetDpiScale() / 96.0f;   // GetDpiScale 返回 96/144…，不是 1.0/1.5
             float anchorDip = arrangedRect_.x + arrangedRect_.width - dropArrowWidth_;
             POINT pt{ (LONG)(anchorDip * s + 0.5f),
                       (LONG)((arrangedRect_.y + arrangedRect_.height) * s + 0.5f) };
             if (HWND h = w->GetHwnd()) ClientToScreen(h, &pt);
             DropMenuOpened();
-            dropMenu_->ShowAt((int)pt.x, (int)pt.y);
+            if (life->alive.load(std::memory_order_acquire) && GetWindow() == w && dropMenu_ == menu)
+                menu->ShowAt((int)pt.x, (int)pt.y);
+        }
+        void SyncDropChecks(Menu& menu) const {
+            const auto selected = selectedDropItem_.lock();
+            for (const auto& item : menu.items)
+                if (item && item->radio) item->checked = (item == selected);
         }
         void ApplyDropText() {
-            if (!dropMenu_ || selectedDropIndex_ < 0 || selectedDropIndex_ >= (int)dropMenu_->items.size()) return;
-            SetText(dropMenu_->items[(size_t)selectedDropIndex_]->text);
+            const int index = GetDropSelectedIndex();
+            if (index >= 0) SetText(dropMenu_->items[(size_t)index]->text);
         }
 
         std::wstring text_;
@@ -1382,7 +1473,7 @@ namespace ZufyUI {
         bool dropOpenOnClick_ = true;
         float dropArrowWidth_ = DefaultDropArrowWidth;
         bool dropPressed_ = false;
-        int selectedDropIndex_ = -1;
+        std::weak_ptr<MenuItem> selectedDropItem_;
         ComPtr<ID2D1SolidColorBrush> bgBrush_;
         ComPtr<ID2D1SolidColorBrush> fgBrush_;
         bool checkable_ = false;
@@ -1458,8 +1549,9 @@ namespace ZufyUI {
             text_ = text;
             text_.erase(std::remove_if(text_.begin(), text_.end(),
                 [](wchar_t c) { return c == L'\r' || c == L'\n'; }), text_.end());
-            if (maxLength_ >= 0 && text_.size() > (size_t)maxLength_) text_.resize(maxLength_);
-            cursorPos_ = min(cursorPos_, (int)text_.size());
+            LimitText(text_, maxLength_);
+            pendingHighSurrogate_ = 0;
+            cursorPos_ = TextBoundary(cursorPos_);
             selectionStart_ = selectionEnd_ = cursorPos_; selectionAnchor_ = cursorPos_;
             UpdateDisplayLayout();
             UpdateFullDisplayLayout();
@@ -1531,11 +1623,12 @@ namespace ZufyUI {
         void SetMaxLength(int maxLength) {
             maxLength_ = maxLength;
             if (maxLength_ >= 0 && text_.size() > (size_t)maxLength_) {
-                text_.resize(maxLength_);
-                if (cursorPos_ > maxLength_) cursorPos_ = maxLength_;
-                    if (selectionStart_ > maxLength_) selectionStart_ = maxLength_;
-                    if (selectionEnd_ > maxLength_) selectionEnd_ = maxLength_;
-                    if (selectionAnchor_ > maxLength_) selectionAnchor_ = maxLength_;
+                LimitText(text_, maxLength_);
+                cursorPos_ = TextBoundary(cursorPos_);
+                selectionStart_ = TextBoundary(selectionStart_);
+                selectionEnd_ = TextBoundary(selectionEnd_);
+                selectionAnchor_ = TextBoundary(selectionAnchor_);
+                ClearUndoHistory();
                 UpdateDisplayLayout();
                 UpdateFullDisplayLayout();
                 EnsureCursorVisible();
@@ -1612,6 +1705,8 @@ namespace ZufyUI {
             selectionStart_ = max(0, min(n, start));
             selectionEnd_ = max(0, min(n, end));
             if (selectionStart_ > selectionEnd_) std::swap(selectionStart_, selectionEnd_);
+            selectionEnd_ = TextBoundary(selectionEnd_, selectionStart_ != selectionEnd_);
+            selectionStart_ = TextBoundary(selectionStart_);
             cursorPos_ = selectionEnd_;
             selectionAnchor_ = selectionStart_;
             EnsureCursorVisible(); RequestRepaint();
@@ -1643,7 +1738,7 @@ namespace ZufyUI {
         bool IsFocusable() const override { return true; }
         bool IsTextInput() const override { return imeEnabled_; }
         // 拖入文本：插入到光标处（阶段3）
-        bool IsDropTargetEnabled() const override { return true; }
+        bool IsDropTargetEnabled() const override { return !readOnly_ && IsEffectivelyEnabled(); }
         void OnDragOver(DragEventArgs& e) override {
             if (!e.data.HasText()) return;
             UIElement* src = nullptr; std::vector<BYTE> raw;
@@ -1665,11 +1760,9 @@ namespace ZufyUI {
             bool fromSelf = e.data.GetFormatData(L"ZufyUI.TextSource", raw) && raw.size() >= sizeof(src) && (memcpy(&src, raw.data(), sizeof(src)), src == this);
             e.effect = (e.allowed & DROPEFFECT_MOVE) ? DROPEFFECT_MOVE : DROPEFFECT_COPY;
             if (!fromSelf) {   // 同控件由源端"剪切+粘贴"，这里不重复插
+                const int pos = dropPos_ >= 0 ? dropPos_ : cursorPos_;
+                if (!InsertUserText(e.data.GetText(), pos)) return DROPEFFECT_NONE;
                 if (Window* w = GetWindow()) w->FocusElement(this);   // 聚焦，随后可直接 Ctrl+Z
-                std::wstring t = e.data.GetText();
-                std::wstring s = GetText(); int p = GetCursorPosition(); if (p < 0 || p > (int)s.size()) p = (int)s.size();
-                SetText(s.substr(0, p) + t + s.substr(p));
-                SetSelection(p + (int)t.size(), p + (int)t.size());
             }
             return e.effect;
         }
@@ -2066,31 +2159,16 @@ namespace ZufyUI {
         }
         void OnChar(wchar_t ch) override {
             if (!focused_ || readOnly_) return;
-            // 合并 UTF-16 代理对（emoji / 超 BMP）：高代理先缓存，等低代理凑成完整字符再整段插入
             std::wstring add;
-            if (pendingHighSurrogate_ != 0) {
-                wchar_t hi = pendingHighSurrogate_; pendingHighSurrogate_ = 0;
-                if (detail::IsLowSurrogate(ch)) { add.push_back(hi); add.push_back(ch); }
-                else {
-                    add.push_back(hi);                                              // 高代理落单（容错）
-                    if (detail::IsHighSurrogate(ch)) { pendingHighSurrogate_ = ch; return; }   // 又来一个高代理 → 重新等待
-                    add.push_back(ch);
-                }
+            if (detail::IsHighSurrogate(ch)) { pendingHighSurrogate_ = ch; return; }
+            const wchar_t hi = std::exchange(pendingHighSurrogate_, wchar_t{});
+            if (detail::IsLowSurrogate(ch)) {
+                if (!hi) return;
+                add.push_back(hi);
             }
-            else if (detail::IsHighSurrogate(ch)) { pendingHighSurrogate_ = ch; return; }
-            else add.push_back(ch);
+            add.push_back(ch);
             for (wchar_t c : add) if (c < 32 || c == L'\r' || c == L'\n') return;
-            if (inputFilter_) for (wchar_t c : add) if (!inputFilter_(c)) return;
-            if (selectionStart_ != selectionEnd_) DeleteSelection();
-            if (maxLength_ >= 0 && (int)text_.size() + (int)add.size() > maxLength_) return;
-            text_.insert(cursorPos_, add);
-            cursorPos_ += (int)add.size();
-            selectionStart_ = selectionEnd_ = cursorPos_; selectionAnchor_ = cursorPos_;
-            UpdateDisplayLayout();
-            UpdateFullDisplayLayout();
-            PushUndoState();
-            TextChanged(text_);
-            ResetCursorBlink(); EnsureCursorVisible(); InvalidateLayout(); RequestRepaint();
+            if (!InsertUserText(std::move(add))) return;
             for (wchar_t c : add) Char.Fire(c);
         }
         void OnFocus() override {
@@ -2107,6 +2185,22 @@ namespace ZufyUI {
             selectionStart_ = selectionEnd_ = cursorPos_; selectionAnchor_ = cursorPos_;
             RequestRepaint();
             Blurred.Fire();
+        }
+        void AttachWindowRecursive(Window* w) override {
+            if (!w) {
+                focused_ = showCursor_ = hovered_ = dropCaret_ = false;
+                passwordToggleHovered_ = passwordTogglePressed_ = false;
+                cursorBlinkTime_ = hoverProgress_ = 0.0f;
+                pendingHighSurrogate_ = 0;
+                compositionCursorPos_ = 0;
+                if (hasComposition_) {
+                    hasComposition_ = false;
+                    compositionText_.clear();
+                    UpdateDisplayLayout();
+                    UpdateFullDisplayLayout();
+                }
+            }
+            UIElement::AttachWindowRecursive(w);
         }
         void OnMouseEnter() override { hovered_ = true; RequestRepaint(); MouseEnter.Fire(); }
         void OnMouseLeave() override {
@@ -2306,7 +2400,7 @@ namespace ZufyUI {
                 fullDisplayLayout_->HitTestPoint(x, 0.0f, &isTrailingHit, &isInside, &metrics);
                 int pos = metrics.textPosition;
                 if (isTrailingHit) pos += metrics.length;
-                return max(0, min((int)text_.size(), pos));
+                return TextBoundary(pos, isTrailingHit != FALSE);
             }
             if (displayTextLayout_) {
                 BOOL isTrailingHit = FALSE; BOOL isInside = FALSE;
@@ -2314,11 +2408,11 @@ namespace ZufyUI {
                 displayTextLayout_->HitTestPoint(x, 0.0f, &isTrailingHit, &isInside, &metrics);
                 int pos = metrics.textPosition;
                 if (isTrailingHit) pos += metrics.length;
-                return max(0, min((int)text_.size(), pos));
+                return TextBoundary(pos, isTrailingHit != FALSE);
             }
             if (text_.empty()) return 0;
             int pos = (int)(x / 7.0f);
-            return max(0, min((int)text_.size(), pos));
+            return TextBoundary(pos);
         }
         void DeleteSelection() {
             if (selectionStart_ == selectionEnd_) return;
@@ -2357,7 +2451,8 @@ namespace ZufyUI {
         }
         void SetTextWithoutHistory(const std::wstring& text) {
             text_ = text;
-            if (maxLength_ >= 0 && text_.size() > (size_t)maxLength_) text_.resize(maxLength_);
+            LimitText(text_, maxLength_);
+            pendingHighSurrogate_ = 0;
             cursorPos_ = (int)text_.size(); selectionStart_ = selectionEnd_ = cursorPos_; selectionAnchor_ = cursorPos_;
             UpdateDisplayLayout();
             UpdateFullDisplayLayout();
@@ -2381,6 +2476,7 @@ namespace ZufyUI {
             }
         }
         void Paste() {
+            if (readOnly_) return;
             HWND owner = GetWindow() ? GetWindow()->GetHwnd() : GetActiveWindow();
             if (!OpenClipboard(owner)) return;
             HANDLE hData = GetClipboardData(CF_UNICODETEXT);
@@ -2389,22 +2485,9 @@ namespace ZufyUI {
                 if (pData) {
                     std::wstring pasteText(pData);
                     GlobalUnlock(hData);
-                    pasteText.erase(std::remove_if(pasteText.begin(), pasteText.end(),
-                        [](wchar_t c) { return c == L'\r' || c == L'\n'; }), pasteText.end());
-                    if (selectionStart_ != selectionEnd_) DeleteSelection();
-                    if (maxLength_ >= 0) {
-                        int remain = maxLength_ - (int)text_.size();
-                        if (remain <= 0) { CloseClipboard(); return; }
-                        if (pasteText.size() > (size_t)remain) pasteText.resize(remain);
-                    }
-                    text_.insert(cursorPos_, pasteText);
-                    cursorPos_ += (int)pasteText.size();
-                    selectionStart_ = selectionEnd_ = cursorPos_; selectionAnchor_ = cursorPos_; selectionAnchor_ = cursorPos_;
-                    UpdateDisplayLayout();
-                    UpdateFullDisplayLayout();
-                    PushUndoState();
-                    TextChanged(text_);
-                    ResetCursorBlink(); EnsureCursorVisible(); InvalidateLayout(); RequestRepaint();
+                    CloseClipboard();
+                    InsertUserText(std::move(pasteText));
+                    return;
                 }
             }
             CloseClipboard();
@@ -2428,6 +2511,55 @@ namespace ZufyUI {
         }
 
         private:
+        static void LimitText(std::wstring& text, int limit) {
+            if (limit < 0 || text.size() <= (size_t)limit) return;
+            if (limit > 0 && detail::IsSurrogatePair(text[(size_t)limit - 1], text[(size_t)limit]))
+                --limit;
+            text.resize((size_t)max(0, limit));
+        }
+        int TextBoundary(int pos, bool forward = false) const {
+            pos = max(0, min((int)text_.size(), pos));
+            if (pos > 0 && pos < (int)text_.size() &&
+                detail::IsSurrogatePair(text_[(size_t)pos - 1], text_[(size_t)pos]))
+                return pos + (forward ? 1 : -1);
+            return pos;
+        }
+        bool InsertUserText(std::wstring s, int dropPosition = -1) {
+            if (readOnly_) return false;
+            const bool dropping = dropPosition >= 0;
+            const int start = dropping ? TextBoundary(dropPosition) : selectionStart_;
+            const int selected = dropping ? 0 : selectionEnd_ - selectionStart_;
+            s.erase(std::remove_if(s.begin(), s.end(),
+                [](wchar_t c) { return c == L'\r' || c == L'\n'; }), s.end());
+            if (maxLength_ >= 0) {
+                const int remain = maxLength_ - (int)text_.size() + selected;
+                if (remain <= 0 || (dropping && s.size() > (size_t)remain)) return false;
+                LimitText(s, remain);
+            }
+            if (s.empty()) return false;
+            for (size_t i = 0; i < s.size(); ++i) {
+                if (detail::IsHighSurrogate(s[i])) {
+                    if (i + 1 == s.size() || !detail::IsLowSurrogate(s[i + 1])) return false;
+                    ++i;
+                }
+                else if (detail::IsLowSurrogate(s[i])) return false;
+            }
+            if (inputFilter_)
+                for (wchar_t c : s) if (!inputFilter_(c)) return false;
+            text_.replace((size_t)start, (size_t)selected, s);
+            cursorPos_ = start + (int)s.size();
+            selectionStart_ = selectionEnd_ = selectionAnchor_ = cursorPos_;
+            UpdateDisplayLayout();
+            UpdateFullDisplayLayout();
+            PushUndoState();
+            TextChanged(text_);
+            AccessibilityNotifyPropertyChanged();
+            ResetCursorBlink();
+            EnsureCursorVisible();
+            InvalidateLayout();
+            RequestRepaint();
+            return true;
+        }
         void EnsureCursorVisible() {
             int globalCursorPos = cursorPos_;
             if (hasComposition_ && !compositionText_.empty()) {
@@ -2748,16 +2880,22 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             if (index < -1 || index >= (int)items_.size()) return;
             noAutoSelect_ = (index < 0);   // 显式清空选择 → 之后不再自动选中第一项
-            if (selectedIndex_ != index) {
-                selectedIndex_ = index;
-                UpdateIndicatorPosition();
-                SelectionChanged(selectedIndex_);
-                RequestRepaint();
+            const bool changed = selectedIndex_ != index;
+            const std::wstring selectedText = index >= 0 ? items_[(size_t)index] : std::wstring();
+            selectedIndex_ = index;
+            if (changed) UpdateIndicatorPosition();
+            if (editable_) {
+                editText_ = selectedText;
+                caretPos_ = (int)editText_.size();
             }
-            if (index >= 0) { if (editable_) { editText_ = items_[index]; caretPos_ = (int)editText_.size(); } }
-            else if (editable_) { editText_.clear(); caretPos_ = 0; }
-            if (expanded_) CollapseInternal();
+            else if (index < 0) {
+                editText_.clear();
+                caretPos_ = 0;
+            }
             UpdateToolTip();
+            if (expanded_) CollapseInternal();
+            RequestRepaint();
+            if (changed) SelectionChanged(index);
         }
         int GetSelectedIndex() const { return selectedIndex_; }
         std::wstring GetSelectedText() const { return selectedIndex_ >= 0 ? items_[selectedIndex_] : L""; }
@@ -2832,9 +2970,17 @@ namespace ZufyUI {
             }
             if ((int)disabledItems_.size() < (int)allItems_.size()) disabledItems_.resize(allItems_.size(), false);   // 禁用状态按源索引保留，不再被过滤清空
             selectedIndex_ = -1;
-            for (int i = 0; i < (int)items_.size(); ++i)
-                if ((prevSrc >= 0 && filteredToSource_[i] == prevSrc) || (!prevSel.empty() && items_[i] == prevSel)) { selectedIndex_ = i; break; }
-            if (selectedIndex_ < 0 && !items_.empty() && !noAutoSelect_) selectedIndex_ = 0;
+            auto source = std::find(filteredToSource_.begin(), filteredToSource_.end(), prevSrc);
+            if (source != filteredToSource_.end()) selectedIndex_ = (int)(source - filteredToSource_.begin());
+            else if (!prevSel.empty()) {
+                auto match = std::find(items_.begin(), items_.end(), prevSel);
+                if (match != items_.end()) selectedIndex_ = (int)(match - items_.begin());
+            }
+            if (selectedIndex_ < 0 && !noAutoSelect_) {
+                for (int i = 0; i < (int)items_.size(); ++i)
+                    if (!IsItemDisabled(i)) { selectedIndex_ = i; break; }
+            }
+            hoveredItemIndex_ = pressedItemIndex_ = -1;
             itemWidthsDirty_ = true;
             itemHoverProgress_.assign(items_.size(), 0.0f);
             UpdateListGeometry();
@@ -2849,7 +2995,11 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             int oldSize = (int)allItems_.size();
             index = max(0, min(oldSize, index));
+            const int selectedSource = GetSelectedSourceIndex();
             allItems_.insert(allItems_.begin() + index, item);
+            if (selectedSource >= index && selectedIndex_ >= 0 &&
+                selectedIndex_ < (int)filteredToSource_.size())
+                ++filteredToSource_[(size_t)selectedIndex_];
             if ((int)disabledItems_.size() < oldSize) disabledItems_.resize(oldSize, false);
             disabledItems_.insert(disabledItems_.begin() + index, false);   // 禁用状态随源索引一起插入
             ApplyFilter();
@@ -2857,6 +3007,13 @@ namespace ZufyUI {
         void RemoveItemAt(int index) {
             auto _rg = RenderGuard();
             if (index < 0 || index >= (int)allItems_.size()) return;
+            const int selectedSource = GetSelectedSourceIndex();
+            if (selectedSource == index && selectedIndex_ >= 0 &&
+                selectedIndex_ < (int)filteredToSource_.size())
+                filteredToSource_[(size_t)selectedIndex_] = -1;
+            else if (selectedSource > index && selectedIndex_ >= 0 &&
+                selectedIndex_ < (int)filteredToSource_.size())
+                --filteredToSource_[(size_t)selectedIndex_];
             allItems_.erase(allItems_.begin() + index);
             if (index < (int)disabledItems_.size()) disabledItems_.erase(disabledItems_.begin() + index);
             ApplyFilter();
@@ -3463,12 +3620,7 @@ namespace ZufyUI {
                 if (pressedItemIndex_ >= 0) {
                     int idx = GetItemIndexFromPoint(x, y);
                     if (idx == pressedItemIndex_ && !IsItemDisabled(idx)) {
-                        if (selectedIndex_ != idx) {
-                            selectedIndex_ = idx;
-                            UpdateIndicatorPosition();
-                            SelectionChanged(selectedIndex_);
-                        }
-                        if (editable_) { editText_ = items_[idx]; caretPos_ = (int)editText_.size(); }
+                        SetSelectedIndex(idx);
                     }
                 }
                 CollapseInternal();
@@ -3851,8 +4003,10 @@ namespace ZufyUI {
         void SetOn(bool on) {
             if (isOn_ != on) {
                 isOn_ = on;
-                  animFrom_ = toggleProgress_; animT_ = 0.0f;
+                auto life = lifetime_;
+                animFrom_ = toggleProgress_; animT_ = 0.0f;
                 Toggled(isOn_);
+                if (!life->alive.load(std::memory_order_acquire)) return;
                 RequestRepaint();
                 AccessibilityNotifyPropertyChanged();   // UIA Toggle 变化
             }
@@ -4037,6 +4191,7 @@ namespace ZufyUI {
         }
         void OnMouseUp(float x, float y) override {
             if (!pressed_) return;
+            auto life = lifetime_;
             pressed_ = false;
             if (Window* w = GetWindow()) w->ReleaseElementCapture(this);
             else UIZSignals::ElementCaptureRelease(GetWindow(), this);
@@ -4049,12 +4204,14 @@ namespace ZufyUI {
                 animT_ = 0.0f;
                 if (changed) {
                     Toggled(isOn_);
+                    if (!life->alive.load(std::memory_order_acquire)) return;
                     AccessibilityNotifyPropertyChanged();
                 }
             }
             else {
                 SetOn(!isOn_);
             }
+            if (!life->alive.load(std::memory_order_acquire)) return;
             dragMoved_ = false;
             RequestRepaint();
             MouseUp.Fire(x, y);
@@ -4062,7 +4219,12 @@ namespace ZufyUI {
         bool IsFocusable() const override { return true; }
         void OnKeyDown(WPARAM key, LPARAM lParam) override {
             if (!IsEffectivelyEnabled()) return;
-            if (key == VK_SPACE || key == VK_RETURN) { indeterminate_ = false; isOn_ = !isOn_; animFrom_ = toggleProgress_; animT_ = 0.0f; Toggled(isOn_); RequestRepaint(); }
+            auto life = lifetime_;
+            if (key == VK_SPACE || key == VK_RETURN) {
+                indeterminate_ = false;
+                SetOn(!isOn_);
+            }
+            if (!life->alive.load(std::memory_order_acquire)) return;
             KeyDown.Fire(key, lParam);
         }
 
@@ -4420,12 +4582,24 @@ namespace ZufyUI {
                 if (hScrollBar_) hScrollBar_->RequestRepaint();
             };
         }
+        ~ScrollViewer() override {
+            if (content_ && content_->GetParent() == this) content_->SetParent(nullptr);
+            if (vScrollBar_ && vScrollBar_->GetParent() == this) vScrollBar_->SetParent(nullptr);
+            if (hScrollBar_ && hScrollBar_->GetParent() == this) hScrollBar_->SetParent(nullptr);
+        }
 
         // ---------- 公共接口 ----------
         void SetContent(std::shared_ptr<UIElement> content) {
-            if (content_) content_->SetParent(nullptr);
+            if (content == content_) return;
+            if (content && !CanAdoptChild(content.get())) return;
+            auto previous = std::move(content_);
+            content_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
             content_ = content;
             if (content_) content_->SetParent(this);
+            MarkChildrenDirty();
             InvalidateLayout();
             RequestRepaint();
         }
@@ -4984,15 +5158,25 @@ namespace ZufyUI {
         void SetValue(float value) {
             float v = clamp(value, 0.0f, 1.0f);
             if (v == value_ && !indeterminate_) return;   // 值未变且非 indeterminate，不重复触发（也就不会重启动画）
+            auto life = lifetime_;
             value_ = v; indeterminate_ = false;
             valueAnimFrom_ = displayValue_; valueAnimT_ = 0.0f;   // 时长驱动缓动：从当前显示值出发
-            ValueChanged(GetRangeValue()); RequestRepaint();
+            ValueChanged(GetRangeValue());
+            if (life->alive.load(std::memory_order_acquire)) RequestRepaint();
         }
         float GetValue() const { return value_; }
         void SetRange(float min, float max) { if (max > min) { min_ = min; max_ = max; } else { min_ = min; max_ = min + 1.0f; } RequestRepaint(); }
         float GetMin() const { return min_; }
         float GetMax() const { return max_; }
-        void SetRangeValue(float v) { value_ = clamp((v - min_) / (max_ - min_), 0.0f, 1.0f); indeterminate_ = false; valueAnimFrom_ = displayValue_; valueAnimT_ = 0.0f; ValueChanged(GetRangeValue()); RequestRepaint(); }
+        void SetRangeValue(float v) {
+            auto life = lifetime_;
+            value_ = clamp((v - min_) / (max_ - min_), 0.0f, 1.0f);
+            indeterminate_ = false;
+            valueAnimFrom_ = displayValue_;
+            valueAnimT_ = 0.0f;
+            ValueChanged(GetRangeValue());
+            if (life->alive.load(std::memory_order_acquire)) RequestRepaint();
+        }
         float GetRangeValue() const { return min_ + value_ * (max_ - min_); }
         void SetShowText(bool show) { showText_ = show; RequestRepaint(); }
         bool IsShowText() const { return showText_; }
@@ -5259,8 +5443,10 @@ namespace ZufyUI {
         void SetValue(float value) {
             float snapped = SnapValue(clamp(value, min_, max_));
             if (snapped == value_) return;   // 值未变不触发 ValueChanged
+            auto life = lifetime_;
             value_ = snapped;
             ValueChanged(value_);
+            if (!life->alive.load(std::memory_order_acquire)) return;
             RequestRepaint();
         }
         void SetStep(float step) { step_ = max(0.0f, step); }
@@ -5427,14 +5613,14 @@ namespace ZufyUI {
         void OnMouseDown(float x, float y) override {
             if (!IsEffectivelyEnabled()) return;
             isDragging_ = true;
-            UpdateValueFromMouse(x, false);   // 点击轨道：缓动到目标值
+            if (!UpdateValueFromMouse(x, false)) return;   // 点击轨道：缓动到目标值
             RequestRepaint();
             MouseDown.Fire(x, y);
         }
         void OnMouseMove(float x, float y) override {
             if (isDragging_) {
                 // 正常拖动必须跟手；只有开启吸附时才让显示值缓动到吸附点。
-                UpdateValueFromMouse(x, !snapToStep_);
+                if (!UpdateValueFromMouse(x, !snapToStep_)) return;
                 RequestRepaint();
             }
             MouseMove.Fire(x, y);
@@ -5443,9 +5629,11 @@ namespace ZufyUI {
             if (isDragging_) {
                 // WM_MOUSEMOVE may be coalesced behind WM_LBUTTONUP. Commit the
                 // release coordinate before notifying listeners of the final value.
-                UpdateValueFromMouse(x, !snapToStep_);
+                if (!UpdateValueFromMouse(x, !snapToStep_)) return;
+                auto life = lifetime_;
                 isDragging_ = false;
                 SliderReleased(value_);
+                if (!life->alive.load(std::memory_order_acquire)) return;
                 RequestRepaint();
                 MouseUp.Fire(x, y);
             }
@@ -5468,15 +5656,18 @@ namespace ZufyUI {
         }
 
     private:
-        void UpdateValueFromMouse(float mouseX, bool immediate) {
-            if (arrangedRect_.width <= 0.0f) return;   // 防 0/0 → NaN → 静默把值设成 min/max
+        bool UpdateValueFromMouse(float mouseX, bool immediate) {
+            if (arrangedRect_.width <= 0.0f) return true;   // 防 0/0 → NaN → 静默把值设成 min/max
             float ratio = clamp((mouseX - arrangedRect_.x) / arrangedRect_.width, 0.0f, 1.0f);
             float newValue = SnapValue(min_ + (max_ - min_) * ratio);
             if (newValue != value_) {
+                auto life = lifetime_;
                 value_ = newValue;
                 ValueChanged(value_);
+                if (!life->alive.load(std::memory_order_acquire)) return false;
             }
             if (immediate) displayValue_ = value_;   // 非吸附拖动直接跟手，不经过 UpdateAnimation 追赶
+            return true;
         }
         float SnapValue(float v) const {
             if (!snapToStep_ || step_ <= 0.0f) return clamp(v, min_, max_);
@@ -5545,16 +5736,23 @@ namespace ZufyUI {
             bleed_ = 4.0f;   // 不写死 width_/height_：带标签时由 MeasureOverride 量出（否则在 RowBox 里被当固定宽度、标签被裁）
         }
 
-        void SetChecked(bool checked) { SetState(checked ? State::Checked : State::Unchecked); AccessibilityNotifyPropertyChanged(); }
+        void SetChecked(bool checked) {
+            auto life = lifetime_;
+            SetState(checked ? State::Checked : State::Unchecked);
+            if (life->alive.load(std::memory_order_acquire)) AccessibilityNotifyPropertyChanged();
+        }
         bool IsChecked() const { return state_ == State::Checked; }
         State GetState() const { return state_; }
         void SetState(State s) {
             if (state_ == s) return;
+            auto life = lifetime_;
             bool wasChecked = (state_ == State::Checked);
             state_ = s;
             target_ = (s == State::Unchecked) ? 0.0f : 1.0f;
             if ((s == State::Checked) != wasChecked) Toggled(s == State::Checked);
+            if (!life->alive.load(std::memory_order_acquire)) return;
             StateChanged(s);
+            if (!life->alive.load(std::memory_order_acquire)) return;
             RequestRepaint();
         }
         void Toggle() {
@@ -5725,7 +5923,11 @@ namespace ZufyUI {
             KeyDown.Fire(key, lParam);
         }
         bool IsFocusable() const override { return true; }
-        void OnMouseDown(float x, float y) override { Toggle(); MouseDown.Fire(x, y); }
+        void OnMouseDown(float x, float y) override {
+            auto life = lifetime_;
+            Toggle();
+            if (life->alive.load(std::memory_order_acquire)) MouseDown.Fire(x, y);
+        }
         void OnMouseEnter() override { hovered_ = true; RequestRepaint(); MouseEnter.Fire(); }
         void OnMouseLeave() override { hovered_ = false; RequestRepaint(); MouseLeave.Fire(); }
 
@@ -5838,9 +6040,11 @@ namespace ZufyUI {
 
         void SetChecked(bool checked) {
             if (checked_ == checked) return;
+            auto life = lifetime_;
             checked_ = checked;
             target_ = checked ? 1.0f : 0.0f;
             CheckedChanged(checked_);
+            if (!life->alive.load(std::memory_order_acquire)) return;
             RequestRepaint();
         }
         bool IsChecked() const { return checked_; }
@@ -5889,16 +6093,21 @@ namespace ZufyUI {
         bool IsFocusable() const override { return true; }
         void OnKeyDown(WPARAM key, LPARAM lParam) override {
             if (!IsEffectivelyEnabled()) return;
+            auto life = lifetime_;
             if (key == VK_SPACE || key == VK_RETURN) { if (!checked_) Activate(); }
             else if (key == VK_UP || key == VK_DOWN || key == VK_LEFT || key == VK_RIGHT) {
                 if (group_) NotifyGroupKey(key);   // 组整体键盘导航（定义在 RadioGroup 之后）
             }
+            if (!life->alive.load(std::memory_order_acquire)) return;
             KeyDown.Fire(key, lParam);
         }
         void OnMouseDown(float x, float y) override {
             if (!IsEffectivelyEnabled()) return;
+            auto life = lifetime_;
             if (!checked_) Activate();
+            if (!life->alive.load(std::memory_order_acquire)) return;
             Clicked.Fire();
+            if (!life->alive.load(std::memory_order_acquire)) return;
             MouseDown.Fire(x, y);
         }
         void OnMouseEnter() override { hovered_ = true; RequestRepaint(); MouseEnter.Fire(); }
@@ -6248,6 +6457,15 @@ namespace ZufyUI {
                 stripDirty_ = true; InvalidateLayout(); RequestRepaint();
             };
         }
+        ~TabView() override {
+            if (contentHost_) contentHost_->ClearPages();
+            for (auto& tab : tabs_) {
+                if (tab.label && tab.label->GetParent() == this) tab.label->SetParent(nullptr);
+                if (tab.page && tab.page->GetParent() == this) tab.page->SetParent(nullptr);
+            }
+            if (contentHost_ && contentHost_->GetParent() == this) contentHost_->SetParent(nullptr);
+            if (hBar_ && hBar_->GetParent() == this) hBar_->SetParent(nullptr);
+        }
 
         // 过渡动画参数（内容切换）
         void SetTransitionDirection(PageHost::TransitionDirection dir) { if (contentHost_) contentHost_->SetTransitionDirection(dir); }
@@ -6280,6 +6498,8 @@ namespace ZufyUI {
         int AddTab(std::shared_ptr<Label> label, std::shared_ptr<UIElement> content = nullptr, bool closable = false, int id = -1) {
             auto _rg = RenderGuard();
             if (!label) label = MakeTabLabel(L"");
+            else if (!CanAdoptChild(label.get())) return -1;
+            if (content && content->GetParent()) return -1;
             label->SetParent(this);
             Tab t; t.label = label; t.page = MakePage(content); t.closable = closable; t.id = id;
             tabs_.push_back(std::move(t));
@@ -6299,6 +6519,8 @@ namespace ZufyUI {
             if (index < 0) index = 0;
             if (index > (int)tabs_.size()) index = (int)tabs_.size();
             if (!label) label = MakeTabLabel(L"");
+            else if (!CanAdoptChild(label.get())) return;
+            if (content && content->GetParent()) return;
             label->SetParent(this);
             Tab t; t.label = label; t.page = MakePage(content); t.closable = closable; t.id = id;
             tabs_.insert(tabs_.begin() + index, std::move(t));
@@ -6311,14 +6533,17 @@ namespace ZufyUI {
         }
         void RebuildHost() {
             if (!contentHost_) return;
-            contentHost_->ClearPages();
-            for (auto& t : tabs_) contentHost_->AddPage(t.page);
-            if (selectedIndex_ >= 0) contentHost_->SetCurrentIndexInstant(selectedIndex_);
+            std::vector<std::shared_ptr<Page>> pages;
+            pages.reserve(tabs_.size());
+            for (auto& tab : tabs_) pages.push_back(tab.page);
+            contentHost_->ReplacePages(std::move(pages), selectedIndex_);
         }
         void RemoveTab(int index) {
             auto _rg = RenderGuard();
             if (index < 0 || index >= (int)tabs_.size()) return;
             if (contentHost_) contentHost_->RemovePage(index);
+            if (tabs_[index].label && tabs_[index].label->GetParent() == this)
+                tabs_[index].label->SetParent(nullptr);
             tabs_.erase(tabs_.begin() + index);
             int oldSel = selectedIndex_;
             if (tabs_.empty()) selectedIndex_ = -1;
@@ -6333,6 +6558,8 @@ namespace ZufyUI {
         void ClearTabs() {
             auto _rg = RenderGuard();
             int oldSel = selectedIndex_;
+            for (auto& tab : tabs_)
+                if (tab.label && tab.label->GetParent() == this) tab.label->SetParent(nullptr);
             tabs_.clear(); selectedIndex_ = -1;
             if (contentHost_) contentHost_->ClearPages();
             stripDirty_ = true; InvalidateLayout(); RequestRepaint();
@@ -6371,6 +6598,9 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             if (index < 0 || index >= (int)tabs_.size()) return;
             if (!label) label = MakeTabLabel(L"");
+            else if (!CanAdoptChild(label.get())) return;
+            if (tabs_[index].label && tabs_[index].label->GetParent() == this)
+                tabs_[index].label->SetParent(nullptr);
             label->SetParent(this);
             tabs_[index].label = label;
             stripDirty_ = true; InvalidateLayout(); RequestRepaint();
@@ -6381,6 +6611,9 @@ namespace ZufyUI {
         void SetTabContent(int index, std::shared_ptr<UIElement> content) {
             auto _rg = RenderGuard();
             if (index < 0 || index >= (int)tabs_.size()) return;
+            if (content && content->GetParent()) return;
+            if (tabs_[index].page && tabs_[index].page->GetParent() == contentHost_.get())
+                tabs_[index].page->SetParent(nullptr);
             tabs_[index].page = MakePage(content);
             RebuildHost();
             InvalidateLayout(); RequestRepaint();
@@ -7263,37 +7496,48 @@ namespace ZufyUI {
         ZSignal<const std::wstring&> TextChanged;   // 每次文本变化（可做实时校验/错误态）
 
         NumberBox(double value = 0.0) {
-            value_ = value;
+            value_ = std::isfinite(value) ? Clamp(value) : 0.0;
             height_ = DefaultHeight;
             spinBgColor_ = DefaultSpinBgColor; arrowColor_ = DefaultArrowColor; accentColor_ = DefaultAccentColor;
-            default_ = value;
+            default_ = value_;
             text_ = std::make_shared<TextBox>();
             text_->SetParent(this);
             text_->SetImeEnabled(false);   // 数字框不弹输入法
             text_->SetInputFilter([](wchar_t c) {
                 return (c >= L'0' && c <= L'9') || c == L'.' || c == L'-' || c == L'+';
             });
-            text_->Connect(text_->TextChanged, [this](const std::wstring& s) {
+            Connect(text_->TextChanged, [this](const std::wstring& s) {
                 if (updating_) return;                        // 程序性同步不触发校验
                 edited_ = true;
-                // 空文本 = 空集，不属于任何数值（也超出范围）→ 控件层面直接标错误；
-                // 合法数值则**清掉**“空/非法”错误（否则空过一次、之后变合法仍一直红）
-                if (s.empty()) { text_->SetError(true); }
-                else { wchar_t* e = nullptr; wcstod(s.c_str(), &e); text_->SetError(!e || *e != L'\0'); }
+                text_->SetError(!ParseNumber(s).has_value());
                 InvalidateLayout();   // 重置按钮显隐会改变按钮区宽度 → 叠加层需重排
                 RequestRepaint();
                 TextChanged(s);
             });
-            text_->Connect(text_->ReturnPressed, [this]() { CommitText(); });
-            text_->Connect(text_->Blurred, [this]() { CommitText(); });
+            Connect(text_->ReturnPressed, [this]() { CommitText(); });
+            Connect(text_->Blurred, [this]() { CommitText(); });
+            Connect(text_->KeyDown, [this](WPARAM key, LPARAM) {
+                if (!CanEditValue()) return;
+                if (key == VK_UP) StepUp();
+                else if (key == VK_DOWN) StepDown();
+                else if (key == VK_ESCAPE && edited_) SyncText();
+            });
             SyncText();
             upBtn_ = std::make_shared<SpinButton>(); upBtn_->owner = this; upBtn_->kind = SpinButton::Kind::Up; upBtn_->SetParent(this);
             downBtn_ = std::make_shared<SpinButton>(); downBtn_->owner = this; downBtn_->kind = SpinButton::Kind::Down; downBtn_->SetParent(this);
             clearBtn_ = std::make_shared<SpinButton>(); clearBtn_->owner = this; clearBtn_->kind = SpinButton::Kind::Clear; clearBtn_->SetParent(this);
             clearBtn_->SetVisibleNoInvalidate(false);
         }
+        ~NumberBox() override {
+            if (text_ && text_->GetParent() == this) text_->SetParent(nullptr);
+            if (clearBtn_ && clearBtn_->GetParent() == this) clearBtn_->SetParent(nullptr);
+            if (upBtn_ && upBtn_->GetParent() == this) upBtn_->SetParent(nullptr);
+            if (downBtn_ && downBtn_->GetParent() == this) downBtn_->SetParent(nullptr);
+        }
 
         std::shared_ptr<TextBox> GetTextBox() const { return text_; }
+        void SetReadOnly(bool readOnly) { if (text_) text_->SetReadOnly(readOnly); }
+        bool IsReadOnly() const { return text_ && text_->IsReadOnly(); }
 
         // 三个独立的小按钮（清除 / 上 / 下）：各自用框架的 OnMouseEnter/Leave 管悬停，最稳
         struct SpinButton : public UIElement {
@@ -7336,7 +7580,7 @@ namespace ZufyUI {
         };
 
         void OnSpinButton(SpinButton::Kind kind) {
-            if (!IsEffectivelyEnabled()) return;
+            if (!CanEditValue()) return;
             if (kind == SpinButton::Kind::Clear) ResetToDefault();
             else if (kind == SpinButton::Kind::Up) StepUp();
             else StepDown();
@@ -7405,20 +7649,28 @@ namespace ZufyUI {
         }
 
         void SetValue(double v, bool fire = true) {
+            if (!std::isfinite(v)) return;
             v = Clamp(v);
             if (v == value_) { SyncText(); return; }
-            value_ = v; SyncText();
-            if (fire) ValueChanged(value_);
+            auto life = lifetime_;
+            const uint64_t revision = ++valueRevision_;
+            value_ = v;
+            SyncText();
+            if (!life->alive.load(std::memory_order_acquire) || revision != valueRevision_) return;
             RequestRepaint();
+            if (fire) ValueChanged(value_);
         }
         double GetValue() const { return value_; }
-        void SetRange(double lo, double hi) { min_ = lo; max_ = hi; SetValue(value_); }
-        void SetMin(double v) { min_ = v; SetValue(value_); }
-        void SetMax(double v) { max_ = v; SetValue(value_); }
+        void SetRange(double lo, double hi) {
+            if (!std::isfinite(lo) || !std::isfinite(hi) || lo > hi) return;
+            min_ = lo; max_ = hi; SetValue(value_);
+        }
+        void SetMin(double v) { SetRange(v, max_); }
+        void SetMax(double v) { SetRange(min_, v); }
         double GetMin() const { return min_; } double GetMax() const { return max_; }
-        void SetStep(double s) { step_ = (s > 0.0 ? s : 1.0); }
+        void SetStep(double s) { step_ = (std::isfinite(s) && s > 0.0 ? s : 1.0); }
         double GetStep() const { return step_; }
-        void SetDecimals(int d) { decimals_ = max(0, d); SyncText(); }
+        void SetDecimals(int d) { decimals_ = clamp(d, 0, 12); SyncText(); }
         void SetWrap(bool on) { wrap_ = on; }
         void SetSpinButtons(bool on) { showSpin_ = on; InvalidateLayout(); RequestRepaint(); }
         void SetSpinWidth(float w) { spinWidth_ = max(0.0f, w); InvalidateLayout(); RequestRepaint(); }
@@ -7441,25 +7693,33 @@ namespace ZufyUI {
         }
         // 转发到内部输入框
         void SetPlaceholder(const std::wstring& t) { if (text_) text_->SetPlaceholder(t); }
-        void SetEnabled(bool e) { UIElement::SetEnabled(e); if (text_) text_->SetEnabled(e); }
+        void SetEnabled(bool e) {
+            auto life = lifetime_;
+            UIElement::SetEnabled(e);
+            if (life->alive.load(std::memory_order_acquire) && IsEnabled() == e && text_)
+                text_->SetEnabled(e);
+        }
 
         void StepUp() { ApplyStep(+1); }
         void StepDown() { ApplyStep(-1); }
 
         // 默认值：值 != 默认值时，按钮区左侧会显示一个「清除 ×」恢复到默认值
-        void SetDefaultValue(double v) { default_ = v; InvalidateLayout(); RequestRepaint(); }
+        void SetDefaultValue(double v) { if (!std::isfinite(v)) return; default_ = v; InvalidateLayout(); RequestRepaint(); }
         double GetDefaultValue() const { return default_; }
         void ResetToDefault() {
+            auto life = lifetime_;
             SetValue(default_);
+            if (!life->alive.load(std::memory_order_acquire)) return;
             std::wstring t = text_ ? text_->GetText() : std::wstring();
             TextChanged(t);                      // 先通知应用重新校验
-            if (text_) text_->SetError(false);   // 放最后强制清：恢复默认一定是合法值 → 必须不红（压过任何残留错误态）
+            if (life->alive.load(std::memory_order_acquire) && text_)
+                text_->SetError(false);
         }
-        bool IsDefaultValue() const { return fabs(value_ - default_) < 1e-9; }
+        bool IsDefaultValue() const { return fabs(value_ - Clamp(default_)) < 1e-9; }
         // 重置按钮是否显示：按"当前输入框文本"实时判断（不是已提交的缓存值），所以输入过程中就会显示
         bool ShowClear() const {
             if (!text_) return false;
-            wchar_t buf[64]; swprintf(buf, 64, L"%.*f", decimals_, default_);
+            wchar_t buf[64]; swprintf(buf, 64, L"%.*f", decimals_, Clamp(default_));
             return text_->GetText() != buf;
         }
         // 错误态（转发给内部输入框）
@@ -7570,14 +7830,14 @@ namespace ZufyUI {
         }
         void ButtonsLeave() { if (hoverClear_ || hoverUp_ || hoverDown_) { hoverClear_ = hoverUp_ = hoverDown_ = false; RequestRepaint(); } }
         void ButtonsDown(float x, float y, const Rect& r) {
-            if (!IsEffectivelyEnabled()) return;
+            if (!CanEditValue()) return;
             if (ShowClear() && ClearRect(r).Contains(x, y)) { ResetToDefault(); return; }
             if (DownRect(r).Contains(x, y)) { StepDown(); return; }
             if (UpRect(r).Contains(x, y)) { StepUp(); return; }
         }
         bool OnMouseWheel(float deltaX, float deltaY) override {
             (void)deltaX;
-            if (!IsEffectivelyEnabled()) return false;
+            if (!CanEditValue()) return false;
             Window* w = GetWindow();
             UIElement* f = w ? w->GetFocusedElement() : nullptr;
             if (f != this && f != text_.get()) return false;   // 焦点通常落在内部 TextBox 上；未聚焦不消费滚轮（让外层 ScrollViewer 能滚）
@@ -7605,6 +7865,27 @@ namespace ZufyUI {
         void ReleaseDeviceResources() override { spinBrush_.Reset(); arrowBrush_.Reset(); hoverBtnBrush_.Reset(); if (text_) text_->ReleaseDeviceResources(); UIElement::ReleaseDeviceResources(); }
 
     private:
+        bool CanEditValue() const {
+            return text_ && text_->IsEffectivelyEnabled() && !text_->IsReadOnly();
+        }
+        static std::optional<double> ParseNumber(const std::wstring& text) {
+            if (text.empty()) return std::nullopt;
+            size_t i = 0;
+            if (text[0] == L'+' || text[0] == L'-') ++i;
+            bool digits = false, dot = false;
+            for (; i < text.size(); ++i) {
+                const wchar_t c = text[i];
+                if (c >= L'0' && c <= L'9') digits = true;
+                else if (c == L'.' && !dot) dot = true;
+                else return std::nullopt;
+            }
+            if (!digits) return std::nullopt;
+            wchar_t* end = nullptr;
+            const double value = wcstod(text.c_str(), &end);
+            if (!end || end != text.c_str() + text.size() || !std::isfinite(value))
+                return std::nullopt;
+            return value;
+        }
         double Clamp(double v) const { if (v < min_) return min_; if (v > max_) return max_; return v; }
         Rect UpRect(const Rect& r) const { float sw = min(spinWidth_, r.width); return Rect(r.x + r.width - sw, r.y, sw, r.height * 0.5f); }
         Rect DownRect(const Rect& r) const { float sw = min(spinWidth_, r.width); return Rect(r.x + r.width - sw, r.y + r.height * 0.5f, sw, r.height * 0.5f); }
@@ -7622,21 +7903,22 @@ namespace ZufyUI {
             SetValue(v);
         }
         void SyncText() {
-            if (!text_) return;
+            auto field = text_;
+            if (!field) return;
+            auto life = lifetime_;
+            const bool wasUpdating = std::exchange(updating_, true);
+            if (edited_) field->SetError(false);
+            edited_ = false;
             wchar_t buf[64];
             swprintf(buf, 64, L"%.*f", decimals_, value_);
-            updating_ = true;
-            text_->SetText(buf);
-            updating_ = false;
-            edited_ = false;
+            if (field->GetText() != buf) field->SetText(buf);
+            if (life->alive.load(std::memory_order_acquire)) updating_ = wasUpdating;
         }
         void CommitText() {
             if (!text_ || !edited_) return;
-            std::wstring s = text_->GetText();
-            double v = value_;
-            if (!s.empty()) { const wchar_t* p = s.c_str(); wchar_t* end = nullptr; v = wcstod(p, &end); }
-            SetValue(v);
-            edited_ = false;
+            auto value = ParseNumber(text_->GetText());
+            if (!value) return;
+            SetValue(*value);
         }
         void DrawArrow(ID2D1RenderTarget* rt, float x, float y, float w, float h, bool up, bool hot) {
             D2D1_COLOR_F c = (hot ? accentColor_ : arrowColor_).ToD2D();
@@ -7656,6 +7938,7 @@ namespace ZufyUI {
 
         std::shared_ptr<TextBox> text_;
         std::shared_ptr<SpinButton> clearBtn_, upBtn_, downBtn_;
+        uint64_t valueRevision_ = 0;
         double value_ = 0.0, min_ = -1e15, max_ = 1e15, step_ = 1.0, default_ = 0.0;
         int decimals_ = 0;
         bool wrap_ = false, showSpin_ = true, hoverUp_ = false, hoverDown_ = false, hoverClear_ = false, edited_ = false, updating_ = false;
@@ -7734,17 +8017,34 @@ namespace ZufyUI {
             overlay_->SetParent(this);
             MarkChildrenDirty();
         }
+        ~SplitView() override {
+            if (first_ && first_->GetParent() == this) first_->SetParent(nullptr);
+            if (second_ && second_->GetParent() == this) second_->SetParent(nullptr);
+            if (overlay_ && overlay_->GetParent() == this) overlay_->SetParent(nullptr);
+        }
 
         void SetOrientation(Orientation o) { if (o != orientation_) { orientation_ = o; InvalidateLayout(); RequestRepaint(); } }
         Orientation GetOrientation() const { return orientation_; }
         void SetFirst(std::shared_ptr<UIElement> e) {
-            if (first_) first_->SetParent(nullptr);
-            first_ = e; if (e) e->SetParent(this);
+            if (e == first_) return;
+            if (e && !CanAdoptChild(e.get())) return;
+            auto previous = std::move(first_);
+            first_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
+            first_ = std::move(e); if (first_) first_->SetParent(this);
             MarkChildrenDirty(); InvalidateLayout(); RequestRepaint();
         }
         void SetSecond(std::shared_ptr<UIElement> e) {
-            if (second_) second_->SetParent(nullptr);
-            second_ = e; if (e) e->SetParent(this);
+            if (e == second_) return;
+            if (e && !CanAdoptChild(e.get())) return;
+            auto previous = std::move(second_);
+            second_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
+            second_ = std::move(e); if (second_) second_->SetParent(this);
             MarkChildrenDirty(); InvalidateLayout(); RequestRepaint();
         }
         std::shared_ptr<UIElement> GetFirst() const { return first_; }
@@ -8356,13 +8656,21 @@ namespace ZufyUI {
         class PanelHost : public UIElement {
         public:
             explicit PanelHost(Drawer* owner) : owner_(owner) {}
+            ~PanelHost() override {
+                if (content_ && content_->GetParent() == this) content_->SetParent(nullptr);
+            }
             bool UseCache() const override { return false; }
             void SetContent(std::shared_ptr<UIElement> content) {
                 if (content_ == content) return;
-                if (content_) content_->SetParent(nullptr);
+                if (content && !CanAdoptChild(content.get())) return;
+                auto previous = std::move(content_);
+                content_.reset();
+                childrenView_.clear();
+                MarkChildrenDirty();
+                if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
                 content_ = std::move(content);
                 if (content_) content_->SetParent(this);
-                childrenDirty_ = true;
+                MarkChildrenDirty();
                 InvalidateLayout();
                 RequestRepaint();
             }
@@ -8613,11 +8921,23 @@ namespace ZufyUI {
             panelHost_->SetVisibleNoInvalidate(false);
             MarkChildrenDirty();
         }
-        ~Drawer() override { RemoveEscapeHandler(); }
+        ~Drawer() override {
+            RemoveEscapeHandler();
+            if (content_ && content_->GetParent() == this) content_->SetParent(nullptr);
+            if (panel_ && panel_->GetParent() == this) panel_->SetParent(nullptr);
+            if (scrim_ && scrim_->GetParent() == this) scrim_->SetParent(nullptr);
+            if (contentFrame_ && contentFrame_->GetParent() == this) contentFrame_->SetParent(nullptr);
+            if (panelHost_ && panelHost_->GetParent() == this) panelHost_->SetParent(nullptr);
+        }
 
         void SetContent(std::shared_ptr<UIElement> content) {
             if (content_ == content) return;
-            if (content_) content_->SetParent(nullptr);
+            if (content && !CanAdoptChild(content.get())) return;
+            auto previous = std::move(content_);
+            content_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
             content_ = std::move(content);
             if (content_) content_->SetParent(this);
             MarkChildrenDirty();
@@ -8628,7 +8948,10 @@ namespace ZufyUI {
 
         void SetPanel(std::shared_ptr<UIElement> panel) {
             if (panel_ == panel) return;
-            if (panel_) panel_->SetParent(nullptr);
+            if (panel && !CanAdoptChild(panel.get())) return;
+            auto previous = std::move(panel_);
+            panel_.reset();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
             panel_ = std::move(panel);
             if (panelHost_) panelHost_->SetContent(panel_);
             MarkChildrenDirty();
@@ -9131,7 +9454,7 @@ namespace ZufyUI {
         bool IsFocusable() const override { return true; }
         bool IsTextInput() const override { return !readOnly_; }
         // 拖入文本：插入到光标处（阶段3）
-        bool IsDropTargetEnabled() const override { return !readOnly_; }
+        bool IsDropTargetEnabled() const override { return !readOnly_ && IsEffectivelyEnabled(); }
         void OnDragOver(DragEventArgs& e) override {
             if (readOnly_ || !e.data.HasText()) return;
             UIElement* src = nullptr; std::vector<BYTE> raw;
@@ -9214,6 +9537,14 @@ namespace ZufyUI {
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         void AttachWindowRecursive(Window* w) override {
+            if (!w) {
+                focused_ = showCursor_ = hovered_ = dragging_ = dropCaret_ = false;
+                blinkTime_ = 0.0;
+                pendingHighSurrogate_ = 0;
+                hasComposition_ = false;
+                compositionText_.clear();
+                compositionCursorPos_ = 0;
+            }
             windowId_ = WindowIdOf(w);
             if (vBar_) vBar_->AttachWindowRecursive(w);
             if (hBar_) hBar_->AttachWindowRecursive(w);
@@ -10451,6 +10782,10 @@ namespace ZufyUI {
             header_->expanded = expanded_;
             header_->rotProg = expandProg_;
         }
+        ~Expander() override {
+            if (content_ && content_->GetParent() == this) content_->SetParent(nullptr);
+            if (header_ && header_->GetParent() == this) header_->SetParent(nullptr);
+        }
         void SetTitle(const std::wstring& t) { title_ = t; if (header_) header_->title = t; RequestRepaint(); }
         void SetSubtitle(const std::wstring& t) { subtitle_ = t; if (header_) header_->subtitle = t; RequestRepaint(); }
         void SetIcon(Icon ic, float size = 22.0f) { if (header_) { header_->icon = ic; header_->iconSize = size; header_->RequestRepaint(); } }
@@ -10469,10 +10804,17 @@ namespace ZufyUI {
             RequestRepaint();
         }
         void SetContent(std::shared_ptr<UIElement> c) {
-            if (content_) content_->SetParent(nullptr);
+            if (c == content_) return;
+            if (c && !CanAdoptChild(c.get())) return;
+            auto previous = std::move(content_);
+            content_.reset();
+            childrenView_.clear();
+            MarkChildrenDirty();
+            if (previous && previous->GetParent() == this) previous->SetParent(nullptr);
             content_ = std::move(c);
             contentH_ = 0.0f;
             if (content_) { content_->SetParent(this); content_->SetVisible(expanded_); }
+            MarkChildrenDirty();
             InvalidateLayout(); RequestRepaint();
         }
         std::shared_ptr<UIElement> GetContent() const { return content_; }

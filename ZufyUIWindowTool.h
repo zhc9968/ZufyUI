@@ -1997,7 +1997,10 @@ namespace ZufyUI {
             HRESULT STDMETHODCALLTYPE GetEmbeddedFragmentRoots(SAFEARRAY** p) override { if (p) *p = nullptr; return S_OK; }
             HRESULT STDMETHODCALLTYPE SetFocus() override {
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_ && elem_->IsFocusable()) if (Window* w = elem_->GetWindow()) w->FocusElement(elem_);
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                if (!elem_->IsFocusable()) return UIA_E_INVALIDOPERATION;
+                if (Window* w = elem_->GetWindow()) w->FocusElement(elem_);
+                else return UIA_E_ELEMENTNOTAVAILABLE;
                 return S_OK;
             }
             HRESULT STDMETHODCALLTYPE get_FragmentRoot(IRawElementProviderFragmentRoot** p) override {
@@ -2048,11 +2051,16 @@ namespace ZufyUI {
             // ---- Pattern 实现 ----
             HRESULT STDMETHODCALLTYPE Invoke() override {
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_) elem_->AccessibilityInvoke(); return S_OK;
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                elem_->AccessibilityInvoke();
+                return S_OK;
             }
             HRESULT STDMETHODCALLTYPE Toggle() override {
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_) elem_->AccessibilityToggle(); return S_OK;
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                if (elem_->GetAccessibleToggleState() < 0) return UIA_E_INVALIDOPERATION;
+                elem_->AccessibilityToggle();
+                return S_OK;
             }
             HRESULT STDMETHODCALLTYPE get_ToggleState(ToggleState* p) override {
                 if (!p) return E_INVALIDARG;
@@ -2063,8 +2071,12 @@ namespace ZufyUI {
                 return S_OK;
             }
             HRESULT STDMETHODCALLTYPE SetValue(LPCWSTR v) override {
+                if (!v) return E_INVALIDARG;
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_) elem_->SetAccessibleValue(v ? v : L""); return S_OK;
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                if (elem_->IsAccessibleReadOnly()) return UIA_E_INVALIDOPERATION;
+                elem_->SetAccessibleValue(v);
+                return S_OK;
             }
             HRESULT STDMETHODCALLTYPE get_Value(BSTR* p) override {
                 if (!p) return E_INVALIDARG;
@@ -2086,7 +2098,13 @@ namespace ZufyUI {
             }
             HRESULT STDMETHODCALLTYPE SetValue(double v) override {
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_) elem_->SetAccessibleRangeValue(v); return S_OK;
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                if (elem_->IsAccessibleReadOnly()) return UIA_E_INVALIDOPERATION;
+                if (!std::isfinite(v) || v < elem_->GetAccessibleRangeMin() ||
+                    v > elem_->GetAccessibleRangeMax())
+                    return E_INVALIDARG;
+                elem_->SetAccessibleRangeValue(v);
+                return S_OK;
             }
             HRESULT STDMETHODCALLTYPE get_Minimum(double* p) override {
                 if (!p) return E_INVALIDARG;
@@ -2110,11 +2128,19 @@ namespace ZufyUI {
             }
             HRESULT STDMETHODCALLTYPE Expand() override {
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_) elem_->AccessibilityExpand(); return S_OK;
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                const int state = elem_->GetAccessibleExpandState();
+                if (state < 0 || state == 2) return UIA_E_INVALIDOPERATION;
+                if (!state) elem_->AccessibilityExpand();
+                return S_OK;
             }
             HRESULT STDMETHODCALLTYPE Collapse() override {
                 std::lock_guard<std::recursive_mutex> lock(UiaMutex());
-                if (elem_) elem_->AccessibilityCollapse(); return S_OK;
+                if (HRESULT hr = ActionStatus(); FAILED(hr)) return hr;
+                const int state = elem_->GetAccessibleExpandState();
+                if (state < 0 || state == 2) return UIA_E_INVALIDOPERATION;
+                if (state) elem_->AccessibilityCollapse();
+                return S_OK;
             }
             HRESULT STDMETHODCALLTYPE get_ExpandCollapseState(ExpandCollapseState* p) override {
                 if (!p) return E_INVALIDARG;
@@ -2126,6 +2152,13 @@ namespace ZufyUI {
             }
 
         private:
+            HRESULT ActionStatus() const {
+                if (!elem_ || !ctx_ || !ctx_->window) return UIA_E_ELEMENTNOTAVAILABLE;
+                if (!elem_->IsEffectivelyEnabled()) return UIA_E_ELEMENTNOTENABLED;
+                for (const UIElement* p = elem_; p; p = p->GetParent())
+                    if (!p->IsVisible()) return UIA_E_INVALIDOPERATION;
+                return S_OK;
+            }
             bool GetScreenRect(double out[4]) const {
                 out[0] = out[1] = out[2] = out[3] = 0;
                 if (!elem_ || !ctx_ || !ctx_->window) return false;

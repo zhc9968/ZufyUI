@@ -53,6 +53,8 @@
 - 控件一律 `std::shared_ptr<T>` 拥有，用 `std::make_shared<T>()` 创建。
 - 通过布局/容器的 `AddChild()` 挂到父容器；父容器保存子元素的 `shared_ptr`，**父容器存活期间子元素不会释放**。
 - 脱离布局后若没有其它 `shared_ptr`，元素即回收；元素析构会自动释放自身离屏缓存与已注册连接（内部 `ConnectionGroup`）。
+- 一个元素同时最多只能有一个父级。容器会忽略空指针、已挂到其它父级/窗口的元素，以及会形成父子环的挂载；需要迁移时先显式移除旧父级。
+- 单内容替换接口先验证新子树是否可被接管，再替换旧子树；接管失败时旧内容保持不变。移除、清空和容器析构都会撤销直接子元素的父级关系，脱离后的子树可再次挂载。
 
 ###block_green_start
 **推荐的所有权模型**
@@ -91,7 +93,7 @@
 ## 禁用、焦点、缓存三个通用概念（贯穿所有控件）
 
 - **启用/禁用**：`UIElement::SetEnabled(false)` 让该元素及子树不可交互（鼠标/键盘被拦截），控件需自己用 `IsEffectivelyEnabled()` 决定是否画灰。**禁用不改变布局**（仍占位）。`SetEnabled(false)` ≠ `SetVisible(false)`。
-- **焦点**：只有 `IsFocusable()` 为 true 的元素能拿键盘焦点。窗口按 Tab 遍历聚焦元素；焦点环只在“通过 Tab 获得焦点”时显示，鼠标点击焦点不显示。
+- **焦点**：只有已挂载、整个父链可见且 `IsEffectivelyEnabled()` 为 true 且 `IsFocusable()` 为 true 的元素能拿键盘焦点。窗口按 Tab 遍历聚焦元素；焦点环只在“通过 Tab 获得焦点”时显示，鼠标点击焦点不显示。隐藏或禁用子树会立即释放其中的当前焦点，切换到不可用元素的焦点请求会被拒绝。
 - **离屏缓存**：见「元素基类」的“缓存机制”。默认开启；动画频繁/实例极多的控件用 `SetUseCache(false)` 关掉以省显存。
 
 ###chapter: 快速开始 | 最小程序、组件结构与阅读路径
@@ -467,6 +469,7 @@ virtual D2D1::Matrix3x2F GetChildRenderTransform(UIElement* child) const;
 - **每帧内容在变**（动画、实时文本、旋转）或**实例极多**（上千个）的控件应 `SetUseCache(false)`，否则显存与重建开销爆炸。
 - `GetChildren()` 在渲染阶段**必须纯读**；渲染前要保证 `RefreshChildren()` 已调用（窗口在 `AdvanceFrame` 里统一做）。
 - `ReleaseDeviceResources()` 只释放自身；释放整棵子树用 `ReleaseDeviceResourcesRecursive()`。
+- `SetVisible(false)` 与 `SetEnabled(false)` 不只是停止绘制/命中：它们还会释放该子树当前持有的键盘焦点，避免隐藏页或禁用控件继续接收输入。
 ###block_red_end
 
 - **`版本`**：`ReleaseDeviceResourcesRecursive()` = `v1.18.0`（用于隐藏页缓存延迟释放）；`SetUseCache(false)` 现在会**立即释放**已有位图。
@@ -560,6 +563,7 @@ void AccessibilityNotifyFocus/PropertyChanged/StructureChanged();
 **易错**
 
 - 角色决定暴露哪些 UIA Pattern：Button/MenuItem→Invoke；Edit/Document→Value；Slider/ProgressBar→RangeValue；toggle 状态 ≥0→Toggle；expand 状态 ≥0→ExpandCollapse。隐藏节点默认不暴露。
+- UIA 动作会先校验元素仍在窗口、整条父链可见且有效启用。元素不可用时返回 `UIA_E_ELEMENTNOTAVAILABLE`，禁用时返回 `UIA_E_ELEMENTNOTENABLED`，隐藏、只读写入或元素不具备对应 Toggle/Expand/Collapse 状态时返回 `UIA_E_INVALIDOPERATION`；已处于目标展开状态时是幂等成功，RangeValue 必须是有限值且位于控件范围内，否则返回 `E_INVALIDARG`。
 ###block_red_end
 
 - **`版本`**：整套 = `v1.17.0`（对应 `Window::SetAccessibilityEnabled`，默认开）。`v1.26.0` 起 UIA provider 缓存/context 生命周期与 COM 回调线程同步，避免 provider 已释放后仍被 UIA 调用。
@@ -626,7 +630,7 @@ void SetFitToAvailable(bool);          // RowBox：空间不足时按比例压�
 ###block_red_start
 **易错**
 
-- `AddChild` 会 `SetParent(this)`；容器用 `shared_ptr` 拥有子元素。子元素设了显式 `SetHeight` 时，剩余空间按权值**叠加**到该高度上。
+- `AddChild` 会 `SetParent(this)`；容器用 `shared_ptr` 拥有子元素。一个仍属于其它父级或窗口的子元素必须先移除再添加，循环挂载会被拒绝。子元素设了显式 `SetHeight` 时，剩余空间按权值**叠加**到该高度上。
 ###block_red_end
 
 - **`版本`**：`v1.17.0` 起按子元素拉伸权值分配剩余空间。
@@ -667,6 +671,7 @@ class Page  : public LayoutHost { DefaultPadding=10; ... };
 void Page::SetScrollableContent(std::shared_ptr<UIElement> content);   // 一行套 ScrollViewer(fill)+8px 边距
 ```
 - `LayoutHost` 是“单内容宿主”；`Card` 是带圆角/描边的静态卡片，默认不播放悬停动画；需要悬停效果时显式调用 `SetHoverAnimationEnabled(true)` 或设置悬停颜色/速度。`Page` 是 `TabView`/`PageHost` 的页面容器。
+- `LayoutHost::SetLayout` / `SetContent` 以及 `PageHost`、`TabView`、`SplitView`、`Drawer`、`Expander` 等单内容/多内容替换接口都遵守同一归属规则：无效或循环子树不会替换现有内容，失败时旧子树仍有效。
 - `SetClickEnabled(true)` 让整张卡片成为点击目标（手型、Hover、Pressed、`Clicked`）；默认颜色取主题 `ControlHover` / `ControlPressed`，按下与松开都有连续动画，适合导航卡与功能卡。
 - `SetContentAlignment(Center, Center)` 可让 Page/Card 的内容整体居中；默认 `Stretch` 保持旧行为。
 - 空内容时，`Card/Page` 的显式 `SetWidth/SetHeight` 仍然生效；`ScrollViewer` 无内容时也返回显式/有限视口尺寸。
@@ -683,6 +688,7 @@ void SetTransitionDirection(...);  void SetTransitionEasing(...);  void SetAnima
 int GetCurrentIndex() const;  std::shared_ptr<Page> GetCurrentPage() const;
 ```
 - 过渡期间**同时**把源页与目标页作为可见子元素返回；`UpdateAnimation` 每页只更新一次（否则动画速度翻倍）。
+- 切页时页面可见状态会立即与导航目标同步：过渡期间源页和目标页可见，其他页隐藏；源页内焦点会立即撤销。过渡结束后仅目标页保持可见。
 
 ###block_red_start
 **易错**
@@ -954,6 +960,7 @@ std::shared_ptr<Timer> CreateTimer(int intervalMs = 1000);
 **易错**
 
 - `Closing` 里把 `*cancel = true` 可取消关闭。`Closing` 的参数是 `bool*`（不是引用）。
+- `FocusElement(e)` 只接受属于该窗口、父链全部可见且有效启用的元素；隐藏或禁用当前焦点所在子树会主动清除焦点。窗口切换、页面切走或控件卸载时不会保留悬在隐藏子树里的焦点指针。
 ###block_red_end
 
 ## 弹窗窗口行为（v1.27.3）
@@ -1034,6 +1041,8 @@ void SetDropItems(const std::vector<std::wstring>&, int selected=-1);  void SetD
 - **富文本**：内部 `Label` 已经是真正的子元素，`GetLabel()->AddChild(...)` 的子元素会被合成/布局/绘制；也可 `SetContent` 换成任意 `UIElement`。
 - **下拉 2×2**：`SetDropWriteBack` 控制菜单选中是否回写按钮文字；`SetDropOpenOnClick` 控制按钮 `Clicked` 之后是否打开菜单。菜单是**单选**（上次选中项有标记）；选中触发 `DropSelected(index)`，可用 `GetDropSelectedIndex/GetDropSelectedText` 读取。`SetDropItems` 是文字列表快捷方式；自定义菜单用 `SetDropMenu`。
 - **主按钮 / 展开区**：主区域点击始终 `Clicked`；右侧展开区（与主区域之间有一条跟随主题的浅色短分隔线）**只打开菜单，不触发 `Clicked`**；点菜单项只触发 `DropSelected`，不会触发 `Clicked`。`DropOpenOnClick=false` 时主区域只回调，菜单仍可由展开区打开。
+- 鼠标、键盘与 UIA `Invoke` 共用同一条激活路径；一次按压中的重复 MouseDown 会被忽略。激活或 `Toggled` 回调隐藏、禁用或销毁按钮后，后续逻辑不会继续访问已失效按钮；若按钮仍存活且可用，`DropOpenOnClick` 才继续打开菜单。
+- 自动连发会在松键、指针取消、键盘失焦、隐藏或从窗口卸载时停止。下拉选择按 `MenuItem` 对象身份跟踪，不保存易失效的下标：菜单重排后 `GetDropSelectedIndex()` 返回新位置，删除该项后返回 `-1`，且按钮/菜单/菜单项已销毁时不会再派发旧回调。
 
 ###block_red_start
 **易错**
@@ -1065,6 +1074,8 @@ int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);
 
 - `SetImeEnabled(false)` 会抑制 IME/屏幕键盘（`IsTextInput()` 返回 `imeEnabled_`）。
 - 程序化 `SetText` **不产生撤销步**。
+- `SetMaxLength` 以 UTF-16 码元计数；限长截断正好切在代理对中间时会回退到高代理项之前，不会把一对拆开。用户键入与粘贴统一经过输入过滤器、限长和完整代理对校验，整次插入被拒绝时文本不变。
+- 只读或禁用状态的 `TextBox`/`TextEdit` 不接受拖放插入。从窗口卸载（包括跨窗口迁移时的卸载阶段）会清理焦点、悬停、鼠标捕获、待组合代理项和 IME 组合状态，避免残留输入状态进入另一个窗口。
 ###block_red_end
 
 - **`版本`**：error/indicator/IME `v1.12.0`；`v1.18.0` 修 shift+点击语义（无选区时也自锚点扩展）。
@@ -1127,6 +1138,7 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认
 - 弹层默认最大宽度 360px；超长选项单行省略，不会把整个弹层无限撑宽。
 - 收起态默认保持控件设定宽度，不随选项文本改变；需要自适应时显式启用 `SetAutoSizeToContent(true)`。
 - `GetSelectedIndex()` 是**过滤后可见序**；`SetItemDisabled` 按**源索引**持久（v1.15.0 修）。
+- `SetSelectedIndex` 先提交内部选择、文本与收起状态，再发出 `SelectionChanged`；回调可以替换数据或销毁控件，回调返回后不会再访问旧数据。过滤时优先按源索引保留选择（同名项也稳定），插入/删除会同步修正映射，自动选中会跳过禁用项。
 ###block_red_end
 
 - **`版本`**：下拉几何/状态 `v1.12.0`；源索引 API `v1.15.0`；下拉箭头随展开进度旋转（smoothstep，`v1.19.0`）。自 `v1.31.0` 起，绘制、悬停、点击与宽度限制共用同一份动画几何矩形。
@@ -1134,6 +1146,8 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认
 ###chapter: 选择与输入 | CheckBox、RadioButton、RadioGroup、ToggleSwitch、Slider、NumberBox
 
 > 本类共性：多个控件会**同时**发“过程信号”和“提交信号”；静态 `DrawBox` 与数据视图共用，改外观会同时影响列表/表格/树的勾选行。
+
+- `CheckBox`、`RadioButton`、`ToggleSwitch`、`Slider`、`ProgressBar` 的状态/数值信号都是同步派发的。对应的状态设置函数与鼠标按下、拖动、抬起路径在回调返回后会检查控件是否已被销毁，若是则停止后续访问；调用方不应假设同步回调之后控件仍然存在。
 
 ## CheckBox
 
@@ -1200,12 +1214,15 @@ ZSignal<double> ValueChanged;   ZSignal<const std::wstring&> TextChanged;
 void SetValue(double, bool fire=true);  void SetRange(double lo,double hi);
 void SetStep(double);  void SetDecimals(int);  void SetWrap(bool);
 void SetDefaultValue(double);  void ResetToDefault();
+void SetReadOnly(bool);  bool IsReadOnly() const;
 ```
 
 ###block_red_start
 **易错**
 
-- **空文本按“错误”处理**是控件行为（不是调用方责任）；步进按钮会先 `CommitText()`，所以未失焦的编辑值不会丢。
+- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。非法文本保持上一次有效值并显示错误态，失焦或回车不会把它提交成 0；`Esc` 恢复当前有效值。
+- `SetValue` 只接受有限值并按 `[min,max]` 钳制；`SetRange` 拒绝非有限值或 `lo > hi`，`SetStep` 对非有限/非正值回退为 1，`SetDecimals` 限制到 `0..12`。`SetDefaultValue` 只接受有限值。
+- 可编辑时 `Up`/`Down` 步进、`Esc` 撤销未提交文本；只读状态禁止键入、步进、清除键、滚轮和方向键改值，`SetEnabled` 会同步到内部输入框。步进按钮先提交当前合法编辑值；若 `ValueChanged` 回调重入修改值或销毁控件，外层更新会立即停止。
 ###block_red_end
 
 - **`版本`**：`v1.12.0`；`ResetToDefault` 清错误 `v1.12.2`。
@@ -1442,6 +1459,7 @@ void ShowAt(int screenX, int screenY);   void ShowAtCursor();   // 独立弹出�
 - `MenuRowLayout::IconTop` 使用图标在上、文字在下；`ContentFit` 按内容测宽后分配，`Equal` 均分；Row 内可用 `Menu::MakeSeparator()` 插入竖向分割线。
 - `MenuItem::icon` 是独立 `UIElement`；`SetGlyphIcon` / `SetImageIcon` 会创建自己的 `Label`，不要跨菜单项复用同一可视元素。
 - 菜单回调仍然推迟到 UI 帧执行；Row 子项回调只触发一次。
+- `AddCheckItemCb` / `AddCheckItemRadio` 用弱引用观察菜单项；菜单项在回调执行前被删除时，旧回调会自动失效，不会访问已销毁对象。
 
 ###block_red_start
 **易错**
@@ -1937,11 +1955,15 @@ class SettingsList : public UIElement {
 };
 ```
 - 同控件内文本拖动：源端先删原选区、再按落点插入并左移修正；目标端检测私有格式 `ZufyUI.TextSource` 跳过重复插入。
+- `DragData` 按 `GlobalSize` 有界读取 HGLOBAL，不假设载荷已终止；文本在缓冲区中找不到 `L'\0'`、文件列表为空或结构非法、格式/存储介质不匹配时返回空结果，`GetFormatData` 会先清空输出。
+- `DragDataBuilder` 会忽略含嵌入 NUL 的文本、空文件列表、含空路径/NUL 的路径列表和无效自定义格式名；没有任何有效载荷时 `Window::BeginDrag` 返回 `DROPEFFECT_NONE`。
+- 落点在每次拖动更新时重新检查有效启用、可见、只读和元素生命周期；目标在回调中隐藏、禁用或被销毁时会派发离开并取消效果。窗口在 `IDataObject::SetData(..., fRelease=TRUE)` 的不支持格式、介质不匹配和错误路径上也会释放 `STGMEDIUM`。
 
 ###block_red_start
 **易错**
 
 - `DragEventArgs.x/y` 是**元素相对 DIP**（不是屏幕像素）。
+- 拖放路由不持有会跨回调失效的裸目标；目标/窗口在 `DragEnter`、`DragOver`、`DragLeave` 或 `Drop` 中销毁后，旧悬停与数据对象会立即清理。`BeginDrag` 的已执行效果使用独立 receipt，`DoDragDrop` 期间源窗口销毁也不会在消息循环返回后访问已亡窗口。
 - `Expander` 的展开高度由动画进度进入 `Measure`，不再写用户可见的 `height_`；父布局仍会随动画收拢/推开后续元素。
 - 初始折叠时也会测量一次 content；展开状态的内容始终留在 `childrenView_` 中，避免折叠再展开后内容不显示。
 - 内容裁剪会留 at least 4px bleed（并叠加 content 自身 bleed），避免 ComboBox 边框/阴影/焦点环被切。

@@ -1484,6 +1484,445 @@ static void test_window_platform_features() {
     CHECK(!w.IsFullscreen());
     CHECK((LONG_PTR)w.GetStyle() == originalStyle);
     CHECK(w.IsTitleBarVisible());
+
+    auto root = std::make_shared<ColumnBox>();
+    auto focusButton = std::make_shared<Button>(L"focus");
+    root->AddChild(focusButton);
+    w.SetRootLayout(root);
+    w.FocusElement(focusButton.get());
+    CHECK(w.GetFocusedElement() == focusButton.get());
+    focusButton->SetVisible(false);
+    CHECK(w.GetFocusedElement() == nullptr);
+    focusButton->SetVisible(true);
+    focusButton->SetEnabled(false);
+    w.FocusElement(focusButton.get());
+    CHECK(w.GetFocusedElement() == nullptr);
+
+    auto pageHost = std::make_shared<PageHost>();
+    auto firstPage = std::make_shared<Page>();
+    auto secondPage = std::make_shared<Page>();
+    auto firstColumn = std::make_shared<ColumnBox>();
+    auto secondColumn = std::make_shared<ColumnBox>();
+    auto firstFocus = std::make_shared<Button>(L"first");
+    auto secondFocus = std::make_shared<Button>(L"second");
+    firstColumn->AddChild(firstFocus);
+    secondColumn->AddChild(secondFocus);
+    firstPage->SetContent(firstColumn);
+    secondPage->SetContent(secondColumn);
+    pageHost->AddPage(firstPage);
+    pageHost->AddPage(secondPage);
+    auto pageRoot = std::make_shared<ColumnBox>();
+    pageRoot->AddChild(pageHost);
+    w.SetRootLayout(pageRoot);
+    w.FocusElement(firstFocus.get());
+    CHECK(w.GetFocusedElement() == firstFocus.get());
+    pageHost->SetCurrentIndexInstant(1);
+    CHECK(w.GetFocusedElement() == nullptr);
+    w.FocusElement(secondFocus.get());
+    CHECK(w.GetFocusedElement() == secondFocus.get());
+    pageHost->NavigateTo(0);
+    CHECK(w.GetFocusedElement() == nullptr);
+}
+
+static void test_community_safety_layer() {
+    {
+        auto first = std::make_shared<ColumnBox>();
+        auto second = std::make_shared<ColumnBox>();
+        auto child = std::make_shared<Label>(L"owned");
+        first->AddChild(child);
+        first->AddChild(child);
+        second->AddChild(child);
+        first->RefreshChildren();
+        second->RefreshChildren();
+        CHECK(first->GetChildren().size() == 1);
+        CHECK(second->GetChildren().empty());
+        CHECK(child->GetParent() == first.get());
+        auto left = std::make_shared<ColumnBox>();
+        auto right = std::make_shared<ColumnBox>();
+        left->AddChild(right);
+        right->AddChild(left);
+        CHECK(left->GetParent() == nullptr);
+        CHECK(right->GetChildren().empty());
+
+        first->AddChild(second);
+        second->AddChild(first);
+        CHECK(first->GetParent() == nullptr);
+        CHECK(second->GetChildren().empty());
+
+        auto host = std::make_shared<Label>(L"host");
+        auto a = std::make_shared<Label>(L"a");
+        auto b = std::make_shared<Label>(L"b");
+        host->AddChild(a);
+        host->AddChild(a);
+        CHECK(a->GetParent() == host.get());
+        CHECK(b->GetParent() == nullptr);
+        host->AddChild(host);
+        CHECK(host->GetChildCount() == 1);
+
+        auto container = std::make_shared<Card>();
+        auto oldContent = std::make_shared<Label>(L"old");
+        auto newContent = std::make_shared<Label>(L"new");
+        container->SetContent(oldContent);
+        first->AddChild(newContent);
+        container->SetContent(newContent);
+        CHECK(container->GetContent() == oldContent);
+        CHECK(oldContent->GetParent() == container.get());
+        CHECK(newContent->GetParent() == first.get());
+    }
+
+    {
+        auto button = std::make_shared<Button>(L"delete");
+        Button* raw = button.get();
+        int clicks = 0;
+        button->Clicked.connect([&]() {
+            ++clicks;
+            button.reset();
+        });
+        raw->OnMouseDown(4.0f, 4.0f);
+        raw->OnMouseUp(4.0f, 4.0f);
+        CHECK(clicks == 1);
+        CHECK(button == nullptr);
+    }
+    {
+        Button button(L"once");
+        int clicks = 0;
+        button.Clicked.connect([&clicks]() { ++clicks; });
+        button.OnMouseDown(4.0f, 4.0f);
+        button.OnMouseDown(4.0f, 4.0f);
+        button.OnMouseUp(4.0f, 4.0f);
+        CHECK(clicks == 1);
+        button.SetCheckable(true);
+        button.AccessibilityInvoke();
+        CHECK(button.IsChecked());
+        CHECK(clicks == 2);
+    }
+    {
+        Button button(L"repeat");
+        int clicks = 0;
+        button.Clicked.connect([&clicks]() { ++clicks; });
+        button.SetAutoRepeat(true, 1.0f);
+        button.OnMouseDown(4.0f, 4.0f);
+        CHECK(button.HasActiveAnimation());
+        Sleep(20);
+        button.UpdateAnimation(0.01f);
+        CHECK(clicks == 1);
+        button.OnMouseUp(4.0f, 4.0f);
+        Sleep(20);
+        button.UpdateAnimation(0.01f);
+        CHECK(clicks == 2);
+        CHECK(!button.HasActiveAnimation());
+    }
+
+    {
+        auto menu = std::make_shared<Menu>();
+        int toggles = 0;
+        menu->AddCheckItemCb(L"weak", false, [&toggles](bool value) { if (value) ++toggles; });
+        std::weak_ptr<MenuItem> weakItem = menu->items.front();
+        menu->items.front()->checked = true;
+        menu->items.front()->Clicked.Fire();
+        CHECK(toggles == 1);
+        menu->items.clear();
+        menu.reset();
+        CHECK(weakItem.expired());
+    }
+    {
+        auto check = std::make_shared<CheckBox>();
+        check->Toggled.connect([&check](bool) { check.reset(); });
+        check->SetChecked(true);
+        CHECK(check == nullptr);
+
+        auto slider = std::make_shared<Slider>();
+        slider->ValueChanged.connect([&slider](float) { slider.reset(); });
+        slider->SetValue(42.0f);
+        CHECK(slider == nullptr);
+
+        auto combo = std::make_shared<ComboBox>();
+        combo->SetItems({ L"one", L"two" });
+        combo->SelectionChanged.connect([&combo](int) {
+            combo->SetItems({ L"replacement" });
+            combo.reset();
+        });
+        combo->SetSelectedIndex(1);
+        CHECK(combo == nullptr);
+    }
+    {
+        Button button;
+        button.SetDropItems({ L"one", L"two" }, 1);
+        CHECK(button.GetDropSelectedIndex() == 1);
+        CHECK(button.GetDropSelectedText() == L"two");
+        CHECK(button.GetText() == L"two");
+        button.GetDropMenu()->items.erase(button.GetDropMenu()->items.begin());
+        CHECK(button.GetDropSelectedIndex() == 0);
+        CHECK(button.GetDropSelectedText() == L"two");
+        int selected = -1;
+        button.DropSelected.connect([&selected](int index) { selected = index; });
+        auto item = button.GetDropMenu()->items[0];
+        item->checked = true;
+        item->Clicked.Fire();
+        CHECK(selected == 0);
+        CHECK(button.GetText() == L"two");
+    }
+
+    {
+        NumberBox box;
+        std::weak_ptr<TextBox> weakText = box.GetTextBox();
+        box.GetTextBox()->SetText(L"not-a-number");
+        box.GetTextBox()->Blur();
+        CHECK(box.IsError());
+        CHECK(box.GetValue() == 0.0);
+        auto text = box.GetTextBox();
+        box.ResetToDefault();
+        CHECK(!box.IsError());
+        CHECK(text->GetText() == L"0");
+    }
+    {
+        std::weak_ptr<TextBox> weakText;
+        auto box = std::make_shared<NumberBox>();
+        auto keptText = box->GetTextBox();
+        weakText = keptText;
+        box.reset();
+        CHECK(!weakText.expired());
+        CHECK(keptText->GetParent() == nullptr);
+        keptText->SetText(L"123");
+    }
+    {
+        TextBox text;
+        std::wstring value(L"a");
+        value.push_back(0xD83D);
+        value.push_back(0xDE00);
+        value.push_back(L'b');
+        text.SetMaxLength(2);
+        text.SetText(value);
+        CHECK(text.GetText() == L"a");
+        text.SetMaxLength(3);
+        text.SetText(value);
+        CHECK(text.GetText().size() == 3);
+        CHECK(text.GetText()[1] == 0xD83D);
+        CHECK(text.GetText()[2] == 0xDE00);
+    }
+
+    {
+        DragDataBuilder invalid;
+        invalid.AddText(std::wstring(L"a\0b", 3));
+        invalid.AddFiles({});
+        invalid.AddFiles({ L"" });
+        invalid.AddFiles({ std::wstring(L"a\0b", 3) });
+        CHECK(invalid.Empty());
+
+        DragDataBuilder valid;
+        valid.AddText(L"hello");
+        auto object = valid.Build();
+        DragData data(object.Get());
+        CHECK(data.HasText());
+        CHECK(data.GetText() == L"hello");
+    }
+
+    {
+        PageHost host;
+        auto p0 = std::make_shared<Page>();
+        auto p1 = std::make_shared<Page>();
+        host.AddPage(p0);
+        host.AddPage(p1);
+        CHECK(p0->IsVisible());
+        CHECK(!p1->IsVisible());
+        host.SetCurrentIndexInstant(1);
+        CHECK(!p0->IsVisible());
+        CHECK(p1->IsVisible());
+        host.NavigateTo(0);
+        CHECK(p0->IsVisible());
+        CHECK(p1->IsVisible());
+        host.UpdateAnimation(10.0f);
+        CHECK(p0->IsVisible());
+        CHECK(!p1->IsVisible());
+    }
+    {
+        // Randomized ownership pressure: every operation must preserve a single-parent,
+        // acyclic forest and no parent may contain duplicate child entries.
+        std::mt19937 rng(0xC0FFEEu);
+        std::vector<std::shared_ptr<ColumnBox>> boxes;
+        for (int i = 0; i < 48; ++i) boxes.push_back(std::make_shared<ColumnBox>());
+        int accepted = 0, rejected = 0;
+        for (int step = 0; step < 1500; ++step) {
+            size_t p = rng() % boxes.size();
+            size_t c = rng() % boxes.size();
+            if (p == c) continue;
+            bool createsCycle = false;
+            for (UIElement* ancestor = boxes[p].get(); ancestor; ancestor = ancestor->GetParent())
+                if (ancestor == boxes[c].get()) { createsCycle = true; break; }
+            const bool canAttach = boxes[c]->GetParent() == nullptr &&
+                boxes[c]->GetWindow() == nullptr && !createsCycle;
+            UIElement* parentBefore = boxes[c]->GetParent();
+            boxes[p]->AddChild(boxes[c]);
+            if (canAttach) ++accepted; else ++rejected;
+            if (canAttach) CHECK(boxes[c]->GetParent() == boxes[p].get());
+            else CHECK(boxes[c]->GetParent() == parentBefore);
+            if ((step % 7) == 0 && boxes[c]->GetParent() == boxes[p].get()) {
+                boxes[p]->RemoveChild(boxes[c]);
+                CHECK(boxes[c]->GetParent() == nullptr);
+            }
+            UIElement* cursor = boxes[c].get();
+            for (int depth = 0; cursor && depth <= (int)boxes.size(); ++depth)
+                cursor = cursor->GetParent();
+            CHECK(cursor == nullptr);
+        }
+        CHECK(accepted > 0);
+        CHECK(rejected > 0);
+        for (auto& box : boxes) box->RefreshChildren();
+        for (auto& box : boxes) {
+            std::unordered_set<UIElement*> members;
+            for (UIElement* child : box->GetChildren())
+                CHECK(members.insert(child).second);
+        }
+    }
+    {
+        // Button callback stress: delete the button from every third activation.
+        for (int i = 0; i < 500; ++i) {
+            auto button = std::make_shared<Button>(L"stress");
+            Button* raw = button.get();
+            int clicks = 0;
+            button->Clicked.connect([&]() {
+                ++clicks;
+                if (i % 3 == 0) button.reset();
+            });
+            raw->OnMouseDown(4.0f, 4.0f);
+            raw->OnMouseUp(4.0f, 4.0f);
+            CHECK(clicks == 1);
+            CHECK((button == nullptr) == (i % 3 == 0));
+        }
+    }
+    {
+        // Menu callback graph stress: weak item capture must not keep 500 menus alive.
+        std::vector<std::weak_ptr<MenuItem>> weakItems;
+        for (int i = 0; i < 500; ++i) {
+            auto menu = std::make_shared<Menu>();
+            menu->AddCheckItemCb(L"item", false, [](bool) {});
+            weakItems.push_back(menu->items.front());
+        }
+        for (const auto& item : weakItems) CHECK(item.expired());
+    }
+    {
+        // TextBox limits must never leave an unpaired UTF-16 surrogate at either edge.
+        std::mt19937 rng(0x51A7u);
+        auto wellFormed = [](const std::wstring& s) {
+            for (size_t i = 0; i < s.size(); ++i) {
+                if (detail::IsHighSurrogate(s[i])) {
+                    if (i + 1 >= s.size() || !detail::IsLowSurrogate(s[i + 1])) return false;
+                    ++i;
+                }
+                else if (detail::IsLowSurrogate(s[i])) return false;
+            }
+            return true;
+        };
+        for (int i = 0; i < 600; ++i) {
+            std::wstring value;
+            const int n = (int)(rng() % 14);
+            for (int k = 0; k < n; ++k) {
+                switch (rng() % 6) {
+                case 0: value.push_back(0xD83D); value.push_back(0xDE00); break;
+                case 1: value.push_back((wchar_t)(L'A' + rng() % 26)); break;
+                case 2: value.push_back(L'\r'); break;
+                case 3: value.push_back(L'\n'); break;
+                case 4: value.push_back((wchar_t)(L'a' + rng() % 26)); break;
+                default: value.push_back((wchar_t)(L'0' + rng() % 10)); break;
+                }
+            }
+            TextBox box;
+            box.SetMaxLength((int)(rng() % 12));
+            box.SetText(value);
+            CHECK(wellFormed(box.GetText()));
+            CHECK(box.GetMaxLength() < 0 || box.GetText().size() <= (size_t)box.GetMaxLength());
+        }
+    }
+    {
+        // NumberBox parser pressure: malformed strings retain the previous valid value.
+        NumberBox box(7.0);
+        box.SetRange(-10.0, 10.0);
+        const std::vector<std::wstring> invalid = {
+            L"", L"-", L"+", L".", L"1.2.3", L" 1", L"1 ", L"nan", L"inf", L"1e2"
+        };
+        for (const auto& text : invalid) {
+            const double before = box.GetValue();
+            box.GetTextBox()->SetText(text);
+            box.GetTextBox()->Blur();
+            CHECK(box.IsError());
+            CHECK(box.GetValue() == before);
+        }
+        for (const auto& text : { L"3", L"-2.5", L"+4.25" }) {
+            box.GetTextBox()->SetText(text);
+            box.GetTextBox()->Blur();
+            CHECK(!box.IsError());
+            CHECK(std::isfinite(box.GetValue()));
+            CHECK(box.GetValue() >= -10.0 && box.GetValue() <= 10.0);
+        }
+        std::mt19937 rng(0xBADF00Du);
+        const wchar_t alphabet[] = L"0123456789+-.eEnNaAiIfF ";
+        for (int i = 0; i < 1200; ++i) {
+            std::wstring text;
+            const int n = (int)(rng() % 10);
+            for (int k = 0; k < n; ++k) text.push_back(alphabet[rng() % (sizeof(alphabet) / sizeof(alphabet[0]) - 1)]);
+            box.GetTextBox()->SetText(text);
+            box.GetTextBox()->Blur();
+            CHECK(std::isfinite(box.GetValue()));
+            CHECK(box.GetValue() >= -10.0 && box.GetValue() <= 10.0);
+        }
+    }
+    {
+        // COM SetData(..., fRelease=TRUE): even unsupported-format errors transfer and release ownership.
+        struct ReleaseProbe final : IUnknown {
+            std::atomic<ULONG> refs{ 1 };
+            std::atomic<bool>* released;
+            HGLOBAL handle;
+            ReleaseProbe(std::atomic<bool>* flag, HGLOBAL h) : released(flag), handle(h) {}
+            ~ReleaseProbe() { if (handle) GlobalFree(handle); }
+            HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void** out) override {
+                if (out) *out = nullptr;
+                return E_NOINTERFACE;
+            }
+            ULONG STDMETHODCALLTYPE AddRef() override { return ++refs; }
+            ULONG STDMETHODCALLTYPE Release() override {
+                ULONG left = --refs;
+                if (!left) {
+                    released->store(true, std::memory_order_release);
+                    delete this;
+                }
+                return left;
+            }
+        };
+        DragDataBuilder builder;
+        builder.AddText(L"payload");
+        ComPtr<IDataObject> object = builder.Build();
+        CHECK(object != nullptr);
+        std::atomic<bool> released{ false };
+        HGLOBAL handle = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DWORD));
+        CHECK(handle != nullptr);
+        auto* probe = new ReleaseProbe(&released, handle);
+        STGMEDIUM medium{};
+        medium.tymed = TYMED_HGLOBAL;
+        medium.hGlobal = handle;
+        medium.pUnkForRelease = probe;
+        FORMATETC unsupported{ (CLIPFORMAT)RegisterClipboardFormatW(L"ZufyUI.UnsupportedTestFormat"),
+            nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
+        CHECK(object->SetData(&unsupported, &medium, TRUE) == E_NOTIMPL);
+        CHECK(released.load(std::memory_order_acquire));
+
+        released.store(false, std::memory_order_release);
+        handle = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DWORD));
+        CHECK(handle != nullptr);
+        if (DWORD* value = static_cast<DWORD*>(GlobalLock(handle))) {
+            *value = DROPEFFECT_MOVE;
+            GlobalUnlock(handle);
+        }
+        probe = new ReleaseProbe(&released, handle);
+        medium = {};
+        medium.tymed = TYMED_HGLOBAL;
+        medium.hGlobal = handle;
+        medium.pUnkForRelease = probe;
+        FORMATETC performed{ (CLIPFORMAT)RegisterClipboardFormatW(CFSTR_PERFORMEDDROPEFFECT),
+            nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
+        CHECK(object->SetData(&performed, &medium, TRUE) == S_OK);
+        CHECK(released.load(std::memory_order_acquire));
+        CHECK(builder.PerformedEffect() == DROPEFFECT_MOVE);
+    }
 }
 
 struct SignalProbe : Label {
@@ -3485,6 +3924,7 @@ int main() {
     test_pagehost_animation();
     test_backdrop_defaults();
     test_window_platform_features();
+    test_community_safety_layer();
     test_style_layers_v2();
     test_signal_lifetime();
     test_signal_reentrancy_and_exception();
