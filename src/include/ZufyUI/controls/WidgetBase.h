@@ -1,6 +1,6 @@
 ﻿#pragma once
-#include "ZufyUI.h"
-#include "ZufyUIImages.h"
+#include "ZufyUI/platform/DragDrop.h"
+#include "ZufyUI/drawing/Images.h"
 
 namespace ZufyUI {
 
