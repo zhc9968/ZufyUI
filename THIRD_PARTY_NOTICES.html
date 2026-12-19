@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="auto">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -119,7 +119,7 @@ body.no-sidebar .toc-toggle { display: none; }
 /* ---------- 章节预览卡片 ---------- */
 .chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin: 24px 0; }
 .chapter-card { display: block; text-decoration: none; color: inherit; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px 18px; transition: all .25s ease; }
-.chapter-card:hover { transform: translateY(-4px); border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
+.chapter-card:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
 .chapter-card .card-no { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted-color); text-transform: uppercase; }
 .chapter-card h3 { margin: 0.2em 0 0.4em; color: var(--primary-color); border: none; font-size: 1.1rem; }
 .chapter-card p { margin: 0; font-size: 0.85rem; color: var(--muted-color); text-align: left; }
@@ -127,7 +127,7 @@ body.no-sidebar .toc-toggle { display: none; }
 /* ---------- 上一章 / 下一章 跳转框 ---------- */
 .chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 52px 0 8px; }
 .chapter-nav a { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 18px; background: var(--panel-bg); transition: all .25s ease; }
-.chapter-nav a:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); transform: translateY(-2px); }
+.chapter-nav a:hover { border-color: var(--primary-color); box-shadow: var(--hover-shadow); }
 .chapter-nav .nav-label { font-size: 0.75rem; color: var(--muted-color); }
 .chapter-nav .nav-title { display: block; color: var(--primary-color); font-weight: 600; margin: 2px 0; font-size: 1rem; }
 .chapter-nav .nav-desc { font-size: 0.82rem; color: var(--muted-color); display: block; }
@@ -140,7 +140,7 @@ img:hover { transform: scale(1.02); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
 .code-header { display: flex; justify-content: space-between; align-items: center; background-color: rgba(0,0,0,0.1); padding: 5px 10px; border-radius: 5px 5px 0 0; font-size: 0.8em; }
 .code-language { color: var(--text-color); opacity: 0.8; font-weight: bold; }
 .copy-btn { background-color: var(--primary-color); color: white; border: none; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-size: 0.7em; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, filter .18s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transform: scale(1); }
-.copy-btn.hover, .copy-btn:hover { transform: scale(1.12); filter: brightness(1.15); box-shadow: 0 3px 10px rgba(0,0,0,0.28); }
+.copy-btn.hover, .copy-btn:hover { filter: brightness(1.1) saturate(1.08); box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
 .copy-btn:active { transform: scale(0.96); }
 .copy-btn.copied { background-color: #2ecc71; transform: scale(1.12); }
 pre, code, .highlight { font-family: 'Fira Code', 'Consolas', 'Monaco', 'Andale Mono', 'Noto Sans SC', monospace; font-size: 0.95em; line-height: 1.5; }
@@ -162,11 +162,11 @@ tr:hover td { background-color: rgba(0,0,0,0.05); }
 th { background-color: var(--primary-color); color: white; }
 .feature-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin: 20px 0; }
 .feature-item { background-color: rgba(127,127,127,0.08); padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.3s ease; cursor: pointer; border: 1px solid rgba(127,127,127,0.12); }
-.feature-item:hover { transform: translateY(-5px) scale(1.02); box-shadow: var(--hover-shadow); z-index: 2; }
+.feature-item:hover { box-shadow: var(--hover-shadow); border-color: var(--primary-color); }
 ul { padding-left: 20px; }
 li { margin: 5px 0; }
 pre { line-height: 125%; }
-.highlight { background: #f8f8f8; }
+.highlight { background: var(--code-bg); }
 .highlight .hll { background-color: #ffffcc }
 .highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #3D7B7B; font-style: italic }
 .highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kr, .highlight .nb, .highlight .bp { color: #008000; font-weight: bold }
@@ -175,6 +175,46 @@ pre { line-height: 125%; }
 .highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #666 }
 .highlight .nc, .highlight .nn, .highlight .nf, .highlight .fm { color: #0000FF }
 .highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .vm { color: #19177C }
+html[data-theme="dark"] .highlight .c,
+html[data-theme="dark"] .highlight .ch,
+html[data-theme="dark"] .highlight .cm,
+html[data-theme="dark"] .highlight .cpf,
+html[data-theme="dark"] .highlight .c1,
+html[data-theme="dark"] .highlight .cs { color: #8fb8b5; }
+html[data-theme="dark"] .highlight .k,
+html[data-theme="dark"] .highlight .kc,
+html[data-theme="dark"] .highlight .kd,
+html[data-theme="dark"] .highlight .kn,
+html[data-theme="dark"] .highlight .kr,
+html[data-theme="dark"] .highlight .nb,
+html[data-theme="dark"] .highlight .bp { color: #80d6a8; }
+html[data-theme="dark"] .highlight .s,
+html[data-theme="dark"] .highlight .sa,
+html[data-theme="dark"] .highlight .sb,
+html[data-theme="dark"] .highlight .sc,
+html[data-theme="dark"] .highlight .dl,
+html[data-theme="dark"] .highlight .sd,
+html[data-theme="dark"] .highlight .s2,
+html[data-theme="dark"] .highlight .sh,
+html[data-theme="dark"] .highlight .sx,
+html[data-theme="dark"] .highlight .s1,
+html[data-theme="dark"] .highlight .sr { color: #ff9f8f; }
+html[data-theme="dark"] .highlight .m,
+html[data-theme="dark"] .highlight .mb,
+html[data-theme="dark"] .highlight .mf,
+html[data-theme="dark"] .highlight .mh,
+html[data-theme="dark"] .highlight .mi,
+html[data-theme="dark"] .highlight .mo,
+html[data-theme="dark"] .highlight .il { color: #dfcf8a; }
+html[data-theme="dark"] .highlight .nc,
+html[data-theme="dark"] .highlight .nn,
+html[data-theme="dark"] .highlight .nf,
+html[data-theme="dark"] .highlight .fm { color: #89c8ff; }
+html[data-theme="dark"] .highlight .nv,
+html[data-theme="dark"] .highlight .vc,
+html[data-theme="dark"] .highlight .vg,
+html[data-theme="dark"] .highlight .vi,
+html[data-theme="dark"] .highlight .vm { color: #b9b6ff; }
 
 /* ---------- 顶部统一搜索 ---------- */
 .doc-search { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 210; width: min(520px, calc(100vw - 180px)); }
@@ -222,18 +262,30 @@ pre { line-height: 125%; }
     <div class="layout">
         <aside class="toc-sidebar" id="tocSidebar">
             <div class="sidebar-head"><span>目录</span><button class="toc-collapse" id="tocCollapse" title="折叠目录">&laquo;</button></div>
-<div class="sidebar-section"><div class="sidebar-heading">本页总览</div><ul class="toc-list"><li class="toc-item" data-toc="whrct22-zufyui-fork"><div class="toc-row"><a href="#whrct22-zufyui-fork" data-target="whrct22-zufyui-fork">whrct22 / ZufyUI fork</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="中文说明"><div class="toc-row"><a href="#中文说明" data-target="中文说明">中文说明</a><span class="toc-caret-space"></span></div></li></ul></div>
+<div class="sidebar-section"><div class="sidebar-heading">本页总览</div><ul class="toc-list"><li class="toc-item" data-toc="whrct22gitee-zufyui-社区分支"><div class="toc-row"><a href="#whrct22gitee-zufyui-社区分支" data-target="whrct22gitee-zufyui-社区分支">whrct22（gitee）/ ZufyUI 社区分支</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="中文说明"><div class="toc-row"><a href="#中文说明" data-target="中文说明">中文说明</a><span class="toc-caret-space"></span></div></li></ul></div>
         </aside>
         <main class="content">
 <div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> 阅读辅助 · 查看本页原始 Markdown</button><div class="reading-aid-body"><pre>﻿# 第三方代码声明 / Third-Party Notices
 
-## whrct22 / ZufyUI fork
+## whrct22（gitee）/ ZufyUI 社区分支
+
+### v2.1.0 最近一次社区能力同步
+
+本项目 v2.1.0 的八层指令式能力规划，以及 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等功能的 API 形状、交互与实现思路，参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：
+
+- Source: https://gitee.com/whrct22/ZufyUI
+- Author: whrct22（gitee）
+- License: MIT
+
+社区版中的声明式 UI、绑定、ViewModel、设计器、响应式布局和 Windows 旧版渲染回退没有合入官方主线；本项目也没有整包照搬社区代码，所有吸收内容均按官方指令式结构和主题 Provider 架构重新审核、拆分与实现。**感谢 whrct22（gitee）持续维护社区分支并向本项目提供思路与贡献。**
+
+### 历史弹窗行为适配
 
 本项目自 v1.27.3 起，`Window` 的弹窗行为（`Placement`、`MoveBounds`、`CloseReason`、owner 跟随/移动边界、关闭拦截、标题栏按钮联动、弹窗首帧预渲染）参考并适配自 **whrct22** 维护的 ZufyUI 分支：
 
 - Source: https://gitee.com/whrct22/ZufyUI
 - Commit: `33c9d7e8c1608f850b6bb31da1692084a71a5721` (v1.29.0)
-- Author: whrct22 &lt;3540746063@qq.com&gt;
+- Author: whrct22（gitee）&lt;3540746063@qq.com&gt;
 - License: MIT
 
 The fork is based on this project and publishes the upstream MIT license
@@ -243,16 +295,25 @@ records their source and author.
 
 ## 中文说明
 
-上述代码为手工适配，并非整包合入；本项目仅使用了与弹窗行为相关的部分。若需追溯完整来源，请查看上述仓库与提交。
+上述代码均为手工适配而非整包合入。v1.27.3 的弹窗行为对应所列历史 commit；v2.1.0 的最近一次社区能力同步请以 &lt;https://gitee.com/whrct22/ZufyUI&gt; 社区仓库及其审查时的主线为准。若需追溯完整来源，请查看上述仓库与历史提交。
 </pre></div></div>
 
 <p>﻿# 第三方代码声明 / Third-Party Notices</p>
-<h2 id="whrct22-zufyui-fork">whrct22 / ZufyUI fork</h2>
+<h2 id="whrct22gitee-zufyui-社区分支">whrct22（gitee）/ ZufyUI 社区分支</h2>
+<h3>v2.1.0 最近一次社区能力同步</h3>
+<p>本项目 v2.1.0 的八层指令式能力规划，以及 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等功能的 API 形状、交互与实现思路，参考并手工适配自 <strong>whrct22（gitee）</strong> 维护的 ZufyUI 社区分支：</p>
+<ul>
+<li>Source: https://gitee.com/whrct22/ZufyUI</li>
+<li>Author: whrct22（gitee）</li>
+<li>License: MIT</li>
+</ul>
+<p>社区版中的声明式 UI、绑定、ViewModel、设计器、响应式布局和 Windows 旧版渲染回退没有合入官方主线；本项目也没有整包照搬社区代码，所有吸收内容均按官方指令式结构和主题 Provider 架构重新审核、拆分与实现。<strong>感谢 whrct22（gitee）持续维护社区分支并向本项目提供思路与贡献。</strong></p>
+<h3>历史弹窗行为适配</h3>
 <p>本项目自 v1.27.3 起，<code>Window</code> 的弹窗行为（<code>Placement</code>、<code>MoveBounds</code>、<code>CloseReason</code>、owner 跟随/移动边界、关闭拦截、标题栏按钮联动、弹窗首帧预渲染）参考并适配自 <strong>whrct22</strong> 维护的 ZufyUI 分支：</p>
 <ul>
 <li>Source: https://gitee.com/whrct22/ZufyUI</li>
 <li>Commit: <code>33c9d7e8c1608f850b6bb31da1692084a71a5721</code> (v1.29.0)</li>
-<li>Author: whrct22 <a href="mailto:3540746063@qq.com">3540746063@qq.com</a></li>
+<li>Author: whrct22（gitee）<a href="mailto:3540746063@qq.com">3540746063@qq.com</a></li>
 <li>License: MIT</li>
 </ul>
 <p>The fork is based on this project and publishes the upstream MIT license
@@ -260,7 +321,7 @@ records their source and author.
 <code>LICENSE</code>. The adapted portions remain under the MIT License; this notice
 records their source and author.</p>
 <h2 id="中文说明">中文说明</h2>
-<p>上述代码为手工适配，并非整包合入；本项目仅使用了与弹窗行为相关的部分。若需追溯完整来源，请查看上述仓库与提交。</p>
+<p>上述代码均为手工适配而非整包合入。v1.27.3 的弹窗行为对应所列历史 commit；v2.1.0 的最近一次社区能力同步请以 <a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a> 社区仓库及其审查时的主线为准。若需追溯完整来源，请查看上述仓库与历史提交。</p>
 
         </main>
     </div>
@@ -275,7 +336,7 @@ records their source and author.</p>
     // -------- 主题切换 --------
     var themeBtn = document.getElementById('themeToggle');
     var saved = null;
-    try { saved = localStorage.getItem('md2html-theme'); } catch (e) {}
+    try { saved = localStorage.getItem('zufydocs-theme'); } catch (e) {}
     var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var initial = root.getAttribute('data-theme');
     var theme = saved || ((initial && initial !== 'auto') ? initial : (prefersDark ? 'dark' : 'light'));
@@ -286,7 +347,7 @@ records their source and author.</p>
     applyTheme(theme);
     if (themeBtn) themeBtn.addEventListener('click', function () {
         theme = (root.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
-        try { localStorage.setItem('md2html-theme', theme); } catch (e) {}
+        try { localStorage.setItem('zufydocs-theme', theme); } catch (e) {}
         applyTheme(theme);
     });
 
@@ -294,10 +355,10 @@ records their source and author.</p>
     var collapseBtn = document.getElementById('tocCollapse');
     var showBtn = document.getElementById('tocToggle');
     var collapsed = false;
-    try { collapsed = localStorage.getItem('md2html-sidebar-collapsed') === '1'; } catch (e) {}
+    try { collapsed = localStorage.getItem('zufydocs-sidebar-collapsed') === '1'; } catch (e) {}
     function applyCollapse(c) {
         document.body.classList.toggle('toc-collapsed', c);
-        try { localStorage.setItem('md2html-sidebar-collapsed', c ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('zufydocs-sidebar-collapsed', c ? '1' : '0'); } catch (e) {}
     }
     applyCollapse(collapsed);
     if (collapseBtn) collapseBtn.addEventListener('click', function () { applyCollapse(true); });
@@ -305,7 +366,7 @@ records their source and author.</p>
 
     // -------- 大纲逐级折叠（记忆） --------
     var tocState = {};
-    try { tocState = JSON.parse(localStorage.getItem('md2html-toc-state') || '{}'); } catch (e) { tocState = {}; }
+    try { tocState = JSON.parse(localStorage.getItem('zufydocs-toc-state') || '{}'); } catch (e) { tocState = {}; }
     document.querySelectorAll('.toc-caret[data-toc]').forEach(function (btn) {
         var slug = btn.getAttribute('data-toc');
         var li = btn.closest('li');
@@ -314,7 +375,7 @@ records their source and author.</p>
             e.preventDefault(); e.stopPropagation();
             li.classList.toggle('collapsed');
             tocState[slug] = li.classList.contains('collapsed');
-            try { localStorage.setItem('md2html-toc-state', JSON.stringify(tocState)); } catch (err) {}
+            try { localStorage.setItem('zufydocs-toc-state', JSON.stringify(tocState)); } catch (err) {}
         });
     });
 
@@ -494,8 +555,8 @@ function copyCode(id, btn) {
 }
 function animateButton(btn) { btn.classList.add('hover'); }
 function resetButton(btn) { btn.classList.remove('hover'); }
-function animateFeature(item) { item.style.transform = 'translateY(-5px) scale(1.02)'; item.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)'; item.style.zIndex = '2'; }
-function resetFeature(item) { item.style.transform = ''; item.style.boxShadow = ''; item.style.zIndex = ''; }
+function animateFeature(item) { item.classList.add('hover'); }
+function resetFeature(item) { item.classList.remove('hover'); }
 
     </script>
 </body>

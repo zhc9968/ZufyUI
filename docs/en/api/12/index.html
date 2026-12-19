@@ -6,44 +6,49 @@
     <meta name="description" content="ScrollViewer, ScrollBar, SplitView, Drawer, TabView">
     <title>Containers &amp; scrolling · ZufyUI Documentation</title>
     <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
         (function () {
             var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
             try {
-                var theme = localStorage.getItem('md2html-theme');
+                var theme = localStorage.getItem('zufydocs-theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
                 else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             } catch (e) {}
             try {
-                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
                 if (sidebar) {
                     if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
-                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
                 }
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+
+    <link rel="stylesheet" href="../../../assets/zufydocs/runtime-fa1e1fba5a.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
 </head>
 <body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/12/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="index.html" aria-current="page">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="index.html" aria-current="page">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">Imperative community capabilities</a>      <a class="site-nav-link" href="../21/index.html">DSL</a>      <a class="site-nav-link" href="../22/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../23/index.html">Version digest</a>      <a class="site-nav-link" href="../24/index.html">Pitfall index</a>      <a class="site-nav-link" href="../25/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-version"><span>Version</span><strong>2.1.0</strong></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Containers &amp; scrolling</span><span class="site-version">2.0.1</span>
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Containers &amp; scrolling</span>
                 </div>
-<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
                         <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
                         <kbd>Ctrl K</kbd>
                     </div>
                     <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
                 </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="Language" hidden><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="zh" data-href="../../../api/12/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="en" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
                 <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
             </header>
@@ -208,7 +213,7 @@ void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransit
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-78f3deda', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-c5940683', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ScrollBarVisibility</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Auto</span><span class="p">,</span><span class="w"> </span><span class="n">Always</span><span class="p">,</span><span class="w"> </span><span class="n">Hidden</span><span class="w"> </span><span class="p">};</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">float</span><span class="p">,</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ScrollChanged</span><span class="p">;</span>
@@ -219,7 +224,7 @@ void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransit
 <span class="kt">void</span><span class="w"> </span><span class="nf">ScrollTo</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="kt">float</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="kt">bool</span><span class="w"> </span><span class="n">animated</span><span class="o">=</span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ScrollBy</span><span class="p">(...);</span>
 <span class="kt">float</span><span class="w"> </span><span class="n">GetScrollOffsetX</span><span class="o">/</span><span class="n">Y</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-78f3deda" style="display: none;">enum class ScrollBarVisibility { Auto, Always, Hidden };
+<pre id="code-c5940683" style="display: none;">enum class ScrollBarVisibility { Auto, Always, Hidden };
 ZSignal&lt;float,float&gt; ScrollChanged;
 void SetContent(std::shared_ptr&lt;UIElement&gt;);
 void SetVertical/HorizontalScrollEnabled(bool);
@@ -242,7 +247,7 @@ float GetScrollOffsetX/Y() const;</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-eb55da2d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-d315a9dc', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">animate</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ValueChanged</span><span class="p">;</span>
 <span class="k">explicit</span><span class="w"> </span><span class="n">ScrollBar</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">vertical</span><span class="p">);</span>
@@ -252,7 +257,7 @@ float GetScrollOffsetX/Y() const;</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetIdleDelay</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoShrink</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">MarkActive</span><span class="p">();</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">ShrunkWidthRatio</span><span class="p">;</span><span class="w">   </span><span class="c1">// default 0.30</span>
 </pre></div>
-<pre id="code-eb55da2d" style="display: none;">std::function&lt;void(float value, bool animate)&gt; ValueChanged;
+<pre id="code-d315a9dc" style="display: none;">std::function&lt;void(float value, bool animate)&gt; ValueChanged;
 explicit ScrollBar(bool vertical);
 void SetRange(float value, float maxValue, float viewportSize);   // host pushes each frame
 void SetBarWidth(float);  void SetMinLength(float);  void SetHitExtra(float);
@@ -277,7 +282,7 @@ inline static float ShrunkWidthRatio;   // default 0.30</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-9ec1016c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-5e09a5a5', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Orientation</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Vertical</span><span class="p">,</span><span class="w"> </span><span class="n">Horizontal</span><span class="w"> </span><span class="p">};</span><span class="w">   </span><span class="c1">// Vertical = left/right panes + vertical splitter</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SplitChanged</span><span class="p">;</span>
@@ -295,7 +300,7 @@ inline static float ShrunkWidthRatio;   // default 0.30</pre>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ActivePaneChanged</span><span class="p">;</span><span class="w">   </span><span class="c1">// 1=first, 2=second</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">UseCache</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </pre></div>
-<pre id="code-9ec1016c" style="display: none;">enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
+<pre id="code-5e09a5a5" style="display: none;">enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
 ZSignal&lt;float&gt; SplitChanged;
 void SetFirst/SetSecond(std::shared_ptr&lt;UIElement&gt;);
 void SetSplitRatio(float);  void SetSplitterWidth(float);  void SetMinFirst/MinSecond(float);
@@ -330,7 +335,7 @@ bool UseCache() const override { return false; }</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-4731b367', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-3fb2040d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DrawerSide</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="n">Right</span><span class="p">,</span><span class="w"> </span><span class="n">Top</span><span class="p">,</span><span class="w"> </span><span class="n">Bottom</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DrawerMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Overlay</span><span class="p">,</span><span class="w"> </span><span class="n">Push</span><span class="p">,</span><span class="w"> </span><span class="n">Permanent</span><span class="w"> </span><span class="p">};</span>
@@ -347,7 +352,7 @@ bool UseCache() const override { return false; }</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetAnimationDuration</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAnimationEasing</span><span class="p">(</span><span class="n">Easing</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="n">Open</span><span class="o">/</span><span class="n">Close</span><span class="o">/</span><span class="n">Toggle</span><span class="p">();</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="n">IsOpen</span><span class="o">/</span><span class="n">IsAnimating</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetOpenProgress</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-4731b367" style="display: none;">enum class DrawerSide { Left, Right, Top, Bottom };
+<pre id="code-3fb2040d" style="display: none;">enum class DrawerSide { Left, Right, Top, Bottom };
 enum class DrawerMode { Overlay, Push, Permanent };
 ZSignal&lt;bool&gt; OpenChanged;  ZSignal&lt;&gt; Opened, Closed, ScrimClicked;
 void SetContent/SetPanel(std::shared_ptr&lt;UIElement&gt;);
@@ -402,7 +407,7 @@ void Open/Close/Toggle();  bool IsOpen/IsAnimating() const;  float GetOpenProgre
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-7ed6954c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-990505a4', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">Tab</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="w"> </span><span class="n">label</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Page</span><span class="o">&gt;</span><span class="w"> </span><span class="n">page</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">closable</span><span class="p">;</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SelectionChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">TabCloseRequested</span><span class="p">;</span>
@@ -413,7 +418,7 @@ void Open/Close/Toggle();  bool IsOpen/IsAnimating() const;  float GetOpenProgre
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetSelectedIndex</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetSelectedIndex</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetTransitionDirection</span><span class="p">(</span><span class="n">PageHost</span><span class="o">::</span><span class="n">TransitionDirection</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAutoTransitionDirection</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 </pre></div>
-<pre id="code-7ed6954c" style="display: none;">struct Tab { std::shared_ptr&lt;Label&gt; label; std::shared_ptr&lt;Page&gt; page; bool closable; ... };
+<pre id="code-990505a4" style="display: none;">struct Tab { std::shared_ptr&lt;Label&gt; label; std::shared_ptr&lt;Page&gt; page; bool closable; ... };
 ZSignal&lt;int&gt; SelectionChanged;   ZSignal&lt;int&gt; TabCloseRequested;
 int  AddTab(const std::wstring&amp;, std::shared_ptr&lt;UIElement&gt; content=nullptr, bool closable=false, int id=-1);
 int  AddTab(std::shared_ptr&lt;Label&gt;, ...);  int FindTabById(int) const;  int GetTabId(int) const;  bool RemoveTabById(int);
@@ -431,11 +436,11 @@ void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransit
 </div>
 <ul>
 <li><strong><code>Version</code></strong>: <code>v1.11.0</code>; Label-based titles + <code>SetTabLabel</code> <code>v1.13.0</code>; locking <code>v1.15.0</code>.</li>
-</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../11/index.html"><small>&#8592; Previous</small><strong>Progress</strong></a><a class="next" href="../13/index.html"><small>Next &#8594;</small><strong>Menus &amp; Popups</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="scrollviewer"><div class="toc-row"><a href="#scrollviewer" data-target="scrollviewer">ScrollViewer</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="scrollbar-standalone-reusable"><div class="toc-row"><a href="#scrollbar-standalone-reusable" data-target="scrollbar-standalone-reusable">ScrollBar (standalone, reusable)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="splitview"><div class="toc-row"><a href="#splitview" data-target="splitview">SplitView</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="drawer-v1250"><div class="toc-row"><a href="#drawer-v1250" data-target="drawer-v1250">Drawer (v1.25.0)</a><button class="toc-caret" data-toc="drawer-v1250" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="tabview"><div class="toc-row"><a href="#tabview" data-target="tabview">TabView</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../11/index.html"><small>&#8592; Previous</small><strong>Progress</strong></a><a class="next" href="../13/index.html"><small>Next &#8594;</small><strong>Menus &amp; Popups</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-head"><div class="site-toc-title">On this page</div><button class="site-toc-collapse" id="siteTocCollapse" type="button" aria-expanded="true" title="Collapse contents" aria-label="Collapse contents"><span>&#8250;</span></button></div><div class="site-toc-indicator" id="siteTocIndicator" aria-hidden="true"></div><div class="site-toc-body"><ul class="toc-list"><li class="toc-item" data-toc="scrollviewer"><div class="toc-row"><a href="#scrollviewer" data-target="scrollviewer">ScrollViewer</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="scrollbar-standalone-reusable"><div class="toc-row"><a href="#scrollbar-standalone-reusable" data-target="scrollbar-standalone-reusable">ScrollBar (standalone, reusable)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="splitview"><div class="toc-row"><a href="#splitview" data-target="splitview">SplitView</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="drawer-v1250"><div class="toc-row"><a href="#drawer-v1250" data-target="drawer-v1250">Drawer (v1.25.0)</a><button class="toc-caret" data-toc="drawer-v1250" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="tabview"><div class="toc-row"><a href="#tabview" data-target="tabview">TabView</a><span class="toc-caret-space"></span></div></li></ul></div></aside></div></article>
             </main>
             <footer class="site-footer">
                 <span>ZufyUI Documentation</span>
-                <span>Generated with md2html</span>
+                <span>Generated with ZufyDocs</span>
             </footer>
         </div>
     </div>
@@ -597,7 +602,7 @@ void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransit
 ###block_red_end
 
 - **`Version`**: `v1.11.0`; Label-based titles + `SetTabLabel` `v1.13.0`; locking `v1.15.0`.</pre>
-    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-b9d0b67d38.js";</script>
-    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-6e3fd569ed.js";</script>
+    <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

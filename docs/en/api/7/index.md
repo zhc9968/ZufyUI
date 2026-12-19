@@ -41,6 +41,7 @@ void SetSpacing(float h, float v);
 void SetColumnStretch(int col, float weight);  void SetRowStretch(int row, float weight);
 void SetHorizontalAlignment(Alignment);        void SetVerticalAlignment(Alignment);
 void SetCellAlignment(int row, int col, Alignment h, Alignment v);
+void ClearChildren();
 ```
 - Row/column counts come from `SetColumnCount/SetRowCount` (or `SetColumnStretch/SetRowStretch`); **empty tracks still exist**, so no placeholder children are needed.
 - `SetCellAlignment` controls how a child sits inside its own cell (default `Stretch`); `SetHorizontalAlignment/SetVerticalAlignment` align the whole grid content in the leftover space.

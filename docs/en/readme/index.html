@@ -6,44 +6,49 @@
     <meta name="description" content="Quick start, feature overview, build steps, and project layout.">
     <title>README · ZufyUI Documentation</title>
     <link rel="icon" href="../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
         (function () {
             var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
             try {
-                var theme = localStorage.getItem('md2html-theme');
+                var theme = localStorage.getItem('zufydocs-theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
                 else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             } catch (e) {}
             try {
-                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
                 if (sidebar) {
                     if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
-                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
                 }
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../../assets/md2html/runtime-c5a025e59f.css">
+
+    <link rel="stylesheet" href="../../assets/zufydocs/runtime-fa1e1fba5a.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
 </head>
 <body class="site-body site-show-reading-aid" data-root="../../" data-route="en/readme/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="index.html" aria-current="page">README</a>    <a class="site-nav-link" href="../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../api/index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../api/1/index.html">Conventions</a>      <a class="site-nav-link" href="../api/2/index.html">Quick start</a>      <a class="site-nav-link" href="../api/3/index.html">Basic types</a>      <a class="site-nav-link" href="../api/4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../api/5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../api/6/index.html">Element base</a>      <a class="site-nav-link" href="../api/7/index.html">Layout system</a>      <a class="site-nav-link" href="../api/8/index.html">Window</a>      <a class="site-nav-link" href="../api/9/index.html">Basic controls</a>      <a class="site-nav-link" href="../api/10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../api/11/index.html">Progress</a>      <a class="site-nav-link" href="../api/12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../api/13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../api/14/index.html">Data views</a>      <a class="site-nav-link" href="../api/15/index.html">Charts</a>      <a class="site-nav-link" href="../api/16/index.html">Window extras</a>      <a class="site-nav-link" href="../api/17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../api/18/index.html">Theme system</a>      <a class="site-nav-link" href="../api/19/index.html">Style Provider</a>      <a class="site-nav-link" href="../api/20/index.html">DSL</a>      <a class="site-nav-link" href="../api/21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../api/22/index.html">Version digest</a>      <a class="site-nav-link" href="../api/23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../api/24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="index.html" aria-current="page">README</a>    <a class="site-nav-link" href="../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../api/index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../api/1/index.html">Conventions</a>      <a class="site-nav-link" href="../api/2/index.html">Quick start</a>      <a class="site-nav-link" href="../api/3/index.html">Basic types</a>      <a class="site-nav-link" href="../api/4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../api/5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../api/6/index.html">Element base</a>      <a class="site-nav-link" href="../api/7/index.html">Layout system</a>      <a class="site-nav-link" href="../api/8/index.html">Window</a>      <a class="site-nav-link" href="../api/9/index.html">Basic controls</a>      <a class="site-nav-link" href="../api/10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../api/11/index.html">Progress</a>      <a class="site-nav-link" href="../api/12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../api/13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../api/14/index.html">Data views</a>      <a class="site-nav-link" href="../api/15/index.html">Charts</a>      <a class="site-nav-link" href="../api/16/index.html">Window extras</a>      <a class="site-nav-link" href="../api/17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../api/18/index.html">Theme system</a>      <a class="site-nav-link" href="../api/19/index.html">Style Provider</a>      <a class="site-nav-link" href="../api/20/index.html">Imperative community capabilities</a>      <a class="site-nav-link" href="../api/21/index.html">DSL</a>      <a class="site-nav-link" href="../api/22/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../api/23/index.html">Version digest</a>      <a class="site-nav-link" href="../api/24/index.html">Pitfall index</a>      <a class="site-nav-link" href="../api/25/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-version"><span>Version</span><strong>2.1.0</strong></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>Project</span><span class="site-sep">&#8250;</span><span class="site-current">README</span><span class="site-version">2.0.1</span>
+<a href="../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>Project</span><span class="site-sep">&#8250;</span><span class="site-current">README</span>
                 </div>
-<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../index.html">简体中文</option><option value="../index.html" selected>English</option></select></label></div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
                         <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
                         <kbd>Ctrl K</kbd>
                     </div>
                     <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
                 </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="Language" hidden><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="zh" data-href="../../readme/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="en" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
                 <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
             </header>
@@ -221,7 +226,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 - **ListView**: viewport virtualization + Label pooling; `SelectionMode` (Single / Extended / Multi / None) and a multi-selection signal; checkboxes; rich items via `AddItemWidget`; hide/filter/sort (source index vs visible order); `ScrollToItem`; empty-state text; row/item tooltips; double-click signal.
 - **TableView**: multiple columns, header (visibility/height/colours), cell colours and rich cells, checkboxes, row height/column width, scrolling; cell double-click signal.
-- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal.
+- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal; `SetButtonMode(true)` switches to a single-column rounded-button tree with no header, grid or outer border for navigation surfaces such as NavigationView.
 
 ### Charts
 
@@ -389,9 +394,10 @@ ZufyUI/
 
 ## Version history
 
-&gt; Current version: **2.0.1** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
+&gt; Current version: **2.1.0** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
 &gt; Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.1.0**: the latest community capability sync was adapted from the ZufyUI community fork maintained by **whrct22（gitee）** (&lt;https://gitee.com/whrct22/ZufyUI&gt;) and completes its imperative eight-layer plan: three-stage `PaintOverride`, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.
 - **2.0.1**: adds app-wide/per-window capture protection (`DisplayAffinity`) and restore-aware borderless fullscreen; the demo includes three-state privacy selectors, a fullscreen button, F11 and Esc.
 - **2.0.0**: adds the three-layer resource/template/state `StyleProvider` with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and `Filled/Outer/OuterInner` shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.
 - **1.31.0**: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.
@@ -444,7 +450,8 @@ If you need something (a control, platform integration, performance/compatibilit
 
 ## Third-party code and acknowledgements
 
-- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22**'s ZufyUI fork (MIT, commit `33c9d7e`, &lt;https://gitee.com/whrct22/ZufyUI&gt;).
+- **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: &lt;https://gitee.com/whrct22/ZufyUI&gt; (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
+- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22（gitee）**'s ZufyUI fork (MIT, earlier commit `33c9d7e`, &lt;https://gitee.com/whrct22/ZufyUI&gt;).
 - See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
 
 ## About
@@ -481,7 +488,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-976faeb6', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-4cce043a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -517,7 +524,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-976faeb6" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-4cce043a" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -566,18 +573,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-926e9301', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-dd9686d3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// Mica + fully transparent tint</span>
 </pre></div>
-<pre id="code-926e9301" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
+<pre id="code-dd9686d3" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
 </div>
 <p><img alt="Backdrop: manual Mica" src="../../images/backdrop-mica.png"/></p>
 <p><strong>Step 3: a custom title bar.</strong> Swap the title bar (plus switch to Mica so it stands out):</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a1b97b9a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-357f154f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWindowTool.h"</span><span class="w">   </span><span class="c1">// DefaultTitleBar lives here</span>
 
@@ -585,7 +592,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <span class="n">win</span><span class="p">.</span><span class="n">SetCustomTitleBar</span><span class="p">(</span><span class="n">bar</span><span class="p">);</span>
 <span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// also switch to Mica</span>
 </pre></div>
-<pre id="code-a1b97b9a" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
+<pre id="code-357f154f" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
 
 auto bar = std::make_shared&lt;DefaultTitleBar&gt;();
 win.SetCustomTitleBar(bar);
@@ -663,7 +670,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 
 - **ListView**: viewport virtualization + Label pooling; `SelectionMode` (Single / Extended / Multi / None) and a multi-selection signal; checkboxes; rich items via `AddItemWidget`; hide/filter/sort (source index vs visible order); `ScrollToItem`; empty-state text; row/item tooltips; double-click signal.
 - **TableView**: multiple columns, header (visibility/height/colours), cell colours and rich cells, checkboxes, row height/column width, scrolling; cell double-click signal.
-- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal.
+- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal; `SetButtonMode(true)` switches to a single-column rounded-button tree with no header, grid or outer border for navigation surfaces such as NavigationView.
 
 ### Charts
 
@@ -793,11 +800,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">bash</span>
-<button class="copy-btn" onclick="copyCode('code-ce2e58ee', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-70eeedbf', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>msbuild<span class="w"> </span>ZufyUI.slnx<span class="w"> </span>/p:Configuration<span class="o">=</span>Release<span class="w"> </span>/p:Platform<span class="o">=</span>x64
 </pre></div>
-<pre id="code-ce2e58ee" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
+<pre id="code-70eeedbf" style="display: none;">msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
 </div>
 <blockquote>
 <p><code>ZufyUI.cpp</code> is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own <code>WinMain</code>.</p>
@@ -807,11 +814,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-dceea277', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-bdc0c81f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-dceea277" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-bdc0c81f" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <ul>
 <li>Output goes to <code>dist/ascii/</code> (already excluded by <code>.gitignore</code>, never committed).</li>
@@ -824,7 +831,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-8b166784', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-dd6307f3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
@@ -864,7 +871,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
     ├── vs_tools.ps1      # Auto-detect VS / MSBuild (no hard-coded paths)
     └── colorscan.py      # Hard-coded colour audit
 </pre></div>
-<pre id="code-8b166784" style="display: none;">ZufyUI/
+<pre id="code-dd6307f3" style="display: none;">ZufyUI/
 ├── ZufyUI.h              # Core: types / signals &amp; slots / fonts / elements / layout / menus / window / theme
 ├── ZufyUIWidgets.h       # Basic controls: Label / Button / TextBox / TextEdit / ComboBox / ToggleSwitch / ScrollViewer / ProgressBar / Slider / MenuBar / StatusBar …
 ├── ZDataViewer.h         # Data views: ListView / TableView / TreeView
@@ -904,10 +911,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 </div>
 <h2 id="version-history">Version history</h2>
 <blockquote>
-<p>Current version: <strong>2.0.1</strong> (source of truth: <code>ZUFYUI_VERSION_STRING</code> in <code>ZufyUI.h</code>).
+<p>Current version: <strong>2.1.0</strong> (source of truth: <code>ZUFYUI_VERSION_STRING</code> in <code>ZufyUI.h</code>).
 Only "roughly what changed/fixed" (noun level); full per-item details are in <a href="../changelog/index.html">CHANGELOG.en.md</a>.</p>
 </blockquote>
 <ul>
+<li><strong>2.1.0</strong>: the latest community capability sync was adapted from the ZufyUI community fork maintained by <strong>whrct22（gitee）</strong> (<a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a>) and completes its imperative eight-layer plan: three-stage <code>PaintOverride</code>, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.</li>
 <li><strong>2.0.1</strong>: adds app-wide/per-window capture protection (<code>DisplayAffinity</code>) and restore-aware borderless fullscreen; the demo includes three-state privacy selectors, a fullscreen button, F11 and Esc.</li>
 <li><strong>2.0.0</strong>: adds the three-layer resource/template/state <code>StyleProvider</code> with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and <code>Filled/Outer/OuterInner</code> shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.</li>
 <li><strong>1.31.0</strong>: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.</li>
@@ -959,17 +967,18 @@ Only "roughly what changed/fixed" (noun level); full per-item details are in <a 
 </ul>
 <h2 id="third-party-code-and-acknowledgements">Third-party code and acknowledgements</h2>
 <ul>
-<li>The window popup behavior (<code>Placement</code> / <code>MoveBounds</code> / <code>CloseReason</code>, owner following and move bounds, close veto, <code>DefaultTitleBar</code> button sync, popup first frame) was adapted from <strong>whrct22</strong>'s ZufyUI fork (MIT, commit <code>33c9d7e</code>, <a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a>).</li>
+<li><strong>Latest v2.1.0 community capability sync</strong>: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by <strong>whrct22（gitee）</strong>: <a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a> (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. <strong>Thank you, whrct22（gitee）, for the contribution!</strong></li>
+<li>The window popup behavior (<code>Placement</code> / <code>MoveBounds</code> / <code>CloseReason</code>, owner following and move bounds, close veto, <code>DefaultTitleBar</code> button sync, popup first frame) was adapted from <strong>whrct22（gitee）</strong>'s ZufyUI fork (MIT, earlier commit <code>33c9d7e</code>, <a href="https://gitee.com/whrct22/ZufyUI">https://gitee.com/whrct22/ZufyUI</a>).</li>
 <li>See <a href="https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> for the source, author, and license details.</li>
 </ul>
 <h2 id="about">About</h2>
 <p>ZufyUI was originally named <code>ZUI</code> (to avoid clashes with other projects of the same name).</p>
 <h2 id="license">License</h2>
-<p>This project is licensed under the <strong>MIT</strong> License; see <a href="https://github.com/zhc9968/ZufyUI/blob/master/LICENSE">LICENSE</a> for details.</p></div><nav class="site-page-nav" aria-label="Document navigation"><a class="next next-only" href="../changelog/index.html"><small>Next &#8594;</small><strong>Changelog</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="quick-start"><div class="toc-row"><a href="#quick-start" data-target="quick-start">Quick start</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="feature-overview"><div class="toc-row"><a href="#feature-overview" data-target="feature-overview">Feature overview</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="requirements"><div class="toc-row"><a href="#requirements" data-target="requirements">Requirements</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="build"><div class="toc-row"><a href="#build" data-target="build">Build</a><button class="toc-caret" data-toc="build" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="ascii-only-export"><div class="toc-row"><a href="#ascii-only-export" data-target="ascii-only-export">ASCII-only export</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="project-structure"><div class="toc-row"><a href="#project-structure" data-target="project-structure">Project structure</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="version-history"><div class="toc-row"><a href="#version-history" data-target="version-history">Version history</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="roadmap"><div class="toc-row"><a href="#roadmap" data-target="roadmap">Roadmap</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="documentation"><div class="toc-row"><a href="#documentation" data-target="documentation">Documentation</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="third-party-code-and-acknowledgements"><div class="toc-row"><a href="#third-party-code-and-acknowledgements" data-target="third-party-code-and-acknowledgements">Third-party code and acknowledgements</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="about"><div class="toc-row"><a href="#about" data-target="about">About</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="license"><div class="toc-row"><a href="#license" data-target="license">License</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+<p>This project is licensed under the <strong>MIT</strong> License; see <a href="https://github.com/zhc9968/ZufyUI/blob/master/LICENSE">LICENSE</a> for details.</p></div><nav class="site-page-nav" aria-label="Document navigation"><a class="next next-only" href="../changelog/index.html"><small>Next &#8594;</small><strong>Changelog</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-head"><div class="site-toc-title">On this page</div><button class="site-toc-collapse" id="siteTocCollapse" type="button" aria-expanded="true" title="Collapse contents" aria-label="Collapse contents"><span>&#8250;</span></button></div><div class="site-toc-indicator" id="siteTocIndicator" aria-hidden="true"></div><div class="site-toc-body"><ul class="toc-list"><li class="toc-item" data-toc="quick-start"><div class="toc-row"><a href="#quick-start" data-target="quick-start">Quick start</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="feature-overview"><div class="toc-row"><a href="#feature-overview" data-target="feature-overview">Feature overview</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="requirements"><div class="toc-row"><a href="#requirements" data-target="requirements">Requirements</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="build"><div class="toc-row"><a href="#build" data-target="build">Build</a><button class="toc-caret" data-toc="build" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="ascii-only-export"><div class="toc-row"><a href="#ascii-only-export" data-target="ascii-only-export">ASCII-only export</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="project-structure"><div class="toc-row"><a href="#project-structure" data-target="project-structure">Project structure</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="version-history"><div class="toc-row"><a href="#version-history" data-target="version-history">Version history</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="roadmap"><div class="toc-row"><a href="#roadmap" data-target="roadmap">Roadmap</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="documentation"><div class="toc-row"><a href="#documentation" data-target="documentation">Documentation</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="third-party-code-and-acknowledgements"><div class="toc-row"><a href="#third-party-code-and-acknowledgements" data-target="third-party-code-and-acknowledgements">Third-party code and acknowledgements</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="about"><div class="toc-row"><a href="#about" data-target="about">About</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="license"><div class="toc-row"><a href="#license" data-target="license">License</a><span class="toc-caret-space"></span></div></li></ul></div></aside></div></article>
             </main>
             <footer class="site-footer">
                 <span>ZufyUI Documentation</span>
-                <span>Generated with md2html</span>
+                <span>Generated with ZufyDocs</span>
             </footer>
         </div>
     </div>
@@ -1147,7 +1156,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 - **ListView**: viewport virtualization + Label pooling; `SelectionMode` (Single / Extended / Multi / None) and a multi-selection signal; checkboxes; rich items via `AddItemWidget`; hide/filter/sort (source index vs visible order); `ScrollToItem`; empty-state text; row/item tooltips; double-click signal.
 - **TableView**: multiple columns, header (visibility/height/colours), cell colours and rich cells, checkboxes, row height/column width, scrolling; cell double-click signal.
-- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal.
+- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal; `SetButtonMode(true)` switches to a single-column rounded-button tree with no header, grid or outer border for navigation surfaces such as NavigationView.
 
 ### Charts
 
@@ -1315,9 +1324,10 @@ ZufyUI/
 
 ## Version history
 
-&gt; Current version: **2.0.1** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
+&gt; Current version: **2.1.0** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
 &gt; Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.1.0**: the latest community capability sync was adapted from the ZufyUI community fork maintained by **whrct22（gitee）** (&lt;https://gitee.com/whrct22/ZufyUI&gt;) and completes its imperative eight-layer plan: three-stage `PaintOverride`, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.
 - **2.0.1**: adds app-wide/per-window capture protection (`DisplayAffinity`) and restore-aware borderless fullscreen; the demo includes three-state privacy selectors, a fullscreen button, F11 and Esc.
 - **2.0.0**: adds the three-layer resource/template/state `StyleProvider` with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and `Filled/Outer/OuterInner` shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.
 - **1.31.0**: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.
@@ -1370,7 +1380,8 @@ If you need something (a control, platform integration, performance/compatibilit
 
 ## Third-party code and acknowledgements
 
-- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22**'s ZufyUI fork (MIT, commit `33c9d7e`, &lt;https://gitee.com/whrct22/ZufyUI&gt;).
+- **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: &lt;https://gitee.com/whrct22/ZufyUI&gt; (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
+- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22（gitee）**'s ZufyUI fork (MIT, earlier commit `33c9d7e`, &lt;https://gitee.com/whrct22/ZufyUI&gt;).
 - See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
 
 ## About
@@ -1383,7 +1394,7 @@ ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the s
 
 This project is licensed under the **MIT** License; see [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE) for details.
 </pre>
-    <script>window.MD2HTML_SEARCH_META_URL="../../search/meta-b9d0b67d38.js";</script>
-    <script src="../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6e3fd569ed.js";</script>
+    <script src="../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

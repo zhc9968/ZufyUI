@@ -6,44 +6,49 @@
     <meta name="description" content="Theme（v1.19.0+）">
     <title>主题系统 · ZufyUI 文档</title>
     <link rel="icon" href="../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
         (function () {
             var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
             try {
-                var theme = localStorage.getItem('md2html-theme');
+                var theme = localStorage.getItem('zufydocs-theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
                 else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             } catch (e) {}
             try {
-                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
                 if (sidebar) {
                     if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
-                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
                 }
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../../assets/md2html/runtime-c5a025e59f.css">
+<script>(function(){var d={"current":"zh","fallback":"en","targets":{"zh":"index.html","en":"../../en/api/18/index.html"}};try{var saved=localStorage.getItem("zufydocs-site-locale");var prefs=saved?[saved]:(navigator.languages||[navigator.language||"en"]);var chosen="";for(var i=0;i<prefs.length&&!chosen;i++){var p=String(prefs[i]).toLowerCase();var keys=Object.keys(d.targets);for(var j=0;j<keys.length;j++){var k=keys[j].toLowerCase();if(p===k||p.indexOf(k+"-")===0){chosen=keys[j];break;}}}if(!chosen)chosen=d.fallback;if(!d.targets[chosen])chosen=d.current;if(chosen&&chosen!==d.current){location.replace(d.targets[chosen]+location.search+location.hash);}}catch(e){}})();</script>
+    <link rel="stylesheet" href="../../assets/zufydocs/runtime-fa1e1fba5a.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
 </head>
 <body class="site-body site-show-reading-aid" data-root="../../" data-route="api/18/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI 文档</strong><small>文档首页</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="文档首页">    <a class="site-nav-home" href="../../index.html"><span>文档首页</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>项目文档</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">更新日志</a>    </section>    <section class="site-nav-group"><h2>API 参考</h2>    <a class="site-nav-link" href="../index.html">完整 API 手册</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">约定</a>      <a class="site-nav-link" href="../2/index.html">快速开始</a>      <a class="site-nav-link" href="../3/index.html">基础类型</a>      <a class="site-nav-link" href="../4/index.html">事件与信号</a>      <a class="site-nav-link" href="../5/index.html">字体与图标</a>      <a class="site-nav-link" href="../6/index.html">元素基类</a>      <a class="site-nav-link" href="../7/index.html">布局系统</a>      <a class="site-nav-link" href="../8/index.html">窗口</a>      <a class="site-nav-link" href="../9/index.html">基础控件</a>      <a class="site-nav-link" href="../10/index.html">选择与输入</a>      <a class="site-nav-link" href="../11/index.html">进度</a>      <a class="site-nav-link" href="../12/index.html">容器与滚动</a>      <a class="site-nav-link" href="../13/index.html">菜单与弹窗</a>      <a class="site-nav-link" href="../14/index.html">数据视图</a>      <a class="site-nav-link" href="../15/index.html">图表</a>      <a class="site-nav-link" href="../16/index.html">窗口周边</a>      <a class="site-nav-link" href="../17/index.html">拖放与卡片组件</a>      <a class="site-nav-link" href="index.html" aria-current="page">主题系统</a>      <a class="site-nav-link" href="../19/index.html">样式 Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">无障碍与调试通道</a>      <a class="site-nav-link" href="../22/index.html">版本变化摘录</a>      <a class="site-nav-link" href="../23/index.html">易错点总表</a>      <a class="site-nav-link" href="../24/index.html">附录</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub 仓库</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="调整侧边栏宽度" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI 文档</strong><small>文档首页</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="文档首页"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>文档首页</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>项目文档</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">更新日志</a>    </section>    <section class="site-nav-group"><h2>API 参考</h2>    <a class="site-nav-link" href="../index.html">完整 API 手册</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">约定</a>      <a class="site-nav-link" href="../2/index.html">快速开始</a>      <a class="site-nav-link" href="../3/index.html">基础类型</a>      <a class="site-nav-link" href="../4/index.html">事件与信号</a>      <a class="site-nav-link" href="../5/index.html">字体与图标</a>      <a class="site-nav-link" href="../6/index.html">元素基类</a>      <a class="site-nav-link" href="../7/index.html">布局系统</a>      <a class="site-nav-link" href="../8/index.html">窗口</a>      <a class="site-nav-link" href="../9/index.html">基础控件</a>      <a class="site-nav-link" href="../10/index.html">选择与输入</a>      <a class="site-nav-link" href="../11/index.html">进度</a>      <a class="site-nav-link" href="../12/index.html">容器与滚动</a>      <a class="site-nav-link" href="../13/index.html">菜单与弹窗</a>      <a class="site-nav-link" href="../14/index.html">数据视图</a>      <a class="site-nav-link" href="../15/index.html">图表</a>      <a class="site-nav-link" href="../16/index.html">窗口周边</a>      <a class="site-nav-link" href="../17/index.html">拖放与卡片组件</a>      <a class="site-nav-link" href="index.html" aria-current="page">主题系统</a>      <a class="site-nav-link" href="../19/index.html">样式 Provider</a>      <a class="site-nav-link" href="../20/index.html">指令式社区能力</a>      <a class="site-nav-link" href="../21/index.html">DSL</a>      <a class="site-nav-link" href="../22/index.html">无障碍与调试通道</a>      <a class="site-nav-link" href="../23/index.html">版本变化摘录</a>      <a class="site-nav-link" href="../24/index.html">易错点总表</a>      <a class="site-nav-link" href="../25/index.html">附录</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-version"><span>版本</span><strong>2.1.0</strong></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub 仓库</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="调整侧边栏宽度" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="收起侧边栏">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI 文档</a><span class="site-sep">&#8250;</span><span>API 参考</span><span class="site-sep">&#8250;</span><span class="site-current">主题系统</span><span class="site-version">2.0.1</span>
+<a href="../../index.html">ZufyUI 文档</a><span class="site-sep">&#8250;</span><span>API 参考</span><span class="site-sep">&#8250;</span><span class="site-current">主题系统</span>
                 </div>
-<div class="site-variant-selectors"><label class="site-variant-control"><span>语言</span><select aria-label="语言" onchange="if(this.value)window.location.href=this.value"><option value="../../index.html" selected>简体中文</option><option value="../../en/index.html">English</option></select></label></div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
                         <input id="siteSearchInput" type="search" placeholder="搜索文档" autocomplete="off" spellcheck="false" aria-label="搜索文档">
                         <kbd>Ctrl K</kbd>
                     </div>
                     <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
                 </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="语言" hidden><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="zh" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="en" data-href="../../en/api/18/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
                 <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="切换主题（浅色/深色）">&#9789;</button>
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="站点设置" aria-label="打开站点设置">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>站点设置</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="关闭站点设置">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>显示阅读辅助</strong><small>在每页顶部提供原始 Markdown 阅读入口</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>自动换行代码</strong><small>长代码在正文宽度内换行，不横向滚动</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>启用界面动画</strong><small>关闭后减少侧栏、卡片和滚动动画</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">设置会保存在当前浏览器</span><button class="site-settings-reset" id="siteSettingsReset" type="button">恢复默认设置</button></div></div></div>
             </header>
@@ -97,7 +102,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 - **`版本`**：`v1.19.0` 引入；窗口周边（标题栏三件套）跟随**系统**主题而非窗口主题；`WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` 自动重解析。</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-72b41d2d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-9e4cf709', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="c1">// 语义色角色（按“角色”取色，而不是按控件）</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ThemeRole</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">,</span><span class="w"> </span><span class="n">TextSecondary</span><span class="p">,</span><span class="w"> </span><span class="n">TextDisabled</span><span class="p">,</span><span class="w"> </span><span class="n">TextOnAccent</span><span class="p">,</span>
@@ -135,7 +140,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">UIZSignals</span><span class="o">::</span><span class="n">ThemeChanged</span><span class="p">;</span><span class="w">   </span><span class="c1">// nullptr=应用级</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">UIZSignals</span><span class="o">::</span><span class="n">ThemeReapply</span><span class="p">;</span><span class="w">   </span><span class="c1">// 页面/标签切换后重套可见子树</span>
 </pre></div>
-<pre id="code-72b41d2d" style="display: none;">// 语义色角色（按“角色”取色，而不是按控件）
+<pre id="code-9e4cf709" style="display: none;">// 语义色角色（按“角色”取色，而不是按控件）
 enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
     Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
     Control, ControlHover, ControlPressed, ControlDisabled,
@@ -187,7 +192,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
             </main>
             <footer class="site-footer">
                 <span>ZufyUI 文档</span>
-                <span>由 md2html 生成</span>
+                <span>由 ZufyDocs 生成</span>
             </footer>
         </div>
     </div>
@@ -239,7 +244,7 @@ ZSignal&lt;Window*&gt; UIZSignals::ThemeReapply;   // 页面/标签切换后重�
 ###block_red_end
 
 - **`版本`**：`v1.19.0` 引入；窗口周边（标题栏三件套）跟随**系统**主题而非窗口主题；`WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` 自动重解析。</pre>
-    <script>window.MD2HTML_SEARCH_META_URL="../../search/meta-b9d0b67d38.js";</script>
-    <script src="../../assets/md2html/runtime-4d344a8cef.js"></script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6e3fd569ed.js";</script>
+    <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

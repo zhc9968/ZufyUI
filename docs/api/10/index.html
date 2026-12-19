@@ -6,44 +6,49 @@
     <meta name="description" content="CheckBox、RadioButton、RadioGroup、ToggleSwitch、Slider、NumberBox">
     <title>选择与输入 · ZufyUI 文档</title>
     <link rel="icon" href="../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
         (function () {
             var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
             try {
-                var theme = localStorage.getItem('md2html-theme');
+                var theme = localStorage.getItem('zufydocs-theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
                 else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             } catch (e) {}
             try {
-                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
                 if (sidebar) {
                     if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
-                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
                 }
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../../assets/md2html/runtime-c5a025e59f.css">
+<script>(function(){var d={"current":"zh","fallback":"en","targets":{"zh":"index.html","en":"../../en/api/10/index.html"}};try{var saved=localStorage.getItem("zufydocs-site-locale");var prefs=saved?[saved]:(navigator.languages||[navigator.language||"en"]);var chosen="";for(var i=0;i<prefs.length&&!chosen;i++){var p=String(prefs[i]).toLowerCase();var keys=Object.keys(d.targets);for(var j=0;j<keys.length;j++){var k=keys[j].toLowerCase();if(p===k||p.indexOf(k+"-")===0){chosen=keys[j];break;}}}if(!chosen)chosen=d.fallback;if(!d.targets[chosen])chosen=d.current;if(chosen&&chosen!==d.current){location.replace(d.targets[chosen]+location.search+location.hash);}}catch(e){}})();</script>
+    <link rel="stylesheet" href="../../assets/zufydocs/runtime-fa1e1fba5a.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
 </head>
 <body class="site-body site-show-reading-aid" data-root="../../" data-route="api/10/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI 文档</strong><small>文档首页</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="文档首页">    <a class="site-nav-home" href="../../index.html"><span>文档首页</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>项目文档</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">更新日志</a>    </section>    <section class="site-nav-group"><h2>API 参考</h2>    <a class="site-nav-link" href="../index.html">完整 API 手册</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">约定</a>      <a class="site-nav-link" href="../2/index.html">快速开始</a>      <a class="site-nav-link" href="../3/index.html">基础类型</a>      <a class="site-nav-link" href="../4/index.html">事件与信号</a>      <a class="site-nav-link" href="../5/index.html">字体与图标</a>      <a class="site-nav-link" href="../6/index.html">元素基类</a>      <a class="site-nav-link" href="../7/index.html">布局系统</a>      <a class="site-nav-link" href="../8/index.html">窗口</a>      <a class="site-nav-link" href="../9/index.html">基础控件</a>      <a class="site-nav-link" href="index.html" aria-current="page">选择与输入</a>      <a class="site-nav-link" href="../11/index.html">进度</a>      <a class="site-nav-link" href="../12/index.html">容器与滚动</a>      <a class="site-nav-link" href="../13/index.html">菜单与弹窗</a>      <a class="site-nav-link" href="../14/index.html">数据视图</a>      <a class="site-nav-link" href="../15/index.html">图表</a>      <a class="site-nav-link" href="../16/index.html">窗口周边</a>      <a class="site-nav-link" href="../17/index.html">拖放与卡片组件</a>      <a class="site-nav-link" href="../18/index.html">主题系统</a>      <a class="site-nav-link" href="../19/index.html">样式 Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">无障碍与调试通道</a>      <a class="site-nav-link" href="../22/index.html">版本变化摘录</a>      <a class="site-nav-link" href="../23/index.html">易错点总表</a>      <a class="site-nav-link" href="../24/index.html">附录</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub 仓库</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="调整侧边栏宽度" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI 文档</strong><small>文档首页</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="文档首页"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>文档首页</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>项目文档</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">更新日志</a>    </section>    <section class="site-nav-group"><h2>API 参考</h2>    <a class="site-nav-link" href="../index.html">完整 API 手册</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">约定</a>      <a class="site-nav-link" href="../2/index.html">快速开始</a>      <a class="site-nav-link" href="../3/index.html">基础类型</a>      <a class="site-nav-link" href="../4/index.html">事件与信号</a>      <a class="site-nav-link" href="../5/index.html">字体与图标</a>      <a class="site-nav-link" href="../6/index.html">元素基类</a>      <a class="site-nav-link" href="../7/index.html">布局系统</a>      <a class="site-nav-link" href="../8/index.html">窗口</a>      <a class="site-nav-link" href="../9/index.html">基础控件</a>      <a class="site-nav-link" href="index.html" aria-current="page">选择与输入</a>      <a class="site-nav-link" href="../11/index.html">进度</a>      <a class="site-nav-link" href="../12/index.html">容器与滚动</a>      <a class="site-nav-link" href="../13/index.html">菜单与弹窗</a>      <a class="site-nav-link" href="../14/index.html">数据视图</a>      <a class="site-nav-link" href="../15/index.html">图表</a>      <a class="site-nav-link" href="../16/index.html">窗口周边</a>      <a class="site-nav-link" href="../17/index.html">拖放与卡片组件</a>      <a class="site-nav-link" href="../18/index.html">主题系统</a>      <a class="site-nav-link" href="../19/index.html">样式 Provider</a>      <a class="site-nav-link" href="../20/index.html">指令式社区能力</a>      <a class="site-nav-link" href="../21/index.html">DSL</a>      <a class="site-nav-link" href="../22/index.html">无障碍与调试通道</a>      <a class="site-nav-link" href="../23/index.html">版本变化摘录</a>      <a class="site-nav-link" href="../24/index.html">易错点总表</a>      <a class="site-nav-link" href="../25/index.html">附录</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-version"><span>版本</span><strong>2.1.0</strong></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub 仓库</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="调整侧边栏宽度" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="收起侧边栏">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI 文档</a><span class="site-sep">&#8250;</span><span>API 参考</span><span class="site-sep">&#8250;</span><span class="site-current">选择与输入</span><span class="site-version">2.0.1</span>
+<a href="../../index.html">ZufyUI 文档</a><span class="site-sep">&#8250;</span><span>API 参考</span><span class="site-sep">&#8250;</span><span class="site-current">选择与输入</span>
                 </div>
-<div class="site-variant-selectors"><label class="site-variant-control"><span>语言</span><select aria-label="语言" onchange="if(this.value)window.location.href=this.value"><option value="../../index.html" selected>简体中文</option><option value="../../en/index.html">English</option></select></label></div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
                         <input id="siteSearchInput" type="search" placeholder="搜索文档" autocomplete="off" spellcheck="false" aria-label="搜索文档">
                         <kbd>Ctrl K</kbd>
                     </div>
                     <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
                 </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="语言" hidden><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="zh" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="en" data-href="../../en/api/10/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
                 <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="切换主题（浅色/深色）">&#9789;</button>
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="站点设置" aria-label="打开站点设置">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>站点设置</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="关闭站点设置">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>显示阅读辅助</strong><small>在每页顶部提供原始 Markdown 阅读入口</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>自动换行代码</strong><small>长代码在正文宽度内换行，不横向滚动</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>启用界面动画</strong><small>关闭后减少侧栏、卡片和滚动动画</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">设置会保存在当前浏览器</span><button class="site-settings-reset" id="siteSettingsReset" type="button">恢复默认设置</button></div></div></div>
             </header>
@@ -123,7 +128,7 @@ void SetReadOnly(bool);  bool IsReadOnly() const;
 ###block_red_start
 **易错**
 
-- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。非法文本保持上一次有效值并显示错误态，失焦或回车不会把它提交成 0；`Esc` 恢复当前有效值。
+- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。输入超过 `[min,max]` 也立即显示错误态；非法或越界文本保持上一次有效值，失焦或回车不会把它静默钳制后提交；`Esc` 恢复当前有效值。
 - `SetValue` 只接受有限值并按 `[min,max]` 钳制；`SetRange` 拒绝非有限值或 `lo &gt; hi`，`SetStep` 对非有限/非正值回退为 1，`SetDecimals` 限制到 `0..12`。`SetDefaultValue` 只接受有限值。
 - 可编辑时 `Up`/`Down` 步进、`Esc` 撤销未提交文本；只读状态禁止键入、步进、清除键、滚轮和方向键改值，`SetEnabled` 会同步到内部输入框。步进按钮先提交当前合法编辑值；若 `ValueChanged` 回调重入修改值或销毁控件，外层更新会立即停止。
 ###block_red_end
@@ -138,14 +143,14 @@ void SetReadOnly(bool);  bool IsReadOnly() const;
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-35d0ce05', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-62acd763', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unchecked</span><span class="p">,</span><span class="w"> </span><span class="n">PartiallyChecked</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="w"> </span><span class="p">};</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">State</span><span class="o">&gt;</span><span class="w"> </span><span class="n">StateChanged</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetChecked</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetState</span><span class="p">(</span><span class="n">State</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Toggle</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTriState</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">DrawBox</span><span class="p">(...);</span><span class="w">   </span><span class="c1">// 可复用的勾选框绘制（数据视图也用）</span>
 </pre></div>
-<pre id="code-35d0ce05" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
+<pre id="code-62acd763" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
 static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用）</pre>
@@ -157,7 +162,7 @@ static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用�
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-da743188', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-de5a2fd0', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">RadioButton</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CheckedChanged</span><span class="p">;</span><span class="w"> </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Clicked</span><span class="p">;</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetChecked</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">RadioGroup</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Orientation</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Vertical</span><span class="p">,</span><span class="w"> </span><span class="n">Horizontal</span><span class="w"> </span><span class="p">};</span>
@@ -167,7 +172,7 @@ static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用�
 <span class="w">                    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddButton</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">RadioButton</span><span class="o">&gt;</span><span class="p">);</span><span class="w">   </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddButtonSelected</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">RadioButton</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">selected</span><span class="p">);</span>
 <span class="w">                    </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">RadioButton</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetButton</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetItemCount</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSelectedIndex</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span>
 </pre></div>
-<pre id="code-da743188" style="display: none;">class RadioButton { ZSignal&lt;bool&gt; CheckedChanged; ZSignal&lt;&gt; Clicked; void SetChecked(bool); ... };
+<pre id="code-de5a2fd0" style="display: none;">class RadioButton { ZSignal&lt;bool&gt; CheckedChanged; ZSignal&lt;&gt; Clicked; void SetChecked(bool); ... };
 class RadioGroup  { enum class Orientation { Vertical, Horizontal };
                     ZSignal&lt;int&gt; SelectionChanged;
                     std::function&lt;bool(int newIdx, int oldIdx)&gt; SelectionChanging;   // 返回 false 可否决
@@ -188,13 +193,13 @@ class RadioGroup  { enum class Orientation { Vertical, Horizontal };
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-af3c24cb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-c199793b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetOn</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsOn</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetIndeterminate</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="c1">// 半选外观</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">DefaultAnimationDuration</span><span class="p">;</span><span class="w">   </span><span class="c1">// 一次完整动画时长(秒)，默认 0.18</span>
 </pre></div>
-<pre id="code-af3c24cb" style="display: none;">ZSignal&lt;bool&gt; Toggled;   void SetOn(bool);  bool IsOn() const;
+<pre id="code-c199793b" style="display: none;">ZSignal&lt;bool&gt; Toggled;   void SetOn(bool);  bool IsOn() const;
 void SetIndeterminate(bool);   // 半选外观
 inline static float DefaultAnimationDuration;   // 一次完整动画时长(秒)，默认 0.18</pre>
 </div>
@@ -207,13 +212,13 @@ inline static float DefaultAnimationDuration;   // 一次完整动画时长(秒)
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-8506b193', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-ac3e692d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">float</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ValueChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">SliderReleased</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetRange</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">min</span><span class="p">,</span><span class="kt">float</span><span class="w"> </span><span class="n">max</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetValue</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetStep</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetSnapToStep</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 <span class="kt">float</span><span class="w"> </span><span class="nf">GetDisplayValue</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// 动画中的显示值（刻度位置），用于调试/测试</span>
 </pre></div>
-<pre id="code-8506b193" style="display: none;">ZSignal&lt;float&gt; ValueChanged;   ZSignal&lt;&gt; SliderReleased;
+<pre id="code-ac3e692d" style="display: none;">ZSignal&lt;float&gt; ValueChanged;   ZSignal&lt;&gt; SliderReleased;
 void SetRange(float min,float max);  void SetValue(float);  void SetStep(float);  void SetSnapToStep(bool);
 float GetDisplayValue() const;   // 动画中的显示值（刻度位置），用于调试/测试</pre>
 </div>
@@ -231,7 +236,7 @@ float GetDisplayValue() const;   // 动画中的显示值（刻度位置），�
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-92da7089', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-9c810374', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ValueChanged</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;&gt;</span><span class="w"> </span><span class="n">TextChanged</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetValue</span><span class="p">(</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fire</span><span class="o">=</span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetRange</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="kt">double</span><span class="w"> </span><span class="n">hi</span><span class="p">);</span>
@@ -239,7 +244,7 @@ float GetDisplayValue() const;   // 动画中的显示值（刻度位置），�
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetDefaultValue</span><span class="p">(</span><span class="kt">double</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ResetToDefault</span><span class="p">();</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetReadOnly</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsReadOnly</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-92da7089" style="display: none;">ZSignal&lt;double&gt; ValueChanged;   ZSignal&lt;const std::wstring&amp;&gt; TextChanged;
+<pre id="code-9c810374" style="display: none;">ZSignal&lt;double&gt; ValueChanged;   ZSignal&lt;const std::wstring&amp;&gt; TextChanged;
 void SetValue(double, bool fire=true);  void SetRange(double lo,double hi);
 void SetStep(double);  void SetDecimals(int);  void SetWrap(bool);
 void SetDefaultValue(double);  void ResetToDefault();
@@ -248,18 +253,18 @@ void SetReadOnly(bool);  bool IsReadOnly() const;</pre>
 <div class="red">
 <p><strong>易错</strong></p>
 <ul>
-<li>数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 <code>NaN</code>/<code>Inf</code> 都视为非法。非法文本保持上一次有效值并显示错误态，失焦或回车不会把它提交成 0；<code>Esc</code> 恢复当前有效值。</li>
+<li>数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 <code>NaN</code>/<code>Inf</code> 都视为非法。输入超过 <code>[min,max]</code> 也立即显示错误态；非法或越界文本保持上一次有效值，失焦或回车不会把它静默钳制后提交；<code>Esc</code> 恢复当前有效值。</li>
 <li><code>SetValue</code> 只接受有限值并按 <code>[min,max]</code> 钳制；<code>SetRange</code> 拒绝非有限值或 <code>lo &gt; hi</code>，<code>SetStep</code> 对非有限/非正值回退为 1，<code>SetDecimals</code> 限制到 <code>0..12</code>。<code>SetDefaultValue</code> 只接受有限值。</li>
 <li>可编辑时 <code>Up</code>/<code>Down</code> 步进、<code>Esc</code> 撤销未提交文本；只读状态禁止键入、步进、清除键、滚轮和方向键改值，<code>SetEnabled</code> 会同步到内部输入框。步进按钮先提交当前合法编辑值；若 <code>ValueChanged</code> 回调重入修改值或销毁控件，外层更新会立即停止。</li>
 </ul>
 </div>
 <ul>
 <li><strong><code>版本</code></strong>：<code>v1.12.0</code>；<code>ResetToDefault</code> 清错误 <code>v1.12.2</code>。</li>
-</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../9/index.html"><small>&#8592; 上一篇</small><strong>基础控件</strong></a><a class="next" href="../11/index.html"><small>下一篇 &#8594;</small><strong>进度</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">本页目录</div><ul class="toc-list"><li class="toc-item" data-toc="checkbox"><div class="toc-row"><a href="#checkbox" data-target="checkbox">CheckBox</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="radiobutton-radiogroup"><div class="toc-row"><a href="#radiobutton-radiogroup" data-target="radiobutton-radiogroup">RadioButton / RadioGroup</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="toggleswitch"><div class="toc-row"><a href="#toggleswitch" data-target="toggleswitch">ToggleSwitch</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="slider"><div class="toc-row"><a href="#slider" data-target="slider">Slider</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="numberbox-内部-spinbutton"><div class="toc-row"><a href="#numberbox-内部-spinbutton" data-target="numberbox-内部-spinbutton">NumberBox（+ 内部 SpinButton）</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../9/index.html"><small>&#8592; 上一篇</small><strong>基础控件</strong></a><a class="next" href="../11/index.html"><small>下一篇 &#8594;</small><strong>进度</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-head"><div class="site-toc-title">本页目录</div><button class="site-toc-collapse" id="siteTocCollapse" type="button" aria-expanded="true" title="折叠目录" aria-label="折叠目录"><span>&#8250;</span></button></div><div class="site-toc-indicator" id="siteTocIndicator" aria-hidden="true"></div><div class="site-toc-body"><ul class="toc-list"><li class="toc-item" data-toc="checkbox"><div class="toc-row"><a href="#checkbox" data-target="checkbox">CheckBox</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="radiobutton-radiogroup"><div class="toc-row"><a href="#radiobutton-radiogroup" data-target="radiobutton-radiogroup">RadioButton / RadioGroup</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="toggleswitch"><div class="toc-row"><a href="#toggleswitch" data-target="toggleswitch">ToggleSwitch</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="slider"><div class="toc-row"><a href="#slider" data-target="slider">Slider</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="numberbox-内部-spinbutton"><div class="toc-row"><a href="#numberbox-内部-spinbutton" data-target="numberbox-内部-spinbutton">NumberBox（+ 内部 SpinButton）</a><span class="toc-caret-space"></span></div></li></ul></div></aside></div></article>
             </main>
             <footer class="site-footer">
                 <span>ZufyUI 文档</span>
-                <span>由 md2html 生成</span>
+                <span>由 ZufyDocs 生成</span>
             </footer>
         </div>
     </div>
@@ -339,13 +344,13 @@ void SetReadOnly(bool);  bool IsReadOnly() const;
 ###block_red_start
 **易错**
 
-- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。非法文本保持上一次有效值并显示错误态，失焦或回车不会把它提交成 0；`Esc` 恢复当前有效值。
+- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。输入超过 `[min,max]` 也立即显示错误态；非法或越界文本保持上一次有效值，失焦或回车不会把它静默钳制后提交；`Esc` 恢复当前有效值。
 - `SetValue` 只接受有限值并按 `[min,max]` 钳制；`SetRange` 拒绝非有限值或 `lo &gt; hi`，`SetStep` 对非有限/非正值回退为 1，`SetDecimals` 限制到 `0..12`。`SetDefaultValue` 只接受有限值。
 - 可编辑时 `Up`/`Down` 步进、`Esc` 撤销未提交文本；只读状态禁止键入、步进、清除键、滚轮和方向键改值，`SetEnabled` 会同步到内部输入框。步进按钮先提交当前合法编辑值；若 `ValueChanged` 回调重入修改值或销毁控件，外层更新会立即停止。
 ###block_red_end
 
 - **`版本`**：`v1.12.0`；`ResetToDefault` 清错误 `v1.12.2`。</pre>
-    <script>window.MD2HTML_SEARCH_META_URL="../../search/meta-b9d0b67d38.js";</script>
-    <script src="../../assets/md2html/runtime-4d344a8cef.js"></script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6e3fd569ed.js";</script>
+    <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

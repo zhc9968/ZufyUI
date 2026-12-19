@@ -6,44 +6,49 @@
     <meta name="description" content="Window (create, show, backdrop, title bar, taskbar, DPI, frame rate)">
     <title>Window · ZufyUI Documentation</title>
     <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
         (function () {
             var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
             try {
-                var theme = localStorage.getItem('md2html-theme');
+                var theme = localStorage.getItem('zufydocs-theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
                 else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             } catch (e) {}
             try {
-                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
                 if (sidebar) {
                     if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
-                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
                 }
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+
+    <link rel="stylesheet" href="../../../assets/zufydocs/runtime-fa1e1fba5a.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
 </head>
 <body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/8/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="index.html" aria-current="page">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="index.html" aria-current="page">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="../19/index.html">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">Imperative community capabilities</a>      <a class="site-nav-link" href="../21/index.html">DSL</a>      <a class="site-nav-link" href="../22/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../23/index.html">Version digest</a>      <a class="site-nav-link" href="../24/index.html">Pitfall index</a>      <a class="site-nav-link" href="../25/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-version"><span>Version</span><strong>2.1.0</strong></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Window</span><span class="site-version">2.0.1</span>
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Window</span>
                 </div>
-<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
                         <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
                         <kbd>Ctrl K</kbd>
                     </div>
                     <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
                 </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="Language" hidden><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="zh" data-href="../../../api/8/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="en" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
                 <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
             </header>
@@ -330,7 +335,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-70ea147e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-3f52f01e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">BackgroundParams</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">blurAmount</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">saturation</span><span class="o">=</span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">D2D1_COLOR_F</span><span class="w"> </span><span class="n">tint</span><span class="p">,</span><span class="w"> </span><span class="n">luminosity</span><span class="p">;</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">noiseOpacity</span><span class="o">=</span><span class="mf">0.02f</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AcrylicPreset</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Legacy</span><span class="p">,</span><span class="w"> </span><span class="n">Luminosity</span><span class="p">,</span><span class="w"> </span><span class="n">Base</span><span class="p">,</span><span class="w"> </span><span class="n">Thin</span><span class="w"> </span><span class="p">};</span>
@@ -341,7 +346,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ActivateMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Raise</span><span class="p">,</span><span class="w"> </span><span class="n">Activate</span><span class="p">,</span><span class="w"> </span><span class="n">Foreground</span><span class="p">,</span><span class="w"> </span><span class="n">All</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OwnedMinimizePolicy</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Hide</span><span class="p">,</span><span class="w"> </span><span class="n">DisableMinimize</span><span class="w"> </span><span class="p">};</span>
 </pre></div>
-<pre id="code-70ea147e" style="display: none;">struct BackgroundParams { float blurAmount=30, saturation=1; D2D1_COLOR_F tint, luminosity; float noiseOpacity=0.02f; };
+<pre id="code-3f52f01e" style="display: none;">struct BackgroundParams { float blurAmount=30, saturation=1; D2D1_COLOR_F tint, luminosity; float noiseOpacity=0.02f; };
 enum class AcrylicPreset { Legacy, Luminosity, Base, Thin };
 struct CaptionMetrics { bool valid; float rightMargin, top, height, width; };
 enum class TaskbarProgress { None=0, Indeterminate=1, Normal=2, Error=4, Paused=8 };
@@ -354,7 +359,7 @@ enum class OwnedMinimizePolicy { None, Hide, DisableMinimize };</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-15a2e3be', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-d95447bd', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">Backdrop</span><span class="w"> </span><span class="n">DefaultBackdrop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Backdrop</span><span class="o">::</span><span class="n">None</span><span class="p">;</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">DWORD</span><span class="w">     </span><span class="n">DefaultBackdropColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">;</span><span class="w">   </span><span class="c1">// pure white default, v1.17.0</span>
@@ -365,7 +370,7 @@ enum class OwnedMinimizePolicy { None, Hide, DisableMinimize };</pre>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDefaultAppIcon</span><span class="p">(</span><span class="n">HICON</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">HICON</span><span class="w"> </span><span class="n">small</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetProcessAppUserModelID</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
 </pre></div>
-<pre id="code-15a2e3be" style="display: none;">inline static Backdrop DefaultBackdrop = Backdrop::None;
+<pre id="code-d95447bd" style="display: none;">inline static Backdrop DefaultBackdrop = Backdrop::None;
 inline static DWORD     DefaultBackdropColor = 0xFFFFFFFF;   // pure white default, v1.17.0
 static void SetDefaultBackdrop(Backdrop, DWORD tint = 0);
 static void SetBackgroundParams(Backdrop which, const BackgroundParams&amp;);
@@ -378,7 +383,7 @@ static void SetProcessAppUserModelID(const std::wstring&amp; id);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-d915b2f3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-c93f935b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RenderDriver</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Auto</span><span class="p">,</span><span class="w"> </span><span class="n">Hardware</span><span class="p">,</span><span class="w"> </span><span class="n">WARP</span><span class="p">,</span><span class="w"> </span><span class="n">Unknown</span><span class="w"> </span><span class="p">};</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetRenderDriver</span><span class="p">(</span><span class="n">RenderDriver</span><span class="p">);</span>
@@ -387,7 +392,7 @@ static void SetProcessAppUserModelID(const std::wstring&amp; id);</pre>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">IsRenderDriverReady</span><span class="p">();</span>
 <span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">GetRenderDeviceName</span><span class="p">();</span>
 </pre></div>
-<pre id="code-d915b2f3" style="display: none;">enum class RenderDriver { Auto, Hardware, WARP, Unknown };
+<pre id="code-c93f935b" style="display: none;">enum class RenderDriver { Auto, Hardware, WARP, Unknown };
 void SetRenderDriver(RenderDriver);
 RenderDriver GetRequestedRenderDriver();
 RenderDriver GetActiveRenderDriver();
@@ -406,7 +411,7 @@ std::wstring GetRenderDeviceName();</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-844afd32', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-b073b416', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">bool</span><span class="w"> </span><span class="nf">Create</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="o">=</span><span class="n">CW_USEDEFAULT</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="o">=</span><span class="n">CW_USEDEFAULT</span><span class="p">);</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">IsValid</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="n">HWND</span><span class="w"> </span><span class="nf">GetHwnd</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="nf">GetId</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -422,7 +427,7 @@ std::wstring GetRenderDeviceName();</pre>
 <span class="n">PresentationState</span><span class="w"> </span><span class="nf">GetPresentationState</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetPresentationProgress</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsTransitionActive</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">Window</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">DefaultWindowSetup</span><span class="p">;</span>
 </pre></div>
-<pre id="code-844afd32" style="display: none;">bool Create(int w, int h, const std::wstring&amp; title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
+<pre id="code-b073b416" style="display: none;">bool Create(int w, int h, const std::wstring&amp; title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
 bool IsValid() const;  HWND GetHwnd() const;  int GetId() const;
 void Show(); void ShowNoActivate(); void Hide(); void Raise(); void Close();
 void Run();  int RunModal(Window* owner = nullptr);
@@ -449,7 +454,7 @@ inline static std::function&lt;void(Window&amp;)&gt; DefaultWindowSetup;</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-0c6cc492', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-e2758f35', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DisplayAffinity</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Allow</span><span class="p">,</span><span class="w"> </span><span class="n">ExcludeFromCapture</span><span class="p">,</span><span class="w"> </span><span class="n">MonitorOnly</span><span class="w"> </span><span class="p">};</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">DisplayAffinity</span><span class="w"> </span><span class="n">DefaultDisplayAffinity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DisplayAffinity</span><span class="o">::</span><span class="n">Allow</span><span class="p">;</span>
@@ -462,7 +467,7 @@ inline static std::function&lt;void(Window&amp;)&gt; DefaultWindowSetup;</pre>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">DisplayAffinity</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Window</span><span class="o">::</span><span class="n">DisplayAffinityChanged</span><span class="p">;</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Window</span><span class="o">::</span><span class="n">FullscreenChanged</span><span class="p">;</span>
 </pre></div>
-<pre id="code-0c6cc492" style="display: none;">enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
+<pre id="code-e2758f35" style="display: none;">enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
 inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
 bool Window::SetDisplayAffinity(DisplayAffinity);
 Window::DisplayAffinity Window::GetDisplayAffinity() const;
@@ -491,13 +496,13 @@ ZSignal&lt;bool&gt; Window::FullscreenChanged;</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-769fab23', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-751efe32', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">KeyHandler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">bool</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="o">&gt;</span><span class="p">;</span>
 <span class="kt">int</span><span class="w">  </span><span class="nf">AddKeyHandler</span><span class="p">(</span><span class="n">KeyHandler</span><span class="w"> </span><span class="n">handler</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">RemoveKeyHandler</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
 </pre></div>
-<pre id="code-769fab23" style="display: none;">using KeyHandler = std::function&lt;bool(int)&gt;;
+<pre id="code-751efe32" style="display: none;">using KeyHandler = std::function&lt;bool(int)&gt;;
 int  AddKeyHandler(KeyHandler handler);
 void RemoveKeyHandler(int id);</pre>
 </div>
@@ -562,7 +567,7 @@ void RemoveKeyHandler(int id);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-9e217a5a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-2d67751b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetOwner</span><span class="p">(</span><span class="n">Window</span><span class="o">*</span><span class="p">);</span><span class="w">  </span><span class="n">Window</span><span class="o">*</span><span class="w"> </span><span class="nf">GetOwner</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Window</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">GetOwnedWindows</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -571,7 +576,7 @@ void RemoveKeyHandler(int id);</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetMinSize</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetOwnedMinimizePolicy</span><span class="p">(</span><span class="n">OwnedMinimizePolicy</span><span class="p">);</span>
 </pre></div>
-<pre id="code-9e217a5a" style="display: none;">void SetOwner(Window*);  Window* GetOwner() const;
+<pre id="code-2d67751b" style="display: none;">void SetOwner(Window*);  Window* GetOwner() const;
 std::vector&lt;Window*&gt; GetOwnedWindows() const;
 void HideOwnedWindows(); void ShowOwnedWindows();
 void SetPosition(int x, int y);  void SetSize(int w, int h);   // DIP
@@ -589,7 +594,7 @@ void SetOwnedMinimizePolicy(OwnedMinimizePolicy);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-1f0d76cc', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-08d58bfb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetRootLayout</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Layout</span><span class="o">&gt;</span><span class="p">);</span>
 <span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">ColumnBox</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetRootColumnBox</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// default root: ColumnBox margin(20) spacing 10</span>
@@ -599,7 +604,7 @@ void SetOwnedMinimizePolicy(OwnedMinimizePolicy);</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">MarkRepaint</span><span class="p">(</span><span class="n">UIElement</span><span class="o">*</span><span class="p">);</span><span class="w">   </span><span class="c1">// marks only; does NOT schedule a frame</span>
 <span class="kt">float</span><span class="w"> </span><span class="nf">GetDpiScale</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="n">GetClientWidthDip</span><span class="o">/</span><span class="n">HeightDip</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-1f0d76cc" style="display: none;">void SetRootLayout(std::shared_ptr&lt;Layout&gt;);
+<pre id="code-08d58bfb" style="display: none;">void SetRootLayout(std::shared_ptr&lt;Layout&gt;);
 std::shared_ptr&lt;ColumnBox&gt; GetRootColumnBox() const;   // default root: ColumnBox margin(20) spacing 10
 void SetContextMenu(std::shared_ptr&lt;Menu&gt;);  void CloseContextMenu();
 UIElement* HitTestElement(float x, float y);
@@ -618,7 +623,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-f637d6e1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-71111e7f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="p">,</span><span class="w"> </span><span class="n">DWORD</span><span class="w"> </span><span class="n">tint</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">Backdrop</span><span class="w"> </span><span class="nf">GetBackdrop</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetBackgroundColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
@@ -628,7 +633,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;</pre>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetIcon</span><span class="p">(</span><span class="n">HICON</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">HICON</span><span class="w"> </span><span class="n">small</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAppIcon</span><span class="p">(</span><span class="n">HICON</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">HICON</span><span class="w"> </span><span class="n">small</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetSuspendAnimationsWhileResizing</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">GetSuspendAnimationsWhileResizing</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-f637d6e1" style="display: none;">void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
+<pre id="code-71111e7f" style="display: none;">void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
 void SetBackgroundColor(Color);
 void SetContentOpacity(float opacity);
 void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
@@ -646,7 +651,7 @@ void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileRe
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-06b2d691', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-3df5b3ae', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetCustomTitleBar</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">);</span><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetCustomTitleBar</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">HasCustomTitleBar</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTitleBarVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
@@ -659,7 +664,7 @@ void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileRe
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetMenuBarInTitleBar</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">on</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w">      </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsMenuBarInTitleBar</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetShowTitleText</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">on</span><span class="p">);</span><span class="w">                 </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsShowTitleText</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-06b2d691" style="display: none;">void SetCustomTitleBar(std::shared_ptr&lt;UIElement&gt;);  std::shared_ptr&lt;UIElement&gt; GetCustomTitleBar() const;
+<pre id="code-3df5b3ae" style="display: none;">void SetCustomTitleBar(std::shared_ptr&lt;UIElement&gt;);  std::shared_ptr&lt;UIElement&gt; GetCustomTitleBar() const;
 bool HasCustomTitleBar() const;   void SetTitleBarVisible(bool);
 CaptionMetrics QueryCaptionMetrics() const;
 void Minimize(); void Maximize(); void Restore(); void MaximizeRestore();
@@ -686,7 +691,7 @@ void SetShowTitleText(bool on);                 bool IsShowTitleText() const;</p
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-b32cb6e9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-8f8eba66', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTaskbarProgress</span><span class="p">(</span><span class="n">TaskbarProgress</span><span class="p">,</span><span class="w"> </span><span class="n">ULONGLONG</span><span class="w"> </span><span class="n">done</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">ULONGLONG</span><span class="w"> </span><span class="n">total</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearTaskbarProgress</span><span class="p">();</span>
 <span class="kt">void</span><span class="w"> </span><span class="n">SetTaskbarOverlayIcon</span><span class="p">(</span><span class="n">HICON</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sa">L</span><span class="s">""</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearTaskbarOverlayIcon</span><span class="p">();</span>
@@ -695,7 +700,7 @@ void SetShowTitleText(bool on);                 bool IsShowTitleText() const;</p
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetJumpList</span><span class="p">(...);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Flash</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">times</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">alsoTaskbar</span><span class="o">=</span><span class="nb">true</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">FlashUntilForeground</span><span class="p">();</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetAppUserModelID</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span>
 </pre></div>
-<pre id="code-b32cb6e9" style="display: none;">void SetTaskbarProgress(TaskbarProgress, ULONGLONG done=0, ULONGLONG total=0);  void ClearTaskbarProgress();
+<pre id="code-8f8eba66" style="display: none;">void SetTaskbarProgress(TaskbarProgress, ULONGLONG done=0, ULONGLONG total=0);  void ClearTaskbarProgress();
 void SetTaskbarOverlayIcon(HICON, const std::wstring&amp; = L"");  void ClearTaskbarOverlayIcon();
 ZSignal&lt;ThumbButtonId&gt; ThumbButtonClicked;
 void SetThumbButtons(...);  void UpdateThumbButton(ThumbButtonId, bool enabled);
@@ -721,7 +726,7 @@ void SetAppUserModelID(const std::wstring&amp;);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3003c65c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-c36c6993', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetAccessibilityEnabled</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsAccessibilityEnabled</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// on by default, v1.17.0</span>
 <span class="n">UIElement</span><span class="o">*</span><span class="w"> </span><span class="n">GetFocusedElement</span><span class="o">/</span><span class="n">HoveredElement</span><span class="o">/</span><span class="n">PressedElement</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -732,7 +737,7 @@ void SetAppUserModelID(const std::wstring&amp;);</pre>
 <span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">BackdropUnsupported</span><span class="p">,</span><span class="w"> </span><span class="n">DeviceLost</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">HRESULT</span><span class="o">&gt;</span><span class="w"> </span><span class="n">RenderingError</span><span class="p">;</span>
 <span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Timer</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CreateTimer</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">intervalMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="p">);</span>
 </pre></div>
-<pre id="code-3003c65c" style="display: none;">void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // on by default, v1.17.0
+<pre id="code-c36c6993" style="display: none;">void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // on by default, v1.17.0
 UIElement* GetFocusedElement/HoveredElement/PressedElement() const;
 void FocusElement(UIElement*);
 ZSignal&lt;&gt; Activated, Deactivated;   ZSignal&lt;bool*&gt; Closing;   ZSignal&lt;&gt; Closed;
@@ -756,7 +761,7 @@ std::shared_ptr&lt;Timer&gt; CreateTimer(int intervalMs = 1000);</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-dbe7365a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-650092e0', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Placement</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SystemDefault</span><span class="p">,</span><span class="w"> </span><span class="n">CenterOwner</span><span class="p">,</span><span class="w"> </span><span class="n">CenterScreen</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MoveBounds</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unrestricted</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerClient</span><span class="p">,</span><span class="w"> </span><span class="n">MonitorWorkArea</span><span class="w"> </span><span class="p">};</span>
@@ -772,7 +777,7 @@ std::shared_ptr&lt;Timer&gt; CreateTimer(int intervalMs = 1000);</pre>
 <span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Opening</span><span class="p">,</span><span class="w"> </span><span class="n">Opened</span><span class="p">,</span><span class="w"> </span><span class="n">BehaviorChanged</span><span class="p">;</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">CloseRequested</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CloseAccepted</span><span class="p">,</span><span class="w"> </span><span class="n">CloseCancelled</span><span class="p">;</span>
 </pre></div>
-<pre id="code-dbe7365a" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
+<pre id="code-650092e0" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
 enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
 enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
 void SetPlacement(Placement);   Placement GetPlacement() const;
@@ -791,11 +796,11 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 <li><code>FollowOwner</code> moves owned child windows with the owner; <code>MoveBounds</code> constrains drag and monitor/owner-client bounds.</li>
 <li><code>CloseRequested</code> can veto; <code>ForceClose</code> bypasses veto but still performs normal HWND cleanup.</li>
 <li>The first <code>Show</code> advances a frame before showing, reducing blank first popup frames.</li>
-</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../7/index.html"><small>&#8592; Previous</small><strong>Layout system</strong></a><a class="next" href="../9/index.html"><small>Next &#8594;</small><strong>Basic controls</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-title">On this page</div><ul class="toc-list"><li class="toc-item" data-toc="nested-public-types"><div class="toc-row"><a href="#nested-public-types" data-target="nested-public-types">Nested public types</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="static-configuration"><div class="toc-row"><a href="#static-configuration" data-target="static-configuration">Static configuration</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="render-driver-v1270"><div class="toc-row"><a href="#render-driver-v1270" data-target="render-driver-v1270">Render driver (v1.27.0)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="creation-lifecycle"><div class="toc-row"><a href="#creation-lifecycle" data-target="creation-lifecycle">Creation / lifecycle</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="window-privacy-and-borderless-fullscreen-v201"><div class="toc-row"><a href="#window-privacy-and-borderless-fullscreen-v201" data-target="window-privacy-and-borderless-fullscreen-v201">Window privacy and borderless fullscreen (v2.0.1)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="temporary-key-handlers-v1250"><div class="toc-row"><a href="#temporary-key-handlers-v1250" data-target="temporary-key-handlers-v1250">Temporary key handlers (v1.25.0)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="three-ways-to-create-a-window-which-to-pick"><div class="toc-row"><a href="#three-ways-to-create-a-window-which-to-pick" data-target="three-ways-to-create-a-window-which-to-pick">Three ways to create a window (which to pick)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="ownership-multi-window-size"><div class="toc-row"><a href="#ownership-multi-window-size" data-target="ownership-multi-window-size">Ownership / multi-window / size</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="root-content-capture"><div class="toc-row"><a href="#root-content-capture" data-target="root-content-capture">Root content / capture</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="appearance-backdrop"><div class="toc-row"><a href="#appearance-backdrop" data-target="appearance-backdrop">Appearance / backdrop</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="custom-title-bar"><div class="toc-row"><a href="#custom-title-bar" data-target="custom-title-bar">Custom title bar</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="taskbar-thumbnails-jump-list"><div class="toc-row"><a href="#taskbar-thumbnails-jump-list" data-target="taskbar-thumbnails-jump-list">Taskbar / thumbnails / jump list</a><button class="toc-caret" data-toc="taskbar-thumbnails-jump-list" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="dpi"><div class="toc-row"><a href="#dpi" data-target="dpi">DPI</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="accessibility-signals"><div class="toc-row"><a href="#accessibility-signals" data-target="accessibility-signals">Accessibility / signals</a><button class="toc-caret" data-toc="accessibility-signals" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start-2"><div class="toc-row"><a href="#block_orange_start-2" data-target="block_orange_start-2">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="popup-window-behavior-v1273"><div class="toc-row"><a href="#popup-window-behavior-v1273" data-target="popup-window-behavior-v1273">Popup window behavior (v1.27.3)</a><span class="toc-caret-space"></span></div></li></ul></aside></div></article>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../7/index.html"><small>&#8592; Previous</small><strong>Layout system</strong></a><a class="next" href="../9/index.html"><small>Next &#8594;</small><strong>Basic controls</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-head"><div class="site-toc-title">On this page</div><button class="site-toc-collapse" id="siteTocCollapse" type="button" aria-expanded="true" title="Collapse contents" aria-label="Collapse contents"><span>&#8250;</span></button></div><div class="site-toc-indicator" id="siteTocIndicator" aria-hidden="true"></div><div class="site-toc-body"><ul class="toc-list"><li class="toc-item" data-toc="nested-public-types"><div class="toc-row"><a href="#nested-public-types" data-target="nested-public-types">Nested public types</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="static-configuration"><div class="toc-row"><a href="#static-configuration" data-target="static-configuration">Static configuration</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="render-driver-v1270"><div class="toc-row"><a href="#render-driver-v1270" data-target="render-driver-v1270">Render driver (v1.27.0)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="creation-lifecycle"><div class="toc-row"><a href="#creation-lifecycle" data-target="creation-lifecycle">Creation / lifecycle</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="window-privacy-and-borderless-fullscreen-v201"><div class="toc-row"><a href="#window-privacy-and-borderless-fullscreen-v201" data-target="window-privacy-and-borderless-fullscreen-v201">Window privacy and borderless fullscreen (v2.0.1)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="temporary-key-handlers-v1250"><div class="toc-row"><a href="#temporary-key-handlers-v1250" data-target="temporary-key-handlers-v1250">Temporary key handlers (v1.25.0)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="three-ways-to-create-a-window-which-to-pick"><div class="toc-row"><a href="#three-ways-to-create-a-window-which-to-pick" data-target="three-ways-to-create-a-window-which-to-pick">Three ways to create a window (which to pick)</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="ownership-multi-window-size"><div class="toc-row"><a href="#ownership-multi-window-size" data-target="ownership-multi-window-size">Ownership / multi-window / size</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="root-content-capture"><div class="toc-row"><a href="#root-content-capture" data-target="root-content-capture">Root content / capture</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="appearance-backdrop"><div class="toc-row"><a href="#appearance-backdrop" data-target="appearance-backdrop">Appearance / backdrop</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="custom-title-bar"><div class="toc-row"><a href="#custom-title-bar" data-target="custom-title-bar">Custom title bar</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="taskbar-thumbnails-jump-list"><div class="toc-row"><a href="#taskbar-thumbnails-jump-list" data-target="taskbar-thumbnails-jump-list">Taskbar / thumbnails / jump list</a><button class="toc-caret" data-toc="taskbar-thumbnails-jump-list" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start"><div class="toc-row"><a href="#block_orange_start" data-target="block_orange_start">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="dpi"><div class="toc-row"><a href="#dpi" data-target="dpi">DPI</a><span class="toc-caret-space"></span></div></li><li class="toc-item has-children" data-toc="accessibility-signals"><div class="toc-row"><a href="#accessibility-signals" data-target="accessibility-signals">Accessibility / signals</a><button class="toc-caret" data-toc="accessibility-signals" title="Expand / collapse"><span class="arrow">&#9662;</span></button></div><ul class="toc-sublist"><li class="toc-item" data-toc="block_orange_start-2"><div class="toc-row"><a href="#block_orange_start-2" data-target="block_orange_start-2">block_orange_start</a><span class="toc-caret-space"></span></div></li></ul></li><li class="toc-item" data-toc="popup-window-behavior-v1273"><div class="toc-row"><a href="#popup-window-behavior-v1273" data-target="popup-window-behavior-v1273">Popup window behavior (v1.27.3)</a><span class="toc-caret-space"></span></div></li></ul></div></aside></div></article>
             </main>
             <footer class="site-footer">
                 <span>ZufyUI Documentation</span>
-                <span>Generated with md2html</span>
+                <span>Generated with ZufyDocs</span>
             </footer>
         </div>
     </div>
@@ -1079,7 +1084,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 - `FollowOwner` moves owned child windows with the owner; `MoveBounds` constrains drag and monitor/owner-client bounds.
 - `CloseRequested` can veto; `ForceClose` bypasses veto but still performs normal HWND cleanup.
 - The first `Show` advances a frame before showing, reducing blank first popup frames.</pre>
-    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-b9d0b67d38.js";</script>
-    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-6e3fd569ed.js";</script>
+    <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

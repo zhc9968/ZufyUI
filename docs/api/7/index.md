@@ -41,6 +41,7 @@ void SetSpacing(float h, float v);
 void SetColumnStretch(int col, float weight);  void SetRowStretch(int row, float weight);
 void SetHorizontalAlignment(Alignment);        void SetVerticalAlignment(Alignment);
 void SetCellAlignment(int row, int col, Alignment h, Alignment v);
+void ClearChildren();
 ```
 - 行/列数由 `SetColumnCount/SetRowCount`（或 `SetColumnStretch/SetRowStretch`）定义；**空轨道仍然存在**，不需要占位元素。
 - `SetCellAlignment` 控制子元素在自己的 cell 内如何摆放，默认 `Stretch`；`SetHorizontalAlignment/SetVerticalAlignment` 控制整个 Grid 内容在剩余空间中的位置。

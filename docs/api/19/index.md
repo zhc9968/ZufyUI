@@ -6,12 +6,26 @@ enum class StyleState : uint32_t {
     Expanded, Dragging, Indeterminate, Invalid
 };
 struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient };
+    enum class Kind { Inherit, None, Solid, LinearGradient,
+                      RadialGradient, Bitmap, Custom };
     static StyleFill None();
     static StyleFill Solid(Color);
     static StyleFill Linear(float x1, float y1, float x2, float y2,
                             std::vector<StyleGradientStop>);
+    static StyleFill Radial(float cx, float cy, float rx, float ry,
+                            std::vector<StyleGradientStop>);
+    static StyleFill Bitmap(std::function<ComPtr<ID2D1Bitmap>(ID2D1RenderTarget*)>,
+                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
+    static StyleFill Custom(std::function<ComPtr<ID2D1Brush>(ID2D1RenderTarget*, const Rect&)>);
 };
+enum class StylePaintLayer { Background, Content, Overlay };
+struct StylePaintContext {
+    StyleQuery query;
+    ID2D1RenderTarget* renderTarget;
+    Rect bounds;
+    StyleCorners corners;
+};
+enum class StyleValueOrigin { Default, Provider, Element, Part };
 struct StyleCorners {
     StyleCorners(); explicit StyleCorners(float uniform);
     StyleCorners(float tl, float tr, float br, float bl);
@@ -24,6 +38,7 @@ public:
     virtual StyleSnapshot ResolveBase(const StyleQuery&, const StyleSnapshot&);
     virtual StyleSnapshot ResolveResources(const StyleQuery&) const;
     virtual StyleSnapshot ResolveState(const StyleQuery&) const;
+    virtual bool PaintOverride(const StylePaintContext&, StylePaintLayer) const;
     virtual std::shared_ptr<const ControlTemplate>
         ResolveTemplate(const TemplateQuery&) const;
 };
@@ -50,6 +65,11 @@ void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
 void UIElement::AddStyleClass(const std::wstring&);
 void UIElement::SetStyleValue(uint64_t, StyleValue);
 void UIElement::SetStyleValueForPart(const std::wstring&, uint64_t, StyleValue);
+void UIElement::ResetStyle();
+StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
+StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);
 ```
 
 - **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
@@ -65,4 +85,7 @@ void UIElement::SetStyleValueForPart(const std::wstring&, uint64_t, StyleValue);
 - 动画禁止“先变暗再变亮”。状态过渡应从当前视觉值直接混合到目标值；按钮、下拉项、标题栏按钮也应遵守。
 ###block_red_end
 
-- **`版本`**：`v2.0.0` 引入三层 Provider；当前阶段不包含任意 Direct2D `PaintOverride`、背景图片和控件内部 Acrylic 合成，这些属于后续绘制插件层。
+- `ResolveResources/ResolveState` 可返回径向渐变、位图或自定义 Brush；`PaintOverride` 在 `Background / Content / Overlay` 三个阶段接管任意 Direct2D 绘制。`Background` 返回 `true` 时完全接管背景，默认控件绘制不会重复。
+- 模板的 `measure / arrange / paint` 回调进入实际布局/绘制路径；`StyleSnapshot` 与元素分别记录 `Default / Provider / Element / Part` 来源。解析缓存按 Provider revision、元素稳定身份与样式 revision、class、part、state、item 和默认值指纹失效。
+- `DrawSurface` 是独立于 Provider 的纯 C++ 图层表面：矩形、圆角矩形、椭圆、线、折线、多边形、路径、文本、图片和自定义回调共用 state 过渡与命中模型；它不是 JSON 或声明式节点。
+- **`版本`**：`v2.0.0` 引入三层 Provider；`v2.1.0` 增加径向/位图/自定义 Brush、三阶段 `PaintOverride`、模板回调、来源追踪与缓存。控件内部 Acrylic 合成可通过 `StyleFill::Bitmap/Custom` 接管，Provider 不修改控件裁剪边界。

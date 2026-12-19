@@ -3,52 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="resources, templates, states (v2.0.0)">
+    <meta name="description" content="resources, templates, states and custom paint (v2.0.0; expanded in v2.1.0)">
     <title>Style Provider · ZufyUI Documentation</title>
     <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
         (function () {
             var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
             try {
-                var theme = localStorage.getItem('md2html-theme');
+                var theme = localStorage.getItem('zufydocs-theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
                 else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             } catch (e) {}
             try {
-                var sidebar = JSON.parse(localStorage.getItem('md2html-site-sidebar') || 'null');
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
                 if (sidebar) {
                     if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
-                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(360, Math.max(220, sidebar.width)) + 'px');
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
                 }
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../../../assets/md2html/runtime-c5a025e59f.css">
+
+    <link rel="stylesheet" href="../../../assets/zufydocs/runtime-fa1e1fba5a.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
 </head>
 <body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/19/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation">    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="index.html" aria-current="page">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">DSL</a>      <a class="site-nav-link" href="../21/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../22/index.html">Version digest</a>      <a class="site-nav-link" href="../23/index.html">Pitfall index</a>      <a class="site-nav-link" href="../24/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Conventions</a>      <a class="site-nav-link" href="../2/index.html">Quick start</a>      <a class="site-nav-link" href="../3/index.html">Basic types</a>      <a class="site-nav-link" href="../4/index.html">Events &amp; Signals</a>      <a class="site-nav-link" href="../5/index.html">Fonts &amp; Icons</a>      <a class="site-nav-link" href="../6/index.html">Element base</a>      <a class="site-nav-link" href="../7/index.html">Layout system</a>      <a class="site-nav-link" href="../8/index.html">Window</a>      <a class="site-nav-link" href="../9/index.html">Basic controls</a>      <a class="site-nav-link" href="../10/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../11/index.html">Progress</a>      <a class="site-nav-link" href="../12/index.html">Containers &amp; scrolling</a>      <a class="site-nav-link" href="../13/index.html">Menus &amp; Popups</a>      <a class="site-nav-link" href="../14/index.html">Data views</a>      <a class="site-nav-link" href="../15/index.html">Charts</a>      <a class="site-nav-link" href="../16/index.html">Window extras</a>      <a class="site-nav-link" href="../17/index.html">Drag &amp; Drop, cards</a>      <a class="site-nav-link" href="../18/index.html">Theme system</a>      <a class="site-nav-link" href="index.html" aria-current="page">Style Provider</a>      <a class="site-nav-link" href="../20/index.html">Imperative community capabilities</a>      <a class="site-nav-link" href="../21/index.html">DSL</a>      <a class="site-nav-link" href="../22/index.html">Accessibility &amp; Debug Channel</a>      <a class="site-nav-link" href="../23/index.html">Version digest</a>      <a class="site-nav-link" href="../24/index.html">Pitfall index</a>      <a class="site-nav-link" href="../25/index.html">Appendix</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-version"><span>Version</span><strong>2.1.0</strong></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Style Provider</span><span class="site-version">2.0.1</span>
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Style Provider</span>
                 </div>
-<div class="site-variant-selectors"><label class="site-variant-control"><span>Language</span><select aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../index.html">简体中文</option><option value="../../index.html" selected>English</option></select></label></div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
                         <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
                         <kbd>Ctrl K</kbd>
                     </div>
                     <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
                 </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="Language" hidden><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="zh" data-href="../../../api/19/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="en" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
                 <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
             </header>
             <main class="site-main">
-<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Style Provider</h1><p class="site-doc-lead">resources, templates, states (v2.0.0)</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>&gt; A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
+<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Style Provider</h1><p class="site-doc-lead">resources, templates, states and custom paint (v2.0.0; expanded in v2.1.0)</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>&gt; A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
 
 ```cpp
 enum class StyleState : uint32_t {
@@ -56,12 +61,26 @@ enum class StyleState : uint32_t {
     Expanded, Dragging, Indeterminate, Invalid
 };
 struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient };
+    enum class Kind { Inherit, None, Solid, LinearGradient,
+                      RadialGradient, Bitmap, Custom };
     static StyleFill None();
     static StyleFill Solid(Color);
     static StyleFill Linear(float x1, float y1, float x2, float y2,
                             std::vector&lt;StyleGradientStop&gt;);
+    static StyleFill Radial(float cx, float cy, float rx, float ry,
+                            std::vector&lt;StyleGradientStop&gt;);
+    static StyleFill Bitmap(std::function&lt;ComPtr&lt;ID2D1Bitmap&gt;(ID2D1RenderTarget*)&gt;,
+                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
+    static StyleFill Custom(std::function&lt;ComPtr&lt;ID2D1Brush&gt;(ID2D1RenderTarget*, const Rect&amp;)&gt;);
 };
+enum class StylePaintLayer { Background, Content, Overlay };
+struct StylePaintContext {
+    StyleQuery query;
+    ID2D1RenderTarget* renderTarget;
+    Rect bounds;
+    StyleCorners corners;
+};
+enum class StyleValueOrigin { Default, Provider, Element, Part };
 struct StyleCorners {
     StyleCorners(); explicit StyleCorners(float uniform);
     StyleCorners(float tl, float tr, float br, float bl);
@@ -74,6 +93,7 @@ public:
     virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
     virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
     virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
+    virtual bool PaintOverride(const StylePaintContext&amp;, StylePaintLayer) const;
     virtual std::shared_ptr&lt;const ControlTemplate&gt;
         ResolveTemplate(const TemplateQuery&amp;) const;
 };
@@ -100,6 +120,11 @@ void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
 void UIElement::AddStyleClass(const std::wstring&amp;);
 void UIElement::SetStyleValue(uint64_t, StyleValue);
 void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
+void UIElement::ResetStyle();
+StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
+StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);
 ```
 
 - **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
@@ -115,25 +140,42 @@ void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleVal
 - State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.
 ###block_red_end
 
-- **`Version`**: the three-layer provider system was introduced in `v2.0.0`. This phase does not expose arbitrary Direct2D `PaintOverride`, background images or per-control Acrylic composition; those belong to a later paint-plugin layer.</pre></div></div><div class="site-prose"><blockquote>
+- `ResolveResources/ResolveState` can return radial-gradient, bitmap or custom brushes; `PaintOverride` takes over arbitrary Direct2D drawing at `Background / Content / Overlay`. Returning `true` from `Background` replaces default background drawing without duplicate painting.
+- Template `measure / arrange / paint` callbacks enter the real layout and composition paths. `StyleSnapshot` and elements separately track `Default / Provider / Element / Part` origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.
+- `DrawSurface` is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.
+- **`Version`**: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage `PaintOverride`, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through `StyleFill::Bitmap/Custom`; a provider never changes the control's clipping bounds behind its back.</pre></div></div><div class="site-prose"><blockquote>
 <p>A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.</p>
 </blockquote>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-5593a361', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-4a29e78c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleState</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">Normal</span><span class="p">,</span><span class="w"> </span><span class="n">Hover</span><span class="p">,</span><span class="w"> </span><span class="n">Pressed</span><span class="p">,</span><span class="w"> </span><span class="n">Selected</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="p">,</span><span class="w"> </span><span class="n">Focused</span><span class="p">,</span><span class="w"> </span><span class="n">Disabled</span><span class="p">,</span>
 <span class="w">    </span><span class="n">Expanded</span><span class="p">,</span><span class="w"> </span><span class="n">Dragging</span><span class="p">,</span><span class="w"> </span><span class="n">Indeterminate</span><span class="p">,</span><span class="w"> </span><span class="n">Invalid</span>
 <span class="p">};</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">StyleFill</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Kind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Inherit</span><span class="p">,</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Solid</span><span class="p">,</span><span class="w"> </span><span class="n">LinearGradient</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Kind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Inherit</span><span class="p">,</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Solid</span><span class="p">,</span><span class="w"> </span><span class="n">LinearGradient</span><span class="p">,</span>
+<span class="w">                      </span><span class="n">RadialGradient</span><span class="p">,</span><span class="w"> </span><span class="n">Bitmap</span><span class="p">,</span><span class="w"> </span><span class="n">Custom</span><span class="w"> </span><span class="p">};</span>
 <span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">None</span><span class="p">();</span>
 <span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Solid</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
 <span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Linear</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">x1</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">y1</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">y2</span><span class="p">,</span>
 <span class="w">                            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">StyleGradientStop</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Radial</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">cx</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">cy</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">rx</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">ry</span><span class="p">,</span>
+<span class="w">                            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">StyleGradientStop</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Bitmap</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">ComPtr</span><span class="o">&lt;</span><span class="n">ID2D1Bitmap</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ID2D1RenderTarget</span><span class="o">*</span><span class="p">)</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">                            </span><span class="n">D2D1_BITMAP_BRUSH_PROPERTIES</span><span class="p">,</span><span class="w"> </span><span class="n">D2D1_EXTEND_MODE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">D2D1_EXTEND_MODE_CLAMP</span><span class="p">);</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Custom</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">ComPtr</span><span class="o">&lt;</span><span class="n">ID2D1Brush</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ID2D1RenderTarget</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Rect</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="p">);</span>
 <span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StylePaintLayer</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Background</span><span class="p">,</span><span class="w"> </span><span class="n">Content</span><span class="p">,</span><span class="w"> </span><span class="n">Overlay</span><span class="w"> </span><span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">StylePaintContext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">StyleQuery</span><span class="w"> </span><span class="n">query</span><span class="p">;</span>
+<span class="w">    </span><span class="n">ID2D1RenderTarget</span><span class="o">*</span><span class="w"> </span><span class="n">renderTarget</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Rect</span><span class="w"> </span><span class="n">bounds</span><span class="p">;</span>
+<span class="w">    </span><span class="n">StyleCorners</span><span class="w"> </span><span class="n">corners</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleValueOrigin</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Default</span><span class="p">,</span><span class="w"> </span><span class="n">Provider</span><span class="p">,</span><span class="w"> </span><span class="n">Element</span><span class="p">,</span><span class="w"> </span><span class="n">Part</span><span class="w"> </span><span class="p">};</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">StyleCorners</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">StyleCorners</span><span class="p">();</span><span class="w"> </span><span class="k">explicit</span><span class="w"> </span><span class="n">StyleCorners</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">uniform</span><span class="p">);</span>
 <span class="w">    </span><span class="n">StyleCorners</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">tl</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">tr</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">br</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bl</span><span class="p">);</span>
@@ -146,6 +188,7 @@ void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleVal
 <span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="n">ResolveBase</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="o">&amp;</span><span class="p">);</span>
 <span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">ResolveResources</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">ResolveState</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">PaintOverride</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StylePaintContext</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="n">StylePaintLayer</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span>
 <span class="w">        </span><span class="n">ResolveTemplate</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TemplateQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="p">};</span>
@@ -172,18 +215,37 @@ void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleVal
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::AddStyleClass</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetStyleValue</span><span class="p">(</span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">StyleValue</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetStyleValueForPart</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">StyleValue</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::ResetStyle</span><span class="p">();</span>
+<span class="n">StyleValueOrigin</span><span class="w"> </span><span class="nf">StyleSnapshot::GetOrigin</span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">StyleValueOrigin</span><span class="w"> </span><span class="nf">UIElement::GetStyleValueOrigin</span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitShape</span><span class="p">(</span><span class="n">HitShape</span><span class="o">::</span><span class="n">Test</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitTestVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 </pre></div>
-<pre id="code-5593a361" style="display: none;">enum class StyleState : uint32_t {
+<pre id="code-4a29e78c" style="display: none;">enum class StyleState : uint32_t {
     Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
     Expanded, Dragging, Indeterminate, Invalid
 };
 struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient };
+    enum class Kind { Inherit, None, Solid, LinearGradient,
+                      RadialGradient, Bitmap, Custom };
     static StyleFill None();
     static StyleFill Solid(Color);
     static StyleFill Linear(float x1, float y1, float x2, float y2,
                             std::vector&lt;StyleGradientStop&gt;);
+    static StyleFill Radial(float cx, float cy, float rx, float ry,
+                            std::vector&lt;StyleGradientStop&gt;);
+    static StyleFill Bitmap(std::function&lt;ComPtr&lt;ID2D1Bitmap&gt;(ID2D1RenderTarget*)&gt;,
+                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
+    static StyleFill Custom(std::function&lt;ComPtr&lt;ID2D1Brush&gt;(ID2D1RenderTarget*, const Rect&amp;)&gt;);
 };
+enum class StylePaintLayer { Background, Content, Overlay };
+struct StylePaintContext {
+    StyleQuery query;
+    ID2D1RenderTarget* renderTarget;
+    Rect bounds;
+    StyleCorners corners;
+};
+enum class StyleValueOrigin { Default, Provider, Element, Part };
 struct StyleCorners {
     StyleCorners(); explicit StyleCorners(float uniform);
     StyleCorners(float tl, float tr, float br, float bl);
@@ -196,85 +258,7 @@ public:
     virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
     virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
     virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
-    virtual std::shared_ptr&lt;const ControlTemplate&gt;
-        ResolveTemplate(const TemplateQuery&amp;) const;
-};
-class StyleSheetProvider : public StyleProvider {
-public:
-    StyleRule&amp; AddRule(std::wstring controlType = {});
-    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
-    void Clear();
-};
-void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void Window::ClearStyleProvider();
-void Window::RefreshStyle();
-void Window::SetUseAppStyleProvider(bool = true);
-StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
-    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
-    int subItem = -1, std::wstring_view controlType = {});
-std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
-    const UIElement*, std::wstring_view region, StyleState,
-    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
-    int item = -1, int subItem = -1,
-    std::wstring_view controlType = {});
-void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
-void UIElement::AddStyleClass(const std::wstring&amp;);
-void UIElement::SetStyleValue(uint64_t, StyleValue);
-void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);</pre>
-</div>
-<ul>
-<li><strong>Cascade order</strong>: the control's existing Fluent defaults → app provider → window provider → element values (<code>SetStyleValue</code>) → element part values (<code>SetStyleValueForPart</code>). A later write wins, so the built-in Fluent appearance remains the exact baseline.</li>
-<li><strong>Rule order</strong>: <code>AddResourceRule</code> runs before state rules. In the same layer, more <code>controlType</code>, <code>part</code> and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.</li>
-<li><code>StyleTokens</code> covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use <code>StyleFill::None()</code> to let the window Acrylic/Mica backdrop show through a control.</li>
-<li>Control types and parts are semantic names such as <code>Button/root</code>, <code>TextBox/root</code>, <code>ListView/row</code>, <code>ComboBox/dropdown.item</code>, <code>Menu/item</code> and <code>Tooltip/root</code>. Providers never receive layout internals; they receive a <code>StyleQuery</code>.</li>
-<li><code>ControlTemplate</code> / <code>TemplateNode</code> replace part structure, spacing and indicator metrics. When no template is returned, the control keeps its Fluent template.</li>
-<li>With no provider, a window uses the default Fluent fast path and does not build rule queries. A custom provider changes paint values only and must not change animation, hit-testing, scrolling or clipping.</li>
-</ul>
-<div class="red">
-<p><strong>Pitfall</strong></p>
-<ul>
-<li>Do not use a provider to expand a rounded visual beyond the control rectangle. Rounded fills are inset from the control bounds and must stay inside parent/list geometry.</li>
-<li>State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.</li>
-</ul>
-</div>
-<ul>
-<li><strong><code>Version</code></strong>: the three-layer provider system was introduced in <code>v2.0.0</code>. This phase does not expose arbitrary Direct2D <code>PaintOverride</code>, background images or per-control Acrylic composition; those belong to a later paint-plugin layer.</li>
-</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../18/index.html"><small>&#8592; Previous</small><strong>Theme system</strong></a><a class="next" href="../20/index.html"><small>Next &#8594;</small><strong>DSL</strong></a></nav></div></div></article>
-            </main>
-            <footer class="site-footer">
-                <span>ZufyUI Documentation</span>
-                <span>Generated with md2html</span>
-            </footer>
-        </div>
-    </div>
-    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
-<pre class="site-raw-source" id="siteRawSource">&gt; A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
-
-```cpp
-enum class StyleState : uint32_t {
-    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
-    Expanded, Dragging, Indeterminate, Invalid
-};
-struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient };
-    static StyleFill None();
-    static StyleFill Solid(Color);
-    static StyleFill Linear(float x1, float y1, float x2, float y2,
-                            std::vector&lt;StyleGradientStop&gt;);
-};
-struct StyleCorners {
-    StyleCorners(); explicit StyleCorners(float uniform);
-    StyleCorners(float tl, float tr, float br, float bl);
-};
-using StyleValue = std::variant&lt;Color, float, bool, Thickness,
-                                FontSpec, StyleFill, StyleCorners&gt;;
-
-class StyleProvider {
-public:
-    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
-    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
-    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
+    virtual bool PaintOverride(const StylePaintContext&amp;, StylePaintLayer) const;
     virtual std::shared_ptr&lt;const ControlTemplate&gt;
         ResolveTemplate(const TemplateQuery&amp;) const;
 };
@@ -301,6 +285,113 @@ void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
 void UIElement::AddStyleClass(const std::wstring&amp;);
 void UIElement::SetStyleValue(uint64_t, StyleValue);
 void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
+void UIElement::ResetStyle();
+StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
+StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);</pre>
+</div>
+<ul>
+<li><strong>Cascade order</strong>: the control's existing Fluent defaults → app provider → window provider → element values (<code>SetStyleValue</code>) → element part values (<code>SetStyleValueForPart</code>). A later write wins, so the built-in Fluent appearance remains the exact baseline.</li>
+<li><strong>Rule order</strong>: <code>AddResourceRule</code> runs before state rules. In the same layer, more <code>controlType</code>, <code>part</code> and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.</li>
+<li><code>StyleTokens</code> covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use <code>StyleFill::None()</code> to let the window Acrylic/Mica backdrop show through a control.</li>
+<li>Control types and parts are semantic names such as <code>Button/root</code>, <code>TextBox/root</code>, <code>ListView/row</code>, <code>ComboBox/dropdown.item</code>, <code>Menu/item</code> and <code>Tooltip/root</code>. Providers never receive layout internals; they receive a <code>StyleQuery</code>.</li>
+<li><code>ControlTemplate</code> / <code>TemplateNode</code> replace part structure, spacing and indicator metrics. When no template is returned, the control keeps its Fluent template.</li>
+<li>With no provider, a window uses the default Fluent fast path and does not build rule queries. A custom provider changes paint values only and must not change animation, hit-testing, scrolling or clipping.</li>
+</ul>
+<div class="red">
+<p><strong>Pitfall</strong></p>
+<ul>
+<li>Do not use a provider to expand a rounded visual beyond the control rectangle. Rounded fills are inset from the control bounds and must stay inside parent/list geometry.</li>
+<li>State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.</li>
+</ul>
+</div>
+<ul>
+<li><code>ResolveResources/ResolveState</code> can return radial-gradient, bitmap or custom brushes; <code>PaintOverride</code> takes over arbitrary Direct2D drawing at <code>Background / Content / Overlay</code>. Returning <code>true</code> from <code>Background</code> replaces default background drawing without duplicate painting.</li>
+<li>Template <code>measure / arrange / paint</code> callbacks enter the real layout and composition paths. <code>StyleSnapshot</code> and elements separately track <code>Default / Provider / Element / Part</code> origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.</li>
+<li><code>DrawSurface</code> is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.</li>
+<li><strong><code>Version</code></strong>: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage <code>PaintOverride</code>, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through <code>StyleFill::Bitmap/Custom</code>; a provider never changes the control's clipping bounds behind its back.</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../18/index.html"><small>&#8592; Previous</small><strong>Theme system</strong></a><a class="next" href="../20/index.html"><small>Next &#8594;</small><strong>Imperative community capabilities</strong></a></nav></div></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with ZufyDocs</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource">&gt; A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
+
+```cpp
+enum class StyleState : uint32_t {
+    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
+    Expanded, Dragging, Indeterminate, Invalid
+};
+struct StyleFill {
+    enum class Kind { Inherit, None, Solid, LinearGradient,
+                      RadialGradient, Bitmap, Custom };
+    static StyleFill None();
+    static StyleFill Solid(Color);
+    static StyleFill Linear(float x1, float y1, float x2, float y2,
+                            std::vector&lt;StyleGradientStop&gt;);
+    static StyleFill Radial(float cx, float cy, float rx, float ry,
+                            std::vector&lt;StyleGradientStop&gt;);
+    static StyleFill Bitmap(std::function&lt;ComPtr&lt;ID2D1Bitmap&gt;(ID2D1RenderTarget*)&gt;,
+                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
+    static StyleFill Custom(std::function&lt;ComPtr&lt;ID2D1Brush&gt;(ID2D1RenderTarget*, const Rect&amp;)&gt;);
+};
+enum class StylePaintLayer { Background, Content, Overlay };
+struct StylePaintContext {
+    StyleQuery query;
+    ID2D1RenderTarget* renderTarget;
+    Rect bounds;
+    StyleCorners corners;
+};
+enum class StyleValueOrigin { Default, Provider, Element, Part };
+struct StyleCorners {
+    StyleCorners(); explicit StyleCorners(float uniform);
+    StyleCorners(float tl, float tr, float br, float bl);
+};
+using StyleValue = std::variant&lt;Color, float, bool, Thickness,
+                                FontSpec, StyleFill, StyleCorners&gt;;
+
+class StyleProvider {
+public:
+    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
+    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
+    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
+    virtual bool PaintOverride(const StylePaintContext&amp;, StylePaintLayer) const;
+    virtual std::shared_ptr&lt;const ControlTemplate&gt;
+        ResolveTemplate(const TemplateQuery&amp;) const;
+};
+class StyleSheetProvider : public StyleProvider {
+public:
+    StyleRule&amp; AddRule(std::wstring controlType = {});
+    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
+    void Clear();
+};
+void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void Window::ClearStyleProvider();
+void Window::RefreshStyle();
+void Window::SetUseAppStyleProvider(bool = true);
+StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
+    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
+    int subItem = -1, std::wstring_view controlType = {});
+std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
+    const UIElement*, std::wstring_view region, StyleState,
+    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
+    int item = -1, int subItem = -1,
+    std::wstring_view controlType = {});
+void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
+void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
+void UIElement::AddStyleClass(const std::wstring&amp;);
+void UIElement::SetStyleValue(uint64_t, StyleValue);
+void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
+void UIElement::ResetStyle();
+StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
+StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);
 ```
 
 - **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
@@ -316,8 +407,11 @@ void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleVal
 - State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.
 ###block_red_end
 
-- **`Version`**: the three-layer provider system was introduced in `v2.0.0`. This phase does not expose arbitrary Direct2D `PaintOverride`, background images or per-control Acrylic composition; those belong to a later paint-plugin layer.</pre>
-    <script>window.MD2HTML_SEARCH_META_URL="../../../search/meta-b9d0b67d38.js";</script>
-    <script src="../../../assets/md2html/runtime-cc4c4c5c00.js"></script>
+- `ResolveResources/ResolveState` can return radial-gradient, bitmap or custom brushes; `PaintOverride` takes over arbitrary Direct2D drawing at `Background / Content / Overlay`. Returning `true` from `Background` replaces default background drawing without duplicate painting.
+- Template `measure / arrange / paint` callbacks enter the real layout and composition paths. `StyleSnapshot` and elements separately track `Default / Provider / Element / Part` origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.
+- `DrawSurface` is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.
+- **`Version`**: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage `PaintOverride`, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through `StyleFill::Bitmap/Custom`; a provider never changes the control's clipping bounds behind its back.</pre>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-6e3fd569ed.js";</script>
+    <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>
