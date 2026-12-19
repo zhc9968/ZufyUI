@@ -1,0 +1,5 @@
+- **Plain text** explains what the control/API is, its defaults and ordinary semantics. Read it first to build the mental model.
+- **Green block · Recommended**: start here when you do not know how to write the first call; it gives the shortest correct setup, ownership model and configuration order.
+- **Orange block · Warning**: check here when something does not apply, stalls, happens in the wrong order or breaks at a boundary; these are threading, lifetime, layout, clipping and animation contracts.
+- **Red block · Error / Pitfall**: read before changing low-level paint or a provider; these cause crashes, UAF, races, out-of-bounds paint or broken interaction, not mere style preferences.
+- **`Version`** only records significant API or semantic changes (added/changed/deprecated), not risk level.

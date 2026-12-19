@@ -1,0 +1,1 @@
+window.ZUFYDOCS_SEARCH_META={"shards":["search/shard-000-2d6a35612b.js","search/shard-001-fdf775b6f3.js","search/shard-002-d4ddc23f3a.js","search/shard-003-79b110ef3c.js","search/shard-004-7b748a76fa.js"],"weights":{"title":10.0,"page":4.0,"group":2.0,"description":2.0,"text":1.0,"prefix":4.0},"prefix":true,"version":"f5ab34b22b"};

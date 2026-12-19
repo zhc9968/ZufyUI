@@ -1,0 +1,3 @@
+- DSL 推荐语法是信号成员指针：`.on<&Button::Clicked>(...)`、`.on<&ToggleSwitch::Toggled>(...)`。
+- 也可以直接用核心信号槽：`btn->Connect(btn->Clicked, ...)`。
+- 不存在 `Button::OnClicked`，也不存在链式 `.On(...)`。`Button::Clicked` 只在 `.on<&Button::Clicked>` 这种成员指针位置合法。

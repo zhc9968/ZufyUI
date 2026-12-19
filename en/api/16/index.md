@@ -1,0 +1,2 @@
+- Built-in `ZSignal` for control notifications (click, selection, value change).
+- Custom controls: declare your own `ZSignal<...>` members and `Fire` them.

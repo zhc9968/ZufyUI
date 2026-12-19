@@ -1,0 +1,5 @@
+**Idea provided by the community**: path/file input is more than one TextBox. It needs file/folder/save modes, filters, multi-select, drops, error states and business validation.
+
+**Official implementation**: `PathPicker` invokes the real `FileDialog` Shell API from its right-hand button, accepts drops and offers Cancel/Apply plus a persistent drop Flyout. `FileDropZone` returns extension, count limit and file/folder policy to the caller.
+
+**Official improvements**: generic “invalid path” became structured `ValidationError` values for Empty, InvalidCharacters, NotFound, TypeMismatch and IoError, each with specific text. `SetAllowEmpty` supports workflows where blank is meaningful. The Shell owner is the main window; the topmost Flyout hides first, restores afterwards, and Cancel/Apply close it while bringing the main window back with `ShowActivate(All)`.

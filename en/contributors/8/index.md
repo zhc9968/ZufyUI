@@ -1,0 +1,5 @@
+**Idea provided by the community**: modern applications need InfoBar/Notification, date/time, colour, shortcut recorder, search, tags, pagination, rating, skeleton, stepper, NavigationView, FormField and related pieces instead of rebuilding them in every app.
+
+**Official scope**: information notices, date/time/calendar/range, colour palette, shortcut, search/autocomplete, tags/badges, notifications, pagination, rating, skeleton, stepper, navigation, empty state, Toast/TeachingTip, FormField and SystemTray, while keeping official naming, signals and StyleProvider.
+
+**Official improvements**: Notification close glyphs have no normal fill, deepen on hover and close on mouse-down; NavigationView uses a single-column rounded-button TreeView; form grids honour finite parent width so Date/Color/Tag/Search do not widen pages sideways. The community supplied scenarios and control inventory; the official edition rebuilt the visual details and default Fluent feel.

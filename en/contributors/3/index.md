@@ -1,0 +1,5 @@
+**Idea from the original author**: do not think only in terms of “add another control”. Decompose modern UI into reusable layers: visual resources, input hit testing, popups, data, forms, professional controls, drawing surfaces and vector resources.
+
+**How the official edition used it**: the community eight-layer plan became an official imperative checklist: three-stage `PaintOverride` and brushes/bitmaps, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, common/form controls, professional controls, DrawSurface, VectorGeometry and SystemTray.
+
+**Key boundary**: the planning method was adopted, not the whole community architecture. Every item had to satisfy the official imperative API, reuse the existing `StyleProvider`, preserve default Fluent visuals and avoid implicit bindings or declarative semantics.

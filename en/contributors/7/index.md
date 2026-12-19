@@ -1,0 +1,5 @@
+**Idea provided by the community**: a theme is not a colour table. It needs resources, rules, templates, visual states, scopes and state mapping so applications can define their own visual language.
+
+**What the official edition did not copy**: v2 already has a unique three-layer `StyleProvider` with resource/template/state resolution at app, window, element and part scope. Community `StyleManager` is a second parallel rule/scope model, so adopting it would create two theme systems. It was intentionally not merged.
+
+**What the official edition absorbed**: the principle that every visual layer must be replaceable. The existing provider gained radial gradients, bitmaps, custom brushes, template measure/arrange/paint callbacks, three-stage Background/Content/Overlay `PaintOverride`, value-origin tracking and stricter cache keys. Controls still own drawing, animation, hit testing, scrolling and clipping; providers change visual values only.

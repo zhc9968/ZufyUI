@@ -1,0 +1,5 @@
+**Idea provided by the community**: real desktop apps need logs, code, terminal, hex, JSON, Markdown, image viewing, docking, Ribbon, diagrams and a WebView host, with APIs as independent from one application as possible.
+
+**Retained by the official edition**: `LogViewer`, `CodeEditor`, `TerminalView`, `HexView`, `JsonViewer`, Markdown/Editor, `ImageViewer`, `DockingManager`, `RibbonBar`, `DiagramCanvas` and the WebView2 host adapter.
+
+**Removed or deferred**: PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are private/highly composite strategies and are not official mainline API. FileExplorer became a separately planned ZExplorer-style extension. The official edition also fixed inline code, DiagramCanvas text padding/alignment, and CodeEditor current-line versus selection colours.
