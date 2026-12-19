@@ -301,7 +301,87 @@ python tools/export_ascii.py --force
 - 需要英文/自定义文本：编辑 `tools/ascii_map.json`；`--strings ascii` 把未映射文本替换为 `?`。
 - 详见生成目录的 `README.md` 与 `EXPORT_REPORT.txt`。
 
-## 工程、脚本与项目结构
+## 工程与项目结构
+
+完整的目录职责、每个 `tools/` 脚本的用途、构建/测试产物与缓存布局以及常用工程命令，见独立文档：[工程、脚本与项目结构](https://github.com/zhc9968/ZufyUI/blob/master/docs/ENGINEERING.md)。文档站对应“项目文档 → 工程”。
+
+## 版本历史
+
+> 当前版本：**2.1.2**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
+
+- **2.1.2**：将工程目录、全部脚本职责、构建/测试产物与缓存说明抽为独立“工程”文档，并在文档站“项目文档”下与 README、更新日志同级展示；无运行库行为改动。
+- **2.1.1**：工程化整理与稳定性版本。公共头归位 `src/include/`，仓库收口为 `src/`、`build/`、`docs/`、`tools/` 与忽略的 `temp/` 缓存目录；Demo/Debugger/中间文件/测试 EXE/PDB/日志/结果分目录；39 个 suite 拆成 8 个模块测试 EXE，共享 PCH、增量缓存、并行运行与独立日志；补齐 `SetData` 所有权边界修复（参考 **whrct22（gitee）** 社区分支 commit `dbd351c`）、本地可执行文件旁 dump、质量门禁与 CI。
+- **2.1.0**：最近一次社区能力同步参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>），按社区版八层计划完成纯指令式适配：三阶段 `PaintOverride`、径向/位图/自定义 Brush、Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、完整表单与通用控件、专业数据/文档控件、DrawSurface/VectorGeometry、SystemTray 与独立文件表单；感谢 whrct22（gitee）的贡献。官方主线未引入声明式 UI、绑定、响应式布局或旧系统渲染回退。
+- **2.0.1**：新增应用级 / 单窗口截屏保护（`DisplayAffinity`）与可恢复的无边框全屏；演示加入隐私三态选择、全屏按钮、F11 / Esc。
+- **2.0.0**：新增资源 / 模板 / 状态三层 `StyleProvider` 与 Fluent/Gallery/厂商渐变示例；Card 支持整卡交互、默认不缓存和 `Filled/Outer/OuterInner` 三种阴影；大表面默认 40% 透明度；Row/ComboBox/ScrollViewer 的宽度约束、滚动条特判、滚轮后 Hover 刷新与旧式指数平滑统一修复。
+- **1.31.0**：TableView 精确单元格命中、无滚动恢复选择和滚动偏移读写；Label 动态文本缓存失效修复；ComboBox 下拉几何/命中/宽度统一；菜单 Home/End 与行内方向键跳过不可用项。
+- **1.30.0**：右键菜单支持 Row 横向行（2–6 列、Inline/IconTop、Equal/ContentFit、独立图标/禁用/danger/快捷键/子菜单），新增“右键菜单行”压力测试页。
+- **1.29.2**：自定义标题栏默认显示标题文字和图标（`SetIcon` 同步自定义栏，`SetAppIcon` 补窗口类图标）；Card 默认不再播放悬停动画（需显式启用）；ComboBox 展开层按覆盖层优先命中；正常释放捕获不再误触发指针取消；数据视图列宽变化会失效缓存。
+- **1.29.1**：修复 PageHost EaseOut 反向跳动、动画中命中错位、动画中删页旧索引；接线 `OnPointerCancel`（OLE 拖出豁免）；菜单等非标准窗口恢复 `Opening/Opened`。
+- **1.29.0**：窗口过渡与指针/焦点反馈（光标状态、TextBox/ComboBox/Slider、数据视图滚动条）、菜单回调排队与 PageHost 反向导航、字体继承与布局修正；API 文档清理第 8 章标题和乱码。
+- **1.28.0**：非阻塞 Present / 高刷新帧节拍（opt-in）、私有 DirectWrite 字体集合、UIA provider 生命周期收口（根 provider 断开、WM_DESTROY 清理事件映射）、菜单默认同步非阻塞与帧节拍。
+- **1.27.3**：窗口弹出行为（居中 owner/屏幕、owner 跟随移动、移动边界、关闭原因/拦截、标题栏按钮同步、首帧稳定）。
+- **1.27.2**：窗口裸指针/UIA 崩溃修复；TreeView 末列自动补宽；SplitView 按钮方向/禁用态与全页面滑动切换；托盘点击回退；Drawer 关闭刷新；Card margin；密码框眼睛按钮；MessageBox 高度修复。
+- **1.27.1**：停用实验性独立渲染线程；右键菜单适配非 DWM chrome；修复菜单栏残留 hover、标题栏隐藏/原生标题栏切换后的菜单位置；resize 时同步出帧，避免布局已更新但画面透明；文档清理。
+- **1.27.0**：Win10 Acrylic host backdrop；Win10/Win11 自定义边框与 Snap 阴影修复；`RenderDriver` / WARP 切换与状态栏设备显示；删除公开圆角 API；标题栏字形/最大化状态/拖动动画优化。
+- **1.26.0**：布局测量契约（Grid/Row/Column/Card/Page/ScrollViewer、显式尺寸与 Fill）；ToggleSwitch 拖动切换；Slider 拖动跟手/吸附缓动；Expander 首次展开与折叠再展开修复；UIA provider 生命周期/CFG 崩溃修复；全控件总览页与 280 项自检。
+- **1.25.0**：`Drawer` 侧边抽屉（Overlay / Push / Permanent、四边、圆角遮罩、面板阴影、Esc）；`Window::AddKeyHandler`；信号专项测试与测试改名；`ScrollViewer` 出血跟随内容 bleed。
+- **1.24.0**：信号生命周期（原子存活、队列任务取消、`ZSignal` 非移动）；接收者上下文（`ConnectionOwner`、`UIElement/Window::Connect`）；`ConnectWeak`；成员函数指针改走自由 `Connect`。
+- **1.23.3**：Button 富文本 / 自定义内容 + 下拉模式（Split / Dropdown / Menu）；`SetBackdrop` 默认不再盖住亚克力/云母；ListView 行高除零修复。
+- **1.23.2**：Debug 配置补 `/bigobj`（x64/x86）；全量 Release/Debug 构建通过。
+- **1.23.1**：`PageHost` 测量页面；README/docs 分层；Debugger 入仓；构建脚本去绝对路径；ASCII 导出；WinUI 3 / Fluent Design 图标与文档。
+- **1.23.0**：`HwndView` 原生窗口宿主；`Window` 外部视觉挂载；浮窗同步/性能；`NumberBox` 错误态；数据视图填充。
+- **1.22.1**：布局溢出/对齐；IME/代理对；无障碍 id/命中；焦点框主题；pch/MarkUserColor。
+- **1.22.0**：API 债（默认参数拆重载、`make_*`、`SetScrollableContent`、`HookHandle`）；MessageBox 首击；ScrollViewer 滚动链；SplitView 展开缓动。
+- **1.21.0**：SplitView 折叠；渲染/布局/图表修复；demo 首页/菜单/状态栏；动画口径统一。
+- **1.20.0**：DSL `root`/`add`/`Cell`/`apply`/`Wrap`；`WindowApp` 扩面；`build.ps1`；DSL 测试。
+- **1.19.7**：图表滚动条；NumberBox 滚轮；动画集合悬垂；`Menu::ShowAt`；布局 spacing；数据视图释放；IME；`TODO.md`。
+- **1.19.6**：ListView 勾选框命中；Label 换行宽度；版本单一来源。
+- **1.19.5**：DSL `App`/`WindowApp` + SFINAE 糖 + 图表组合。
+- **1.19.4**：DSL 链式构造；CheckBox 标签裁切；数据视图缓存签名；图表 fill 回退。
+- **1.19.3**：主题系统 + 跟随系统 + 实例显式色优先。
+- **1.19.2**：MenuBar / StatusBar；Menu `onClosed`。
+- **1.19.1**：TextEdit 撤销/重做；拖放；ScrollViewer 视口测量；`Label::SetImageFit`。
+- **1.19.0**：拖放；`Expander`/`SettingsList`；ComboBox 箭头；图表。
+- **1.18.1**：文档/配图更新。
+- **1.18.0**：图表 `ZufyUICharts.h`；`TextEdit`；`PageHost` 延迟释放；文档重整。
+- **1.17.0**：UIA；调试通道；布局权值；Label/Button 自动 ToolTip；TreeView 背景/滚动；标题栏 Pin。
+- **1.15.0**：数据视图虚拟化；跨线程收口；ComboBox 源索引。
+
+> 更早版本（≤ 1.14）见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 路线图
+
+如果你对本库有需求（新控件、平台集成、性能/兼容性等），欢迎提交 [Issue](https://github.com/zhc9968/ZufyUI/issues)（[Gitee](https://gitee.com/zhc9968/ZufyUI/issues)）；作者会尽快响应，通常 3–4 天内。
+
+## 文档
+
+- 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
+- API 参考（中文，126 个短章节）：<https://zhc9968.github.io/ZufyUI/docs/api/>
+- API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/en/api/>
+- 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（站点入口：<https://zhc9968.github.io/ZufyUI/docs/>）
+
+## 第三方代码与致谢
+
+- **v2.1.1 拖放所有权边界修复**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`（<https://gitee.com/whrct22/ZufyUI>，MIT）。官方版手工适配为函数作用域 RAII，并补充空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=TRUE/FALSE` 的独立回归断言；**感谢 whrct22（gitee）的贡献！**
+- **v2.1.0 最近一次社区能力同步**：Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等八层指令式能力的规划、API 形状与交互参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：<https://gitee.com/whrct22/ZufyUI>（MIT）。这些代码没有整包照搬，仍按官方主线的纯指令式结构和主题 Provider 体系重新审核实现。**感谢 whrct22（gitee）的贡献！**
+- 窗口弹窗行为（`Placement`/`MoveBounds`/`CloseReason`、owner 跟随与移动边界、关闭拦截、`DefaultTitleBar` 按钮联动、弹窗首帧）参考并适配自 **whrct22（gitee）** 的 ZufyUI 分支（MIT，早期 commit `33c9d7e`，<https://gitee.com/whrct22/ZufyUI>）。
+- 完整来源、作者与许可证声明见 [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md)。
+
+## 关于
+
+ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
+
+
+
+## 许可证
+
+本项目采用 **MIT** 许可证，详见 [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE)。
+
+---
+
+# 工程、脚本与项目结构
 
 > 目标：打开仓库就能判断“源码在哪、产物去哪、缓存能不能删、改完到底跑哪个脚本”。`src/` 与 `docs/` 是权威源；`build/`、`temp/` 都是可重建产物且不入库。
 
@@ -378,86 +458,17 @@ powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp
 python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 ```
 
-## 版本历史
-
-> 当前版本：**2.1.1**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准）。
-> 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
-
-- **2.1.1**：工程化整理与稳定性版本。公共头归位 `src/include/`，仓库收口为 `src/`、`build/`、`docs/`、`tools/` 与忽略的 `temp/` 缓存目录；Demo/Debugger/中间文件/测试 EXE/PDB/日志/结果分目录；39 个 suite 拆成 8 个模块测试 EXE，共享 PCH、增量缓存、并行运行与独立日志；补齐 `SetData` 所有权边界修复（参考 **whrct22（gitee）** 社区分支 commit `dbd351c`）、本地可执行文件旁 dump、质量门禁与 CI。
-- **2.1.0**：最近一次社区能力同步参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>），按社区版八层计划完成纯指令式适配：三阶段 `PaintOverride`、径向/位图/自定义 Brush、Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、完整表单与通用控件、专业数据/文档控件、DrawSurface/VectorGeometry、SystemTray 与独立文件表单；感谢 whrct22（gitee）的贡献。官方主线未引入声明式 UI、绑定、响应式布局或旧系统渲染回退。
-- **2.0.1**：新增应用级 / 单窗口截屏保护（`DisplayAffinity`）与可恢复的无边框全屏；演示加入隐私三态选择、全屏按钮、F11 / Esc。
-- **2.0.0**：新增资源 / 模板 / 状态三层 `StyleProvider` 与 Fluent/Gallery/厂商渐变示例；Card 支持整卡交互、默认不缓存和 `Filled/Outer/OuterInner` 三种阴影；大表面默认 40% 透明度；Row/ComboBox/ScrollViewer 的宽度约束、滚动条特判、滚轮后 Hover 刷新与旧式指数平滑统一修复。
-- **1.31.0**：TableView 精确单元格命中、无滚动恢复选择和滚动偏移读写；Label 动态文本缓存失效修复；ComboBox 下拉几何/命中/宽度统一；菜单 Home/End 与行内方向键跳过不可用项。
-- **1.30.0**：右键菜单支持 Row 横向行（2–6 列、Inline/IconTop、Equal/ContentFit、独立图标/禁用/danger/快捷键/子菜单），新增“右键菜单行”压力测试页。
-- **1.29.2**：自定义标题栏默认显示标题文字和图标（`SetIcon` 同步自定义栏，`SetAppIcon` 补窗口类图标）；Card 默认不再播放悬停动画（需显式启用）；ComboBox 展开层按覆盖层优先命中；正常释放捕获不再误触发指针取消；数据视图列宽变化会失效缓存。
-- **1.29.1**：修复 PageHost EaseOut 反向跳动、动画中命中错位、动画中删页旧索引；接线 `OnPointerCancel`（OLE 拖出豁免）；菜单等非标准窗口恢复 `Opening/Opened`。
-- **1.29.0**：窗口过渡与指针/焦点反馈（光标状态、TextBox/ComboBox/Slider、数据视图滚动条）、菜单回调排队与 PageHost 反向导航、字体继承与布局修正；API 文档清理第 8 章标题和乱码。
-- **1.28.0**：非阻塞 Present / 高刷新帧节拍（opt-in）、私有 DirectWrite 字体集合、UIA provider 生命周期收口（根 provider 断开、WM_DESTROY 清理事件映射）、菜单默认同步非阻塞与帧节拍。
-- **1.27.3**：窗口弹出行为（居中 owner/屏幕、owner 跟随移动、移动边界、关闭原因/拦截、标题栏按钮同步、首帧稳定）。
-- **1.27.2**：窗口裸指针/UIA 崩溃修复；TreeView 末列自动补宽；SplitView 按钮方向/禁用态与全页面滑动切换；托盘点击回退；Drawer 关闭刷新；Card margin；密码框眼睛按钮；MessageBox 高度修复。
-- **1.27.1**：停用实验性独立渲染线程；右键菜单适配非 DWM chrome；修复菜单栏残留 hover、标题栏隐藏/原生标题栏切换后的菜单位置；resize 时同步出帧，避免布局已更新但画面透明；文档清理。
-- **1.27.0**：Win10 Acrylic host backdrop；Win10/Win11 自定义边框与 Snap 阴影修复；`RenderDriver` / WARP 切换与状态栏设备显示；删除公开圆角 API；标题栏字形/最大化状态/拖动动画优化。
-- **1.26.0**：布局测量契约（Grid/Row/Column/Card/Page/ScrollViewer、显式尺寸与 Fill）；ToggleSwitch 拖动切换；Slider 拖动跟手/吸附缓动；Expander 首次展开与折叠再展开修复；UIA provider 生命周期/CFG 崩溃修复；全控件总览页与 280 项自检。
-- **1.25.0**：`Drawer` 侧边抽屉（Overlay / Push / Permanent、四边、圆角遮罩、面板阴影、Esc）；`Window::AddKeyHandler`；信号专项测试与测试改名；`ScrollViewer` 出血跟随内容 bleed。
-- **1.24.0**：信号生命周期（原子存活、队列任务取消、`ZSignal` 非移动）；接收者上下文（`ConnectionOwner`、`UIElement/Window::Connect`）；`ConnectWeak`；成员函数指针改走自由 `Connect`。
-- **1.23.3**：Button 富文本 / 自定义内容 + 下拉模式（Split / Dropdown / Menu）；`SetBackdrop` 默认不再盖住亚克力/云母；ListView 行高除零修复。
-- **1.23.2**：Debug 配置补 `/bigobj`（x64/x86）；全量 Release/Debug 构建通过。
-- **1.23.1**：`PageHost` 测量页面；README/docs 分层；Debugger 入仓；构建脚本去绝对路径；ASCII 导出；WinUI 3 / Fluent Design 图标与文档。
-- **1.23.0**：`HwndView` 原生窗口宿主；`Window` 外部视觉挂载；浮窗同步/性能；`NumberBox` 错误态；数据视图填充。
-- **1.22.1**：布局溢出/对齐；IME/代理对；无障碍 id/命中；焦点框主题；pch/MarkUserColor。
-- **1.22.0**：API 债（默认参数拆重载、`make_*`、`SetScrollableContent`、`HookHandle`）；MessageBox 首击；ScrollViewer 滚动链；SplitView 展开缓动。
-- **1.21.0**：SplitView 折叠；渲染/布局/图表修复；demo 首页/菜单/状态栏；动画口径统一。
-- **1.20.0**：DSL `root`/`add`/`Cell`/`apply`/`Wrap`；`WindowApp` 扩面；`build.ps1`；DSL 测试。
-- **1.19.7**：图表滚动条；NumberBox 滚轮；动画集合悬垂；`Menu::ShowAt`；布局 spacing；数据视图释放；IME；`TODO.md`。
-- **1.19.6**：ListView 勾选框命中；Label 换行宽度；版本单一来源。
-- **1.19.5**：DSL `App`/`WindowApp` + SFINAE 糖 + 图表组合。
-- **1.19.4**：DSL 链式构造；CheckBox 标签裁切；数据视图缓存签名；图表 fill 回退。
-- **1.19.3**：主题系统 + 跟随系统 + 实例显式色优先。
-- **1.19.2**：MenuBar / StatusBar；Menu `onClosed`。
-- **1.19.1**：TextEdit 撤销/重做；拖放；ScrollViewer 视口测量；`Label::SetImageFit`。
-- **1.19.0**：拖放；`Expander`/`SettingsList`；ComboBox 箭头；图表。
-- **1.18.1**：文档/配图更新。
-- **1.18.0**：图表 `ZufyUICharts.h`；`TextEdit`；`PageHost` 延迟释放；文档重整。
-- **1.17.0**：UIA；调试通道；布局权值；Label/Button 自动 ToolTip；TreeView 背景/滚动；标题栏 Pin。
-- **1.15.0**：数据视图虚拟化；跨线程收口；ComboBox 源索引。
-
-> 更早版本（≤ 1.14）见 [CHANGELOG.md](CHANGELOG.md)。
-
-## 路线图
-
-如果你对本库有需求（新控件、平台集成、性能/兼容性等），欢迎提交 [Issue](https://github.com/zhc9968/ZufyUI/issues)（[Gitee](https://gitee.com/zhc9968/ZufyUI/issues)）；作者会尽快响应，通常 3–4 天内。
-
-## 文档
-
-- 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
-- API 参考（中文，126 个短章节）：<https://zhc9968.github.io/ZufyUI/docs/api/>
-- API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/en/api/>
-- 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（站点入口：<https://zhc9968.github.io/ZufyUI/docs/>）
-
-## 第三方代码与致谢
-
-- **v2.1.1 拖放所有权边界修复**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`（<https://gitee.com/whrct22/ZufyUI>，MIT）。官方版手工适配为函数作用域 RAII，并补充空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=TRUE/FALSE` 的独立回归断言；**感谢 whrct22（gitee）的贡献！**
-- **v2.1.0 最近一次社区能力同步**：Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等八层指令式能力的规划、API 形状与交互参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：<https://gitee.com/whrct22/ZufyUI>（MIT）。这些代码没有整包照搬，仍按官方主线的纯指令式结构和主题 Provider 体系重新审核实现。**感谢 whrct22（gitee）的贡献！**
-- 窗口弹窗行为（`Placement`/`MoveBounds`/`CloseReason`、owner 跟随与移动边界、关闭拦截、`DefaultTitleBar` 按钮联动、弹窗首帧）参考并适配自 **whrct22（gitee）** 的 ZufyUI 分支（MIT，早期 commit `33c9d7e`，<https://gitee.com/whrct22/ZufyUI>）。
-- 完整来源、作者与许可证声明见 [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md)。
-
-## 关于
-
-ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
-
-
-
-## 许可证
-
-本项目采用 **MIT** 许可证，详见 [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE)。
-
 ---
 
 # 更新日志（CHANGELOG）
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.1.1**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.1.2**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-19 — 工程说明独立成章（v2.1.2）
+- **文档导航**：将工程目录、全部 `tools/` 脚本说明、构建/测试产物与缓存布局、常用命令从 README 正文拆为独立文档 [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md)，在文档站“项目文档”下新增与 README、更新日志同级的“工程 / Engineering”入口；README 保留简短入口链接。
+- **范围**：纯文档导航调整，不修改运行库代码、公共 API 或默认 Fluent 行为；`docs/site/` 重新生成。
 
 ### 2026-12-19 — 工程化整理、目录分层与模块测试（v2.1.1）
 - **社区参考与致谢**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径仍按 COM 所有权契约释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`。官方版没有整包照搬，而是手工改为函数作用域 RAII，保留既有效果解析逻辑，并新补空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=FALSE` 与成功路径的回归断言；感谢 whrct22（gitee）的贡献。
@@ -713,7 +724,7 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.1.1`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.1.2`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1166,7 +1177,7 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.1.1**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.1.2**。
 
 ---
 
@@ -4731,6 +4742,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 > 只列**对你写代码有影响**的显著变化。
 
+- **v2.1.2**：纯文档导航版本；工程目录与全部脚本说明独立成“工程”文档页，与 README、更新日志同级；API 与运行库行为无变化。
 - **v2.1.1**：工程化整理与稳定性版本。公共头统一迁入 `src/include/`（包含路径改为加入该目录）；`src/tests/` 拆为共享 PCH/harness + 8 个模块测试 EXE，`tools/run_tests.ps1` 支持增量缓存、并行运行与独立日志；`src/build/demo`、`debugger`、`obj`、`tests` 与 `temp/test-cache` 分离。`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界修复参考自 **whrct22（gitee）** 的社区分支 commit `dbd351c`（<https://gitee.com/whrct22/ZufyUI>）；公共 API 签名与行为保持兼容。
 - **v1.15.0**：数据视图虚拟化（`SetItemCount` 等）+ 隐藏/筛选/可见序排序（源行号 vs 可见序两套坐标）；跨线程/锁语义收口；`ComboBox` 源索引 API；`TreeView::BeginUpdate/SetNodeText`。
 - **v1.17.0**：**UIA 无障碍**（默认开）；**外部调试/自动化通道**（`SetDebugEnabled`，默认关，命令 1~22）；**布局拉伸权值**（`ColumnBox`/`RowBox`/`GridLayout` 按权值分配剩余空间）；**省略文本自动 ToolTip**（Label/Button）；`CaptionButton::Kind::Pin`；`TreeView` 节点 `bgColor`/`Get/SetScrollOffsetY`/`ScrollToNode`；`Window::DefaultBackdropColor` 默认纯白。
@@ -4774,7 +4786,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.1.1`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.1.2`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。

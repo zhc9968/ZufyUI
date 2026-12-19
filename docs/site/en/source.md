@@ -301,7 +301,88 @@ python tools/export_ascii.py --force
 - Add translations in `tools/ascii_map.json`; `--strings ascii` replaces unmapped text with `?`.
 - See the generated `README.md` and `EXPORT_REPORT.txt` for details.
 
-## Engineering, scripts and project layout
+## Engineering and project layout
+
+See the dedicated [Engineering, scripts and project layout](https://github.com/zhc9968/ZufyUI/blob/master/docs/ENGINEERING.en.md) document for every folder, every `tools/` script, build/test/cache output layout and common commands. It is also available under Project Documentation → Engineering in the documentation site.
+
+## Version history
+
+> Current version: **2.1.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`).
+> Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
+
+- **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.
+- **2.1.1**: engineering and stability release. Public headers moved to `src/include/`; the repository is organized around `src/`, `build/`, `docs/`, `tools/` and the ignored `temp/` cache; demo/debugger/objects/test EXEs/PDBs/logs/results have separate folders; 39 suites split into eight module test EXEs with a shared PCH, incremental cache, parallel execution and per-module logs; fixed `SetData` ownership boundaries (referencing commit `dbd351c` from the **whrct22（gitee）** community fork), executable-local dumps, the repository quality gate and CI.
+- **2.1.0**: the latest community capability sync was adapted from the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>) and completes its imperative eight-layer plan: three-stage `PaintOverride`, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.
+- **2.0.1**: adds app-wide/per-window capture protection (`DisplayAffinity`) and restore-aware borderless fullscreen; the demo includes three-state privacy selectors, a fullscreen button, F11 and Esc.
+- **2.0.0**: adds the three-layer resource/template/state `StyleProvider` with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and `Filled/Outer/OuterInner` shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.
+- **1.31.0**: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.
+- **1.30.0**: context menus support Row layouts (2–6 columns, Inline/IconTop, Equal/ContentFit, independent icon/disabled/danger/shortcut/submenu), plus a "Menu Rows" stress-test page.
+- **1.29.2**: custom title bars now show title text and icon by default (`SetIcon` syncs the custom bar; `SetAppIcon` also updates the class icon); Card no longer animates on hover by default (opt in explicitly); ComboBox dropdown lists hit-test as overlays; normal `ReleaseCapture` no longer fires a spurious pointer cancel; data-view column-width changes invalidate the element cache.
+- **1.29.1**: fixed PageHost EaseOut reverse jump, animated hit-test offsets and stale indices after page removal; wired `OnPointerCancel` with an OLE drag-out exemption; restored `Opening/Opened` for menus and other non-DWM windows.
+- **1.29.0**: window transitions and pointer/focus feedback (cursor states, TextBox/ComboBox/Slider, data-view scrollbars), menu callback queueing and PageHost reverse navigation, font inheritance/layout fixes; API doc chapter 8 title and mojibake cleanup.
+- **1.28.0**: opt-in nonblocking Present / high-refresh frame pacing, private DirectWrite font collections, UIA provider lifecycle hardening (root disconnect + WM_DESTROY event-map cleanup), and menus using the same presentation policy by default.
+- **1.27.3**: popup window behavior (center on owner/screen, follow owner movement, move bounds, close reasons/veto, title-bar button sync, reliable first frame).
+- **1.27.2**: window raw-pointer/UIA crash fixes; TreeView last-column auto-stretch; SplitView button direction/disabled state and full-pane slide transition; TrayIcon click fallbacks; Drawer close refresh; Card margins; password eye button; MessageBox height fix.
+- **1.27.1**: disabled the experimental independent render thread; adapted the context menu to non-DWM chrome; fixed stale menu-bar hover and menu placement after title-bar hide/native-frame switches; resize now presents a frame immediately instead of leaving stale/transparent content; docs cleanup.
+- **1.27.0**: Windows 10 Acrylic host backdrop; custom-frame/Snap shadow fixes on Windows 10/11; `RenderDriver` / WARP switching with status-bar device reporting; public corner API removed; title-bar glyph/maximize-state/drag-animation fixes.
+- **1.26.0**: layout measurement contract (Grid/Row/Column/Card/Page/ScrollViewer, explicit sizing and Fill); ToggleSwitch press-drag; Slider immediate drag/snap easing; Expander first-expand and collapse/re-expand fixes; UIA provider lifetime/CFG crash fix; all-controls overlay page and 280 self-tests.
+- **1.25.0**: `Drawer` side panel (Overlay / Push / Permanent, four sides, rounded scrim, panel shadow, Esc); `Window::AddKeyHandler`; signal-focused tests and test rename; `ScrollViewer` bleed follows content bleed.
+- **1.24.0**: signal lifetime (atomic liveness, queued-task cancellation, non-movable `ZSignal`); receiver context (`ConnectionOwner`, `UIElement/Window::Connect`); `ConnectWeak`; member-function pointers now use free `Connect`.
+- **1.23.3**: Button rich content / custom content + drop 2x2 (write-back x open-menu); `SetBackdrop` no longer covers Acrylic/Mica by default; ListView row-height division fix.
+- **1.23.2**: Debug builds now use `/bigobj` (x64/x86); full Release/Debug build matrix passes.
+- **1.23.1**: `PageHost` measures its pages; README/docs layering; Debugger in-repo; build scripts without absolute paths; ASCII export; WinUI 3 / Fluent Design icon and docs.
+- **1.23.0**: `HwndView` native window host; `Window` external visual attachment; overlay sync/performance; `NumberBox` error state; data-view fill.
+- **1.22.1**: layout overflow/alignment; IME/surrogate pairs; accessibility id/hit; focus-ring theme; pch/MarkUserColor.
+- **1.22.0**: API debt (default-arg overloads, `make_*`, `SetScrollableContent`, `HookHandle`); MessageBox first click; ScrollViewer scroll chaining; SplitView expand easing.
+- **1.21.0**: SplitView collapse; render/layout/chart fixes; demo home/menu/status bar; unified animation.
+- **1.20.0**: DSL `root`/`add`/`Cell`/`apply`/`Wrap`; `WindowApp`; `build.ps1`; DSL tests.
+- **1.19.7**: chart scrollbars; NumberBox wheel; anim-set dangling; `Menu::ShowAt`; layout spacing; data-view release; IME; `TODO.md`.
+- **1.19.6**: ListView checkbox hit; Label wrap width; single-source version.
+- **1.19.5**: DSL `App`/`WindowApp` + SFINAE sugar + chart composition.
+- **1.19.4**: DSL chaining; CheckBox label clipping; data-view cache signature; chart fill fallback.
+- **1.19.3**: theme system + follow system + explicit instance colours.
+- **1.19.2**: MenuBar / StatusBar; Menu `onClosed`.
+- **1.19.1**: TextEdit undo/redo; drag & drop; ScrollViewer viewport measure; `Label::SetImageFit`.
+- **1.19.0**: drag & drop; `Expander`/`SettingsList`; ComboBox arrow; charts.
+- **1.18.1**: docs/screenshots update.
+- **1.18.0**: charts `ZufyUICharts.h`; `TextEdit`; `PageHost` deferred release; docs rewrite.
+- **1.17.0**: UIA; debug channel; layout weights; Label/Button auto ToolTip; TreeView bg/scroll; title-bar Pin.
+- **1.15.0**: data-view virtualization; cross-thread cleanup; ComboBox source index.
+
+> Older versions (≤ 1.14) are in [CHANGELOG.en.md](CHANGELOG.en.md).
+
+## Roadmap
+
+If you need something (a control, platform integration, performance/compatibility), please open an [issue](https://github.com/zhc9968/ZufyUI/issues) ([Gitee](https://gitee.com/zhc9968/ZufyUI/issues)); the author usually responds within 3–4 days.
+
+## Documentation
+
+- Repository: GitHub <https://github.com/zhc9968/ZufyUI> · Gitee <https://gitee.com/zhc9968/ZufyUI>
+- Online documentation: <https://zhc9968.github.io/ZufyUI/>
+- API Reference (English, 126 short chapters): <https://zhc9968.github.io/ZufyUI/docs/en/api/>
+- API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/api/>
+- Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (site entry: <https://zhc9968.github.io/ZufyUI/docs/en/>)
+
+## Third-party code and acknowledgements
+
+- **v2.1.1 drag-and-drop ownership boundary fix**: handling `IDataObject::SetData` so a failing path still releases `STGMEDIUM` when `fRelease=TRUE` was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official adaptation uses function-scoped RAII and adds independent regression assertions for null `FORMATETC`, `tymed` mismatch, undersized buffer and `fRelease=TRUE/FALSE`. **Thank you, whrct22（gitee）, for the contribution!**
+- **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: <https://gitee.com/whrct22/ZufyUI> (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
+- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22（gitee）**'s ZufyUI fork (MIT, earlier commit `33c9d7e`, <https://gitee.com/whrct22/ZufyUI>).
+- See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
+
+## About
+
+ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the same name).
+
+
+
+## License
+
+This project is licensed under the **MIT** License; see [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE) for details.
+
+---
+
+# Engineering, scripts and project layout
 
 > Goal: after opening the repository, you should immediately know where sources live, where outputs go, what is safe to delete and which script to run. `src/` and `docs/` are authoritative sources; `build/` and `temp/` are reproducible generated trees and are not committed.
 
@@ -378,87 +459,17 @@ powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp
 python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 ```
 
-## Version history
-
-> Current version: **2.1.1** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`).
-> Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
-
-- **2.1.1**: engineering and stability release. Public headers moved to `src/include/`; the repository is organized around `src/`, `build/`, `docs/`, `tools/` and the ignored `temp/` cache; demo/debugger/objects/test EXEs/PDBs/logs/results have separate folders; 39 suites split into eight module test EXEs with a shared PCH, incremental cache, parallel execution and per-module logs; fixed `SetData` ownership boundaries (referencing commit `dbd351c` from the **whrct22（gitee）** community fork), executable-local dumps, the repository quality gate and CI.
-- **2.1.0**: the latest community capability sync was adapted from the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>) and completes its imperative eight-layer plan: three-stage `PaintOverride`, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.
-- **2.0.1**: adds app-wide/per-window capture protection (`DisplayAffinity`) and restore-aware borderless fullscreen; the demo includes three-state privacy selectors, a fullscreen button, F11 and Esc.
-- **2.0.0**: adds the three-layer resource/template/state `StyleProvider` with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and `Filled/Outer/OuterInner` shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.
-- **1.31.0**: TableView precise cell hit-testing, no-scroll selection restore and scroll-offset access; Label dynamic-text cache invalidation; unified ComboBox dropdown geometry/hit-testing/width; menu Home/End and in-row arrow navigation skip unusable items.
-- **1.30.0**: context menus support Row layouts (2–6 columns, Inline/IconTop, Equal/ContentFit, independent icon/disabled/danger/shortcut/submenu), plus a "Menu Rows" stress-test page.
-- **1.29.2**: custom title bars now show title text and icon by default (`SetIcon` syncs the custom bar; `SetAppIcon` also updates the class icon); Card no longer animates on hover by default (opt in explicitly); ComboBox dropdown lists hit-test as overlays; normal `ReleaseCapture` no longer fires a spurious pointer cancel; data-view column-width changes invalidate the element cache.
-- **1.29.1**: fixed PageHost EaseOut reverse jump, animated hit-test offsets and stale indices after page removal; wired `OnPointerCancel` with an OLE drag-out exemption; restored `Opening/Opened` for menus and other non-DWM windows.
-- **1.29.0**: window transitions and pointer/focus feedback (cursor states, TextBox/ComboBox/Slider, data-view scrollbars), menu callback queueing and PageHost reverse navigation, font inheritance/layout fixes; API doc chapter 8 title and mojibake cleanup.
-- **1.28.0**: opt-in nonblocking Present / high-refresh frame pacing, private DirectWrite font collections, UIA provider lifecycle hardening (root disconnect + WM_DESTROY event-map cleanup), and menus using the same presentation policy by default.
-- **1.27.3**: popup window behavior (center on owner/screen, follow owner movement, move bounds, close reasons/veto, title-bar button sync, reliable first frame).
-- **1.27.2**: window raw-pointer/UIA crash fixes; TreeView last-column auto-stretch; SplitView button direction/disabled state and full-pane slide transition; TrayIcon click fallbacks; Drawer close refresh; Card margins; password eye button; MessageBox height fix.
-- **1.27.1**: disabled the experimental independent render thread; adapted the context menu to non-DWM chrome; fixed stale menu-bar hover and menu placement after title-bar hide/native-frame switches; resize now presents a frame immediately instead of leaving stale/transparent content; docs cleanup.
-- **1.27.0**: Windows 10 Acrylic host backdrop; custom-frame/Snap shadow fixes on Windows 10/11; `RenderDriver` / WARP switching with status-bar device reporting; public corner API removed; title-bar glyph/maximize-state/drag-animation fixes.
-- **1.26.0**: layout measurement contract (Grid/Row/Column/Card/Page/ScrollViewer, explicit sizing and Fill); ToggleSwitch press-drag; Slider immediate drag/snap easing; Expander first-expand and collapse/re-expand fixes; UIA provider lifetime/CFG crash fix; all-controls overlay page and 280 self-tests.
-- **1.25.0**: `Drawer` side panel (Overlay / Push / Permanent, four sides, rounded scrim, panel shadow, Esc); `Window::AddKeyHandler`; signal-focused tests and test rename; `ScrollViewer` bleed follows content bleed.
-- **1.24.0**: signal lifetime (atomic liveness, queued-task cancellation, non-movable `ZSignal`); receiver context (`ConnectionOwner`, `UIElement/Window::Connect`); `ConnectWeak`; member-function pointers now use free `Connect`.
-- **1.23.3**: Button rich content / custom content + drop 2x2 (write-back x open-menu); `SetBackdrop` no longer covers Acrylic/Mica by default; ListView row-height division fix.
-- **1.23.2**: Debug builds now use `/bigobj` (x64/x86); full Release/Debug build matrix passes.
-- **1.23.1**: `PageHost` measures its pages; README/docs layering; Debugger in-repo; build scripts without absolute paths; ASCII export; WinUI 3 / Fluent Design icon and docs.
-- **1.23.0**: `HwndView` native window host; `Window` external visual attachment; overlay sync/performance; `NumberBox` error state; data-view fill.
-- **1.22.1**: layout overflow/alignment; IME/surrogate pairs; accessibility id/hit; focus-ring theme; pch/MarkUserColor.
-- **1.22.0**: API debt (default-arg overloads, `make_*`, `SetScrollableContent`, `HookHandle`); MessageBox first click; ScrollViewer scroll chaining; SplitView expand easing.
-- **1.21.0**: SplitView collapse; render/layout/chart fixes; demo home/menu/status bar; unified animation.
-- **1.20.0**: DSL `root`/`add`/`Cell`/`apply`/`Wrap`; `WindowApp`; `build.ps1`; DSL tests.
-- **1.19.7**: chart scrollbars; NumberBox wheel; anim-set dangling; `Menu::ShowAt`; layout spacing; data-view release; IME; `TODO.md`.
-- **1.19.6**: ListView checkbox hit; Label wrap width; single-source version.
-- **1.19.5**: DSL `App`/`WindowApp` + SFINAE sugar + chart composition.
-- **1.19.4**: DSL chaining; CheckBox label clipping; data-view cache signature; chart fill fallback.
-- **1.19.3**: theme system + follow system + explicit instance colours.
-- **1.19.2**: MenuBar / StatusBar; Menu `onClosed`.
-- **1.19.1**: TextEdit undo/redo; drag & drop; ScrollViewer viewport measure; `Label::SetImageFit`.
-- **1.19.0**: drag & drop; `Expander`/`SettingsList`; ComboBox arrow; charts.
-- **1.18.1**: docs/screenshots update.
-- **1.18.0**: charts `ZufyUICharts.h`; `TextEdit`; `PageHost` deferred release; docs rewrite.
-- **1.17.0**: UIA; debug channel; layout weights; Label/Button auto ToolTip; TreeView bg/scroll; title-bar Pin.
-- **1.15.0**: data-view virtualization; cross-thread cleanup; ComboBox source index.
-
-> Older versions (≤ 1.14) are in [CHANGELOG.en.md](CHANGELOG.en.md).
-
-## Roadmap
-
-If you need something (a control, platform integration, performance/compatibility), please open an [issue](https://github.com/zhc9968/ZufyUI/issues) ([Gitee](https://gitee.com/zhc9968/ZufyUI/issues)); the author usually responds within 3–4 days.
-
-## Documentation
-
-- Repository: GitHub <https://github.com/zhc9968/ZufyUI> · Gitee <https://gitee.com/zhc9968/ZufyUI>
-- Online documentation: <https://zhc9968.github.io/ZufyUI/>
-- API Reference (English, 126 short chapters): <https://zhc9968.github.io/ZufyUI/docs/en/api/>
-- API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/api/>
-- Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (site entry: <https://zhc9968.github.io/ZufyUI/docs/en/>)
-
-## Third-party code and acknowledgements
-
-- **v2.1.1 drag-and-drop ownership boundary fix**: handling `IDataObject::SetData` so a failing path still releases `STGMEDIUM` when `fRelease=TRUE` was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official adaptation uses function-scoped RAII and adds independent regression assertions for null `FORMATETC`, `tymed` mismatch, undersized buffer and `fRelease=TRUE/FALSE`. **Thank you, whrct22（gitee）, for the contribution!**
-- **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: <https://gitee.com/whrct22/ZufyUI> (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
-- The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22（gitee）**'s ZufyUI fork (MIT, earlier commit `33c9d7e`, <https://gitee.com/whrct22/ZufyUI>).
-- See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
-
-## About
-
-ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the same name).
-
-
-
-## License
-
-This project is licensed under the **MIT** License; see [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE) for details.
-
 ---
 
 # Changelog
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.1.1** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.1.2** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-19 — Engineering documentation as a top-level page (v2.1.2)
+- **Documentation navigation**: moved the engineering folder guide, every `tools/` script description, build/test/cache layout and common commands from README into standalone [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md), and added an "Engineering" entry under Project Documentation at the same level as README and Changelog in the documentation site. README now links to the dedicated page.
+- **Scope**: documentation-navigation-only change; no runtime library, public API or default Fluent behavior changes. `docs/site/` was regenerated.
 
 ### 2026-12-19 — Engineering cleanup, layered folders and module tests (v2.1.1)
 - **Community reference and acknowledgement**: the boundary handling that makes `IDataObject::SetData` release `STGMEDIUM` on failing paths when `fRelease=TRUE`, as required by COM ownership, was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition did not copy it wholesale: it was manually adapted to function-scoped RAII while retaining the existing effect parsing, and regression assertions were added for null `FORMATETC`, `tymed` mismatch, undersized buffers, `fRelease=FALSE` and the success path. Thank you, whrct22（gitee）, for the contribution.
@@ -714,7 +725,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.1.1`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.1.2`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1166,7 +1177,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.1.1**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.1.2**.
 
 ---
 
@@ -4733,6 +4744,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 > Only the changes that affect your code are listed.
 
+- **v2.1.2**: documentation-navigation-only release; engineering folders and every script are documented on a standalone Engineering page alongside README and Changelog. No API or runtime behavior change.
 - **v2.1.1**: engineering and stability release. Public headers moved to `src/include/` (add it to the include path); `src/tests/` is split into shared PCH/harness plus eight module test EXEs, with `tools/run_tests.ps1` supporting incremental cache, parallel execution and separate logs; `src`, `build/{demo,debugger,obj,tests}` and `temp/test-cache` are separated. The `IDataObject::SetData` boundary fix that releases `STGMEDIUM` on failing paths when `fRelease=TRUE` references commit `dbd351c` from the **whrct22（gitee）** community fork (<https://gitee.com/whrct22/ZufyUI>); public API signatures and behavior remain compatible.
 - **v1.15.0**: data-view virtualization (`SetItemCount` etc.) + hide/filter/visible-order sort (two coordinate systems); cross-thread/locking hardening; `ComboBox` source-index API; `TreeView::BeginUpdate/SetNodeText`.
 - **v1.17.0**: **UIA accessibility** (on by default); **external debug/automation channel** (`SetDebugEnabled`, off by default, commands 1~22); **layout stretch weights** (`ColumnBox`/`RowBox`/`GridLayout` distribute leftover by weight); **automatic ellipsis tooltips** (Label/Button); `CaptionButton::Kind::Pin`; `TreeView` node `bgColor` / `Get/SetScrollOffsetY` / `ScrollToNode`; `Window::DefaultBackdropColor` pure white.
@@ -4776,7 +4788,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.1.1`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.1.2`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

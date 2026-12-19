@@ -2,7 +2,11 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.1.1**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.1.2**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-19 — 工程说明独立成章（v2.1.2）
+- **文档导航**：将工程目录、全部 `tools/` 脚本说明、构建/测试产物与缓存布局、常用命令从 README 正文拆为独立文档 [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md)，在文档站“项目文档”下新增与 README、更新日志同级的“工程 / Engineering”入口；README 保留简短入口链接。
+- **范围**：纯文档导航调整，不修改运行库代码、公共 API 或默认 Fluent 行为；`docs/site/` 重新生成。
 
 ### 2026-12-19 — 工程化整理、目录分层与模块测试（v2.1.1）
 - **社区参考与致谢**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径仍按 COM 所有权契约释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`。官方版没有整包照搬，而是手工改为函数作用域 RAII，保留既有效果解析逻辑，并新补空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=FALSE` 与成功路径的回归断言；感谢 whrct22（gitee）的贡献。

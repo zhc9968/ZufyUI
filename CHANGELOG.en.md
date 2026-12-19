@@ -2,7 +2,11 @@
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.1.1** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.1.2** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-19 — Engineering documentation as a top-level page (v2.1.2)
+- **Documentation navigation**: moved the engineering folder guide, every `tools/` script description, build/test/cache layout and common commands from README into standalone [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md), and added an "Engineering" entry under Project Documentation at the same level as README and Changelog in the documentation site. README now links to the dedicated page.
+- **Scope**: documentation-navigation-only change; no runtime library, public API or default Fluent behavior changes. `docs/site/` was regenerated.
 
 ### 2026-12-19 — Engineering cleanup, layered folders and module tests (v2.1.1)
 - **Community reference and acknowledgement**: the boundary handling that makes `IDataObject::SetData` release `STGMEDIUM` on failing paths when `fRelease=TRUE`, as required by COM ownership, was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition did not copy it wholesale: it was manually adapted to function-scoped RAII while retaining the existing effect parsing, and regression assertions were added for null `FORMATETC`, `tymed` mismatch, undersized buffers, `fRelease=FALSE` and the success path. Thank you, whrct22（gitee）, for the contribution.

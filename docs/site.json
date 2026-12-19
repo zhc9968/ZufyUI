@@ -75,9 +75,15 @@
       "items": [
         {
           "title": "README",
-          "description": "快速开始、功能总览、构建、工程目录与每个脚本的作用。",
+          "description": "快速开始、功能总览、构建与发布说明。",
           "source": "../README.md",
           "route": "readme/"
+        },
+        {
+          "title": "工程",
+          "description": "工程目录职责、每个 tools/ 脚本的作用、构建测试产物与常用命令。",
+          "source": "ENGINEERING.md",
+          "route": "engineering/"
         },
         {
           "title": "更新日志",
@@ -185,9 +191,15 @@
           "items": [
             {
               "title": "README",
-              "description": "Quick start, feature overview, build, engineering folders and every script's role.",
+              "description": "Quick start, feature overview, build and release notes.",
               "source": "../README.en.md",
               "route": "readme/"
+            },
+            {
+              "title": "Engineering",
+              "description": "Folder responsibilities, every tools/ script, build/test outputs and common commands.",
+              "source": "ENGINEERING.en.md",
+              "route": "engineering/"
             },
             {
               "title": "Changelog",
