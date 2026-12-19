@@ -1,5 +1,5 @@
-**Idea provided by the community**: dates and times need dedicated year/month/day and hour/minute/second editing, ranges, precision and accessible display rather than concatenating TextBox strings.
+**Idea provided by the original author**: an address bar needs segments, separators, long-path elision, an overflow menu and blank-area editing without forcing users to find a separate edit button.
 
-**Official implementation**: DatePicker provides 6×7 days, 4×3 month previews, 12-year pages and numeric year input. TimePicker provides a large preview, equal-width time fields and a Now/Cancel/Apply row.
+**How the official edition transformed it**: while following the community Breadcrumb direction, the official edition also matched the ZExplorer address-bar shape and removed the filesystem dependency: `SetPathCodec` injects text ↔ logical-segment parsing/formatting and `SetPathValidator` injects arbitrary validation.
 
-**Official improvements**: Year/Month/Day precision plus full date bounds; Hour/Minute/Second precision plus full time bounds; unavailable cells are blank, navigation disables at limits, invalid submits are rejected; layer switches clip, scale and slide with outgoing layers excluded from hit testing. The year snapshot later had to refresh `childrenView_` immediately for first-frame state, and deterministic animation-clock regressions were added.
+**Official improvements**: clicking a segment navigates; only the trailing blank area enters editing; the first edit exposes the full path instead of one letter; leading icon/text are replaceable; errors are queryable; non-filesystem paths such as `::` work. It borrows the generic-address-bar intent and produces an independent official API and interaction.

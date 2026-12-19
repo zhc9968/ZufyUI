@@ -305,11 +305,14 @@ python tools/export_ascii.py --force
 
 完整的目录职责、每个 `tools/` 脚本的用途、构建/测试产物与缓存布局以及常用工程命令，见独立文档：[工程、脚本与项目结构](https://github.com/zhc9968/ZufyUI/blob/master/docs/ENGINEERING.md)。文档站对应“项目文档 → 工程”。
 
+v2.2.0 把实现按 `core / style / platform / drawing / controls / data / charts / services / professional / dsl` 单向分层拆入 `src/include/ZufyUI/`，旧聚合头保持兼容；默认仍为纯 header-only。需要缩短增量编译时可直接包含所需模块头，或使用 CMake 的 `ZufyUI::Core / Controls / Data / …` 目标；MSVC 下的可选 C++20 named modules（`ZufyUI.Core / Widgets / Data / Professional`）由 `tools/build_modules.ps1` 独立启用，不改变默认构建路线。
+
 ## 版本历史
 
-> 当前版本：**2.1.2**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.2.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.2.0**：纯重构的模块化版本。把 11k/15k/7k 行的三个聚合实现拆成 43 个职责模块头 + 1 个 Window 续篇，按六层单向依赖收口；新增 CMake 模块目标与 smoke、5-TU 跨模块链接验收、可选 MSVC C++20 named modules（带增量缓存）、依赖图门禁、编译基准与工程文档；公共聚合头、API 签名、默认 Fluent 外观和运行行为均不变。
 - **2.1.2**：将工程目录、全部脚本职责、构建/测试产物与缓存说明抽为独立“工程”文档，并在文档站“项目文档”下与 README、更新日志同级展示；无运行库行为改动。
 - **2.1.1**：工程化整理与稳定性版本。公共头归位 `src/include/`，仓库收口为 `src/`、`build/`、`docs/`、`tools/` 与忽略的 `temp/` 缓存目录；Demo/Debugger/中间文件/测试 EXE/PDB/日志/结果分目录；39 个 suite 拆成 8 个模块测试 EXE，共享 PCH、增量缓存、并行运行与独立日志；补齐 `SetData` 所有权边界修复（参考 **whrct22（gitee）** 社区分支 commit `dbd351c`）、本地可执行文件旁 dump、质量门禁与 CI。
 - **2.1.0**：最近一次社区能力同步参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>），按社区版八层计划完成纯指令式适配：三阶段 `PaintOverride`、径向/位图/自定义 Brush、Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、完整表单与通用控件、专业数据/文档控件、DrawSurface/VectorGeometry、SystemTray 与独立文件表单；感谢 whrct22（gitee）的贡献。官方主线未引入声明式 UI、绑定、响应式布局或旧系统渲染回退。
@@ -364,6 +367,7 @@ python tools/export_ascii.py --force
 
 ## 第三方代码与致谢
 
+- **v2.2.0 模块化工程方向**：按职责拆分实现、保留公共聚合入口并评估可选 C++20 modules 的思路参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）的模块化整理。官方版未复制其源码或声明式架构，而是从官方聚合头手工拆分、重新划分单向依赖并补齐独立验证；**感谢 whrct22（gitee）的工程分享与贡献！**
 - **v2.1.1 拖放所有权边界修复**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`（<https://gitee.com/whrct22/ZufyUI>，MIT）。官方版手工适配为函数作用域 RAII，并补充空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=TRUE/FALSE` 的独立回归断言；**感谢 whrct22（gitee）的贡献！**
 - **v2.1.0 最近一次社区能力同步**：Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等八层指令式能力的规划、API 形状与交互参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：<https://gitee.com/whrct22/ZufyUI>（MIT）。这些代码没有整包照搬，仍按官方主线的纯指令式结构和主题 Provider 体系重新审核实现。**感谢 whrct22（gitee）的贡献！**
 - 窗口弹窗行为（`Placement`/`MoveBounds`/`CloseReason`、owner 跟随与移动边界、关闭拦截、`DefaultTitleBar` 按钮联动、弹窗首帧）参考并适配自 **whrct22（gitee）** 的 ZufyUI 分支（MIT，早期 commit `33c9d7e`，<https://gitee.com/whrct22/ZufyUI>）。
@@ -389,12 +393,21 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 
 | 路径 | 作用 | 是否提交 |
 |---|---|---|
-| `src/include/` | 全部公共头文件（`ZufyUI.h`、`ZufyUIWidgets.h`、`ZDataViewer.h` 等）；使用库时把此目录加入包含路径 | 是 |
+| `src/include/` | 公共兼容聚合头（`ZufyUI.h`、`ZufyUIWidgets.h`、`ZDataViewer.h`、`ZufyUIWindowTool.h`、`ZufyUIProfessional.h`、`ZufyUIDsl.h` 等）；使用库时把此目录加入包含路径 | 是 |
+| `src/include/ZufyUI/core/` | 基础类型、信号、样式桥、UIElement、布局、PageHost、菜单、Window、Application；`WindowAccessibility.inl` 是 `Window.h` 自带的 UIA/调试实现续篇 | 是 |
+| `src/include/ZufyUI/style/`、`platform/`、`drawing/` | Style；拖放/输入/原生 HWND 宿主；图片、矢量与 DrawSurface（`Drawing` 目标只含低层图片/矢量，`Draw.h` 归 `Controls` 目标） | 是 |
+| `src/include/ZufyUI/controls/` | 按控件族拆分的 12 个头：WidgetBase、基础控件、组合开关、输入滚动、导航分栏、抽屉文本设置、菜单面板、Flyout、反馈、日期时间、扩展表单、Icons | 是 |
+| `src/include/ZufyUI/data/`、`charts/` | ViewCore、ListView、TableView、TreeView、DataGrid 与 Charts | 是 |
+| `src/include/ZufyUI/services/`、`professional/`、`dsl/` | 窗口工具/标题栏/对话框、专业控件与指令式 DSL | 是 |
+| `src/include/ZufyUI/modules/` | 可选 C++20 named modules（`ZufyUI.Core/Widgets/Data/Professional.ixx`）与 `ModuleData.h` 头单元聚合器；默认 header-only 构建不依赖它 | 是 |
 | `src/demo/` | Gallery Demo 的 `ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
-| `src/tests/` | 测试公共设施：`test_pch.h/cpp`（共享 PCH）、`test_harness.h`（CHECK / PumpUntil / 独立运行入口） | 是 |
-| `src/tests/modules/` | 按模块拆分的 8 个测试源：core-layout、async、controls、style-safety、signals、flyout、input-controls、professional | 是 |
+| `src/tests/` | 测试公共设施 `test_pch.h/cpp`、`test_harness.h`，以及 CMake/命名模块冒烟源 | 是 |
+| `src/tests/modules/` | 按模块拆分的 8 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、professional | 是 |
+| `src/tests/multi_tu/` | 五个独立编译单元（core/controls/data/professional/main），只包含各自最小模块头后链接，验证 ODR、内联状态与依赖闭合 | 是 |
+| `src/tests/benchmarks/` | 聚焦 Core 与聚合 Widgets 的干净编译探针；仅供 `benchmark_build.ps1` 使用 | 是 |
 | `src/ZufyUIDebugger/` | 进程外调试器（UIA + 调试通道）的工程与源码 | 是 |
-| `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj` | 解决方案与 Demo 工程入口 | 是 |
+| `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj` | MSBuild 解决方案与 Demo 工程入口 | 是 |
+| `src/CMakeLists.txt`、`src/CMakePresets.json` | CMake 3.28+ 模块化 INTERFACE 目标、三个 smoke 与可选命名模块构建入口 | 是 |
 | `tools/` | 构建、测试、诊断、文档和发布辅助脚本；脚本统一用 `$PSScriptRoot`/相对路径定位仓库 | 是 |
 | `docs/src/` | API、附加信息、第三方贡献的 Markdown 源：`API*.md`、`APPENDIX*.md`、`CONTRIBUTORS*.md` | 是 |
 | `docs/site/` | 由 `tools/build_docs.py` 生成的正式静态文档站，发布时整体同步到 gh-pages | 是 |
@@ -406,17 +419,34 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 | `build/demo/<平台>/<配置>/` | Demo 构建结果：`ZufyUI.exe`、Debug PDB、`SystemDump/` | 否 |
 | `build/debugger/<平台>/<配置>/` | `ZufyUIDebugger.exe` 及其 Debug PDB | 否 |
 | `build/obj/<项目>/<平台>/<配置>/` | MSBuild 生成的 `.obj/.tlog/.pch` 等中间文件 | 否 |
+| `build/cmake/` | CMake 配置/构建目录、`bin/<配置>/` smoke 可执行文件、可选 C++20 modules 的 IFC/OBJ 缓存与编译基准 `benchmarks/latest.json` | 否 |
 | `build/tests/bin/<平台>/<配置>/` | 8 个测试模块编译出的独立 EXE（四配置共 32 个） | 否 |
 | `build/tests/symbols/<平台>/<配置>/` | 测试模块的 Debug PDB（与 EXE 分开放） | 否 |
 | `build/tests/logs/<平台>/<配置>/<run-id>/` | 每次运行的逐模块 stdout/stderr 与 `compile/` 编译日志 | 否 |
 | `build/tests/results/<平台>/<配置>/` | 每次运行的 `summary.txt`、`latest.txt`、`latest-log.txt` | 否 |
-| `build/tests/helpers/` | 预留给测试辅助程序，和测试 EXE/日志/符号隔离 | 否 |
+| `build/tests/helpers/` | 多 TU 等测试辅助程序，和主测试 EXE/日志/符号隔离 | 否 |
 | `temp/test-cache/<平台>/<配置>/` | 共享测试 PCH、模块 `.obj`、哈希戳，供增量编译复用 | 否 |
+| `temp/benchmarks/` | 编译基准的临时 OBJ 与日志 | 否 |
 | `temp/ascii/` | `export_ascii.py` 默认生成的纯 ASCII 临时分发副本 | 否 |
 | `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板与 GitHub Actions CI | 是 |
 | 仓库根文件 | `AGENTS.md` 工程/协作硬规则、`TODO.md` 权威待办、`CHANGELOG*.md`、`README*.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` | 是 |
 
-`build/` 只允许出现 `demo/`、`debugger/`、`obj/`、`tests/` 四个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
+`build/` 只允许出现 `cmake/`、`demo/`、`debugger/`、`obj/`、`tests/` 五个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
+
+### 模块分层与兼容路线
+
+默认构建仍是纯 header-only：旧聚合头继续作为兼容入口，所有既有 `#include`、签名、信号与默认 Fluent 行为不变。内部实现按依赖单向分层，`tools/check_modules.py` 会拒绝未分类头、向上依赖、兼容头反向包含、循环与缺失的命名模块接口：
+
+| 层 | 目录 | 规则 |
+|---|---|---|
+| L0 | `core/`、`style/`、启动所需的 `FrameClock.h`/`Acrylic.h` | 不依赖控件或高层服务；UIA/调试桥属于 Window 核心契约 |
+| L1 | `platform/`、`drawing/Images.h`、`drawing/Vector.h` | 依赖 L0 |
+| L2 | `controls/`（含 `drawing/Draw.h`） | 依赖 L0-L1；每个控件族按实际使用包含下层头 |
+| L3 | `data/`、`charts/` | 依赖 L0-L2 |
+| L4 | `services/`、`professional/` | 依赖 L0-L3 |
+| L5 | `dsl/` | 只提供指令式语法糖，依赖 L0-L4 |
+
+CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`。可选 C++20 路线由 `src/include/ZufyUI/modules/*.ixx` 导出 `ZufyUI.Core / Widgets / Data / Professional`；Windows SDK 的 WRL inline static 由独立 bridge TU 补齐，`d2d1helper.h` 的内部链接常量由导入方普通包含处理，不强迫默认用户切换构建方式。
 
 ### 所有脚本与工具
 
@@ -425,11 +455,15 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 | `tools/build.ps1` | 一键工程入口：BOM 检查 → 构建 Demo → 构建 ZufyUIDebugger → 调用测试脚本；支持 `-Configuration Release/Debug`、`-Platform x64/x86`、`-SkipDebugger`、`-SkipTests`、`-ForceTestRebuild` |
 | `tools/run_tests.ps1` | 多模块测试构建与运行器：共享 PCH 缓存、按模块增量编译、并行运行、失败隔离、日志/结果保留；支持 `-Suite`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`、`-BuildParallel` |
 | `tools/check_repo.ps1` | 发布/提交前质量门禁：API 中英代码块 parity、BOM、目录布局、`build` 卫生、PowerShell ASCII/语法、Python 语法、diff 空白、`docs/site` 内部链接扫描；可加 `-SkipDocs` 快跑 |
+| `tools/check_modules.py` | 静态校验 44 个模块头/续篇的归属层、引用目标、向上依赖、循环和可选 `.ixx` 接口声明；由 `check_repo.ps1` 调用 |
 | `tools/clean_build.ps1` | 安全清理 `build/`（加 `-IncludeTemp` 同时清理 `temp/`）：确认进程未占用并校验删除路径均在目标目录内 |
 | `tools/ensure_bom.ps1` | 给缺 BOM 且含非 ASCII 的 C++/PowerShell 源码补 UTF-8 BOM；`-Check` 只检查不写入，`-Root` 可指定根目录 |
 | `tools/configure_dumps.ps1` | 管理员 PowerShell 下把 WER `LocalDumps\ZufyUI.exe` 的 `DumpFolder` 指到 `build/demo/<平台>/<配置>/SystemDump/`，保留既有 DumpCount/DumpType；非管理员会提示目标路径并退出 2 |
-| `tools/vs_tools.ps1` | 供其他脚本 dot-source 的 VS 工具链定位函数：通过 vswhere / `VSINSTALLDIR` 解析 VS、MSBuild 与 `vcvars*.bat`，不写死安装路径 |
-| `tools/build_docs.py` | 文档站包装器：读取 `src/include/ZufyUI.h` 版本、选 `docs/site.json`、调用通用 md2html，并固定输出到 `docs/site/`；支持 `--lang zh/en/both` |
+| `tools/vs_tools.ps1` | 供其他脚本 dot-source 的 VS 工具链定位函数：通过 vswhere / `VSINSTALLDIR` 解析 VS、MSBuild、CMake 与 `vcvars*.bat`，不写死安装路径 |
+| `tools/run_multi_tu_test.ps1` | 无共享 PCH 地并行编译 5 个独立 TU，按 core/controls/data/professional 边界链接并运行 ODR/依赖闭合冒烟 |
+| `tools/build_modules.ps1` | 可选 MSVC C++20 named modules：编译/缓存 header units 与四个模块 IFC，编译 WRL bridge，构建并运行 `module_smoke.exe`；支持 `-ForceRebuild` 与 x64/x86、Release/Debug |
+| `tools/benchmark_build.ps1` | 记录热缓存测试准备、PCH 下单模块编译、干净 Core 探针与聚合 Widgets 探针耗时，输出 `build/cmake/benchmarks/latest.json` |
+| `tools/build_docs.py` | 文档站包装器：读取 `src/include/ZufyUI/core/Foundation.h` 版本、选 `docs/site.json`、调用通用 md2html，并固定输出到 `docs/site/`；支持 `--lang zh/en/both` |
 | `tools/check_api_parity.py` | 校验 `docs/src/API.md` 与 `API.en.md` 各章节代码块的方法集合与行数一致 |
 | `tools/export_ascii.py` | 生成纯 ASCII、无 BOM 的临时源码/文档导出（默认 `temp/ascii/`）；保留字符串转义并输出 `EXPORT_REPORT.txt` |
 | `tools/make_icon.py` | 生成 `docs/icon.{png,ico,svg}` 与 `src/demo/{ZufyUI.ico,small.ico}` 草稿图标 |
@@ -454,6 +488,18 @@ powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -BuildOnly
 powershell -ExecutionPolicy Bypass -File tools/check_repo.ps1 -SkipDocs
 powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp
 
+# CMake 目标与 smoke（使用 Visual Studio 生成器；也可通过 CMakePresets）
+cmake -S src -B build/cmake/local-x64 -A x64
+cmake --build build/cmake/local-x64 --config Release --parallel
+.\build\cmake\bin\Release\zufyui_cmake_core_smoke.exe
+.\build\cmake\bin\Release\zufyui_cmake_data_smoke.exe
+.\build\cmake\bin\Release\zufyui_cmake_smoke.exe
+
+# 多 TU 边界验证 / 可选 C++20 named modules / 编译基准
+powershell -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release
+powershell -ExecutionPolicy Bypass -File tools/build_modules.ps1 -Platform x64 -Configuration Release
+powershell -ExecutionPolicy Bypass -File tools/benchmark_build.ps1 -Platform x64 -Configuration Release
+
 # 重新生成文档站（固定写回 docs/site）
 python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 ```
@@ -464,7 +510,18 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.1.2**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.2.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-20 — 模块化源码分层、CMake 与可选 C++20 模块（v2.2.0）
+- **社区参考与致谢**：v2.2.0 的“按职责把单体实现拆入模块目录、保留公共聚合入口并评估可选 C++20 modules”的方向参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）及其整合分支的模块化思路。官方版没有复制社区代码或引入其声明式 UI、StyleManager、ViewModel 与响应式路线，而是以官方聚合头源码为唯一基线手工拆分、审核和验证；感谢 whrct22（gitee）持续提供工程思路。
+- **源码分层**：原 11,488 行 `ZufyUI.h`、15,520 行 `ZufyUIWidgets.h`、7,276 行 `ZDataViewer.h` 等单体拆入 `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`，形成 43 个职责模块头 + `core/WindowAccessibility.inl` 续篇；所有旧公共头保留为兼容聚合入口，位置、包含路径、公开签名、信号和默认 Fluent 行为不变。
+- **最小依赖与根因修正**：`ViewCore.h` 不再为 `Label` 整包拉入扩展表单；`ListView.h` 按实际使用包含 `InputScrollingControls.h`（`CheckBox`），`DataGrid.h` 包含 `ExtraFormControls.h`（`NavigationView`）；`WidgetBase.h` 只保留图片基础，`BasicControls.h` 自己包含拖放实现。UIA/调试通道原本只在高层 `WindowTool.h` 定义，导致真实分模块链接缺符号；现下沉为 Core 自己的 `WindowAccessibility.inl`，由 `Window.h` 收口，彻底闭合 Core 依赖。
+- **CMake 双构建图**：新增 `src/CMakeLists.txt`、`src/CMakePresets.json` 与 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` INTERFACE 目标；新增 Core、Data、All 三个可执行 smoke。`Drawing` 只承载低层 Images/Vector；依赖输入与控件的 `Draw.h` 归 `Controls` 目标，避免目标循环。MSBuild 发布脚本保持原入口。
+- **多 TU 与依赖门禁**：`src/tests/multi_tu/` 改为五个独立编译单元，分别只包含 `core/Application.h`、`controls/BasicControls.h`、`data/ListView.h`、`professional/Professional.h` 与 `core/StyleBridge.h`，不经过聚合头、无共享 PCH，验证 inline 主题状态与跨模块链接。新增 `tools/check_modules.py` 校验 44 个模块头/续篇的层归属、向上依赖、兼容头反向包含、循环和 `.ixx` 声明，并接入 `check_repo.ps1`。
+- **可选 C++20 named modules**：`modules/` 提供 `ZufyUI.Core / Widgets / Data / Professional` 与 `ModuleData.h` 头单元聚合器；`tools/build_modules.ps1` 编译并缓存 header units 与模块 IFC，按内容哈希增量失效，处理 Windows SDK WRL inline static 的独立 bridge TU，并分别导入四个模块运行 `module_smoke.exe`。默认 header-only 路线完全不依赖此功能。
+- **编译基准与工具链**：新增 `tools/benchmark_build.ps1` 与干净编译探针，记录热测试缓存准备、共享 PCH 下单测试模块、聚焦 Core 与聚合 Widgets 的耗时，结果写入 ignore 的 `build/cmake/benchmarks/latest.json`；`vs_tools.ps1` 增加 `Resolve-CMake`，CI 增加 CMake smoke、multi-TU 与 x64 named-module 验证。
+- **文档与版本**：工程、脚本、目录页面同步模块六层图、CMake/module 命令与 `build/cmake`/`temp/benchmarks` 布局；README、API 头文件章节、APPENDIX、AGENTS、TODO 同步。版本唯一来源随实现迁至 `src/include/ZufyUI/core/Foundation.h`，`build_docs.py`/`export_ascii.py` 同步读取该路径；ASCII 导出递归收录 `.h/.inl/.ixx`、新测试、CMake 与脚本。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 8 个模块的 16468 项自测（每配置 0 失败，四配置合计 65,872 项）；静态门禁确认 17 个公共 facade、44 个模块头/续篇、六层无环且 API 双语代码块一致。CMake 的 Core/Data/All 三个 smoke、multi-TU 的 x64 Release/Debug 与 x86 Release、x64 Release/Debug 的四个 C++20 named modules 均通过；Release 模块缓存复跑全部 header-unit/interface cache hit。基准实测 x64 Release：热测试缓存准备 615 ms、共享 PCH 下单模块 6.77 s、干净 Core 探针 10.32 s、聚合 Widgets 探针 14.63 s（聚焦包含耗时降低 29.5%，对应同一机器同轮测试）。
 
 ### 2026-12-19 — 工程说明独立成章（v2.1.2）
 - **文档导航**：将工程目录、全部 `tools/` 脚本说明、构建/测试产物与缓存布局、常用命令从 README 正文拆为独立文档 [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md)，在文档站“项目文档”下新增与 README、更新日志同级的“工程 / Engineering”入口；README 保留简短入口链接。
@@ -724,7 +781,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.1.2`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.2.0`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1177,7 +1234,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.1.2**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.2.0**。
 
 ---
 
@@ -1194,16 +1251,17 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 # 命名空间与头文件
 
 - 所有内容位于 `namespace ZufyUI`。
-- 公共头文件统一位于 `src/include/`：把该目录加入包含路径即可；完整目录职责、每个 `tools/` 脚本用途以及常用工程命令见 README「工程、脚本与项目结构」章节。
-- 头文件**按使用分层**：
+- 公共兼容头统一位于 `src/include/`：把该目录加入包含路径即可；完整目录职责、每个 `tools/` 脚本用途以及常用工程命令见独立“工程”文档。
+- v2.2.0 起真实实现按层位于 `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`；旧的聚合头只按依赖顺序转发，全部既有 `#include` 保持兼容，默认仍是纯 header-only。`WindowAccessibility.inl` 由 `src/include/ZufyUI/core/Window.h` 自行包含，不是独立入口。
+- 兼容头职责：
   - `ZufyUI.h`：核心——类型 / 信号槽 / 字体 / 元素基类 / 布局 / 菜单 / 窗口。
-  - `ZufyUIAcrylic.h`：手写 DComp 合成效果 + 官方亚克力/云母配方（由 `ZufyUI.h` 包含）。
-  - `ZufyUIWidgets.h`：基础控件（Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/图标…），内部 `#include "ZufyUI.h"`。
-  - `ZDataViewer.h`：数据视图（ListView/TableView/TreeView），依赖前两者。
-  - `ZufyUICharts.h`：**图表（BarChart/LineChart/PieChart）**，依赖 `ZufyUI.h`。
+  - `ZufyUIAcrylic.h`：手写 DComp 合成效果 + 官方亚克力/云母配方（由核心启动层包含）。
+  - `ZufyUIWidgets.h`：控件族聚合入口（Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/图标…）。
+  - `ZDataViewer.h`：数据视图（ListView/TableView/TreeView/DataGrid）。
+  - `ZufyUICharts.h`：**图表（BarChart/LineChart/PieChart）**。
   - `ZufyUIImages.h`：`Image` / `ImageManager`（图片加载与设备缓存）。
   - `ZufyUIIcons.h`：`FontIcon` 字形控件（`Icon` 枚举本身在 `ZufyUIWidgets.h`）。
-  - `ZufyUIWindowTool.h`：窗口周边（标题栏 / MessageBox / 托盘 / 系统对话框 / 无障碍提供程序 / 调试通道）；**自 v1.20.0 起自身包含 `ZufyUIWidgets.h`**，可单独包含；末尾包含 `ZufyUIHwndView.h`。
+  - `ZufyUIWindowTool.h`：窗口周边（标题栏 / MessageBox / 托盘 / 系统对话框 / 主题桥）；UIA 与调试通道实现自 v2.2.0 归回核心 `WindowAccessibility.inl`，不再要求 Core 反向依赖此高层头。
   - `ZufyUIHwndView.h`：原生 HWND 宿主 `HwndView`（WebView2 / 摄像头 / 第三方 / 进程外窗口）。
   - `ZufyUIDragDrop.h`：拖放（由 `ZufyUI.h` 末尾包含）。
   - `ZufyUIInput.h`：`HitShape` 几何/透明位图命中和 `InputLayers` 输入层路由。
@@ -1211,6 +1269,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
   - `ZufyUIDraw.h`：纯 C++ 指令式多图层 `DrawSurface`；`ZufyUIVector.h`：紧凑归一化矢量路径 `VectorGeometry`。
   - `ZufyUIDsl.h`：可选**链式构造 DSL**（纯附加，不修改任何现有控件）。
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
+- CMake 目标为 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`；`Drawing` 只含低层图片/矢量，`Draw.h` 随依赖放入 `Controls`。可选 C++20 named modules 导出 `ZufyUI.Core / Widgets / Data / Professional`，用 `tools/build_modules.ps1` 启用，不改变默认 header-only 构建。
 - **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交；详见 README「纯 ASCII 导出」）。
 
 ---
@@ -4742,6 +4801,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 > 只列**对你写代码有影响**的显著变化。
 
+- **v2.2.0**：纯重构模块化版本，不新增业务控件、不改公共 API 或默认 Fluent 外观。实现拆入 `src/include/ZufyUI/<模块>/`，旧聚合头保持兼容；新增 CMake `ZufyUI::*` 目标、可选 C++20 named modules、5-TU 链接测试、依赖图门禁与编译基准。聚焦包含只需引入实际使用的模块头。
 - **v2.1.2**：纯文档导航版本；工程目录与全部脚本说明独立成“工程”文档页，与 README、更新日志同级；API 与运行库行为无变化。
 - **v2.1.1**：工程化整理与稳定性版本。公共头统一迁入 `src/include/`（包含路径改为加入该目录）；`src/tests/` 拆为共享 PCH/harness + 8 个模块测试 EXE，`tools/run_tests.ps1` 支持增量缓存、并行运行与独立日志；`src/build/demo`、`debugger`、`obj`、`tests` 与 `temp/test-cache` 分离。`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界修复参考自 **whrct22（gitee）** 的社区分支 commit `dbd351c`（<https://gitee.com/whrct22/ZufyUI>）；公共 API 签名与行为保持兼容。
 - **v1.15.0**：数据视图虚拟化（`SetItemCount` 等）+ 隐藏/筛选/可见序排序（源行号 vs 可见序两套坐标）；跨线程/锁语义收口；`ComboBox` 源索引 API；`TreeView::BeginUpdate/SetNodeText`。
@@ -4786,7 +4846,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.1.2`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.2.0`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。
@@ -4954,7 +5014,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 > **上游关系**：社区分支基于官方主线发展；双方共同祖先是官方 v1.29.1（`d41ed868`）。
 > **差异报告基线**：2026-12-18 审计时，官方为 v2.0.1（`127e8a90`），社区为自报 2.115.8（`a014ac39`）；社区相对共同祖先累计约 628 个提交。
 
-原作者最值得感谢的不是单独某个控件，而是持续把大量桌面 UI 场景拆成可讨论的 API 形状和边界案例：弹层、输入路由、数据分页、表单校验、复杂控件、绘制表面、矢量资源以及 Win7 降级路线。官方版从中选取适合“纯指令式、单一样式 Provider、少而稳定的大头文件”主线的部分，再重新审核和实现。
+原作者最值得感谢的不是单独某个控件，而是持续把大量桌面 UI 场景拆成可讨论的 API 形状和边界案例：弹层、输入路由、数据分页、表单校验、复杂控件、绘制表面、矢量资源以及 Win7 降级路线。官方版从中选取适合“纯指令式、单一样式 Provider、稳定兼容入口与清晰模块分层”主线的部分，再重新审核和实现。
 
 ---
 
@@ -4975,6 +5035,16 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 **官方版怎样采用**：官方保留纯 C++ 指令式风格，把社区八层计划改成官方合并清单：三阶段 `PaintOverride` 与画笔/位图、Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、通用/表单控件、专业控件、DrawSurface、VectorGeometry/SystemTray。
 
 **关键取舍**：社区计划里的规划方法被吸收，但社区整个代码架构没有整包搬入。每一项都要重新回答：是否符合官方指令式 API、是否复用现有 `StyleProvider`、是否保持默认 Fluent 外观、是否引入隐式绑定或声明式语义。
+
+---
+
+# 模块化工程方向（v2.2.0）
+
+**社区提供的思路**：大型 UI 库应把实现按职责拆入模块目录，提供清晰的编译边界和可选的新标准构建路线，避免每次修改都让所有使用方重编译整个单体头。
+
+**官方版怎样采用**：v2.2.0 以官方聚合头为唯一源码基线，拆成 43 个职责模块头 + `WindowAccessibility.inl`，按六层单向依赖归位，并提供 CMake `ZufyUI::*` 目标、5-TU 链接验收和可选的四个 C++20 named modules。旧聚合头仍原样可用，默认继续 header-only。
+
+**没有照搬的部分**：社区模块里的声明式 UI、StyleManager、ViewModel 与其它私有组合控件均不进入主库；官方版也没有整段复制社区实现，而是重新梳理 Core 的 UIA/调试归属、最小包含、模块缓存和 Windows SDK header-unit 兼容桥。感谢社区在模块化工程方向上的启发。
 
 ---
 

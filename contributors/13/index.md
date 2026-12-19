@@ -1,5 +1,5 @@
-**社区提供的思路**：桌面应用需要日志、代码、终端、Hex、JSON、Markdown、图像查看、停靠、Ribbon、节点图和 WebView 宿主等专业件；接口应尽量独立于具体应用。
+**社区提供的思路**：自绘界面不应要求每个应用重复处理背景、内容、叠加层、状态切换和命中；矢量能力也不应等于声明式 UI。
 
-**官方版保留**：`LogViewer`、`CodeEditor`、`TerminalView`、`HexView`、`JsonViewer`、Markdown/Editor、`ImageViewer`、`DockingManager`、`RibbonBar`、`DiagramCanvas` 和 WebView2 宿主适配。
+**官方版落地**：`DrawSurface` 提供纯 C++ 多图层、五种 `VisualState`、状态直接混合、矩形/圆角/椭圆/线/折线/多边形/路径/文本/图片/自定义图层，并与 `InputLayers` 共用命中几何。`VectorGeometry` 提供 SVG path data 解析、归一化路径、布尔组合和长度查询。
 
-**官方版删减/延后**：PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 属于社区私有或高度组合策略，官方主线不提供；FileExplorer 改为 ZExplorer 风格独立扩展待办。官方还给 Markdown 行内代码、DiagramCanvas 文本边距/对齐、CodeEditor 当前行和选区颜色做了独立修正。
+**改进与边界**：官方版没有带入社区完整的动画时间线、设计器、SVG 热编译或声明式节点树；只吸收“可组合绘制表面 + 矢量资源”的纯指令式核心，并保持 Provider 不修改裁剪、命中与状态插值逻辑。

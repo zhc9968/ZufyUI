@@ -305,11 +305,14 @@ python tools/export_ascii.py --force
 
 See the dedicated [Engineering, scripts and project layout](https://github.com/zhc9968/ZufyUI/blob/master/docs/ENGINEERING.en.md) document for every folder, every `tools/` script, build/test/cache output layout and common commands. It is also available under Project Documentation → Engineering in the documentation site.
 
+v2.2.0 splits implementations into one-way `core / style / platform / drawing / controls / data / charts / services / professional / dsl` layers under `src/include/ZufyUI/` while keeping every aggregate header compatible and header-only as the default. Include only the focused module headers you need, or consume CMake `ZufyUI::Core / Controls / Data / …` targets. On MSVC, optional C++20 named modules (`ZufyUI.Core / Widgets / Data / Professional`) are enabled separately through `tools/build_modules.ps1` and never change the default build route.
+
 ## Version history
 
-> Current version: **2.1.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`).
+> Current version: **2.2.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
 - **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.
 - **2.1.1**: engineering and stability release. Public headers moved to `src/include/`; the repository is organized around `src/`, `build/`, `docs/`, `tools/` and the ignored `temp/` cache; demo/debugger/objects/test EXEs/PDBs/logs/results have separate folders; 39 suites split into eight module test EXEs with a shared PCH, incremental cache, parallel execution and per-module logs; fixed `SetData` ownership boundaries (referencing commit `dbd351c` from the **whrct22（gitee）** community fork), executable-local dumps, the repository quality gate and CI.
 - **2.1.0**: the latest community capability sync was adapted from the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>) and completes its imperative eight-layer plan: three-stage `PaintOverride`, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.
@@ -365,6 +368,7 @@ If you need something (a control, platform integration, performance/compatibilit
 
 ## Third-party code and acknowledgements
 
+- **v2.2.0 modular engineering direction**: splitting implementations by responsibility, preserving public aggregate entry points and evaluating optional C++20 modules was informed by the modularization work in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition copied neither its source nor its declarative architecture; it manually split the official aggregates, rebuilt one-way dependencies and added independent verification. **Thank you, whrct22（gitee）, for sharing the engineering direction!**
 - **v2.1.1 drag-and-drop ownership boundary fix**: handling `IDataObject::SetData` so a failing path still releases `STGMEDIUM` when `fRelease=TRUE` was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official adaptation uses function-scoped RAII and adds independent regression assertions for null `FORMATETC`, `tymed` mismatch, undersized buffer and `fRelease=TRUE/FALSE`. **Thank you, whrct22（gitee）, for the contribution!**
 - **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: <https://gitee.com/whrct22/ZufyUI> (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
 - The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22（gitee）**'s ZufyUI fork (MIT, earlier commit `33c9d7e`, <https://gitee.com/whrct22/ZufyUI>).
@@ -390,12 +394,21 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 
 | Path | Purpose | Committed |
 |---|---|---|
-| `src/include/` | All public headers (`ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, …). Add this directory to your include path. | Yes |
+| `src/include/` | Public compatibility aggregate headers (`ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, `ZufyUIWindowTool.h`, `ZufyUIProfessional.h`, `ZufyUIDsl.h`, …). Add this directory to your include path. | Yes |
+| `src/include/ZufyUI/core/` | Foundation types, signals, style bridge, UIElement, layouts, PageHost, menus, Window and Application; `WindowAccessibility.inl` is the core-owned UIA/debug continuation included by `Window.h`. | Yes |
+| `src/include/ZufyUI/style/`, `platform/`, `drawing/` | Style; drag/drop, input and native HWND hosting; images, vectors and DrawSurface (`Drawing` contains low-level images/vectors; `Draw.h` belongs to `Controls` because it depends on controls + input). | Yes |
+| `src/include/ZufyUI/controls/` | Twelve control-family headers: WidgetBase, basics, combo/toggle, input/scrolling, navigation/split, drawer/text/settings, menu panels, flyouts, feedback, date/time, extra forms and icons. | Yes |
+| `src/include/ZufyUI/data/`, `charts/` | ViewCore, ListView, TableView, TreeView, DataGrid and Charts. | Yes |
+| `src/include/ZufyUI/services/`, `professional/`, `dsl/` | Window tools/title bars/dialogs, professional controls and the imperative DSL. | Yes |
+| `src/include/ZufyUI/modules/` | Optional C++20 named-module interfaces (`ZufyUI.Core/Widgets/Data/Professional.ixx`) and the `ModuleData.h` header-unit umbrella; the default header-only build does not depend on it. | Yes |
 | `src/demo/` | Gallery demo `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
-| `src/tests/` | Shared test infrastructure: `test_pch.h/cpp` and `test_harness.h` (CHECK, PumpUntil, standalone runner). | Yes |
-| `src/tests/modules/` | Eight split test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls and professional. | Yes |
+| `src/tests/` | Shared test infrastructure (`test_pch.h/cpp`, `test_harness.h`) plus CMake and named-module smoke sources. | Yes |
+| `src/tests/modules/` | Eight full self-test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls and professional. | Yes |
+| `src/tests/multi_tu/` | Five independent TUs (core/controls/data/professional/main) that include only focused module headers before linking, proving ODR, inline state and dependency closure. | Yes |
+| `src/tests/benchmarks/` | Clean-compile probes for focused Core versus aggregate Widgets; used only by `benchmark_build.ps1`. | Yes |
 | `src/ZufyUIDebugger/` | Out-of-process debugger project and source (UIA + debug channel). | Yes |
-| `src/ZufyUI.slnx`, `src/ZufyUI.vcxproj` | Solution and demo project entry points. | Yes |
+| `src/ZufyUI.slnx`, `src/ZufyUI.vcxproj` | MSBuild solution and demo project entry points. | Yes |
+| `src/CMakeLists.txt`, `src/CMakePresets.json` | CMake 3.28+ modular INTERFACE targets, three smokes and optional named-module build entry points. | Yes |
 | `tools/` | Build, test, diagnostics, documentation and release helper scripts; scripts locate the repo through `$PSScriptRoot`/relative paths. | Yes |
 | `docs/src/` | Markdown sources for `API*.md`, `APPENDIX*.md` and `CONTRIBUTORS*.md`. | Yes |
 | `docs/site/` | Generated static documentation site, copied as a whole to gh-pages on release. | Yes |
@@ -407,17 +420,34 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 | `build/demo/<platform>/<config>/` | Demo output: `ZufyUI.exe`, Debug PDB and `SystemDump/`. | No |
 | `build/debugger/<platform>/<config>/` | `ZufyUIDebugger.exe` and its Debug PDB. | No |
 | `build/obj/<project>/<platform>/<config>/` | MSBuild intermediates (`.obj`, `.tlog`, `.pch`, …). | No |
+| `build/cmake/` | CMake configure/build trees, `bin/<config>/` smoke executables, optional C++20 module IFC/OBJ caches and compile benchmark `benchmarks/latest.json`. | No |
 | `build/tests/bin/<platform>/<config>/` | Eight independent module test EXEs (32 files across four configurations). | No |
 | `build/tests/symbols/<platform>/<config>/` | Debug PDBs for test modules, separated from executables. | No |
 | `build/tests/logs/<platform>/<config>/<run-id>/` | Per-run, per-module stdout/stderr and `compile/` compiler logs. | No |
 | `build/tests/results/<platform>/<config>/` | Per-run `summary.txt`, `latest.txt` and `latest-log.txt`. | No |
-| `build/tests/helpers/` | Reserved for test helper programs, isolated from test EXEs/logs/symbols. | No |
+| `build/tests/helpers/` | Multi-TU and other test helper programs, isolated from main test EXEs/logs/symbols. | No |
 | `temp/test-cache/<platform>/<config>/` | Shared test PCH, module `.obj` and hash stamps for incremental builds. | No |
+| `temp/benchmarks/` | Temporary objects and logs from compile benchmarks. | No |
 | `temp/ascii/` | Default output of `export_ascii.py` for ASCII-only temporary distribution. | No |
 | `.github/`, `.gitee/` | Issue/PR templates and GitHub Actions CI. | Yes |
 | Repository root files | `AGENTS.md`, `TODO.md`, `CHANGELOG*.md`, `README*.md`, `THIRD_PARTY_NOTICES.md` and `LICENSE`. | Yes |
 
-The only allowed top-level directories in `build/` are `demo/`, `debugger/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
+The only allowed top-level directories in `build/` are `cmake/`, `demo/`, `debugger/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
+
+### Module layers and compatibility route
+
+The default build remains header-only: existing aggregate headers are compatibility entry points, with unchanged include paths, signatures, signals and default Fluent appearance. Implementations follow one-way layers; `tools/check_modules.py` rejects unclassified headers, upward dependencies, reverse facade includes, cycles and missing named-module interfaces:
+
+| Layer | Directory | Rule |
+|---|---|---|
+| L0 | `core/`, `style/`, bootstrap `FrameClock.h`/`Acrylic.h` | No dependency on widgets or high-level services; the UIA/debug bridge is a core Window contract. |
+| L1 | `platform/`, `drawing/Images.h`, `drawing/Vector.h` | Depends on L0. |
+| L2 | `controls/` (including `drawing/Draw.h`) | Depends on L0-L1; each family includes only the lower-level headers it actually uses. |
+| L3 | `data/`, `charts/` | Depends on L0-L2. |
+| L4 | `services/`, `professional/` | Depends on L0-L3. |
+| L5 | `dsl/` | Imperative sugar only; depends on L0-L4. |
+
+CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` targets. The optional C++20 route exports `ZufyUI.Core / Widgets / Data / Professional` from `src/include/ZufyUI/modules/*.ixx`. A small bridge TU supplies the Windows SDK WRL inline static, while importers include `d2d1helper.h` normally for its SDK-internal constants; default users are never forced onto modules.
 
 ### Every script and tool
 
@@ -426,11 +456,15 @@ The only allowed top-level directories in `build/` are `demo/`, `debugger/`, `ob
 | `tools/build.ps1` | One-shot entry point: BOM guard → build Demo → build ZufyUIDebugger → run tests. Supports `-Configuration Release/Debug`, `-Platform x64/x86`, `-SkipDebugger`, `-SkipTests` and `-ForceTestRebuild`. |
 | `tools/run_tests.ps1` | Multi-module test builder/runner: shared PCH cache, per-module incremental builds, parallel execution, failure isolation and preserved logs/results. Supports `-Suite`, `-ListSuites`, `-BuildOnly`, `-ForceRebuild`, `-MaxParallel` and `-BuildParallel`. |
 | `tools/check_repo.ps1` | Pre-commit/release quality gate: API zh/en code-block parity, BOM, folder layout, `build/` hygiene, pure-ASCII/PowerShell syntax, Python syntax, diff whitespace and `docs/site` internal links. Use `-SkipDocs` for a fast pass. |
+| `tools/check_modules.py` | Statically validates layers, include targets, upward edges and cycles across 44 module headers/continuation units, plus optional `.ixx` declarations; invoked by `check_repo.ps1`. |
 | `tools/clean_build.ps1` | Safely clears `build/` (and `temp/` with `-IncludeTemp`): verifies no process holds outputs and every removal stays within the target directory. |
 | `tools/ensure_bom.ps1` | Adds a UTF-8 BOM to C++/PowerShell sources that contain non-ASCII and lack one; `-Check` is read-only and `-Root` overrides the repository root. |
 | `tools/configure_dumps.ps1` | From an elevated PowerShell, points WER `LocalDumps\ZufyUI.exe` at `build/demo/<platform>/<config>/SystemDump/` while preserving DumpCount/DumpType; non-elevated runs print the target and exit 2. |
-| `tools/vs_tools.ps1` | Dot-sourced VS toolchain resolver: finds Visual Studio, MSBuild and `vcvars*.bat` via vswhere/`VSINSTALLDIR` without hard-coded paths. |
-| `tools/build_docs.py` | Documentation site wrapper: reads the version from `src/include/ZufyUI.h`, selects `docs/site.json`, invokes generic md2html and writes to `docs/site/`; supports `--lang zh/en/both`. |
+| `tools/vs_tools.ps1` | Dot-sourced VS toolchain resolver: finds Visual Studio, MSBuild, CMake and `vcvars*.bat` via vswhere/`VSINSTALLDIR` without hard-coded paths. |
+| `tools/run_multi_tu_test.ps1` | Compiles five independent TUs in parallel without a shared PCH, then links and runs them across the core/controls/data/professional boundaries. |
+| `tools/build_modules.ps1` | Optional MSVC C++20 named modules: builds/caches header units and four module IFCs, compiles the WRL bridge, then builds and runs `module_smoke.exe`; supports `-ForceRebuild` and x64/x86 Release/Debug. |
+| `tools/benchmark_build.ps1` | Records warm test-cache preparation, PCH-backed single-module compile, clean Core probe and aggregate Widgets probe times under `build/cmake/benchmarks/latest.json`. |
+| `tools/build_docs.py` | Documentation site wrapper: reads the version from `src/include/ZufyUI/core/Foundation.h`, selects `docs/site.json`, invokes generic md2html and writes to `docs/site/`; supports `--lang zh/en/both`. |
 | `tools/check_api_parity.py` | Verifies that method sets and code-block line counts match chapter by chapter between `docs/src/API.md` and `API.en.md`. |
 | `tools/export_ascii.py` | Produces a plain-ASCII, BOM-free temporary export under `temp/ascii/`, preserving runtime text via escapes and writing `EXPORT_REPORT.txt`. |
 | `tools/make_icon.py` | Generates `docs/icon.{png,ico,svg}` and `src/demo/{ZufyUI.ico,small.ico}` draft icons. |
@@ -455,6 +489,18 @@ powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -BuildOnly
 powershell -ExecutionPolicy Bypass -File tools/check_repo.ps1 -SkipDocs
 powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp
 
+# CMake targets and smokes (Visual Studio generator; presets also available)
+cmake -S src -B build/cmake/local-x64 -A x64
+cmake --build build/cmake/local-x64 --config Release --parallel
+.\build\cmake\bin\Release\zufyui_cmake_core_smoke.exe
+.\build\cmake\bin\Release\zufyui_cmake_data_smoke.exe
+.\build\cmake\bin\Release\zufyui_cmake_smoke.exe
+
+# Multi-TU boundary test / optional C++20 named modules / compile benchmark
+powershell -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release
+powershell -ExecutionPolicy Bypass -File tools/build_modules.ps1 -Platform x64 -Configuration Release
+powershell -ExecutionPolicy Bypass -File tools/benchmark_build.ps1 -Platform x64 -Configuration Release
+
 # Rebuild documentation site in place
 python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 ```
@@ -465,7 +511,18 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.1.2** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.2.0** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-20 — Modular source layering, CMake and optional C++20 modules (v2.2.0)
+- **Community reference and thanks**: the v2.2.0 direction of splitting monoliths by responsibility, keeping public aggregate entry points and evaluating optional C++20 modules was informed by the modularization work in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition copied no community code and imported none of its declarative UI, StyleManager, ViewModel or responsive-layout route; it manually split, reviewed and verified the official aggregate sources instead. Thank you, whrct22（gitee）, for sharing the engineering direction.
+- **Source layers**: the former 11,488-line `ZufyUI.h`, 15,520-line `ZufyUIWidgets.h`, 7,276-line `ZDataViewer.h` and related monoliths now live under `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/` as 43 responsibility headers plus the `core/WindowAccessibility.inl` continuation. Every legacy public header remains a compatibility aggregate with unchanged location, include path, public signatures, signals and default Fluent appearance.
+- **Minimal dependencies and root-cause fixes**: `ViewCore.h` no longer pulls all extra forms in for `Label`; `ListView.h` now includes `InputScrollingControls.h` for `CheckBox`, and `DataGrid.h` includes `ExtraFormControls.h` for `NavigationView`. `WidgetBase.h` keeps only image basics while `BasicControls.h` owns drag/drop. The UIA/debug channel was previously defined only in high-level `WindowTool.h`, leaving missing symbols in real focused builds; it is now Core-owned `WindowAccessibility.inl`, included by `Window.h`, which closes the Core dependency graph.
+- **CMake build graph**: added `src/CMakeLists.txt`, `src/CMakePresets.json` and `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` INTERFACE targets, plus runnable Core, Data and All smokes. `Drawing` contains only low-level Images/Vector, while dependency-heavy `Draw.h` belongs to `Controls` so targets stay acyclic. The MSBuild release entry points remain unchanged.
+- **Multi-TU and dependency gate**: `src/tests/multi_tu/` is now five independent TUs including only `core/Application.h`, `controls/BasicControls.h`, `data/ListView.h`, `professional/Professional.h` and `core/StyleBridge.h`, with no aggregate headers or shared PCH, verifying inline theme state and cross-module linkage. New `tools/check_modules.py` checks layers, upward edges, reverse facade includes, cycles and `.ixx` declarations across 44 module headers/continuations and is wired into `check_repo.ps1`.
+- **Optional C++20 named modules**: `modules/` exports `ZufyUI.Core / Widgets / Data / Professional` and the `ModuleData.h` header-unit umbrella. `tools/build_modules.ps1` compiles and content-caches header units and module IFCs, supplies an independent bridge TU for Windows SDK WRL inline statics, and imports all four modules in `module_smoke.exe`. The default header-only route has no dependency on this feature.
+- **Compile benchmarks and tooling**: new `tools/benchmark_build.ps1` and clean probes record warm test-cache preparation, PCH-backed single-module compilation and focused Core versus aggregate Widgets timings in ignored `build/cmake/benchmarks/latest.json`. `vs_tools.ps1` adds `Resolve-CMake`; CI adds CMake smokes, multi-TU and x64 named-module verification.
+- **Docs and version**: Engineering, README, API header chapter, APPENDIX, AGENTS and TODO document the six layers, CMake/module commands and new `build/cmake`/`temp/benchmarks` layout. The single version source moved with its implementation to `src/include/ZufyUI/core/Foundation.h`, and `build_docs.py`/`export_ascii.py` now read it there; ASCII export recursively includes `.h/.inl/.ixx`, new tests, CMake and scripts.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed all 16,468 assertions across the eight self-test modules (0 failures per configuration; 65,872 total). Static gates confirmed 17 public facades, 44 module headers/continuations, an acyclic six-layer graph and bilingual API code-block parity. All three CMake smokes (Core/Data/All), multi-TU x64 Release/Debug and x86 Release, and all four C++20 named modules in x64 Release/Debug passed; a repeated Release module run hit every header-unit/interface cache. Measured x64 Release baseline: 615 ms warm test-cache preparation, 6.77 s PCH-backed single-module compile, 10.32 s clean Core probe and 14.63 s aggregate Widgets probe (29.5% lower focused-include compile time on the same machine in the same run).
 
 ### 2026-12-19 — Engineering documentation as a top-level page (v2.1.2)
 - **Documentation navigation**: moved the engineering folder guide, every `tools/` script description, build/test/cache layout and common commands from README into standalone [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md), and added an "Engineering" entry under Project Documentation at the same level as README and Changelog in the documentation site. README now links to the dedicated page.
@@ -725,7 +782,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.1.2`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.2.0`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1177,7 +1234,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.1.2**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.2.0**.
 
 ---
 
@@ -1194,16 +1251,17 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 # Namespaces and headers
 
 - Everything is in `namespace ZufyUI`.
-- All public headers live under `src/include/`: add that directory to the include path. For every folder responsibility, every `tools/` script and common engineering commands, see the README chapter "Engineering, scripts and project layout".
-- Headers are **layered by usage**:
+- Public compatibility headers live under `src/include/`: add that directory to the include path. See the standalone Engineering document for every folder responsibility, every `tools/` script and common commands.
+- Since v2.2.0, real implementations live in `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`. Legacy aggregate headers only forward in dependency order; every existing `#include` remains compatible and the default is still header-only. `WindowAccessibility.inl` is included by `src/include/ZufyUI/core/Window.h` and is not a separate entry point.
+- Compatibility header roles:
   - `ZufyUI.h`: core — types / signals / fonts / element base / layout / menus / window.
-  - `ZufyUIAcrylic.h`: hand-written DComp composition effects + the official acrylic/mica recipes (included by `ZufyUI.h`).
-  - `ZufyUIWidgets.h`: basic controls (Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/icons), includes `ZufyUI.h`.
-  - `ZDataViewer.h`: data views (ListView/TableView/TreeView), depends on the two above.
-  - `ZufyUICharts.h`: **charts (BarChart/LineChart/PieChart)**, depends on `ZufyUI.h`.
+  - `ZufyUIAcrylic.h`: hand-written DComp composition effects + official acrylic/mica recipes (included by the core bootstrap layer).
+  - `ZufyUIWidgets.h`: aggregate control-family entry (Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/icons).
+  - `ZDataViewer.h`: data views (ListView/TableView/TreeView/DataGrid).
+  - `ZufyUICharts.h`: **charts (BarChart/LineChart/PieChart)**.
   - `ZufyUIImages.h`: `Image` / `ImageManager` (image loading and device cache).
   - `ZufyUIIcons.h`: the `FontIcon` glyph control (the `Icon` enum itself lives in `ZufyUIWidgets.h`).
-  - `ZufyUIWindowTool.h`: window extras (title bar / MessageBox / tray / system dialogs / accessibility provider / debug channel); **since v1.20.0 it includes `ZufyUIWidgets.h` itself**, so it can be included on its own; it includes `ZufyUIHwndView.h` at the end.
+  - `ZufyUIWindowTool.h`: window extras (title bar / MessageBox / tray / system dialogs / theme bridge). Since v2.2.0 the UIA and debug-channel implementation belongs to core `WindowAccessibility.inl`, so Core no longer depends upward on this high-level header.
   - `ZufyUIHwndView.h`: native HWND host `HwndView` (WebView2 / camera / third-party / out-of-process windows).
   - `ZufyUIDragDrop.h`: drag & drop (included at the end of `ZufyUI.h`).
   - `ZufyUIInput.h`: `HitShape` geometry/alpha-mask hit testing and `InputLayers` routing.
@@ -1211,6 +1269,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
   - `ZufyUIDraw.h`: imperative multi-layer `DrawSurface`; `ZufyUIVector.h`: compact normalized vector path `VectorGeometry`.
   - `ZufyUIDsl.h`: optional **fluent construction DSL** (purely additive; changes no existing control).
 - All are **header-only**; `#pragma comment(lib, ...)` auto-links `d2d1 / dwrite / dwmapi / imm32 / winmm`.
+- CMake targets are `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`; `Drawing` holds only low-level images/vectors while `Draw.h` belongs to `Controls` because of its dependencies. Optional C++20 named modules export `ZufyUI.Core / Widgets / Data / Professional` and are enabled through `tools/build_modules.ps1`, without changing the default header-only build.
 - **Source encoding**: `.h` / `.cpp` files containing non-ASCII (e.g. Chinese) must be saved as **UTF-8 with BOM** (otherwise MSVC decodes them with the local code page and reports `C2143/C2259/C2888/C4819`); `.md` / `.tex` are saved as **UTF-8 without BOM**. For a BOM-free / ASCII-only copy, use `tools/export_ascii.py` (output `temp/ascii`, not committed; see the README's "ASCII-only export").
 
 ---
@@ -4744,6 +4803,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 > Only the changes that affect your code are listed.
 
+- **v2.2.0**: refactor-only modularization release; adds no business control and changes no public API or default Fluent appearance. Implementations move under `src/include/ZufyUI/<module>/` while legacy aggregate headers stay compatible; adds CMake `ZufyUI::*` targets, optional C++20 named modules, a five-TU link test, dependency checks and compile benchmarks. Focused consumers include only the module headers they use.
 - **v2.1.2**: documentation-navigation-only release; engineering folders and every script are documented on a standalone Engineering page alongside README and Changelog. No API or runtime behavior change.
 - **v2.1.1**: engineering and stability release. Public headers moved to `src/include/` (add it to the include path); `src/tests/` is split into shared PCH/harness plus eight module test EXEs, with `tools/run_tests.ps1` supporting incremental cache, parallel execution and separate logs; `src`, `build/{demo,debugger,obj,tests}` and `temp/test-cache` are separated. The `IDataObject::SetData` boundary fix that releases `STGMEDIUM` on failing paths when `fRelease=TRUE` references commit `dbd351c` from the **whrct22（gitee）** community fork (<https://gitee.com/whrct22/ZufyUI>); public API signatures and behavior remain compatible.
 - **v1.15.0**: data-view virtualization (`SetItemCount` etc.) + hide/filter/visible-order sort (two coordinate systems); cross-thread/locking hardening; `ComboBox` source-index API; `TreeView::BeginUpdate/SetNodeText`.
@@ -4788,7 +4848,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.1.2`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.2.0`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.
@@ -4954,7 +5014,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 > **Upstream relationship**: the community fork evolved from the official mainline; both share official v1.29.1 (`d41ed868`) as a common ancestor.
 > **Difference-report baseline**: at the 2026-12-18 audit, the official repository was v2.0.1 (`127e8a90`) and the community repository self-reported 2.115.8 (`a014ac39`), roughly 628 commits beyond the common ancestor.
 
-The deepest contribution is not one individual control. The author continuously decomposed real desktop UI scenarios into discussable API shapes and boundary cases: popups, input routing, paged data, form validation, complex controls, drawing surfaces, vector resources and Windows 7 fallback. The official edition selected the parts compatible with its imperative C++, single StyleProvider and compact aggregate-header architecture, then reviewed and rebuilt them.
+The deepest contribution is not one individual control. The author continuously decomposed real desktop UI scenarios into discussable API shapes and boundary cases: popups, input routing, paged data, form validation, complex controls, drawing surfaces, vector resources and Windows 7 fallback. The official edition selected the parts compatible with its imperative C++, single StyleProvider, stable compatibility entry points and clear module layering, then reviewed and rebuilt them.
 
 ---
 
@@ -4975,6 +5035,16 @@ The deepest contribution is not one individual control. The author continuously 
 **How the official edition used it**: the community eight-layer plan became an official imperative checklist: three-stage `PaintOverride` and brushes/bitmaps, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, common/form controls, professional controls, DrawSurface, VectorGeometry and SystemTray.
 
 **Key boundary**: the planning method was adopted, not the whole community architecture. Every item had to satisfy the official imperative API, reuse the existing `StyleProvider`, preserve default Fluent visuals and avoid implicit bindings or declarative semantics.
+
+---
+
+# Modular engineering direction (v2.2.0)
+
+**Idea provided by the community**: a large UI library should decompose implementations into responsibility modules, expose clear compile boundaries and evaluate optional modern-standard build routes so one edit does not force every consumer to recompile a monolith.
+
+**How the official edition used it**: starting from the official aggregate headers as the only source baseline, v2.2.0 splits them into 43 responsibility headers plus `WindowAccessibility.inl`, arranges six one-way layers, and adds CMake `ZufyUI::*` targets, a five-TU link acceptance test and four optional C++20 named modules. Legacy aggregates remain usable and header-only stays the default.
+
+**What was not copied**: declarative UI, StyleManager, ViewModel and other private composite controls from the community modules do not enter the main library. The official edition also copied no community implementation blocks; it re-established Core ownership of UIA/debug code, minimal includes, module caching and Windows SDK header-unit bridges. Thank you to the community for the modular engineering direction.
 
 ---
 

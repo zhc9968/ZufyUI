@@ -1,7 +1,8 @@
-The relationship is not one-way. While auditing what to adopt, confirmed community issues were recorded in `docs/community-feedback.md` for later upstream issue reports.
+These were not forgotten; they conflict with official constraints or carry too much maintenance cost:
 
-**Confirmed feedback item**: community `IDataObject::SetData` did not release `STGMEDIUM` when `fRelease=TRUE` on unsupported-format or `tymed`-mismatch error paths. That violates the Windows COM ownership contract and can leak HGLOBAL. The official port funnels every branch through release handling, including supported-format, storage mismatch, invalid handle and lock failure paths.
-
-**v2.1.1 two-way fix**: after the official issue was reported, the community fork fixed this boundary in commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`. In v2.1.1 the official edition reviewed that fix, shaped it as function-scoped RAII and added independent assertions for null `FORMATETC`, `tymed` mismatch, undersized buffers, `fRelease=FALSE` and the success path. Thank you, **whrct22（gitee）**, for the quick fix and continued community feedback (<https://gitee.com/whrct22/ZufyUI>, MIT).
-
-**Further hardening after adoption**: message-stack keep-alive fixes nested-modal UAF; windows leave the registry before destruction callbacks; Flyout connects its clock before showing, PathPicker disables fade-in and drives dragging directly; DatePicker refreshes snapshots immediately; every core fix comes with real regression assertions rather than “it compiles”.
+- **Declarative JSON UI, watched hot reload and a designer**: the official library remains imperative C++; providers change visuals and never parse a UI tree.
+- **ViewModel, Observable and binding expressions**: signals already cover the use cases; the MVVM abstraction tax is rejected.
+- **The whole responsive-layout family**: explicitly deferred for this round so the mainline does not grow a second layout paradigm.
+- **Windows 7/8/11 multi-backend fallback**: explicitly deferred; ordinary Direct2D, software DC and GDI/DIB routes are not mixed into the current modern composition mainline.
+- **Community StyleManager / Design scopes**: the official edition keeps one three-layer StyleProvider rather than maintaining two style systems.
+- **The full IDE/MCP/code-generation toolchain**: not merged as runtime library API.

@@ -1,8 +1,5 @@
-这些方向不是“忘了抄”，而是与官方项目约束冲突或维护成本过高，明确不合并：
+**社区提供的思路**：桌面应用需要日志、代码、终端、Hex、JSON、Markdown、图像查看、停靠、Ribbon、节点图和 WebView 宿主等专业件；接口应尽量独立于具体应用。
 
-- **声明式 JSON UI、文件监听热更新、设计器**：官方坚持纯指令式 C++；Provider 只改视觉，不解析 UI 树。
-- **ViewModel、Observable、属性绑定表达式**：信号槽已经覆盖需求，不引入 MVVM 抽象税。
-- **响应式布局整族**：本轮明确暂缓，避免在主线加入另一套布局范式。
-- **Win7/Win8/Win11 多渲染后端回退**：本轮明确暂缓；不把普通 Direct2D、软件 DC、GDI/DIB 三条路线混入当前现代合成主线。
-- **社区 `StyleManager` / Design scope**：官方保留唯一三层 `StyleProvider`，不并行维护两套样式系统。
-- **完整 IDE/MCP/代码生成工具链**：不作为运行库 API 合入。
+**官方版保留**：`LogViewer`、`CodeEditor`、`TerminalView`、`HexView`、`JsonViewer`、Markdown/Editor、`ImageViewer`、`DockingManager`、`RibbonBar`、`DiagramCanvas` 和 WebView2 宿主适配。
+
+**官方版删减/延后**：PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 属于社区私有或高度组合策略，官方主线不提供；FileExplorer 改为 ZExplorer 风格独立扩展待办。官方还给 Markdown 行内代码、DiagramCanvas 文本边距/对齐、CodeEditor 当前行和选区颜色做了独立修正。

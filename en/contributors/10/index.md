@@ -1,5 +1,5 @@
-**Idea provided by the original author**: an address bar needs segments, separators, long-path elision, an overflow menu and blank-area editing without forcing users to find a separate edit button.
+**Idea provided by the community**: path/file input is more than one TextBox. It needs file/folder/save modes, filters, multi-select, drops, error states and business validation.
 
-**How the official edition transformed it**: while following the community Breadcrumb direction, the official edition also matched the ZExplorer address-bar shape and removed the filesystem dependency: `SetPathCodec` injects text ↔ logical-segment parsing/formatting and `SetPathValidator` injects arbitrary validation.
+**Official implementation**: `PathPicker` invokes the real `FileDialog` Shell API from its right-hand button, accepts drops and offers Cancel/Apply plus a persistent drop Flyout. `FileDropZone` returns extension, count limit and file/folder policy to the caller.
 
-**Official improvements**: clicking a segment navigates; only the trailing blank area enters editing; the first edit exposes the full path instead of one letter; leading icon/text are replaceable; errors are queryable; non-filesystem paths such as `::` work. It borrows the generic-address-bar intent and produces an independent official API and interaction.
+**Official improvements**: generic “invalid path” became structured `ValidationError` values for Empty, InvalidCharacters, NotFound, TypeMismatch and IoError, each with specific text. `SetAllowEmpty` supports workflows where blank is meaningful. The Shell owner is the main window; the topmost Flyout hides first, restores afterwards, and Cancel/Apply close it while bringing the main window back with `ShowActivate(All)`.
