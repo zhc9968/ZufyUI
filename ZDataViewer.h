@@ -2406,6 +2406,14 @@ namespace ZufyUI {
         bool IsMarqueeEnabled() const { return marqueeEnabled_; }
         void SetMarqueeCheckSync(bool e) { marqueeCheckSync_ = e; }
         bool IsMarqueeCheckSync() const { return marqueeCheckSync_; }
+        int GetHoveredRow() const { return hoveredRow_; }
+        int GetHoveredColumn() const { return hoveredCol_; }
+        void RefreshCells() {
+            InvalidateCellPool();
+            childrenDirty_ = true;
+            lastChildrenSig_ = ~0ull;
+            RequestRepaint();
+        }
         std::vector<std::pair<int, int>> GetSelectedCells() const {
             std::unordered_set<long long> selected = cellSel_;
             if (selectedRow_ >= 0 && selectedCol_ >= 0) selected.insert(CellKey(selectedRow_, selectedCol_));
@@ -3981,6 +3989,18 @@ namespace ZufyUI {
     public:
         AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::Tree; }
         std::wstring_view GetStyleControlType() const override { return L"TreeView"; }
+    private:
+        struct RowPlacement {
+            std::shared_ptr<TreeNode> node;
+            float top = 0.0f;
+            float clipTop = -FLT_MAX;
+            float clipBottom = FLT_MAX;
+        };
+        struct ExpandAnimEntry {
+            std::weak_ptr<TreeNode> node;
+            float progress = 0.0f;
+        };
+        enum class IndicatorMotion { Snap, Vertical, Horizontal };
     public:
         // 默认样式
         inline static float DefaultRowHeight = 24.0f;
@@ -4029,6 +4049,7 @@ namespace ZufyUI {
         inline static float DefaultHorizontalStretchWeight = 1.0f;
         inline static float DefaultVerticalStretchWeight = 1.0f;
         inline static float DefaultColumnResizeHitWidth = 8.0f;
+        inline static float DefaultExpandAnimationDuration = 0.18f;
         static constexpr float kNodeCheckBoxSize = 15.0f;   // 单元格勾选框边长（Draw 与命中区共用）
         static constexpr float kNodeBaseIndent = 12.0f;     // 首列文字基准内缩
 
@@ -4126,6 +4147,7 @@ namespace ZufyUI {
             InvalidateLayout();
             RequestRepaint();
         }
+        int GetColumnCount() const { return columnCount_; }
         void SetHeaderLabels(const std::vector<std::wstring>& labels) {
             headerLabels_ = labels;
             if (headerLabels_.size() != columnCount_) headerLabels_.resize(columnCount_);
@@ -4256,6 +4278,7 @@ namespace ZufyUI {
         void RemoveNode(std::shared_ptr<TreeNode> node) {
             if (!node) return;
             EraseCheckAnim(node);
+            EraseExpandAnim(node);
             if (auto p = node->parent.lock()) {
                 auto& siblings = p->children;
                 siblings.erase(std::remove(siblings.begin(), siblings.end(), node), siblings.end());
@@ -4274,11 +4297,19 @@ namespace ZufyUI {
             childrenView_.clear(); childrenDirty_ = true;   // 立即清空（GetChildren 纯读化后防悬垂）
             roots_.clear();
             visibleNodes_.clear();
+            rowLayout_.clear();
             visibleIndex_.clear();
             visibleIndexDirty_ = true;   // 索引映射持有已释放 TreeNode* 的 key → 必须清空并置脏
             checkAnim_.clear();
+            expandAnim_.clear();
+            expandAnimationActive_ = false;
             selectedNode_ = nullptr;
             hoveredNode_ = nullptr;
+            indicatorInitialized_ = false;
+            indicatorDepth_ = -1;
+            indicatorMotion_ = IndicatorMotion::Snap;
+            indicatorHorizontalElapsed_ = 0.0f;
+            indicatorHorizontalProgress_ = 1.0f;
             scrollOffsetX_ = 0.0f;
             scrollOffsetY_ = 0.0f;
             targetScrollOffsetX_ = 0.0f;
@@ -4293,7 +4324,16 @@ namespace ZufyUI {
         void ExpandNode(std::shared_ptr<TreeNode> node, bool expand) {
             if (!node) return;
             if (node->expanded != expand) {
+                const float from = ExpandProgressRaw(node.get());
                 node->expanded = expand;
+                if (expandAnimationDuration_ > 0.001f && !filter_ &&
+                    fabs(from - (expand ? 1.0f : 0.0f)) > 0.001f) {
+                    expandAnim_[node.get()] = ExpandAnimEntry{ node, from };
+                    expandAnimationActive_ = true;
+                }
+                else {
+                    expandAnim_.erase(node.get());
+                }
                 if (expand && lazyLoader_) lazyLoader_(node);
                 BuildVisibleList();
                 ExpandChanged(node, expand);
@@ -4311,6 +4351,7 @@ namespace ZufyUI {
             for (auto& child : node->children) {
                 ExpandNodeRecursive(child, expand);
             }
+            EraseExpandAnim(node);
             BuildVisibleList();
             InvalidateLayout();
             RequestRepaint();
@@ -4632,6 +4673,10 @@ namespace ZufyUI {
         // 谓词返回 true 的节点及其祖先链保留显示
         void SetFilter(std::function<bool(const std::shared_ptr<TreeNode>&)> filter) {
             filter_ = std::move(filter);
+            if (filter_) {
+                expandAnim_.clear();
+                expandAnimationActive_ = false;
+            }
             BuildVisibleList();
             InvalidateLayout();
             RequestRepaint();
@@ -4670,7 +4715,8 @@ namespace ZufyUI {
         std::shared_ptr<TreeNode> GetNodeAtY(float y) const {
             float headerOffset = headerVisible_ ? headerHeight_ : 0;
             if (y < arrangedRect_.y + headerOffset) return nullptr;   // 表头区域不算行（否则负索引截断会误返回某行）
-            int idx = (int)((y - arrangedRect_.y - headerOffset + Snap(scrollOffsetY_)) / rowHeight_);
+            int idx = FindRowAtContentY(
+                y - arrangedRect_.y - headerOffset + Snap(scrollOffsetY_));
             if (idx >= 0 && idx < (int)visibleNodes_.size()) return visibleNodes_[idx];
             return nullptr;
         }
@@ -4680,6 +4726,31 @@ namespace ZufyUI {
         void SetAlternatingRowColors(bool enable) { alternatingRowColors_ = enable; RequestRepaint(); }
         bool GetAlternatingRowColors() const { return alternatingRowColors_; }
         void SetAlternatingRowColor(Color color) { MarkUserColor(); alternateRowColor_ = color.ToD2D(); alternateBrush_.Reset(); RequestRepaint(); }
+        void SetButtonMode(bool enabled) {
+            buttonMode_ = enabled;
+            if (buttonMode_) {
+                if (columnCount_ != 1) SetColumnCount(1);
+                headerVisible_ = false;
+                showGrid_ = false;
+                rootDecorated_ = true;
+                marqueeEnabled_ = false;
+                marqueeActive_ = false;
+                pressActive_ = false;
+            }
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        bool IsButtonMode() const { return buttonMode_; }
+        void SetButtonSpacing(float spacing) {
+            buttonSpacing_ = max(0.0f, spacing);
+            RequestRepaint();
+        }
+        float GetButtonSpacing() const { return buttonSpacing_; }
+        void SetButtonCornerRadius(float radius) {
+            buttonCornerRadius_ = max(0.0f, radius);
+            RequestRepaint();
+        }
+        float GetButtonCornerRadius() const { return buttonCornerRadius_; }
         void SetGridVisible(bool visible) { showGrid_ = visible; RequestRepaint(); }
         bool IsGridVisible() const { return showGrid_; }
         void SetRootDecorated(bool decorated) { rootDecorated_ = decorated; InvalidateLayout(); RequestRepaint(); }
@@ -4728,7 +4799,7 @@ namespace ZufyUI {
         void ScrollToNode(std::shared_ptr<TreeNode> node) {
             int idx = GetVisibleIndex(node);
             if (idx < 0) return;
-            float itemTop = idx * rowHeight_;
+            float itemTop = GetRowTop(idx);
             float itemBottom = itemTop + rowHeight_;
             float headerOffset = headerVisible_ ? headerHeight_ : 0;
             float viewportHeight = arrangedRect_.height - headerOffset - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0);
@@ -4748,9 +4819,17 @@ namespace ZufyUI {
 
         // ---------- 表头设置 ----------
         void SetHeaderVisible(bool visible) { headerVisible_ = visible; InvalidateLayout(); RequestRepaint(); }
+        bool IsHeaderVisible() const { return headerVisible_; }
 
         // ---------- 样式设置 ----------
-        void SetRowHeight(float height) { rowHeight_ = height; UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint(); }
+        void SetRowHeight(float height) {
+            rowHeight_ = height;
+            RebuildRowLayout();
+            UpdateScrollInfo();
+            UpdateIndicatorTarget();
+            InvalidateLayout();
+            RequestRepaint();
+        }
         void SetIndent(float indent) { indent_ = indent; InvalidateLayout(); RequestRepaint(); }
         void SetIndicatorWidth(float width) { indicatorWidth_ = width; RequestRepaint(); }
         void SetIndicatorHeightRatio(float ratio) { indicatorHeightRatio_ = clamp(ratio, 0.1f, 1.0f); RequestRepaint(); }
@@ -4817,6 +4896,20 @@ namespace ZufyUI {
         void SetScrollWheelStep(float step) { scrollWheelStep_ = step; }
         void SetScrollAnimationSpeed(float speed) { scrollAnimationSpeed_ = speed; }
         void SetHoverAnimationSpeed(float speed) { hoverAnimationSpeed_ = speed; }
+        void SetExpandAnimationDuration(float seconds) {
+            expandAnimationDuration_ = clamp(seconds, 0.0f, 2.0f);
+            if (expandAnimationDuration_ <= 0.001f) {
+                expandAnim_.clear();
+                expandAnimationActive_ = false;
+                BuildVisibleList();
+                RequestRepaint();
+            }
+        }
+        float GetExpandAnimationDuration() const { return expandAnimationDuration_; }
+        float GetNodeExpandProgress(std::shared_ptr<TreeNode> node) const {
+            return ExpandVisualProgress(node.get());
+        }
+        bool HasActiveExpandAnimation() const { return expandAnimationActive_; }
 
         // ---------- UIElement 接口 ----------
         float GetDefaultHorizontalStretchWeight() const override { return DefaultHorizontalStretchWeight; }
@@ -4937,8 +5030,8 @@ namespace ZufyUI {
             float viewportWidth = arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0);
             float viewportHeight = arrangedRect_.height - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0);
             Rect contentClip(arrangedRect_.x, arrangedRect_.y + headerOffset, viewportWidth, viewportHeight - headerOffset);
-            int firstVisible = (int)(sy / rowHeight_);
-            int lastVisible = (int)((sy + viewportHeight - headerOffset) / rowHeight_);
+            int firstVisible = FindFirstRowAtOrAfter(sy);
+            int lastVisible = FindLastRowAtOrBefore(sy + viewportHeight - headerOffset);
             if (firstVisible < 0) firstVisible = 0;
             if (lastVisible > (int)visibleNodes_.size() - 1) lastVisible = (int)visibleNodes_.size() - 1;
             RequestAsyncNodeLabels(firstVisible, lastVisible);
@@ -4978,7 +5071,13 @@ namespace ZufyUI {
                         else {
                             PrepareNodeCellLabel(lb, node);
                         }
-                        float itemY = arrangedRect_.y + headerOffset + i * rowHeight_ - sy;
+                        const RowPlacement& placement = rowLayout_[(size_t)i];
+                        float itemY = arrangedRect_.y + headerOffset + placement.top - sy;
+                        float rowClipTop = max(contentClip.y,
+                            arrangedRect_.y + headerOffset + placement.clipTop - sy);
+                        float rowClipBottom = min(contentClip.y + contentClip.height,
+                            arrangedRect_.y + headerOffset + placement.clipBottom - sy);
+                        if (rowClipBottom <= rowClipTop + 0.01f) continue;
                         // 第一列文字左起点必须与 Draw 里 xCursor 完全一致：缩进 + 指示条 + 勾选框 + 图标
                         float textLeft = colX + 8.0f;
                         if (c == 0) {
@@ -4992,8 +5091,9 @@ namespace ZufyUI {
                         if (availW < 20.0f) availW = 20.0f;
                         lb->Measure(Size(availW, rowHeight_));
                         lb->Arrange(Rect(textLeft, itemY - max(3.0f, lb->GetBleed()), availW, rowHeight_ + max(3.0f, lb->GetBleed()) * 2.0f));
-                        // 裁到内容视口：不压表头 / 不画到横向滚动条 / 横向拖动不漫出左右边界
-                        lb->SetClipRect(contentClip);
+                        // 同时裁到视口与祖先展开揭示区：展开时逐行揭示，收起时不会先跳出来。
+                        lb->SetClipRect(Rect(contentClip.x, rowClipTop, contentClip.width,
+                            max(0.0f, rowClipBottom - rowClipTop)));
                         childrenView_.push_back(lb.get());
                     }
                 }
@@ -5016,15 +5116,17 @@ namespace ZufyUI {
 
             StyleSnapshot rootDefaults;
             rootDefaults.values[StyleTokens::BackgroundFill] =
-                StyleFill::Solid(Color::FromD2D(backgroundColor_));
+                buttonMode_ ? StyleFill::None()
+                            : StyleFill::Solid(Color::FromD2D(backgroundColor_));
             rootDefaults.values[StyleTokens::BorderColor] = Color::FromD2D(borderColor_);
-            rootDefaults.values[StyleTokens::BorderWidth] = 1.0f;
-            rootDefaults.values[StyleTokens::CornerRadius] = StyleCorners(4.0f);
+            rootDefaults.values[StyleTokens::BorderWidth] = buttonMode_ ? 0.0f : 1.0f;
+            rootDefaults.values[StyleTokens::CornerRadius] =
+                StyleCorners(buttonMode_ ? 0.0f : 4.0f);
             rootDefaults.values[StyleTokens::Opacity] = 1.0f;
             StyleSnapshot rootStyle = ResolveElementStyle(
                 this, L"root", GetStyleState(), rootDefaults);
             const StyleCorners rootCorners = rootStyle.GetCorners(
-                StyleTokens::CornerRadius, StyleCorners(4.0f));
+                StyleTokens::CornerRadius, StyleCorners(buttonMode_ ? 0.0f : 4.0f));
             PaintStyleFill(rt, arrangedRect_, rootCorners,
                 rootStyle.GetFill(StyleTokens::BackgroundFill,
                     StyleFill::Solid(Color::FromD2D(backgroundColor_))),
@@ -5046,8 +5148,9 @@ namespace ZufyUI {
             }
             rt->PushAxisAlignedClip(clipRect, D2D1_ANTIALIAS_MODE_ALIASED);
 
-            int firstVisible = (int)(scrollOffsetY_ / rowHeight_);
-            int lastVisible = (int)((scrollOffsetY_ + viewportHeight - headerOffset) / rowHeight_);
+            int firstVisible = FindFirstRowAtOrAfter(Snap(scrollOffsetY_));
+            int lastVisible = FindLastRowAtOrBefore(
+                Snap(scrollOffsetY_) + viewportHeight - headerOffset);
             lastVisible = min(lastVisible, (int)visibleNodes_.size() - 1);
             if (firstVisible < 0) firstVisible = 0;
 
@@ -5065,7 +5168,15 @@ namespace ZufyUI {
                 auto node = visibleNodes_[i];
                 if (!node) continue;
 
-                float itemY = arrangedRect_.y + headerOffset + i * rowHeight_ - Snap(scrollOffsetY_);
+                const RowPlacement& placement = rowLayout_[(size_t)i];
+                float itemY = arrangedRect_.y + headerOffset + placement.top - Snap(scrollOffsetY_);
+                float visibleTop = max(itemY,
+                    arrangedRect_.y + headerOffset + placement.clipTop - Snap(scrollOffsetY_));
+                float visibleBottom = min(itemY + rowHeight_,
+                    arrangedRect_.y + headerOffset + placement.clipBottom - Snap(scrollOffsetY_));
+                if (visibleBottom <= visibleTop + 0.01f) continue;
+                rt->PushAxisAlignedClip(D2D1::RectF(arrangedRect_.x, visibleTop,
+                    arrangedRect_.x + viewportWidth, visibleBottom), D2D1_ANTIALIAS_MODE_ALIASED);
                 D2D1_RECT_F rowRect = D2D1::RectF(arrangedRect_.x, itemY,
                     arrangedRect_.x + viewportWidth, itemY + rowHeight_);
 
@@ -5094,7 +5205,8 @@ namespace ZufyUI {
                         StyleFill::Solid(Color::FromD2D(alternateRowColor_));
                     rowDefaults.values[StyleTokens::TextColor] =
                         Color::FromD2D(textColor_);
-                    rowDefaults.values[StyleTokens::CornerRadius] = StyleCorners(0.0f);
+                    rowDefaults.values[StyleTokens::CornerRadius] =
+                        StyleCorners(buttonMode_ ? buttonCornerRadius_ : 0.0f);
                     rowDefaults.values[StyleTokens::Opacity] = 1.0f;
                     const wchar_t* rowPart = isAlternate && !isSel && !isHover
                         ? L"row.alternate" : L"row";
@@ -5114,11 +5226,15 @@ namespace ZufyUI {
                     else if (!hasCustomBg && isAlternate)
                         rowFill = rowStyle.GetFill(StyleTokens::RowAlternateFill,
                             StyleFill::Solid(Color::FromD2D(alternateRowColor_)));
-                    PaintStyleFill(rt,
-                        Rect(rowRect.left, rowRect.top,
-                            rowRect.right - rowRect.left,
-                            rowRect.bottom - rowRect.top),
-                        rowStyle.GetCorners(StyleTokens::CornerRadius, StyleCorners(0.0f)),
+                    const Rect paintedRow = buttonMode_
+                        ? Rect(rowRect.left + 4.0f, rowRect.top + buttonSpacing_ * 0.5f,
+                            max(0.0f, rowRect.right - rowRect.left - 8.0f),
+                            max(1.0f, rowRect.bottom - rowRect.top - buttonSpacing_))
+                        : Rect(rowRect.left, rowRect.top,
+                            rowRect.right - rowRect.left, rowRect.bottom - rowRect.top);
+                    PaintStyleFill(rt, paintedRow,
+                        rowStyle.GetCorners(StyleTokens::CornerRadius,
+                            StyleCorners(buttonMode_ ? buttonCornerRadius_ : 0.0f)),
                         rowFill, rowStyle.GetFloat(StyleTokens::Opacity, 1.0f));
                 }
 
@@ -5136,32 +5252,23 @@ namespace ZufyUI {
 
                         // 展开/折叠箭头
                         if (dec.triangle) {
-                            std::wstring arrow = node->expanded ? L"\u25BC" : L"\u25B6";
                             if (!textBrush_) rt->CreateSolidColorBrush(effTextColor, textBrush_.GetAddressOf());
                             else textBrush_->SetColor(effTextColor);
-                            if (textBrush_ && fmt) {
-                                D2D1_RECT_F arrowRect = D2D1::RectF(indentX - 12.0f, cellRect.top, indentX, cellRect.bottom);
-                                rt->DrawText(arrow.c_str(), (UINT32)arrow.length(), fmt, arrowRect, textBrush_.Get());
+                            if (textBrush_) {
+                                const float progress = ExpandVisualProgress(node.get());
+                                const float angle = progress * 1.57079632679f;
+                                const float cs = cosf(angle), sn = sinf(angle);
+                                auto rotated = [&](float x, float y) {
+                                    return D2D1::Point2F(
+                                        indentX - 6.0f + x * cs - y * sn,
+                                        (cellRect.top + cellRect.bottom) * 0.5f + x * sn + y * cs);
+                                };
+                                const D2D1_POINT_2F a = rotated(-2.5f, -4.0f);
+                                const D2D1_POINT_2F b = rotated(2.5f, 0.0f);
+                                const D2D1_POINT_2F c = rotated(-2.5f, 4.0f);
+                                rt->DrawLine(a, b, textBrush_.Get(), 1.5f);
+                                rt->DrawLine(b, c, textBrush_.Get(), 1.5f);
                             }
-                        }
-
-                        // 当前节点指示条
-                        if (node == selectedNode_) {
-                            float barX = indicatorX_;
-                            float barTop = cellRect.top + (cellRect.bottom - cellRect.top) * (1.0f - indicatorHeightRatio_) / 2.0f;
-                            float barBottom = barTop + (cellRect.bottom - cellRect.top) * indicatorHeightRatio_;
-                            StyleSnapshot indicatorDefaults;
-                            indicatorDefaults.values[StyleTokens::IndicatorFill] =
-                                Color::FromD2D(indicatorColor_);
-                            StyleSnapshot indicatorStyle = ResolveElementStyle(
-                                this, L"indicator", StyleState::Selected,
-                                indicatorDefaults, i, -1);
-                            const Color color = indicatorStyle.GetColor(
-                                StyleTokens::IndicatorFill, Color::FromD2D(indicatorColor_));
-                            if (!indicatorBrush_) rt->CreateSolidColorBrush(color.ToD2D(), indicatorBrush_.GetAddressOf());
-                            else indicatorBrush_->SetColor(color.ToD2D());
-                            D2D1_RECT_F indicatorRect = D2D1::RectF(barX, barTop, barX + indicatorWidth_, barBottom);
-                            rt->FillRoundedRectangle(D2D1::RoundedRect(indicatorRect, indicatorWidth_ / 2, indicatorWidth_ / 2), indicatorBrush_.Get());
                         }
 
                         float xCursor = indentX + 2.0f + indicatorWidth_ + 4.0f;
@@ -5195,6 +5302,7 @@ namespace ZufyUI {
                     }
                 }
 
+                rt->PopAxisAlignedClip();
             }
 
             // 网格线最后统一绘制，避免被深浅行/选中背景覆盖
@@ -5209,7 +5317,9 @@ namespace ZufyUI {
                                 D2D1::Point2F(gx, arrangedRect_.y + viewportHeight), gridLineBrush_.Get(), 1.0f);
                     }
                     for (int i = firstVisible; i <= lastVisible && i < (int)visibleNodes_.size(); ++i) {
-                        float ly = arrangedRect_.y + headerOffset + (i + 1) * rowHeight_ - Snap(scrollOffsetY_);
+                        const RowPlacement& placement = rowLayout_[(size_t)i];
+                        if (placement.clipBottom + 0.01f < placement.top + rowHeight_) continue;
+                        float ly = arrangedRect_.y + headerOffset + placement.top + rowHeight_ - Snap(scrollOffsetY_);
                         rt->DrawLine(D2D1::Point2F(arrangedRect_.x, ly),
                             D2D1::Point2F(arrangedRect_.x + viewportWidth, ly), gridLineBrush_.Get(), 1.0f);
                     }
@@ -5229,6 +5339,30 @@ namespace ZufyUI {
             }
 
             rt->PopAxisAlignedClip();
+
+            // 指示条独立于选中行绘制，才能跨行连续移动；放在选中行内部时坐标
+            // 永远跟着新行，Y 轴动画实际不可见。
+            if (selectedNode_ && indicatorInitialized_ && GetVisibleIndex(selectedNode_) >= 0) {
+                const float h = rowHeight_ * indicatorHeightRatio_;
+                const float top = arrangedRect_.y + headerOffset + indicatorY_ - Snap(scrollOffsetY_)
+                    + (rowHeight_ - h) * 0.5f;
+                StyleSnapshot indicatorDefaults;
+                indicatorDefaults.values[StyleTokens::IndicatorFill] = Color::FromD2D(indicatorColor_);
+                StyleSnapshot indicatorStyle = ResolveElementStyle(
+                    this, L"indicator", StyleState::Selected, indicatorDefaults,
+                    GetVisibleIndex(selectedNode_), -1);
+                const Color color = indicatorStyle.GetColor(
+                    StyleTokens::IndicatorFill, Color::FromD2D(indicatorColor_));
+                if (!indicatorBrush_) rt->CreateSolidColorBrush(color.ToD2D(), indicatorBrush_.GetAddressOf());
+                else indicatorBrush_->SetColor(color.ToD2D());
+                if (indicatorBrush_) {
+                    const D2D1_RECT_F indicatorRect =
+                        D2D1::RectF(indicatorX_, top, indicatorX_ + indicatorWidth_, top + h);
+                    rt->FillRoundedRectangle(
+                        D2D1::RoundedRect(indicatorRect, indicatorWidth_ * 0.5f, indicatorWidth_ * 0.5f),
+                        indicatorBrush_.Get());
+                }
+            }
 
             if (headerVisible_) DrawHeader(rt, viewportWidth);   // 表头在内容之后绘制，避免被行覆盖
             if (_rl) rt->PopLayer();
@@ -5358,7 +5492,7 @@ namespace ZufyUI {
             }
 
             float relY = y - arrangedRect_.y - headerOffset + Snap(scrollOffsetY_);
-            int idx = (int)(relY / rowHeight_);
+            int idx = FindRowAtContentY(relY);
             if (idx >= 0 && idx < (int)visibleNodes_.size())
                 hoveredNode_ = visibleNodes_[idx];
             else
@@ -5442,7 +5576,7 @@ namespace ZufyUI {
             if (headerVisible_ && y <= arrangedRect_.y + headerOffset) return;
 
             float relY = y - arrangedRect_.y - headerOffset + Snap(scrollOffsetY_);
-            int idx = (int)(relY / rowHeight_);
+            int idx = FindRowAtContentY(relY);
             auto nodeAt = (idx >= 0 && idx < (int)visibleNodes_.size()) ? visibleNodes_[idx] : nullptr;
             if (nodeAt) {
                 // 命中区与 Draw 的箭头可见条件一致：根节点在 rootDecorated_=false 时不显示箭头，也不响应点击
@@ -5453,7 +5587,7 @@ namespace ZufyUI {
                 if (nodeAt->checkable) {
                     float indentX = GetNodeTextStartX(nodeAt);
                     float cbX = indentX + 2.0f + indicatorWidth_ + 4.0f;
-                    float cy = arrangedRect_.y + headerOffset + idx * rowHeight_ - Snap(scrollOffsetY_) + rowHeight_ / 2.0f;
+                    float cy = arrangedRect_.y + headerOffset + GetRowTop(idx) - Snap(scrollOffsetY_) + rowHeight_ / 2.0f;
                     if (x >= cbX && x <= cbX + kNodeCheckBoxSize && y >= cy - kNodeCheckBoxSize / 2.0f && y <= cy + kNodeCheckBoxSize / 2.0f) {
                         auto st = (nodeAt->checkState == TreeNode::CheckState::Checked)
                             ? TreeNode::CheckState::Unchecked : TreeNode::CheckState::Checked;
@@ -5613,13 +5747,46 @@ namespace ZufyUI {
             }
             else scrollOffsetX_ = targetScrollOffsetX_;
 
-            const float lerpFactor = 1.0f - exp(-deltaTime * indicatorAnimSpeed_);
-            indicatorY_ += (targetIndicatorY_ - indicatorY_) * lerpFactor;
-            indicatorX_ += (targetIndicatorX_ - indicatorX_) * lerpFactor;
-            if (fabs(indicatorY_ - targetIndicatorY_) < 0.01f) indicatorY_ = targetIndicatorY_;
-            if (fabs(indicatorX_ - targetIndicatorX_) < 0.01f) indicatorX_ = targetIndicatorX_;
-            if (fabs(indicatorY_ - targetIndicatorY_) > 0.01f || fabs(indicatorX_ - targetIndicatorX_) > 0.01f)
-                RequestRepaint();
+            if (indicatorInitialized_) {
+                if (indicatorMotion_ == IndicatorMotion::Vertical) {
+                    // 与 ListView 相同的 Y 轴指数缓动。
+                    const float lerpFactor = 1.0f - exp(-deltaTime * indicatorAnimSpeed_);
+                    indicatorY_ += (targetIndicatorY_ - indicatorY_) * lerpFactor;
+                    if (fabs(indicatorY_ - targetIndicatorY_) < 0.01f)
+                        indicatorY_ = targetIndicatorY_;
+                    indicatorX_ = targetIndicatorX_;
+                    RequestRepaint();
+                }
+                else if (indicatorMotion_ == IndicatorMotion::Horizontal) {
+                    indicatorY_ = targetIndicatorY_;
+                    const float speed = max(1.0f, indicatorAnimSpeed_);
+                    const float hold = 0.85f / speed;
+                    const float duration = 2.4f / speed;
+                    indicatorHorizontalElapsed_ += max(0.0f, deltaTime);
+                    const float t = clamp(
+                        (indicatorHorizontalElapsed_ - hold) / max(0.001f, duration), 0.0f, 1.0f);
+                    constexpr float kDecelStart = 0.72f;
+                    float eased = t;
+                    if (t > kDecelStart) {
+                        const float u = (t - kDecelStart) / (1.0f - kDecelStart);
+                        const float decel = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f + u);
+                        eased = kDecelStart + (1.0f - kDecelStart) * decel;
+                    }
+                    indicatorHorizontalProgress_ = eased;
+                    indicatorX_ = indicatorHorizontalStart_ +
+                        (targetIndicatorX_ - indicatorHorizontalStart_) * eased;
+                    if (t >= 1.0f) {
+                        indicatorX_ = targetIndicatorX_;
+                        indicatorHorizontalProgress_ = 1.0f;
+                        indicatorMotion_ = IndicatorMotion::Snap;
+                    }
+                    RequestRepaint();
+                }
+                else {
+                    indicatorX_ = targetIndicatorX_;
+                    indicatorY_ = targetIndicatorY_;
+                }
+            }
 
             if (isVerticalHovered_ || isDraggingVertical_) {
                 if (verticalScrollHoverProgress_ < 1.0f) {
@@ -5649,16 +5816,52 @@ namespace ZufyUI {
                     RequestRepaint();
                 }
             }
-            ConvergeValue(indicatorY_, targetIndicatorY_, 0.1f);
-            ConvergeValue(indicatorX_, targetIndicatorX_, 0.1f);
             ConvergeValue(scrollOffsetX_, targetScrollOffsetX_, 0.1f);
             ConvergeValue(scrollOffsetY_, targetScrollOffsetY_, 0.1f);
             // 末尾添加强制收敛
             const float eps = 0.1f;
-            if (fabs(indicatorY_ - targetIndicatorY_) < eps) indicatorY_ = targetIndicatorY_;
-            if (fabs(indicatorX_ - targetIndicatorX_) < eps) indicatorX_ = targetIndicatorX_;
             if (fabs(scrollOffsetX_ - targetScrollOffsetX_) < eps) scrollOffsetX_ = targetScrollOffsetX_;
             if (fabs(scrollOffsetY_ - targetScrollOffsetY_) < eps) scrollOffsetY_ = targetScrollOffsetY_;
+
+            // 展开/折叠：用独立进度驱动子树高度和裁剪揭示，允许反向时从当前位置接续。
+            if (!expandAnim_.empty()) {
+                bool layoutChanged = false;
+                bool rebuildVisible = false;
+                const float step = expandAnimationDuration_ > 0.001f
+                    ? max(0.0f, deltaTime) / expandAnimationDuration_ : 1.0f;
+                for (auto it = expandAnim_.begin(); it != expandAnim_.end();) {
+                    auto node = it->second.node.lock();
+                    if (!node) {
+                        it = expandAnim_.erase(it);
+                        layoutChanged = true;
+                        continue;
+                    }
+                    const float target = node->expanded ? 1.0f : 0.0f;
+                    float next = it->second.progress;
+                    if (next < target) next = min(target, next + step);
+                    else if (next > target) next = max(target, next - step);
+                    if (fabs(next - target) <= 0.0001f) {
+                        const bool collapsed = !node->expanded;
+                        it = expandAnim_.erase(it);
+                        layoutChanged = true;
+                        if (collapsed) rebuildVisible = true;
+                    }
+                    else {
+                        it->second.progress = next;
+                        layoutChanged = true;
+                        ++it;
+                    }
+                }
+                expandAnimationActive_ = !expandAnim_.empty();
+                if (rebuildVisible) BuildVisibleList();
+                else if (layoutChanged) {
+                    RebuildRowLayout();
+                    UpdateScrollInfo();
+                    UpdateIndicatorTarget();
+                    childrenDirty_ = true;
+                }
+                if (layoutChanged) RequestRepaint();
+            }
 
             // 勾选动画
             bool checkAnim = false;
@@ -5683,7 +5886,8 @@ namespace ZufyUI {
                 (isVerticalHovered_ && verticalScrollHoverProgress_ < 1.0f) ||
                 (!isVerticalHovered_ && verticalScrollHoverProgress_ > 0.0f) ||
                 (isHorizontalHovered_ && horizontalScrollHoverProgress_ < 1.0f) ||
-                (!isHorizontalHovered_ && horizontalScrollHoverProgress_ > 0.0f);
+                (!isHorizontalHovered_ && horizontalScrollHoverProgress_ > 0.0f) ||
+                expandAnimationActive_;
         }
 
         bool OnContextMenu(float x, float y) override {
@@ -5820,13 +6024,124 @@ namespace ZufyUI {
             }
             return false;
         }
+        float ExpandProgressRaw(TreeNode* node) const {
+            if (!node) return 0.0f;
+            auto it = expandAnim_.find(node);
+            if (it != expandAnim_.end()) return it->second.progress;
+            return node->expanded ? 1.0f : 0.0f;
+        }
+        float ExpandVisualProgress(TreeNode* node) const {
+            const float p = clamp(ExpandProgressRaw(node), 0.0f, 1.0f);
+            return p * p * (3.0f - 2.0f * p);
+        }
+        bool NodeChildrenParticipate(const std::shared_ptr<TreeNode>& node) const {
+            if (!node || node->children.empty()) return false;
+            return node->expanded || ExpandProgressRaw(node.get()) > 0.001f;
+        }
+        float AnimatedSubtreeHeight(const std::shared_ptr<TreeNode>& node) const {
+            if (!node) return 0.0f;
+            if (!NodeChildrenParticipate(node)) return rowHeight_;
+            float children = 0.0f;
+            for (const auto& child : node->children) children += AnimatedSubtreeHeight(child);
+            return rowHeight_ + children * ExpandVisualProgress(node.get());
+        }
+        void EraseExpandAnim(const std::shared_ptr<TreeNode>& node) {
+            if (!node) return;
+            expandAnim_.erase(node.get());
+            for (const auto& child : node->children) EraseExpandAnim(child);
+        }
+        void RebuildRowLayout() {
+            rowLayout_.clear();
+            if (visibleNodes_.empty()) {
+                expandAnimationActive_ = !expandAnim_.empty();
+                return;
+            }
+            if (filter_) {
+                rowLayout_.reserve(visibleNodes_.size());
+                for (int i = 0; i < (int)visibleNodes_.size(); ++i)
+                    rowLayout_.push_back(RowPlacement{ visibleNodes_[i], i * rowHeight_, -FLT_MAX, FLT_MAX });
+                expandAnimationActive_ = false;
+                return;
+            }
+            rowLayout_.reserve(visibleNodes_.size());
+            std::function<void(const std::shared_ptr<TreeNode>&, float, float, float)> place =
+                [&](const std::shared_ptr<TreeNode>& node, float top, float clipTop, float clipBottom) {
+                    if (!node) return;
+                    rowLayout_.push_back(RowPlacement{ node, top, clipTop, clipBottom });
+                    if (!NodeChildrenParticipate(node)) return;
+                    const float progress = ExpandVisualProgress(node.get());
+                    float childrenHeight = 0.0f;
+                    for (const auto& child : node->children) childrenHeight += AnimatedSubtreeHeight(child);
+                    const float childStart = top + rowHeight_;
+                    const float revealBottom = childStart + childrenHeight * progress;
+                    const float childClipTop = max(clipTop, childStart);
+                    const float childClipBottom = min(clipBottom, revealBottom);
+                    float cursor = childStart;
+                    for (const auto& child : node->children) {
+                        place(child, cursor, childClipTop, childClipBottom);
+                        cursor += AnimatedSubtreeHeight(child);
+                    }
+                };
+            float cursor = 0.0f;
+            for (const auto& root : roots_) {
+                place(root, cursor, -FLT_MAX, FLT_MAX);
+                cursor += AnimatedSubtreeHeight(root);
+            }
+            expandAnimationActive_ = !expandAnim_.empty();
+        }
+        float GetRowTop(int index) const {
+            if (index >= 0 && index < (int)rowLayout_.size()) return rowLayout_[index].top;
+            return index >= 0 ? index * rowHeight_ : 0.0f;
+        }
+        int FindRowAtContentY(float contentY) const {
+            if (rowLayout_.empty()) return -1;
+            int low = 0, high = (int)rowLayout_.size();
+            while (low < high) {
+                const int mid = low + (high - low) / 2;
+                if (rowLayout_[(size_t)mid].top <= contentY) low = mid + 1;
+                else high = mid;
+            }
+            for (int index = low - 1; index >= 0; --index) {
+                const RowPlacement& row = rowLayout_[(size_t)index];
+                if (contentY >= row.top + rowHeight_) break;
+                if (contentY < row.top) continue;
+                if (contentY < row.clipTop || contentY >= row.clipBottom) continue;
+                return index;
+            }
+            return -1;
+        }
+        int FindFirstRowAtOrAfter(float contentY) const {
+            int low = 0, high = (int)rowLayout_.size();
+            while (low < high) {
+                const int mid = low + (high - low) / 2;
+                if (rowLayout_[(size_t)mid].top + rowHeight_ <= contentY) low = mid + 1;
+                else high = mid;
+            }
+            return low;
+        }
+        int FindLastRowAtOrBefore(float contentY) const {
+            int low = 0, high = (int)rowLayout_.size();
+            while (low < high) {
+                const int mid = low + (high - low) / 2;
+                if (rowLayout_[(size_t)mid].top < contentY) low = mid + 1;
+                else high = mid;
+            }
+            return low - 1;
+        }
+        float AnimatedContentHeight() const {
+            if (rowLayout_.empty()) return visibleNodes_.size() * rowHeight_;
+            if (filter_) return visibleNodes_.size() * rowHeight_;
+            float total = 0.0f;
+            for (const auto& root : roots_) total += AnimatedSubtreeHeight(root);
+            return total;
+        }
         void ApplyMarqueeSelection() {
             float y0 = min(pressStartCY_, marqueeCurCY_);
             float y1 = max(pressStartCY_, marqueeCurCY_);
             for (int i = 0; i < (int)visibleNodes_.size(); ++i) {
                 auto node = visibleNodes_[i];
                 if (!node) continue;
-                float top = i * rowHeight_, bottom = top + rowHeight_;
+                float top = GetRowTop(i), bottom = top + rowHeight_;
                 bool hit = !(bottom < y0 || top > y1);
                 node->selected = hit;
                 if (marqueeCheckSync_ && node->checkable) {
@@ -5877,6 +6192,7 @@ namespace ZufyUI {
                     for (auto& child : node->children) traverseFiltered(child);
                     };
                 for (auto& root : roots_) traverseFiltered(root);
+                RebuildRowLayout();
                 UpdateScrollInfo();
                 scrollOffsetX_ = clamp(oldScrollX, 0.0f, maxScrollX_);
                 scrollOffsetY_ = clamp(oldScrollY, 0.0f, maxScrollY_);
@@ -5888,7 +6204,7 @@ namespace ZufyUI {
             std::function<void(std::shared_ptr<TreeNode>)> traverse = [&](std::shared_ptr<TreeNode> node) {
                 if (!node) return;
                 visibleNodes_.push_back(node);
-                if (node->expanded) {
+                if (NodeChildrenParticipate(node)) {
                     for (auto& child : node->children) {
                         traverse(child);
                     }
@@ -5897,6 +6213,7 @@ namespace ZufyUI {
             for (auto& root : roots_) {
                 traverse(root);
             }
+            RebuildRowLayout();
             UpdateScrollInfo();
             scrollOffsetX_ = clamp(oldScrollX, 0.0f, maxScrollX_);
             scrollOffsetY_ = clamp(oldScrollY, 0.0f, maxScrollY_);
@@ -5911,7 +6228,10 @@ namespace ZufyUI {
 
         float GetNodeTextStartX(std::shared_ptr<TreeNode> node) const {
             int depth = GetNodeDepth(node);
-            float indentX = ContentToLocalX(0.0f) + kNodeBaseIndent + depth * indent_;
+            // 按钮模式与 ListView 一样使用内缩 4px 的完整按钮作为悬停/选中区域。
+            // 内容右移 10px，使展开箭头、指示条与文字全部落在按钮圆角内部。
+            const float baseIndent = kNodeBaseIndent + (buttonMode_ ? 10.0f : 0.0f);
+            float indentX = ContentToLocalX(0.0f) + baseIndent + depth * indent_;
             if (indentX < arrangedRect_.x + kNodeBaseIndent) {
                 indentX = arrangedRect_.x + kNodeBaseIndent;
             }
@@ -5996,7 +6316,7 @@ namespace ZufyUI {
 
             float totalWidth = 0;
             for (float w : columnWidths_) totalWidth += w;
-            float contentHeight = visibleNodes_.size() * rowHeight_;
+            float contentHeight = AnimatedContentHeight();
 
             bool needV = contentHeight > availHeight;
             bool needH = totalWidth > availWidth;
@@ -6023,7 +6343,7 @@ namespace ZufyUI {
         void EnsureVisible(std::shared_ptr<TreeNode> node) {
             int idx = GetVisibleIndex(node);
             if (idx < 0) return;
-            float itemTop = idx * rowHeight_;
+            float itemTop = GetRowTop(idx);
             float itemBottom = itemTop + rowHeight_;
             float headerOffset = headerVisible_ ? headerHeight_ : 0;
             float viewportHeight = arrangedRect_.height - headerOffset - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0);
@@ -6037,18 +6357,59 @@ namespace ZufyUI {
         }
 
         void UpdateIndicatorTarget() {
+            if (!selectedNode_) {
+                indicatorInitialized_ = false;
+                indicatorDepth_ = -1;
+                indicatorMotion_ = IndicatorMotion::Snap;
+                indicatorHorizontalElapsed_ = 0.0f;
+                indicatorHorizontalProgress_ = 1.0f;
+                return;
+            }
             int idx = GetVisibleIndex(selectedNode_);
-            if (idx >= 0) {
-                targetIndicatorY_ = idx * rowHeight_;
-                float indentX = GetNodeTextStartX(selectedNode_);
-                targetIndicatorX_ = indentX + 2.0f;
+            if (idx < 0) return;
+            const float nextY = GetRowTop(idx);
+            // 按钮模式与 ListView 一致：X 固定在内缩按钮左边界。
+            const float nextX = buttonMode_
+                ? arrangedRect_.x + 4.5f
+                : GetNodeTextStartX(selectedNode_) + 2.0f;
+            const int nextDepth = buttonMode_ ? -1 : selectedNode_->depth;
+
+            if (!indicatorInitialized_) {
+                indicatorY_ = targetIndicatorY_ = nextY;
+                indicatorX_ = targetIndicatorX_ = nextX;
+                indicatorDepth_ = nextDepth;
+                indicatorHorizontalElapsed_ = 0.0f;
+                indicatorHorizontalProgress_ = 1.0f;
+                indicatorMotion_ = IndicatorMotion::Snap;
+                indicatorInitialized_ = true;
+                return;
+            }
+
+            const bool sameTarget = nextDepth == indicatorDepth_ &&
+                fabs(nextY - targetIndicatorY_) < 0.01f &&
+                fabs(nextX - targetIndicatorX_) < 0.01f;
+            if (sameTarget) return;   // 重建布局/重复刷新不能打断正在进行的过渡
+
+            if (buttonMode_ || nextDepth == indicatorDepth_) {
+                // 方式 1（同层级 / ListView 按钮模式）：X 不变，只沿 Y 缓动。
+                targetIndicatorY_ = nextY;
+                targetIndicatorX_ = nextX;
+                indicatorX_ = nextX;
+                indicatorHorizontalProgress_ = 1.0f;
+                indicatorMotion_ = IndicatorMotion::Vertical;
             }
             else {
-                targetIndicatorY_ = 0.0f;
-                targetIndicatorX_ = 0.0f;
+                // 方式 2（跨层级）：Y 先到目标行，再从树最左侧横向缓入缓出到缩进位置。
+                targetIndicatorY_ = nextY;
+                indicatorY_ = nextY;
+                targetIndicatorX_ = nextX;
+                indicatorHorizontalStart_ = arrangedRect_.x;
+                indicatorX_ = indicatorHorizontalStart_;
+                indicatorHorizontalElapsed_ = 0.0f;
+                indicatorHorizontalProgress_ = 0.0f;
+                indicatorMotion_ = IndicatorMotion::Horizontal;
             }
-            if (indicatorY_ < 0.0f) indicatorY_ = targetIndicatorY_;
-            if (indicatorX_ < 0.0f) indicatorX_ = targetIndicatorX_;
+            indicatorDepth_ = nextDepth;
         }
 
         void HandleVerticalScrollDrag(float mouseY) {
@@ -6191,6 +6552,10 @@ namespace ZufyUI {
         // 成员变量
         std::vector<std::shared_ptr<TreeNode>> roots_;
         std::vector<std::shared_ptr<TreeNode>> visibleNodes_;
+        std::vector<RowPlacement> rowLayout_;
+        std::unordered_map<TreeNode*, ExpandAnimEntry> expandAnim_;
+        float expandAnimationDuration_ = DefaultExpandAnimationDuration;
+        bool expandAnimationActive_ = false;
         NodeLabelProvider nodeLabelProvider_;
         Label::RichTextClip richClip_ = Label::RichTextClip::Clip;
         std::function<void(std::shared_ptr<TreeNode>)> lazyLoader_;
@@ -6231,6 +6596,12 @@ namespace ZufyUI {
         float indicatorAnimSpeed_;
         float indicatorY_, targetIndicatorY_;
         float indicatorX_, targetIndicatorX_;
+        IndicatorMotion indicatorMotion_ = IndicatorMotion::Snap;
+        int indicatorDepth_ = -1;
+        float indicatorHorizontalStart_ = 0.0f;
+        float indicatorHorizontalElapsed_ = 0.0f;
+        float indicatorHorizontalProgress_ = 1.0f;
+        bool indicatorInitialized_ = false;
         float scrollBarWidth_, scrollBarMinLength_;
         float scrollWheelStep_, scrollAnimationSpeed_, hoverAnimationSpeed_;
         D2D1_COLOR_F backgroundColor_, headerBackgroundColor_;
@@ -6244,6 +6615,9 @@ namespace ZufyUI {
         bool alternatingRowColors_ = false;
         D2D1_COLOR_F alternateRowColor_ = D2D1::ColorF(0.97f, 0.97f, 0.97f, 1.0f);
         bool showGrid_ = true;
+        bool buttonMode_ = false;
+        float buttonSpacing_ = 3.0f;
+        float buttonCornerRadius_ = 6.0f;
         bool rootDecorated_ = true;
         bool sortingEnabled_ = false;
         int sortColumn_ = -1;
@@ -6269,6 +6643,596 @@ namespace ZufyUI {
         ComPtr<ID2D1SolidColorBrush> nodeBgBrush_;
         ComPtr<ID2D1SolidColorBrush> scrollTrackBrush_, scrollThumbBrush_;
         ComPtr<ID2D1SolidColorBrush> alternateBrush_, checkboxBrush_, iconBrush_;
+    };
+
+    // ============================ ViewDataSource / DataGrid ============================
+    // Pure imperative data contracts. There is no MVVM, binding expression, or JSON UI.
+    struct ViewDataSource {
+        int rows = 0, columns = 1;
+        std::function<std::wstring(int, int)> read;
+        std::function<void(int, int, const std::wstring&)> write;
+        std::function<int(int)> parent;
+        std::function<std::wstring(int)> header;
+        std::wstring Text(int row, int col) const {
+            return read && row >= 0 && row < rows && col >= 0 && col < columns
+                ? read(row, col) : std::wstring{};
+        }
+    };
+
+    inline void BindSource(ListView& view, std::shared_ptr<ViewDataSource> source, int column = 0) {
+        view.SetItemProvider(source ? max(0, source->rows) : 0,
+            [source, column](int row) { return source->Text(row, column); });
+    }
+
+    inline void BindSource(TableView& view, std::shared_ptr<ViewDataSource> source) {
+        view.SetCellLabelProvider(
+            source ? max(0, source->rows) : 0,
+            source ? max(1, source->columns) : 1,
+            [source](int row, int col, Label& label) {
+                label.SetTextFast(source->Text(row, col));
+            });
+        if (source && source->header)
+            for (int col = 0; col < source->columns; ++col)
+                view.SetHeaderLabel(col, source->header(col));
+    }
+
+    inline void BindSource(TreeView& view, std::shared_ptr<ViewDataSource> source) {
+        view.Clear();
+        if (!source) return;
+        view.SetColumnCount(max(1, source->columns));
+        std::vector<std::shared_ptr<TreeNode>> nodes;
+        view.BeginBatch();
+        struct End { TreeView& tree; ~End() { tree.EndBatch(); } } end{ view };
+        for (int row = 0; row < source->rows; ++row) {
+            const int parent = source->parent ? source->parent(row) : -1;
+            std::vector<std::wstring> cells;
+            for (int col = 0; col < max(1, source->columns); ++col)
+                cells.push_back(source->Text(row, col));
+            nodes.push_back(parent >= 0 && parent < row && parent < (int)nodes.size()
+                ? view.AddChild(nodes[parent], cells) : view.AddRoot(cells));
+        }
+    }
+
+    inline void NavigationView::RefreshVisibility() {
+        rail_->BeginBatch();
+        rail_->Clear();
+        nodes_.clear();
+        nodes_.reserve(entries_.size());
+        for (size_t i = 0; i < entries_.size(); ++i) {
+            auto node = entries_[i].parent < 0
+                ? rail_->AddRoot(entries_[i].name)
+                : rail_->AddChild(nodes_[(size_t)entries_[i].parent], entries_[i].name);
+            node->userData = (void*)(intptr_t)(i + 1);
+            node->expanded = entries_[i].expanded;
+            nodes_.push_back(node);
+        }
+        rail_->EndBatch();
+        if (current_ < nodes_.size()) rail_->SetSelectedNode(nodes_[current_]);
+    }
+
+    inline NavigationView::NavigationView() {
+        SetSpacing(8.0f);
+        rail_ = std::make_shared<TreeView>();
+        rail_->SetButtonMode(true);
+        rail_->SetColumnCount(1);
+        rail_->SetHeaderVisible(false);
+        rail_->SetGridVisible(false);
+        rail_->SetRootDecorated(true);
+        rail_->SetRowHeight(34.0f);
+        rail_->SetIndent(16.0f);
+        rail_->SetButtonSpacing(3.0f);
+        rail_->SetButtonCornerRadius(6.0f);
+        rail_->SetWidth(192.0f);
+        rail_->SetFillHeight(true);
+        Connect(rail_->NodeClicked, [this](std::shared_ptr<TreeNode> node) {
+            const intptr_t value = (intptr_t)node->userData;
+            if (value > 0 && value <= (intptr_t)entries_.size())
+                Select((size_t)(value - 1));
+        });
+        Connect(rail_->ExpandChanged, [this](std::shared_ptr<TreeNode> node, bool expanded) {
+            const intptr_t value = node ? (intptr_t)node->userData : 0;
+            if (value > 0 && value <= (intptr_t)entries_.size())
+                entries_[(size_t)(value - 1)].expanded = expanded;
+        });
+        host_->SetFillWidth(true);
+        host_->SetFillHeight(true);
+        AddChild(rail_);
+        AddChild(host_);
+    }
+
+    inline void NavigationView::SetExpanded(size_t index, bool expanded) {
+        if (index >= entries_.size()) return;
+        entries_[index].expanded = expanded;
+        if (!IsPageVisible(current_)) Select(index);
+        RefreshVisibility();
+        InvalidateLayout();
+    }
+
+    inline void NavigationView::Select(size_t index) {
+        if (index >= entries_.size()) return;
+        bool hierarchyChanged = false;
+        for (int parent = entries_[index].parent; parent >= 0;
+             parent = entries_[(size_t)parent].parent) {
+            if (!entries_[(size_t)parent].expanded) {
+                entries_[(size_t)parent].expanded = true;
+                hierarchyChanged = true;
+            }
+        }
+        if (index == current_ && !hierarchyChanged) return;
+        current_ = index;
+        host_->NavigateTo((int)index);
+        if (hierarchyChanged || index >= nodes_.size()) RefreshVisibility();
+        else rail_->SetSelectedNode(nodes_[index]);
+        Changed.Fire((int)index);
+    }
+
+    inline void NavigationView::AddPage(std::wstring name, std::shared_ptr<UIElement> content) {
+        if (!content || content->GetParent()) return;
+        auto page = std::make_shared<Page>();
+        page->SetFillWidth(true);
+        page->SetFillHeight(true);
+        page->SetContent(std::move(content));
+        host_->AddPage(page);
+        entries_.push_back({ name, page, -1, false });
+        RefreshVisibility();
+    }
+
+    inline void NavigationView::RemovePage(size_t index) {
+        if (index >= entries_.size()) return;
+        entries_.erase(entries_.begin() + (ptrdiff_t)index);
+        for (auto& entry : entries_)
+            if (entry.parent == (int)index) entry.parent = -1;
+            else if (entry.parent > (int)index) --entry.parent;
+        host_->RemovePage((int)index);
+        current_ = entries_.empty() ? 0 : min(current_, entries_.size() - 1);
+        RefreshVisibility();
+        Changed.Fire(entries_.empty() ? -1 : (int)current_);
+    }
+
+    enum class GridEditor { Text, Number, Choice, Boolean };
+    struct GridQuery {
+        int offset = 0, limit = 100, sortColumn = -1;
+        bool ascending = true;
+        std::wstring filter;
+    };
+    struct GridPage {
+        int total = 0;
+        std::vector<std::wstring> headers;
+        std::vector<std::vector<std::wstring>> rows;
+    };
+    using GridFetcher = std::function<GridPage(const GridQuery&, AsyncCancelToken)>;
+
+    namespace detail {
+        class CommandHistory {
+            struct Operation { std::function<void()> apply, undo; };
+            using Group = std::vector<Operation>;
+            std::vector<Group> past_, future_;
+            Group current_;
+            unsigned depth_ = 0;
+            bool running_ = false;
+            struct Guard {
+                bool& flag;
+                explicit Guard(bool& value) : flag(value) { flag = true; }
+                ~Guard() { flag = false; }
+            };
+        public:
+            void BeginGroup() { if (!running_) ++depth_; }
+            void EndGroup() {
+                if (!running_ && depth_ && !--depth_ && !current_.empty()) {
+                    past_.push_back(std::move(current_));
+                    current_.clear();
+                }
+            }
+            bool Execute(std::function<void()> apply, std::function<void()> undo) {
+                if (running_ || !apply || !undo) return false;
+                Guard guard(running_);
+                apply();
+                future_.clear();
+                current_.push_back({ std::move(apply), std::move(undo) });
+                if (!depth_) {
+                    past_.push_back(std::move(current_));
+                    current_.clear();
+                }
+                return true;
+            }
+            bool CanUndo() const { return !running_ && !depth_ && !past_.empty(); }
+            bool CanRedo() const { return !running_ && !depth_ && !future_.empty(); }
+            bool Undo() {
+                if (!CanUndo()) return false;
+                Guard guard(running_);
+                auto& group = past_.back();
+                for (auto it = group.rbegin(); it != group.rend(); ++it) it->undo();
+                future_.push_back(std::move(group));
+                past_.pop_back();
+                return true;
+            }
+            bool Redo() {
+                if (!CanRedo()) return false;
+                Guard guard(running_);
+                for (auto& operation : future_.back()) operation.apply();
+                past_.push_back(std::move(future_.back()));
+                future_.pop_back();
+                return true;
+            }
+        };
+    }
+
+    class DataGrid : public TableView {
+        GridFetcher fetch_;
+        GridQuery query_;
+        int total_ = 0;
+        std::shared_ptr<AsyncTask<GridPage>> request_;
+        std::shared_ptr<int> generation_;
+        std::shared_ptr<ViewDataSource> source_;
+        std::vector<int> order_;
+        struct Editor { GridEditor kind = GridEditor::Text; std::vector<std::wstring> choices; };
+        std::unordered_map<int, Editor> editors_;
+        std::unordered_map<int, std::function<bool(const std::wstring&)>> filters_;
+        detail::CommandHistory history_;
+        bool preview_ = false;
+
+        int SourceColumn(int column) const {
+            return column >= 0 && column < (int)order_.size() ? order_[column] : -1;
+        }
+        void InstallHeaders() {
+            for (int col = 0; col < (int)order_.size(); ++col) {
+                const int sourceCol = order_[col];
+                SetHeaderLabel(col, source_ && source_->header
+                    ? source_->header(sourceCol) : std::to_wstring(sourceCol + 1));
+            }
+        }
+    public:
+        ZSignal<int, int> PageLoaded;
+        ZSignal<std::exception_ptr> PageFailed;
+        std::function<void(int, int, Label&)> FormatCell;
+        std::function<bool(int, int, const std::wstring&)> ValidateCell;
+
+        DataGrid() {
+            SetMarqueeEnabled(true);
+            Connect(CellDoubleClicked, [this](int row, int col) { BeginEdit(row, col); });
+        }
+        ~DataGrid() override { CancelPage(); }
+
+        void CancelPage() {
+            generation_.reset();
+            if (auto task = std::exchange(request_, {})) task->Cancel();
+        }
+        bool Loading() const { return request_ != nullptr; }
+        int TotalRows() const { return fetch_ ? total_ : GetRowCount(); }
+        const GridQuery& CurrentPage() const { return query_; }
+
+        bool LoadPage(GridQuery query) {
+            if (!fetch_ || !detail::g_uiDispatcherWindow || query.offset < 0 ||
+                query.limit < 1 || query.sortColumn < -1)
+                return false;
+            CancelPage();
+            generation_ = std::make_shared<int>(0);
+            const std::weak_ptr<int> active = generation_;
+            request_ = RunAsync<GridPage>(AsyncOwner(lifetime_),
+                [fetch = fetch_, query](AsyncCancelToken token, AsyncProgress) {
+                    token.ThrowIfCancellationRequested();
+                    auto page = fetch(query, token);
+                    token.ThrowIfCancellationRequested();
+                    if (page.total < 0 || page.headers.empty() ||
+                        page.rows.size() > (size_t)query.limit ||
+                        page.rows.size() > (size_t)max(0, page.total - query.offset) ||
+                        std::any_of(page.rows.begin(), page.rows.end(),
+                            [&](const auto& row) { return row.size() != page.headers.size(); }))
+                        throw std::invalid_argument("Invalid server grid page");
+                    return page;
+                },
+                [this, active, query](GridPage page) {
+                    if (active.expired()) return;
+                    auto data = std::make_shared<GridPage>(std::move(page));
+                    auto view = std::make_shared<ViewDataSource>();
+                    view->rows = (int)data->rows.size();
+                    view->columns = (int)data->headers.size();
+                    view->header = [data](int col) { return data->headers.at(col); };
+                    view->read = [data](int row, int col) { return data->rows.at(row).at(col); };
+                    request_.reset();
+                    query_ = query;
+                    total_ = data->total;
+                    InstallSource(view);
+                    if (!active.expired()) PageLoaded.Fire(query.offset, total_);
+                },
+                [this, active](std::exception_ptr error) {
+                    if (active.expired()) return;
+                    request_.reset();
+                    PageFailed.Fire(error);
+                },
+                {},
+                [this, active] { if (!active.expired()) request_.reset(); });
+            return request_ != nullptr;
+        }
+
+        bool SetServerSource(GridFetcher fetch, GridQuery initial = {}) {
+            if (!fetch || !detail::g_uiDispatcherWindow || initial.offset < 0 ||
+                initial.limit < 1 || initial.sortColumn < -1)
+                return false;
+            fetch_ = std::move(fetch);
+            return LoadPage(initial);
+        }
+
+        void SetSource(std::shared_ptr<ViewDataSource> source) {
+            CancelPage();
+            fetch_ = {};
+            query_ = {};
+            total_ = 0;
+            InstallSource(std::move(source));
+        }
+
+    private:
+        void InstallSource(std::shared_ptr<ViewDataSource> source) {
+            source_ = std::move(source);
+            order_.clear();
+            history_ = {};
+            editors_.clear();
+            filters_.clear();
+            ClearFilter();
+            ClearViewSort();
+            if (!source_) {
+                SetCellLabelProvider(0, 1, {});
+                return;
+            }
+            for (int col = 0; col < source_->columns; ++col) order_.push_back(col);
+            SetCellLabelProvider(source_->rows, source_->columns,
+                [this](int row, int col, Label& label) {
+                    const int sourceCol = SourceColumn(col);
+                    label.SetTextFast(source_->Text(row, sourceCol));
+                    if (FormatCell) FormatCell(row, sourceCol, label);
+                });
+            // TableView's base minimum is intentionally 40 DIP for raw grids.
+            // DataGrid is a ready-to-use view, so start with readable equal
+            // columns; callers can still resize/reorder them afterwards.
+            const float width = width_ > 0.0f ? width_ : TableView::DefaultWidth;
+            for (int col = 0; col < source_->columns; ++col)
+                SetColumnWidth(col, max(120.0f, width / max(1, source_->columns)));
+            InstallHeaders();
+            RefreshCells();
+        }
+
+    public:
+        void SetHoverPreview(bool on) {
+            preview_ = on;
+            if (!on) SetToolTip(L"");
+        }
+        std::shared_ptr<ViewDataSource> GetSource() const { return source_; }
+        std::wstring GetCellText(int row, int displayColumn) const {
+            const int sourceCol = SourceColumn(displayColumn);
+            return row >= 0 && row < GetRowCount() && sourceCol >= 0 && source_
+                ? source_->Text(row, sourceCol) : std::wstring{};
+        }
+
+        bool SetColumnFilter(int column, std::function<bool(const std::wstring&)> predicate) {
+            const int sourceCol = SourceColumn(column);
+            if (sourceCol < 0 || !source_) return false;
+            if (predicate) filters_[sourceCol] = std::move(predicate);
+            else filters_.erase(sourceCol);
+            if (filters_.empty()) ClearFilter();
+            else SetFilter([this](int row) {
+                for (const auto& [col, accept] : filters_)
+                    if (!accept(source_->Text(row, col))) return false;
+                return true;
+            });
+            return true;
+        }
+
+        void SortColumn(int column, bool ascending = true) {
+            const int sourceCol = SourceColumn(column);
+            if (!source_ || sourceCol < 0) return;
+            if (fetch_) {
+                GridQuery query = query_;
+                query.offset = 0;
+                query.sortColumn = sourceCol;
+                query.ascending = ascending;
+                LoadPage(query);
+                return;
+            }
+            SetViewComparator([source = source_, sourceCol](int a, int b) {
+                return source->Text(a, sourceCol) < source->Text(b, sourceCol);
+            });
+            SortView(ascending);
+        }
+
+        void MoveColumn(int from, int to) {
+            if (from == to || SourceColumn(from) < 0 || SourceColumn(to) < 0) return;
+            const int column = order_[from];
+            order_.erase(order_.begin() + from);
+            order_.insert(order_.begin() + to, column);
+            InstallHeaders();
+            RefreshCells();
+        }
+
+        void SetEditor(int sourceColumn, GridEditor kind,
+                       std::vector<std::wstring> choices = {}) {
+            editors_[sourceColumn] = { kind, std::move(choices) };
+        }
+
+        bool EditCell(int row, int column, const std::wstring& value) {
+            const int sourceCol = SourceColumn(column);
+            if (!source_ || !source_->write || row < 0 || row >= source_->rows || sourceCol < 0)
+                return false;
+            if (ValidateCell && !ValidateCell(row, sourceCol, value)) return false;
+            return ApplyCell(row, sourceCol, value);
+        }
+
+    private:
+        bool ApplyCell(int row, int sourceCol, const std::wstring& value) {
+            const std::wstring old = source_->Text(row, sourceCol);
+            if (old == value) return true;
+            auto assign = [this, source = source_, row, sourceCol](const std::wstring& text) {
+                source->write(row, sourceCol, text);
+                if (filters_.count(sourceCol)) {
+                    auto it = std::find(order_.begin(), order_.end(), sourceCol);
+                    if (it != order_.end())
+                        SetColumnFilter((int)(it - order_.begin()), filters_.at(sourceCol));
+                }
+                RefreshCells();
+            };
+            return history_.Execute([assign, value] { assign(value); },
+                [assign, old] { assign(old); });
+        }
+
+    public:
+        bool BeginEdit(int row, int column) {
+            const int sourceCol = SourceColumn(column);
+            if (!source_ || !source_->write || row < 0 || row >= source_->rows || sourceCol < 0)
+                return false;
+            const std::wstring initial = source_->Text(row, sourceCol);
+            const Editor editor = editors_[sourceCol];
+            auto panel = std::make_shared<ColumnBox>();
+            panel->SetSpacing(8.0f);
+            panel->SetWidth(228.0f);
+            panel->AddChild(std::make_shared<Label>(GetHeaderLabel(column)));
+            std::function<std::wstring()> read;
+            if (editor.kind == GridEditor::Number) {
+                auto box = std::make_shared<NumberBox>();
+                box->SetRange(-1e12, 1e12);
+                box->SetDecimals(4);
+                box->SetValue(wcstod(initial.c_str(), nullptr));
+                panel->AddChild(box);
+                read = [box] { return std::to_wstring(box->GetValue()); };
+            }
+            else if (editor.kind == GridEditor::Boolean) {
+                auto box = std::make_shared<CheckBox>();
+                box->SetChecked(initial == L"true" || initial == L"1");
+                panel->AddChild(box);
+                read = [box] { return std::wstring(box->IsChecked() ? L"true" : L"false"); };
+            }
+            else if (editor.kind == GridEditor::Choice) {
+                auto box = std::make_shared<ComboBox>();
+                box->SetItems(editor.choices);
+                auto it = std::find(editor.choices.begin(), editor.choices.end(), initial);
+                if (it != editor.choices.end())
+                    box->SetSelectedIndex((int)(it - editor.choices.begin()));
+                panel->AddChild(box);
+                read = [box] { return box->GetSelectedText(); };
+            }
+            else {
+                auto box = std::make_shared<TextBox>();
+                box->SetText(initial);
+                panel->AddChild(box);
+                read = [box] { return box->GetText(); };
+            }
+            auto popup = std::make_shared<Flyout>();
+            auto apply = std::make_shared<Button>(L"应用");
+            Connect(apply->Clicked, [this, row, column, read, weak = std::weak_ptr<Flyout>(popup)] {
+                if (EditCell(row, column, read()))
+                    if (auto flyout = weak.lock()) flyout->Hide();
+            });
+            panel->AddChild(apply);
+            popup->SetContent(panel);
+            popup->SetTrigger(FlyoutTrigger::Manual);
+            SetFlyout(popup);
+            return popup->Show();
+        }
+
+        bool Undo() { return history_.Undo(); }
+        bool Redo() { return history_.Redo(); }
+
+        std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const {
+            if (!source_) return {};
+            auto cells = GetSelectedCells();
+            if (selectedOnly && cells.empty() && GetCurrentRow() >= 0)
+                cells.emplace_back(GetCurrentRow(), GetCurrentColumn());
+            std::wstring text;
+            for (int row = 0; row < source_->rows; ++row) {
+                bool any = false;
+                for (int col = 0; col < (int)order_.size(); ++col) {
+                    if (!IsColumnVisible(col) || (selectedOnly &&
+                        std::find(cells.begin(), cells.end(), std::pair<int, int>{ row, col }) == cells.end()))
+                        continue;
+                    if (any) text += separator;
+                    any = true;
+                    std::wstring field = source_->Text(row, SourceColumn(col));
+                    const bool quote = field.find(separator) != std::wstring::npos ||
+                        field.find_first_of(L"\"\r\n") != std::wstring::npos;
+                    if (quote) text += L'"';
+                    for (wchar_t ch : field) {
+                        text += ch;
+                        if (ch == L'"') text += ch;
+                    }
+                    if (quote) text += L'"';
+                }
+                if (any) text += L"\r\n";
+            }
+            return text;
+        }
+
+        bool Import(const std::wstring& text, int row = 0, int column = 0,
+                    wchar_t separator = L',') {
+            if (!source_ || !source_->write || text.empty() ||
+                row < 0 || row >= source_->rows ||
+                column < 0 || column >= (int)order_.size())
+                return false;
+            std::vector<std::vector<std::wstring>> records(1);
+            std::wstring value;
+            bool quoted = false;
+            for (size_t i = 0; i < text.size(); ++i) {
+                const wchar_t ch = text[i];
+                if (ch == L'"') {
+                    if (quoted && i + 1 < text.size() && text[i + 1] == L'"') {
+                        value += ch;
+                        ++i;
+                    }
+                    else quoted = !quoted;
+                }
+                else if (!quoted && (ch == L'\n' || ch == L'\r' || ch == separator)) {
+                    records.back().push_back(value);
+                    value.clear();
+                    if (ch != separator) {
+                        if (ch == L'\r' && i + 1 < text.size() && text[i + 1] == L'\n') ++i;
+                        records.emplace_back();
+                    }
+                }
+                else value += ch;
+            }
+            if (quoted) return false;
+            if (!value.empty() || !records.back().empty()) records.back().push_back(value);
+            struct Change { int row, sourceCol; std::wstring value; };
+            std::vector<Change> changes;
+            int destRow = row;
+            for (auto& record : records) {
+                if (destRow >= source_->rows) break;
+                int displayCol = column;
+                for (auto& cell : record) {
+                    while (displayCol < (int)order_.size() && !IsColumnVisible(displayCol))
+                        ++displayCol;
+                    if (displayCol >= (int)order_.size()) break;
+                    const int sourceCol = SourceColumn(displayCol++);
+                    if (sourceCol < 0 || (ValidateCell && !ValidateCell(destRow, sourceCol, cell)))
+                        return false;
+                    changes.push_back({ destRow, sourceCol, std::move(cell) });
+                }
+                ++destRow;
+            }
+            history_.BeginGroup();
+            struct End { detail::CommandHistory& history; ~End() { history.EndGroup(); } }
+                end{ history_ };
+            for (auto& change : changes)
+                if (!ApplyCell(change.row, change.sourceCol, change.value)) return false;
+            return true;
+        }
+
+        void OnKeyDown(WPARAM key, LPARAM args) override {
+            if (GetKeyState(VK_CONTROL) < 0) {
+                if (key == 'Z') { Undo(); return; }
+                if (key == 'Y') { Redo(); return; }
+            }
+            if (key == VK_F2 && BeginEdit(GetCurrentRow(), GetCurrentColumn())) return;
+            TableView::OnKeyDown(key, args);
+        }
+        void OnMouseMove(float x, float y) override {
+            TableView::OnMouseMove(x, y);
+            if (!preview_) return;
+            const int row = GetHoveredRow();
+            const int col = SourceColumn(GetHoveredColumn());
+            SetToolTip(row >= 0 && col >= 0 ? source_ ? source_->Text(row, col) : L"" : L"");
+        }
+        void OnMouseLeave() override {
+            TableView::OnMouseLeave();
+            if (preview_) SetToolTip(L"");
+        }
     };
 
     // ============================ 主题桥接（数据视图实例） ============================

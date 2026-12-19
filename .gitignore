@@ -46,8 +46,10 @@ ZufyUI_Release_1.5_fontUpdate1/
 /docs/search/
 /docs/search.json
 /docs/assets/md2html/
+/docs/assets/zufydocs/
 /docs/assets/icon.ico
 /docs/.md2html-manifest.json
+/docs/.zufydocs-manifest.json
 /docs/.site-build-*.json
 /docs/.nojekyll
 *.lnk

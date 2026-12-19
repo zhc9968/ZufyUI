@@ -444,12 +444,6 @@ inline DWORD Window::BeginDrag(DragDataBuilder& data, DWORD allowed, UIElement*)
     ComPtr<IDataObject> obj = data.Build();
     if (!obj) return DROPEFFECT_NONE;
     auto receipt = data.receipt_;
-    // 系统拖拽影像（半透明缩略图 + 落点动画）
-    ComPtr<IDragSourceHelper> helper;
-    if (SUCCEEDED(CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(helper.GetAddressOf()))) && helper) {
-        POINT pt = { 0, 0 };
-        helper->InitializeFromWindow(hwnd_, &pt, obj.Get());
-    }
     ComPtr<IDropSource> src; src.Attach(new detail::DropSourceImpl());
     DWORD effect = DROPEFFECT_NONE;
     const int windowId = GetId();

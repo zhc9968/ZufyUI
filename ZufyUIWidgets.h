@@ -386,6 +386,16 @@ namespace ZufyUI {
             for (auto& c : children_) if (c) childrenView_.push_back(c.get());
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
+        void UpdateAnimation(float deltaTime) override {
+            UIElement::UpdateAnimation(deltaTime);
+            for (auto& child : children_) if (child) child->UpdateAnimation(deltaTime);
+        }
+        bool HasActiveAnimation() const override {
+            if (UIElement::HasActiveAnimation()) return true;
+            for (const auto& child : children_)
+                if (child && child->HasActiveAnimation()) return true;
+            return false;
+        }
         void AttachWindowRecursive(Window* w) override {
             windowId_ = WindowIdOf(w);
             for (auto& c : children_) if (c) c->AttachWindowRecursive(w);
@@ -635,7 +645,7 @@ namespace ZufyUI {
                 this, L"root", GetStyleState(), defaults);
             const StyleCorners corners = style.GetCorners(
                 StyleTokens::CornerRadius, StyleCorners(bgCornerRadius_));
-            const float opacity = style.GetFloat(StyleTokens::Opacity, 1.0f);
+            const float opacity = clamp(style.GetFloat(StyleTokens::Opacity, 1.0f), 0.0f, 1.0f);
             PaintStyleFill(rt, arrangedRect_, corners,
                 style.GetFill(StyleTokens::BackgroundFill,
                     StyleFill::Solid(bgColor_)), opacity);
@@ -650,7 +660,7 @@ namespace ZufyUI {
             // 图标（可与文字/子控件共存；即使没有文字也绘制）
             if (image_ && !image_->IsNull() && iconRect_.right > iconRect_.left) {
                 Image::DrawOptions o;
-                o.opacity = iconOpacity_;
+                o.opacity = iconOpacity_ * opacity;
                 if (imageFit_) {
                     // 等比缩放到完整可见、居中（contain）
                     float cw = iconRect_.right - iconRect_.left, ch = iconRect_.bottom - iconRect_.top;
@@ -675,7 +685,7 @@ namespace ZufyUI {
                     auto gl = FontManager::Instance().GetStyledLayout(glyph, ifmt, gw, gh, true, 1, 1, 0.0f, 0);
                     if (gl) {
                         Color ic = (glyphIconColor_.a > 0.0f) ? glyphIconColor_ : effectiveText;
-                        ic.a *= iconOpacity_;
+                        ic.a *= iconOpacity_ * opacity;
                         if (!glyphBrush_) rt->CreateSolidColorBrush(ic.ToD2D(), glyphBrush_.GetAddressOf());
                         else glyphBrush_->SetColor(ic.ToD2D());
                         if (glyphBrush_) rt->DrawTextLayout(D2D1::Point2F(Snap(iconRect_.left), Snap(iconRect_.top)), gl.Get(), glyphBrush_.Get());
@@ -726,6 +736,7 @@ namespace ZufyUI {
                         Color c = IsEffectivelyEnabled()
                             ? (run.color.a > 0.0f ? run.color : effectiveText)
                             : effectiveText;
+                        c.a *= opacity;
                         if (!textBrush_) rt->CreateSolidColorBrush(c.ToD2D(), textBrush_.GetAddressOf());
                         else textBrush_->SetColor(c.ToD2D());
                         if (ell && textBrush_)
@@ -735,6 +746,7 @@ namespace ZufyUI {
                     Color c = IsEffectivelyEnabled()
                         ? (run.color.a > 0.0f ? run.color : effectiveText)
                         : effectiveText;
+                    c.a *= opacity;
                     if (!textBrush_) rt->CreateSolidColorBrush(c.ToD2D(), textBrush_.GetAddressOf());
                     else textBrush_->SetColor(c.ToD2D());
                     if (textBrush_) {
@@ -814,8 +826,10 @@ namespace ZufyUI {
             }
             if (!layout) return;
 
-            if (!textBrush_) rt->CreateSolidColorBrush(effectiveText.ToD2D(), textBrush_.GetAddressOf());
-            else textBrush_->SetColor(effectiveText.ToD2D());
+            Color plainText = effectiveText;
+            plainText.a *= opacity;
+            if (!textBrush_) rt->CreateSolidColorBrush(plainText.ToD2D(), textBrush_.GetAddressOf());
+            else textBrush_->SetColor(plainText.ToD2D());
             rt->DrawTextLayout(D2D1::Point2F(Snap(rect.left), Snap(rect.top)), layout.Get(), textBrush_.Get());
         }
 
@@ -1486,6 +1500,19 @@ namespace ZufyUI {
         DWORD lastRepeatTick_ = 0;
     };
 
+    // 分割按钮：主区域触发 Clicked，右侧箭头只打开菜单。
+    // 等价于关闭 DropOpenOnClick 的 Button，但把常用组合固化成一个明确类型。
+    class SplitButton : public Button {
+    public:
+        explicit SplitButton(const std::wstring& text = L"")
+            : Button(text) {
+            SetDropOpenOnClick(false);
+            SetDropWriteBack(false);
+        }
+        void SetMenu(std::shared_ptr<Menu> menu) { SetDropMenu(std::move(menu)); }
+        std::shared_ptr<Menu> GetMenu() const { return GetDropMenu(); }
+    };
+
     // ---------- 文本框（支持自动滚动、边框正常、文本裁剪） ----------
     class TextBox : public UIElement {
     public:
@@ -1605,7 +1632,8 @@ namespace ZufyUI {
         HCURSOR GetPointerCursorAt(float x, float y, bool pressed) const override {
             if (!IsEffectivelyEnabled()) return GetPointerCursor(pressed);
             // Keep the originating gesture: selecting text across the eye stays text.
-            if ((pressed && passwordTogglePressed_) || (!pressed && PasswordRevealButtonHit(x,y)))
+            if ((pressed && (passwordTogglePressed_ || clearButtonPressed_)) ||
+                (!pressed && (PasswordRevealButtonHit(x,y) || ClearButtonHit(x,y))))
                 return LoadCursor(nullptr, IDC_HAND);
             if (normalPointer_ || (pressed && pressedPointer_)) return GetPointerCursor(pressed);
             return LoadCursor(nullptr, IDC_IBEAM);
@@ -1620,6 +1648,12 @@ namespace ZufyUI {
         }
         bool IsPasswordRevealButtonVisible() const { return passwordRevealButtonVisible_; }
         void TogglePasswordReveal() { SetRevealPassword(!revealPassword_); }
+        void SetClearButtonEnabled(bool enabled) {
+            clearButtonEnabled_ = enabled;
+            clearButtonHovered_ = clearButtonPressed_ = false;
+            RequestRepaint();
+        }
+        bool IsClearButtonEnabled() const { return clearButtonEnabled_; }
         void SetMaxLength(int maxLength) {
             maxLength_ = maxLength;
             if (maxLength_ >= 0 && text_.size() > (size_t)maxLength_) {
@@ -1657,7 +1691,14 @@ namespace ZufyUI {
         void SetHoverAnimationSpeed(float speed) { hoverAnimSpeed_ = speed; }
 
         // ---------- 只读 / 输入过滤 / 回车 / 占位色 / 密码显隐 / 选区编辑 ----------
-        void SetReadOnly(bool readOnly) { readOnly_ = readOnly; RequestRepaint(); }
+        virtual void OnReadOnlyChanged(bool) {}
+        void SetReadOnly(bool readOnly) {
+            if (readOnly_ == readOnly) return;
+            readOnly_ = readOnly;
+            OnReadOnlyChanged(readOnly);
+            RequestRepaint();
+        }
+        bool IsComposing() const { return hasComposition_; }
         // 错误态：整体（含边框、底部指示器）变红
         void SetError(bool on) { if (on != error_) { error_ = on; RequestRepaint(); } }
         bool IsError() const { return error_; }
@@ -1955,9 +1996,16 @@ namespace ZufyUI {
 
             rt->PopAxisAlignedClip();
             DrawPasswordRevealButton(rt);
+            DrawClearButton(rt);
         }
 
         void OnMouseDown(float x, float y) override {
+            if (ClearButtonHit(x, y)) {
+                clearButtonPressed_ = true;
+                clearButtonHovered_ = true;
+                RequestRepaint();
+                return;
+            }
             if (PasswordRevealButtonHit(x, y)) {
                 passwordTogglePressed_ = true;
                 passwordToggleHovered_ = true;
@@ -1983,6 +2031,11 @@ namespace ZufyUI {
             MouseDown.Fire(x, y);
         }
         void OnMouseMove(float x, float y) override {
+            const bool overClear = ClearButtonHit(x, y);
+            if (overClear != clearButtonHovered_) {
+                clearButtonHovered_ = overClear;
+                RequestRepaint();
+            }
             const bool overPasswordToggle = PasswordRevealButtonHit(x, y);
             if (overPasswordToggle != passwordToggleHovered_) {
                 passwordToggleHovered_ = overPasswordToggle;
@@ -1992,7 +2045,7 @@ namespace ZufyUI {
                 MouseMove.Fire(x, y);
                 return;
             }
-            if (overPasswordToggle) {
+            if (clearButtonPressed_ || overPasswordToggle || overClear) {
                 MouseMove.Fire(x, y);
                 return;
             }
@@ -2043,6 +2096,13 @@ namespace ZufyUI {
             MouseMove.Fire(x, y);
         }
         void OnMouseUp(float x, float y) override {
+            if (clearButtonPressed_) {
+                const bool fire = ClearButtonHit(x, y);
+                clearButtonPressed_ = false;
+                if (fire && !readOnly_) SetText(L"");
+                RequestRepaint();
+                return;
+            }
             if (passwordTogglePressed_) {
                 const bool fire = PasswordRevealButtonHit(x, y);
                 passwordTogglePressed_ = false;
@@ -2057,7 +2117,11 @@ namespace ZufyUI {
             }
             dragArm_ = false;
         }
-        void OnPointerCancel() override { passwordTogglePressed_ = false; dragArm_ = false; dragMoved_ = false; OnMouseLeave(); }
+        void OnPointerCancel() override {
+            passwordTogglePressed_ = clearButtonPressed_ = false;
+            dragArm_ = dragMoved_ = false;
+            OnMouseLeave();
+        }
         bool dragArm_ = false, dragMoved_ = false;
         float dragStartX_ = 0, dragStartY_ = 0;
         int dragClickPos_ = 0;
@@ -2190,6 +2254,7 @@ namespace ZufyUI {
             if (!w) {
                 focused_ = showCursor_ = hovered_ = dropCaret_ = false;
                 passwordToggleHovered_ = passwordTogglePressed_ = false;
+                clearButtonHovered_ = clearButtonPressed_ = false;
                 cursorBlinkTime_ = hoverProgress_ = 0.0f;
                 pendingHighSurrogate_ = 0;
                 compositionCursorPos_ = 0;
@@ -2207,6 +2272,8 @@ namespace ZufyUI {
             hovered_ = false;
             passwordToggleHovered_ = false;
             passwordTogglePressed_ = false;
+            clearButtonHovered_ = false;
+            clearButtonPressed_ = false;
             RequestRepaint();
             MouseLeave.Fire();
         }
@@ -2265,12 +2332,55 @@ namespace ZufyUI {
             return Rect(arrangedRect_.x + arrangedRect_.width - w - 3.0f,
                 arrangedRect_.y + 3.0f, w, max(0.0f, arrangedRect_.height - 6.0f));
         }
+        bool ShowClearButton() const {
+            return clearButtonEnabled_ && !readOnly_ && !text_.empty() && arrangedRect_.width > 40.0f;
+        }
+        float ClearButtonWidth() const {
+            if (!ShowClearButton()) return 0.0f;
+            return min(DefaultPasswordRevealButtonWidth, arrangedRect_.width * 0.3f);
+        }
+        Rect ClearButtonRect() const {
+            const float w = ClearButtonWidth();
+            const float rightReserve = PasswordRevealButtonWidth();
+            return Rect(arrangedRect_.x + arrangedRect_.width - rightReserve - w - 3.0f,
+                arrangedRect_.y + 3.0f, w, max(0.0f, arrangedRect_.height - 6.0f));
+        }
         float RightTextPadding() const {
-            const float buttonW = PasswordRevealButtonWidth();
+            const float buttonW = PasswordRevealButtonWidth() + ClearButtonWidth();
             return 5.0f + (buttonW > 0.0f ? buttonW + 2.0f : 0.0f);
         }
         bool PasswordRevealButtonHit(float x, float y) const {
             return ShowPasswordRevealButton() && PasswordRevealButtonRect().Contains(x, y);
+        }
+        bool ClearButtonHit(float x, float y) const {
+            return ShowClearButton() && ClearButtonRect().Contains(x, y);
+        }
+        void DrawClearButton(ID2D1RenderTarget* rt) {
+            if (!rt || !ShowClearButton()) return;
+            const Rect r = ClearButtonRect();
+            if (r.width <= 1.0f || r.height <= 1.0f) return;
+            if (clearButtonHovered_ || clearButtonPressed_) {
+                D2D1_COLOR_F hover = textColor_;
+                hover.a = clearButtonPressed_ ? 0.16f : 0.09f;
+                if (!passwordToggleHoverBrush_) rt->CreateSolidColorBrush(hover, passwordToggleHoverBrush_.GetAddressOf());
+                else passwordToggleHoverBrush_->SetColor(hover);
+                if (passwordToggleHoverBrush_)
+                    rt->FillRoundedRectangle(
+                        D2D1::RoundedRect(r.ToD2D(), 4.0f, 4.0f),
+                        passwordToggleHoverBrush_.Get());
+            }
+            D2D1_COLOR_F color = textColor_;
+            color.a *= clearButtonHovered_ ? 0.90f : 0.64f;
+            if (!passwordToggleBrush_) rt->CreateSolidColorBrush(color, passwordToggleBrush_.GetAddressOf());
+            else passwordToggleBrush_->SetColor(color);
+            if (!passwordToggleBrush_) return;
+            const float cx = r.x + r.width * 0.5f;
+            const float cy = r.y + r.height * 0.5f;
+            const float half = min(r.width, r.height) * 0.17f;
+            rt->DrawLine(D2D1::Point2F(cx - half, cy - half),
+                D2D1::Point2F(cx + half, cy + half), passwordToggleBrush_.Get(), 1.4f);
+            rt->DrawLine(D2D1::Point2F(cx + half, cy - half),
+                D2D1::Point2F(cx - half, cy + half), passwordToggleBrush_.Get(), 1.4f);
         }
         void DrawPasswordRevealButton(ID2D1RenderTarget* rt) {
             if (!rt || !ShowPasswordRevealButton()) return;
@@ -2603,6 +2713,9 @@ namespace ZufyUI {
         bool passwordRevealButtonVisible_ = true;
         bool passwordToggleHovered_ = false;
         bool passwordTogglePressed_ = false;
+        bool clearButtonEnabled_ = false;
+        bool clearButtonHovered_ = false;
+        bool clearButtonPressed_ = false;
         std::function<bool(wchar_t)> inputFilter_;
         D2D1_COLOR_F placeholderColor_ = D2D1::ColorF(0.6f, 0.6f, 0.6f, 1.0f);
         int cursorPos_;
@@ -2877,6 +2990,17 @@ namespace ZufyUI {
             ApplyFilter();            // 不清 editText_：不打断用户正在输入的内容（QComboBox 语义）
         }
         void SetSelectedIndex(int index) {
+            SetSelectedIndexInternal(index, true, true);
+        }
+        void SetPreviewSelection(bool enabled) {
+            previewSelection_ = enabled;
+            if (enabled) {
+                previewStart_ = selectedIndex_;
+                previewActive_ = expanded_;
+            }
+        }
+        bool IsPreviewSelection() const { return previewSelection_; }
+        void SetSelectedIndexInternal(int index, bool fire, bool collapse) {
             auto _rg = RenderGuard();
             if (index < -1 || index >= (int)items_.size()) return;
             noAutoSelect_ = (index < 0);   // 显式清空选择 → 之后不再自动选中第一项
@@ -2893,9 +3017,9 @@ namespace ZufyUI {
                 caretPos_ = 0;
             }
             UpdateToolTip();
-            if (expanded_) CollapseInternal();
+            if (collapse && expanded_) CollapseInternal();
             RequestRepaint();
-            if (changed) SelectionChanged(index);
+            if (fire && changed) SelectionChanged(index);
         }
         int GetSelectedIndex() const { return selectedIndex_; }
         std::wstring GetSelectedText() const { return selectedIndex_ >= 0 ? items_[selectedIndex_] : L""; }
@@ -3643,7 +3767,13 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             if (!IsEffectivelyEnabled()) return;
             if (key == VK_F4 || (!editable_ && (key == VK_SPACE || key == VK_RETURN))) {
-                if (expanded_) CollapseInternal();
+                if (expanded_ && key == VK_RETURN && previewActive_) {
+                    const bool changed = selectedIndex_ != previewStart_;
+                    previewActive_ = false;
+                    CollapseInternal();
+                    if (changed) SelectionChanged(selectedIndex_);
+                }
+                else if (expanded_) CollapseInternal();
                 else { ExpandInternal(); justExpanded_ = false; }
                 KeyDown.Fire(key, lParam);
                 return;
@@ -3683,23 +3813,57 @@ namespace ZufyUI {
                         editText_ = items_[selectedIndex_];
                         caretPos_ = (int)editText_.size();
                     }
+                    if (expanded_ && previewActive_) {
+                        const bool changed = selectedIndex_ != previewStart_;
+                        previewActive_ = false;
+                        CollapseInternal();
+                        if (changed) SelectionChanged(selectedIndex_);
+                        return;
+                    }
                     CollapseInternal();
                     RequestRepaint();
                     return;
-                case VK_ESCAPE: CollapseInternal(); return;
+                case VK_ESCAPE:
+                    if (previewActive_) {
+                        SetSelectedIndexInternal(previewStart_, false, false);
+                        previewActive_ = false;
+                    }
+                    CollapseInternal();
+                    return;
                 default: break;
                 }
             }
             if (expanded_) {
-                if (key == VK_ESCAPE) { CollapseInternal(); return; }
+                if (key == VK_ESCAPE) {
+                    if (previewActive_) {
+                        SetSelectedIndexInternal(previewStart_, false, false);
+                        previewActive_ = false;
+                    }
+                    CollapseInternal();
+                    return;
+                }
                 if (key == VK_UP || key == VK_DOWN) {
                     int step = (key == VK_UP) ? -1 : 1;
                     int newIdx = selectedIndex_ + step;
                     while (newIdx >= 0 && newIdx < (int)items_.size() && IsItemDisabled(newIdx)) newIdx += step;
-                    if (newIdx >= 0 && newIdx < (int)items_.size()) SetSelectedIndex(newIdx);
+                    if (newIdx >= 0 && newIdx < (int)items_.size()) {
+                        if (previewActive_) SetSelectedIndexInternal(newIdx, false, false);
+                        else SetSelectedIndex(newIdx);
+                    }
                     return;
                 }
-                if (key == VK_RETURN) { CollapseInternal(); return; }
+                if (key == VK_RETURN) {
+                    if (previewActive_) {
+                        const bool changed = selectedIndex_ != previewStart_;
+                        previewActive_ = false;
+                        CollapseInternal();
+                        if (changed) SelectionChanged(selectedIndex_);
+                    }
+                    else {
+                        CollapseInternal();
+                    }
+                    return;
+                }
             }
             KeyDown.Fire(key, lParam);
         }
@@ -3707,6 +3871,10 @@ namespace ZufyUI {
         void OnFocus() override { focused_ = true; ResetCursorBlink(); RequestRepaint(); Focused.Fire(); }
         void OnBlur() override {
             focused_ = false;
+            if (previewActive_) {
+                SetSelectedIndexInternal(previewStart_, false, false);
+                previewActive_ = false;
+            }
             if (expanded_) CollapseInternal();
             RequestRepaint();
             Blurred.Fire();
@@ -3868,6 +4036,8 @@ namespace ZufyUI {
             EnsureOverlayConnected();   // 按需连接全局 DrawOverlay
             expanded_ = true;
             justExpanded_ = true;
+            previewStart_ = selectedIndex_;
+            previewActive_ = previewSelection_;
             AcquireControlCapture();
             hoveredItemIndex_ = -1;
             pressedItemIndex_ = -1;
@@ -3903,6 +4073,9 @@ namespace ZufyUI {
         std::wstring placeholder_;
         int maxVisibleItems_ = 0;
         bool editable_ = false;
+        bool previewSelection_ = false;
+        bool previewActive_ = false;
+        int previewStart_ = -1;
         bool filterEnabled_ = false;
         std::wstring editText_;
         int caretPos_ = 0;
@@ -4260,6 +4433,21 @@ namespace ZufyUI {
     //   - 数值变化通过 ValueChanged 回调交给宿主（ScrollViewer / TabView ...）
     //   - 宿主每帧用 SetRange(value, maxValue, viewportSize) 推入最新范围
     // ============================================================================
+    struct ScrollBarStyle {
+        float width = 8.0f;
+        float minLength = 20.0f;
+        float hitExtra = 6.0f;
+        float idleDelay = 2.0f;
+        float animationSpeed = 14.0f;
+        float shrinkRatio = 0.30f;
+        float thumbInset = 1.0f;
+        float cornerRadius = -1.0f;   // < 0: half width / height
+        bool autoShrink = true;
+        Color track = Color(0.0f, 0.0f, 0.0f, 0.06f);
+        Color thumb = Color(0.50f, 0.50f, 0.50f, 0.90f);
+        Color hoverThumb = Color(0.30f, 0.30f, 0.30f, 1.0f);
+    };
+
     class ScrollBar : public UIElement {
     public:
         std::wstring_view GetStyleControlType() const override { return L"ScrollBar"; }
@@ -4327,6 +4515,43 @@ namespace ZufyUI {
         }
         void SetIdleDelay(float s) { idleDelay_ = max(0.0f, s); }
         void SetAutoShrink(bool on) { autoShrink_ = on; RequestRepaint(); }
+        void SetStyle(const ScrollBarStyle& style) {
+            MarkUserColor();
+            barWidth_ = max(1.0f, style.width);
+            minLength_ = max(4.0f, style.minLength);
+            hitExtra_ = max(0.0f, style.hitExtra);
+            idleDelay_ = max(0.0f, style.idleDelay);
+            animSpeed_ = max(0.1f, style.animationSpeed);
+            widthShrinkRatio_ = clamp(style.shrinkRatio, 0.0f, 1.0f);
+            thumbInset_ = max(0.0f, style.thumbInset);
+            cornerRadius_ = style.cornerRadius;
+            autoShrink_ = style.autoShrink;
+            trackColor_ = style.track.ToD2D();
+            thumbColor_ = style.thumb.ToD2D();
+            hoverThumbColor_ = style.hoverThumb.ToD2D();
+            if (!ThemeManager::IsApplying()) {
+                SetStyleValue(StyleTokens::ScrollTrackFill, StyleFill::Solid(style.track));
+                SetStyleValue(StyleTokens::ScrollThumbFill, style.thumb);
+                SetStyleValue(StyleTokens::ScrollThumbFillHover, style.hoverThumb);
+            }
+            RequestRepaint();
+        }
+        ScrollBarStyle GetStyle() const {
+            ScrollBarStyle style;
+            style.width = barWidth_;
+            style.minLength = minLength_;
+            style.hitExtra = hitExtra_;
+            style.idleDelay = idleDelay_;
+            style.animationSpeed = animSpeed_;
+            style.shrinkRatio = widthShrinkRatio_;
+            style.thumbInset = thumbInset_;
+            style.cornerRadius = cornerRadius_;
+            style.autoShrink = autoShrink_;
+            style.track = Color::FromD2D(trackColor_);
+            style.thumb = Color::FromD2D(thumbColor_);
+            style.hoverThumb = Color::FromD2D(hoverThumbColor_);
+            return style;
+        }
         void MarkActive() { lastActive_ = (double)GetTickCount64(); }
 
         // ---- UIElement ----
@@ -4397,7 +4622,7 @@ namespace ZufyUI {
             if (!visible_ || !rt) return;
             Rect r = GetArrangedRect();
             float shrink = 1.0f - shrinkProgress_;
-            float trackWidth = barWidth_ * (ShrunkWidthRatio + (1.0f - ShrunkWidthRatio) * shrink) * (1.0f + 0.25f * hoverProgress_);
+            float trackWidth = barWidth_ * (widthShrinkRatio_ + (1.0f - widthShrinkRatio_) * shrink) * (1.0f + 0.25f * hoverProgress_);
 
             StyleSnapshot defaults;
             defaults.values[StyleTokens::ScrollTrackFill] =
@@ -4438,13 +4663,17 @@ namespace ZufyUI {
             D2D1_ROUNDED_RECT thumbRect;
             if (vertical_) {
                 float tw = max(1.5f, trackWidth - 2.0f);
+                tw = max(1.0f, tw - thumbInset_ * 2.0f);
                 float tx = trackRect.rect.left + (trackWidth - tw) * 0.5f;
-                thumbRect = D2D1::RoundedRect(D2D1::RectF(tx, r.y + pos, tx + tw, r.y + pos + len), tw * 0.5f, tw * 0.5f);
+                const float radius = cornerRadius_ >= 0.0f ? min(cornerRadius_, tw * 0.5f) : tw * 0.5f;
+                thumbRect = D2D1::RoundedRect(D2D1::RectF(tx, r.y + pos, tx + tw, r.y + pos + len), radius, radius);
             }
             else {
                 float th = max(1.5f, trackWidth - 2.0f);
+                th = max(1.0f, th - thumbInset_ * 2.0f);
                 float ty = trackRect.rect.top + (trackWidth - th) * 0.5f;
-                thumbRect = D2D1::RoundedRect(D2D1::RectF(r.x + pos, ty, r.x + pos + len, ty + th), th * 0.5f, th * 0.5f);
+                const float radius = cornerRadius_ >= 0.0f ? min(cornerRadius_, th * 0.5f) : th * 0.5f;
+                thumbRect = D2D1::RoundedRect(D2D1::RectF(r.x + pos, ty, r.x + pos + len, ty + th), radius, radius);
             }
             if (!thumbBrush_) rt->CreateSolidColorBrush(thumbCol.ToD2D(), thumbBrush_.GetAddressOf());
             else thumbBrush_->SetColor(thumbCol.ToD2D());
@@ -4478,6 +4707,9 @@ namespace ZufyUI {
         float dragStartMouse_ = 0.0f, dragStartValue_ = 0.0f;
         float hoverProgress_ = 0.0f, shrinkProgress_ = 0.0f;
         float animSpeed_ = DefaultAnimationSpeed, idleDelay_ = DefaultIdleDelay;
+        float widthShrinkRatio_ = ShrunkWidthRatio;
+        float thumbInset_ = 1.0f;
+        float cornerRadius_ = -1.0f;
         bool autoShrink_ = true;
         double lastActive_ = 0.0;
         D2D1_COLOR_F trackColor_, thumbColor_, hoverThumbColor_;
@@ -4612,6 +4844,16 @@ namespace ZufyUI {
         void SetScrollWheelStep(float step) { scrollWheelStep_ = step; }
         void SetAnimationSpeed(float speed) { animationSpeed_ = speed; }
         void SetHoverAnimationSpeed(float speed) { hoverAnimationSpeed_ = max(0.1f, speed); }
+
+        void SetScrollBarStyle(const ScrollBarStyle& style) {
+            scrollBarStyle_ = style;
+            scrollBarWidth_ = max(1.0f, style.width);
+            if (vScrollBar_) vScrollBar_->SetStyle(style);
+            if (hScrollBar_) hScrollBar_->SetStyle(style);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        ScrollBarStyle GetScrollBarStyle() const { return scrollBarStyle_; }
         void SetScrollBarHitExtra(float extra) { scrollBarHitExtra_ = extra; }
         float GetScrollBarHitExtra() const { return scrollBarHitExtra_; }
 
@@ -5094,6 +5336,7 @@ namespace ZufyUI {
         bool showVerticalScrollBar_, showHorizontalScrollBar_;
         bool allowVerticalScroll_, allowHorizontalScroll_;
         float scrollBarWidth_;
+        ScrollBarStyle scrollBarStyle_;
         float scrollBarMinLength_;
         float scrollWheelStep_;
         float animationSpeed_;
@@ -5692,6 +5935,261 @@ namespace ZufyUI {
         ComPtr<ID2D1SolidColorBrush> fillBrush_;
         ComPtr<ID2D1SolidColorBrush> thumbBrush_;
         ComPtr<ID2D1SolidColorBrush> thumbBorderBrush_;
+    };
+
+    // ==================== RangeSlider：双端范围滑块 ====================
+    class RangeSlider : public UIElement {
+    public:
+        std::wstring_view GetStyleControlType() const override { return L"RangeSlider"; }
+        StyleState GetStyleState() const override {
+            StyleState state = UIElement::GetStyleState();
+            if (hoverProgress_ > 0.001f) state |= StyleState::Hover;
+            if (draggingThumb_ >= 0) state |= StyleState::Pressed | StyleState::Dragging;
+            return state;
+        }
+        AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::Slider; }
+        double GetAccessibleRangeValue() const override { return low_; }
+        void SetAccessibleRangeValue(double value) override {
+            SetValue((float)value, high_, true);
+        }
+        double GetAccessibleRangeMin() const override { return min_; }
+        double GetAccessibleRangeMax() const override { return max_; }
+        double GetAccessibleRangeStep() const override { return step_; }
+
+        inline static float DefaultWidth = 180.0f;
+        inline static float DefaultHeight = 24.0f;
+        inline static float DefaultTrackHeight = 4.0f;
+        inline static float DefaultThumbSize = 14.0f;
+        inline static Color DefaultTrackColor = Color(0.85f, 0.85f, 0.85f, 1.0f);
+        inline static Color DefaultFillColor = Color(0.0f, 0.47f, 0.84f, 1.0f);
+        inline static Color DefaultThumbColor = Color(0.96f, 0.96f, 0.96f, 1.0f);
+        inline static Color DefaultActiveThumbColor = Color(0.88f, 0.94f, 1.0f, 1.0f);
+        inline static Color DefaultThumbBorderColor = Color(0.30f, 0.30f, 0.30f, 1.0f);
+        inline static float DefaultAnimationSpeed = 12.0f;
+
+        ZSignal<float, float> RangeChanged;
+        ZSignal<float, float> RangeReleased;
+
+        RangeSlider(float low = 25.0f, float high = 75.0f)
+            : low_(clamp(low, 0.0f, 100.0f)), high_(clamp(high, 0.0f, 100.0f)) {
+            if (low_ > high_) std::swap(low_, high_);
+            width_ = DefaultWidth;
+            height_ = DefaultHeight;
+            bleed_ = 6.0f;
+            SetPointerCursors(LoadCursor(nullptr, IDC_HAND),
+                LoadCursor(nullptr, IDC_SIZEWE), nullptr);
+        }
+
+        void SetRange(float minimum, float maximum) {
+            if (!std::isfinite(minimum) || !std::isfinite(maximum) || maximum <= minimum) return;
+            min_ = minimum;
+            max_ = maximum;
+            SetValue(clamp(low_, min_, max_), clamp(high_, min_, max_), false);
+            RequestRepaint();
+        }
+        void SetValue(float low, float high, bool fire = true) {
+            if (!std::isfinite(low) || !std::isfinite(high)) return;
+            low = clamp(low, min_, max_);
+            high = clamp(high, min_, max_);
+            if (snapToStep_) {
+                low = Snap(low);
+                high = Snap(high);
+            }
+            if (low > high) std::swap(low, high);
+            if (low == low_ && high == high_) return;
+            low_ = low;
+            high_ = high;
+            RequestRepaint();
+            AccessibilityNotifyPropertyChanged();
+            if (fire) RangeChanged(low_, high_);
+        }
+        float GetLowValue() const { return low_; }
+        float GetHighValue() const { return high_; }
+        void SetLowValue(float value) { SetValue(value, high_, true); }
+        void SetHighValue(float value) { SetValue(low_, value, true); }
+        void SetStep(float step) { step_ = (std::isfinite(step) && step > 0.0f) ? step : 1.0f; }
+        float GetStep() const { return step_; }
+        void SetSnapToStep(bool snap) { snapToStep_ = snap; }
+        bool IsSnapToStep() const { return snapToStep_; }
+        void SetReadOnly(bool readOnly) { readOnly_ = readOnly; RequestRepaint(); }
+        bool IsReadOnly() const { return readOnly_; }
+        void SetTrackColor(Color color) {
+            MarkUserColor();
+            trackColor_ = color;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::TrackFill, StyleFill::Solid(color));
+            RequestRepaint();
+        }
+        void SetFillColor(Color color) {
+            MarkUserColor();
+            fillColor_ = color;
+            if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::FillFill, StyleFill::Solid(color));
+            RequestRepaint();
+        }
+        void SetThumbColor(Color normal, Color active) {
+            MarkUserColor();
+            thumbColor_ = normal;
+            activeThumbColor_ = active;
+            RequestRepaint();
+        }
+        void SetThumbBorderColor(Color color) { thumbBorderColor_ = color; RequestRepaint(); }
+        void SetThumbSize(float size) { thumbSize_ = max(8.0f, size); RequestRepaint(); }
+        void SetTrackHeight(float height) { trackHeight_ = max(1.0f, height); RequestRepaint(); }
+        void SetAnimationSpeed(float speed) { animSpeed_ = max(0.1f, speed); }
+
+        Size MeasureOverride(const Size&) override { return Size(width_, height_); }
+        bool IsFocusable() const override { return true; }
+        UIElement* HitTest(float x, float y) override {
+            if (!visible_ || !arrangedRect_.Contains(x, y)) return nullptr;
+            const float pad = max(4.0f, thumbSize_ * 0.5f);
+            if (y < arrangedRect_.y - pad || y > arrangedRect_.y + arrangedRect_.height + pad) return nullptr;
+            return this;
+        }
+        void OnMouseEnter() override {
+            if (!IsEffectivelyEnabled()) return;
+            hovered_ = true;
+            RequestRepaint();
+            MouseEnter.Fire();
+        }
+        void OnMouseLeave() override {
+            hovered_ = false;
+            if (draggingThumb_ < 0) RequestRepaint();
+            MouseLeave.Fire();
+        }
+        void OnMouseDown(float x, float) override {
+            if (!CanEdit()) return;
+            const float lowX = ValueToX(low_);
+            const float highX = ValueToX(high_);
+            if (fabs(x - lowX) <= fabs(x - highX)) draggingThumb_ = 0;
+            else draggingThumb_ = 1;
+            lastThumb_ = draggingThumb_;
+            UpdateFromPointer(x);
+            if (Window* w = GetWindow()) w->RequestElementCapture(this);
+            RequestRepaint();
+            MouseDown.Fire(x, arrangedRect_.y + arrangedRect_.height * 0.5f);
+        }
+        void OnMouseMove(float x, float y) override {
+            if (draggingThumb_ >= 0) UpdateFromPointer(x);
+            MouseMove.Fire(x, y);
+        }
+        void OnMouseUp(float x, float y) override {
+            if (draggingThumb_ < 0) return;
+            UpdateFromPointer(x);
+            const int thumb = draggingThumb_;
+            draggingThumb_ = -1;
+            if (Window* w = GetWindow()) w->ReleaseElementCapture(this);
+            RequestRepaint();
+            if (thumb >= 0) RangeReleased(low_, high_);
+            MouseUp.Fire(x, y);
+        }
+        void OnPointerCancel() override {
+            draggingThumb_ = -1;
+            OnMouseLeave();
+        }
+        void OnKeyDown(WPARAM key, LPARAM lParam) override {
+            if (!CanEdit()) return;
+            const float direction = key == VK_LEFT || key == VK_DOWN ? -1.0f
+                : key == VK_RIGHT || key == VK_UP ? 1.0f : 0.0f;
+            if (direction != 0.0f) {
+                if (lastThumb_ == 0) SetLowValue(low_ + direction * step_);
+                else SetHighValue(high_ + direction * step_);
+            }
+            KeyDown.Fire(key, lParam);
+        }
+        void UpdateAnimation(float dt) override {
+            const float target = hovered_ || draggingThumb_ >= 0 ? 1.0f : 0.0f;
+            if (fabs(target - hoverProgress_) > 0.001f) {
+                hoverProgress_ += (target - hoverProgress_) * min(1.0f, animSpeed_ * dt);
+                if (fabs(target - hoverProgress_) <= 0.001f) hoverProgress_ = target;
+                RequestRepaint();
+            }
+        }
+        bool HasActiveAnimation() const override {
+            return fabs((hovered_ || draggingThumb_ >= 0 ? 1.0f : 0.0f) - hoverProgress_) > 0.001f;
+        }
+        void Draw(ID2D1RenderTarget* rt) override {
+            if (!visible_ || !rt) return;
+            StyleSnapshot defaults;
+            defaults.values[StyleTokens::TrackFill] = StyleFill::Solid(trackColor_);
+            defaults.values[StyleTokens::FillFill] = StyleFill::Solid(fillColor_);
+            defaults.values[StyleTokens::CornerRadius] = StyleCorners(trackHeight_ * 0.5f);
+            defaults.values[StyleTokens::Opacity] = 1.0f;
+            StyleSnapshot style = ResolveElementStyle(this, L"root", GetStyleState(), defaults);
+            const float centerY = arrangedRect_.y + arrangedRect_.height * 0.5f;
+            const Rect track(arrangedRect_.x + thumbSize_ * 0.5f, centerY - trackHeight_ * 0.5f,
+                max(0.0f, arrangedRect_.width - thumbSize_), trackHeight_);
+            PaintStyleFill(rt, track,
+                style.GetCorners(StyleTokens::CornerRadius, StyleCorners(trackHeight_ * 0.5f)),
+                style.GetFill(StyleTokens::TrackFill, StyleFill::Solid(trackColor_)),
+                style.GetFloat(StyleTokens::Opacity, 1.0f));
+            const float lowX = ValueToX(low_);
+            const float highX = ValueToX(high_);
+            const Rect selected(min(lowX, highX), track.y, fabs(highX - lowX), track.height);
+            if (selected.width > 0.0f) {
+                PaintStyleFill(rt, selected,
+                    style.GetCorners(StyleTokens::CornerRadius, StyleCorners(trackHeight_ * 0.5f)),
+                    style.GetFill(StyleTokens::FillFill, StyleFill::Solid(fillColor_)),
+                    style.GetFloat(StyleTokens::Opacity, 1.0f));
+            }
+            DrawThumb(rt, lowX, 0, style);
+            DrawThumb(rt, highX, 1, style);
+        }
+        void ReleaseDeviceResources() override {
+            thumbBrush_.Reset();
+            thumbBorderBrush_.Reset();
+            UIElement::ReleaseDeviceResources();
+        }
+
+    private:
+        bool CanEdit() const { return IsEffectivelyEnabled() && !readOnly_; }
+        float Snap(float value) const {
+            if (!snapToStep_ || step_ <= 0.0f) return clamp(value, min_, max_);
+            return clamp(min_ + std::round((value - min_) / step_) * step_, min_, max_);
+        }
+        float TrackLeft() const { return arrangedRect_.x + thumbSize_ * 0.5f; }
+        float TrackWidth() const { return max(1.0f, arrangedRect_.width - thumbSize_); }
+        float ValueToX(float value) const {
+            const float ratio = max_ > min_ ? clamp((value - min_) / (max_ - min_), 0.0f, 1.0f) : 0.0f;
+            return TrackLeft() + TrackWidth() * ratio;
+        }
+        float XToValue(float x) const {
+            const float ratio = clamp((x - TrackLeft()) / TrackWidth(), 0.0f, 1.0f);
+            return Snap(min_ + (max_ - min_) * ratio);
+        }
+        void UpdateFromPointer(float x) {
+            const float value = XToValue(x);
+            if (draggingThumb_ == 0) SetValue(value, max(value, high_), true);
+            else SetValue(min(value, low_), value, true);
+        }
+        void DrawThumb(ID2D1RenderTarget* rt, float x, int thumb, const StyleSnapshot& style) {
+            const float size = thumbSize_;
+            const Rect bounds(x - size * 0.5f, arrangedRect_.y + (arrangedRect_.height - size) * 0.5f,
+                size, size);
+            const bool active = draggingThumb_ == thumb || lastThumb_ == thumb && hovered_;
+            const Color fill = active ? activeThumbColor_ : thumbColor_;
+            const Color border = style.GetColor(StyleTokens::BorderColor, thumbBorderColor_);
+            const float opacity = style.GetFloat(StyleTokens::Opacity, 1.0f);
+            PaintStyleFill(rt, bounds, StyleCorners(size * 0.5f), StyleFill::Solid(fill), opacity);
+            StrokeStyleBorder(rt, bounds, StyleCorners(size * 0.5f), border, 1.2f, opacity);
+        }
+
+        float min_ = 0.0f, max_ = 100.0f;
+        float low_ = 25.0f, high_ = 75.0f;
+        float step_ = 1.0f;
+        float trackHeight_ = DefaultTrackHeight;
+        float thumbSize_ = DefaultThumbSize;
+        float animSpeed_ = DefaultAnimationSpeed;
+        float hoverProgress_ = 0.0f;
+        bool hovered_ = false;
+        bool snapToStep_ = true;
+        bool readOnly_ = false;
+        int draggingThumb_ = -1;
+        int lastThumb_ = 1;
+        Color trackColor_ = DefaultTrackColor;
+        Color fillColor_ = DefaultFillColor;
+        Color thumbColor_ = DefaultThumbColor;
+        Color activeThumbColor_ = DefaultActiveThumbColor;
+        Color thumbBorderColor_ = DefaultThumbBorderColor;
+        ComPtr<ID2D1SolidColorBrush> thumbBrush_, thumbBorderBrush_;
     };
 
     // ==================== 勾选框 CheckBox ====================
@@ -7509,7 +8007,7 @@ namespace ZufyUI {
             Connect(text_->TextChanged, [this](const std::wstring& s) {
                 if (updating_) return;                        // 程序性同步不触发校验
                 edited_ = true;
-                text_->SetError(!ParseNumber(s).has_value());
+                text_->SetError(!ValidInput(s));
                 InvalidateLayout();   // 重置按钮显隐会改变按钮区宽度 → 叠加层需重排
                 RequestRepaint();
                 TextChanged(s);
@@ -7886,6 +8384,10 @@ namespace ZufyUI {
                 return std::nullopt;
             return value;
         }
+        bool ValidInput(const std::wstring& text) const {
+            const auto value = ParseNumber(text);
+            return value && *value >= min_ && *value <= max_;
+        }
         double Clamp(double v) const { if (v < min_) return min_; if (v > max_) return max_; return v; }
         Rect UpRect(const Rect& r) const { float sw = min(spinWidth_, r.width); return Rect(r.x + r.width - sw, r.y, sw, r.height * 0.5f); }
         Rect DownRect(const Rect& r) const { float sw = min(spinWidth_, r.width); return Rect(r.x + r.width - sw, r.y + r.height * 0.5f, sw, r.height * 0.5f); }
@@ -7917,7 +8419,7 @@ namespace ZufyUI {
         void CommitText() {
             if (!text_ || !edited_) return;
             auto value = ParseNumber(text_->GetText());
-            if (!value) return;
+            if (!value || *value < min_ || *value > max_) return;
             SetValue(*value);
         }
         void DrawArrow(ID2D1RenderTarget* rt, float x, float y, float w, float h, bool up, bool hot) {
@@ -9256,6 +9758,11 @@ namespace ZufyUI {
         bool IsAccessibleReadOnly() const override { return readOnly_; }
 
         enum class WrapMode { NoWrap, WidgetWidth };
+        struct SyntaxSpan {
+            int start = 0;
+            int length = 0;
+            Color color;
+        };
 
         inline static FontSpec DefaultFont = [] { FontSpec s; s.familyName = L"Consolas"; s.size = 14.0f; return s; }();
         inline static float DefaultWidth = 320.0f;
@@ -9326,6 +9833,27 @@ namespace ZufyUI {
         void ClearRichText() { if (!rich_.empty()) { rich_.clear(); RebuildLines(); InvalidateMetrics(); RequestRepaint(); } }
         bool IsRich() const { return !rich_.empty(); }
 
+        // 可编辑语法着色：按字符偏移覆盖颜色，文本继续正常编辑、选区、撤销与复制。
+        // 调用方通常在 TextChanged 后重新计算 span；越界或空 span 会被安全忽略。
+        void SetSyntaxSpans(std::vector<SyntaxSpan> spans) {
+            const int n = (int)text_.size();
+            syntaxSpans_.clear();
+            syntaxSpans_.reserve(spans.size());
+            for (auto& span : spans) {
+                if (span.length <= 0 || span.start >= n) continue;
+                span.start = max(0, span.start);
+                span.length = min(span.length, n - span.start);
+                if (span.length > 0) syntaxSpans_.push_back(span);
+            }
+            RequestRepaint();
+        }
+        void ClearSyntaxSpans() {
+            if (syntaxSpans_.empty()) return;
+            syntaxSpans_.clear();
+            RequestRepaint();
+        }
+        const std::vector<SyntaxSpan>& GetSyntaxSpans() const { return syntaxSpans_; }
+
         // ---------- 光标 / 选择（字符索引）----------
         int GetCursorPosition() const { return cursorPos_; }
         void SetCursorPosition(int pos) { SetCursorImpl(Clamp(pos, 0, (int)text_.size()), false); }
@@ -9377,6 +9905,7 @@ namespace ZufyUI {
             if (!ThemeManager::IsApplying()) SetStyleValueForPart(L"selection", StyleTokens::BackgroundFillSelected, StyleFill::Solid(c));
             RequestRepaint();
         }
+        Color GetSelectionColor() const { return selectionColor_; }
         void SetGutterTextColor(Color c) {
             MarkUserColor(); gutterTextColor_ = c;
             if (!ThemeManager::IsApplying()) SetStyleValueForPart(L"gutter", StyleTokens::TextColor, c);
@@ -9392,6 +9921,7 @@ namespace ZufyUI {
             if (!ThemeManager::IsApplying()) SetStyleValueForPart(L"current-line", StyleTokens::BackgroundFillHover, StyleFill::Solid(c));
             RequestRepaint();
         }
+        Color GetCurrentLineColor() const { return currentLineColor_; }
         void SetShowCurrentLine(bool on) { showCurrentLine_ = on; RequestRepaint(); }
         void SetCursorColor(Color c) {
             MarkUserColor(); cursorColor_ = c;
@@ -9694,7 +10224,37 @@ namespace ZufyUI {
                 if (ly > box.top + ViewH() + 2) break;
                 IDWriteTextLayout* lay = BuildLine(l); if (!lay) continue;
                 LineEntry& e = lineCache_[l];
-                if (rich_.empty() || e.runColors.size() <= 1) {
+                if (rich_.empty() && !syntaxSpans_.empty()) {
+                    const int ls = LineStart(l), le = LineEnd(l);
+                    int pos = ls;
+                    while (pos < le) {
+                        Color col = effectiveText;
+                        int next = le;
+                        for (const auto& span : syntaxSpans_) {
+                            const int spanEnd = span.start + span.length;
+                            if (span.start <= pos && pos < spanEnd) {
+                                col = span.color;
+                                next = min(next, spanEnd);
+                            }
+                            else if (span.start > pos) {
+                                next = min(next, span.start);
+                            }
+                        }
+                        next = max(pos + 1, min(next, le));
+                        float rx = 0, ry = 0;
+                        DWRITE_HIT_TEST_METRICS hm{};
+                        lay->HitTestTextPosition((UINT32)(pos - ls), false, &rx, &ry, &hm);
+                        IDWriteTextFormat* rf = FontManager::Instance().GetFormat(baseFont_);
+                        ID2D1SolidColorBrush* br = BrushFor(rt, Argba(col));
+                        if (rf && br)
+                            rt->DrawText(text_.c_str() + pos, (UINT32)(next - pos), rf,
+                                D2D1::RectF(originX + rx, ly + ry, box.right,
+                                    ly + ry + (hm.height > 0 ? hm.height : lineH_[l])), br);
+                        pos = next;
+                    }
+                }
+                else if (rich_.empty() ||
+                         (e.runColors.size() == 1 && e.runColors[0] == Argba(effectiveText))) {
                     // 单色：整行一次画
                     if (textBrush_) rt->DrawTextLayout(D2D1::Point2F(originX, ly), lay, textBrush_.Get());
                 } else {
@@ -9895,12 +10455,21 @@ namespace ZufyUI {
         void OnMouseEnter() override { hovered_ = true; if (GetWindow()) SetCursor(LoadCursor(nullptr, IDC_IBEAM)); }
         void OnMouseLeave() override { hovered_ = false; }
         bool OnMouseWheel(float deltaX, float deltaY) override {
-            if (LineCount() == 0) return true;
+            if (LineCount() == 0 ||
+                (maxScrollY_ <= 0.0f && maxScrollX_ <= 0.0f)) return false;
             float step = baseFont_.size * 3.0f;
-            if ((maxScrollX_ > 0) && (GetKeyState(VK_SHIFT) & 0x8000)) targetScrollX_ -= deltaY * step;
-            else targetScrollY_ -= deltaY * step;
-            ClampScroll(); RequestRepaint();
-            return true;
+            const bool horizontal = maxScrollX_ > 0.0f &&
+                ((GetKeyState(VK_SHIFT) & 0x8000) || fabs(deltaX) > fabs(deltaY));
+            const float beforeX = targetScrollX_, beforeY = targetScrollY_;
+            if (horizontal)
+                targetScrollX_ = clamp(targetScrollX_ - (fabs(deltaY) > 0.0f ? deltaY : deltaX) * step,
+                    0.0f, maxScrollX_);
+            else
+                targetScrollY_ = clamp(targetScrollY_ - deltaY * step, 0.0f, maxScrollY_);
+            const bool changed = fabs(targetScrollX_ - beforeX) > 0.001f ||
+                fabs(targetScrollY_ - beforeY) > 0.001f;
+            if (changed) RequestRepaint();
+            return changed;
         }
         void OnFocus() override { focused_ = true; showCursor_ = true; blinkTime_ = 0; EnsureVisible_ = true; RequestRepaint(); }
         void OnBlur() override { focused_ = false; showCursor_ = false; pendingHighSurrogate_ = 0; if (hasComposition_) { hasComposition_ = false; compositionText_.clear(); } RequestRepaint(); }
@@ -10305,6 +10874,7 @@ namespace ZufyUI {
         std::wstring text_, placeholder_;
         std::vector<int> lineOffsets_;
         std::vector<std::vector<TextRun>> rich_;
+        std::vector<SyntaxSpan> syntaxSpans_;
         std::vector<LineEntry> lineCache_;
         std::vector<float> lineY_, lineH_;
         float contentH_ = 0, contentW_ = 0, wrapWidth_ = 0, emptyH_ = 0, spaceW_ = 0;
@@ -10973,7 +11543,18 @@ namespace ZufyUI {
         else if (auto* cb = dynamic_cast<ComboBox*>(e)) { cb->SetNormalBgColor(t.Get(ThemeRole::Control).ToD2D()); cb->SetHoverBgColor(t.Get(ThemeRole::ControlHover).ToD2D()); cb->SetBorderColor(t.Get(ThemeRole::Border).ToD2D()); cb->SetIndicatorColor(t.Get(ThemeRole::Accent).ToD2D()); cb->SetHoverItemColor(t.Get(ThemeRole::ControlHover).ToD2D()); }
         else if (auto* sw = dynamic_cast<ToggleSwitch*>(e)) { sw->SetColors(t.Get(ThemeRole::Accent), t.Get(ThemeRole::ControlHover), t.Get(ThemeRole::Surface)); sw->SetLabelColor(t.Get(ThemeRole::TextSecondary)); }
         else if (auto* sb = dynamic_cast<ScrollBar*>(e)) { sb->SetColors(t.Get(ThemeRole::ScrollThumb).ToD2D(), t.Get(ThemeRole::ScrollThumbHover).ToD2D(), t.Get(ThemeRole::ScrollTrack).ToD2D()); }
-        else if (auto* te = dynamic_cast<TextEdit*>(e)) { te->SetTextColor(t.Get(ThemeRole::Text)); te->SetBackgroundColor(t.Get(ThemeRole::Surface)); te->SetSelectionColor(t.Get(ThemeRole::Selection)); te->SetBorderColor(t.Get(ThemeRole::Border)); te->SetGutterTextColor(t.Get(ThemeRole::TextSecondary)); te->SetGutterBackgroundColor(t.Get(ThemeRole::SurfaceAlt)); te->SetCurrentLineColor(t.Get(ThemeRole::Accent)); te->SetCursorColor(t.Get(ThemeRole::Text)); }
+        else if (auto* te = dynamic_cast<TextEdit*>(e)) {
+            te->SetTextColor(t.Get(ThemeRole::Text));
+            te->SetBackgroundColor(t.Get(ThemeRole::Surface));
+            Color selection = t.Get(ThemeRole::Accent); selection.a = 0.30f;
+            Color currentLine = t.Get(ThemeRole::Accent); currentLine.a = 0.10f;
+            te->SetSelectionColor(selection);
+            te->SetBorderColor(t.Get(ThemeRole::Border));
+            te->SetGutterTextColor(t.Get(ThemeRole::TextSecondary));
+            te->SetGutterBackgroundColor(t.Get(ThemeRole::SurfaceAlt));
+            te->SetCurrentLineColor(currentLine);
+            te->SetCursorColor(t.Get(ThemeRole::Text));
+        }
         else if (auto* sl = dynamic_cast<Slider*>(e)) { sl->SetTrackColor(t.Get(ThemeRole::SurfaceAlt)); sl->SetFillColor(t.Get(ThemeRole::Accent)); }
         else if (auto* pb = dynamic_cast<ProgressBar*>(e)) { pb->SetTrackColor(t.Get(ThemeRole::SurfaceAlt)); pb->SetFillColor(t.Get(ThemeRole::Accent)); pb->SetTextColor(t.Get(ThemeRole::TextSecondary)); }
         else if (auto* pr = dynamic_cast<ProgressRing*>(e)) { pr->SetColor(t.Get(ThemeRole::Accent)); pr->SetTrackColor(t.Get(ThemeRole::Control)); }
@@ -11008,5 +11589,3932 @@ namespace ZufyUI {
         outer->AddChild(sv, 0, 0);
         SetLayout(outer);
     }
+
+    // ============================================================================
+    // Flyout / RichToolTip —— 从社区版普通窗口路径人工移植
+    // 不引入 EmbeddedSurface、声明式 UI、绑定或第二套样式系统。
+    // ============================================================================
+    struct RichToolTip {
+        std::wstring title;
+        std::wstring description;
+        std::wstring shortcut;
+        std::shared_ptr<Image> image;
+        float imageSize = 32.0f;
+        float maxWidth = 320.0f;
+        FlyoutPlacement placement = FlyoutPlacement::Top;
+        int openDelay = 450;
+        int closeDelay = 120;
+        int duration = 6000;
+        int fadeDuration = 100;
+    };
+
+    namespace detail {
+        inline RECT PlaceFlyout(RECT anchor, SIZE size, RECT work,
+                                FlyoutPlacement& side, FlyoutAlignment align,
+                                int gap, POINT offset = {}) {
+            const LONG w = max(1L, min(size.cx, work.right - work.left));
+            const LONG h = max(1L, min(size.cy, work.bottom - work.top));
+            bool horizontal = side == FlyoutPlacement::Left || side == FlyoutPlacement::Right;
+            LONG before = horizontal ? anchor.left - work.left : anchor.top - work.top;
+            LONG after = horizontal ? work.right - anchor.right : work.bottom - anchor.bottom;
+            bool prior = side == FlyoutPlacement::Left || side == FlyoutPlacement::Top;
+            if (max(before, after) < (horizontal ? w : h) + gap) {
+                const LONG otherBefore = horizontal ? anchor.top - work.top : anchor.left - work.left;
+                const LONG otherAfter = horizontal ? work.bottom - anchor.bottom : work.right - anchor.right;
+                if (max(otherBefore, otherAfter) >= (horizontal ? h : w) + gap) {
+                    horizontal = !horizontal;
+                    before = otherBefore;
+                    after = otherAfter;
+                    prior = before > after;
+                }
+            }
+            if ((prior ? before : after) < (horizontal ? w : h) + gap &&
+                (prior ? after > before : before > after))
+                prior = !prior;
+            side = horizontal
+                ? (prior ? FlyoutPlacement::Left : FlyoutPlacement::Right)
+                : (prior ? FlyoutPlacement::Top : FlyoutPlacement::Bottom);
+            auto start = [align](LONG a, LONG b, LONG extent) {
+                if (align == FlyoutAlignment::Center) return (a + b - extent) / 2;
+                return align == FlyoutAlignment::End ? b - extent : a;
+            };
+            LONG x = horizontal
+                ? (prior ? anchor.left - w - gap : anchor.right + gap)
+                : start(anchor.left, anchor.right, w);
+            LONG y = horizontal
+                ? start(anchor.top, anchor.bottom, h)
+                : (prior ? anchor.top - h - gap : anchor.bottom + gap);
+            x = max(work.left, min(x + offset.x, work.right - w));
+            y = max(work.top, min(y + offset.y, work.bottom - h));
+            return { x, y, x + w, y + h };
+        }
+
+        class FlyoutWindow final : public Window {
+        public:
+            bool passive = false;
+            std::function<bool(POINT)> dragMove;
+            std::function<void()> dragEnd;
+            DWORD GetCreateStyle() const override { return WS_POPUP; }
+            DWORD GetCreateExStyle() const override {
+                return WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP |
+                    (passive ? WS_EX_NOACTIVATE | WS_EX_TRANSPARENT : 0);
+            }
+            bool WantDwmChrome() const override { return false; }
+            bool WantBackdrop() const override { return false; }
+            bool OnWindowMessage(UINT msg, WPARAM, LPARAM lParam, LRESULT* result) override {
+                if (msg == WM_MOUSEMOVE && dragMove) {
+                    POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+                    if (ClientToScreen(GetHwnd(), &pt) && dragMove(pt)) {
+                        *result = 0;
+                        return true;
+                    }
+                }
+                if (msg == WM_LBUTTONUP && dragEnd) dragEnd();
+                if (passive && msg == WM_NCHITTEST) {
+                    *result = HTTRANSPARENT;
+                    return true;
+                }
+                if (passive && msg == WM_MOUSEACTIVATE) {
+                    *result = MA_NOACTIVATE;
+                    return true;
+                }
+                if (msg == WM_MOUSEACTIVATE) {
+                    *result = MA_ACTIVATE;
+                    return true;
+                }
+                return false;
+            }
+        };
+
+        class FlyoutFrame final : public ColumnBox {
+        public:
+            float radius = 8.0f;
+            float border = 9.0f;
+            bool shadow = true;
+            bool arrow = true;
+            FlyoutPlacement side = FlyoutPlacement::Bottom;
+            std::optional<Color> background;
+            Thickness padding{ 12, 12, 12, 12 };
+            bool passive = false;
+
+            AccessibleRole DefaultAccessibleRole() const override {
+                return passive ? AccessibleRole::ToolTip : ColumnBox::DefaultAccessibleRole();
+            }
+            UIElement* HitTest(float x, float y) override {
+                return passive ? nullptr : ColumnBox::HitTest(x, y);
+            }
+            FlyoutFrame() { SetUseCache(false); }
+            void ArrangeOverride(const Rect& r) override {
+                ColumnBox::ArrangeOverride(Rect(
+                    r.x + border + padding.left,
+                    r.y + border + padding.top,
+                    max(1.0f, r.width - 2.0f * border - padding.left - padding.right),
+                    max(1.0f, r.height - 2.0f * border - padding.top - padding.bottom)));
+                arrangedRect_ = r;
+            }
+            void Draw(ID2D1RenderTarget* rt) override {
+                if (!rt || !visible_) return;
+                const Rect r = arrangedRect_;
+                const D2D1_RECT_F box = D2D1::RectF(
+                    r.x + border, r.y + border,
+                    r.x + r.width - border, r.y + r.height - border);
+                if (box.right <= box.left || box.bottom <= box.top) return;
+                Window* window = GetWindow();
+                const Theme& theme = window ? window->GetTheme() : ThemeManager::AppTheme();
+                // 与社区版默认外观一致：Flyout 的实心表面取主题 Backdrop，
+                // 而不是可能带透明度的大表面填充。显式背景仍可按调用方设置透出。
+                Color bgColor = background.value_or(theme.Get(ThemeRole::Backdrop));
+                ComPtr<ID2D1SolidColorBrush> surfaceBrush;
+                if (FAILED(rt->CreateSolidColorBrush(bgColor.ToD2D(), &surfaceBrush)) || !surfaceBrush)
+                    return;
+                if (shadow && theme.name != L"HighContrast") {
+                    ComPtr<ID2D1SolidColorBrush> shadowBrush;
+                    if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0.035f), &shadowBrush)) &&
+                        shadowBrush) {
+                        for (int i = 8; i >= 1; --i)
+                            rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(
+                                box.left - i, box.top - i + 1,
+                                box.right + i, box.bottom + i + 1),
+                                radius + i, radius + i), shadowBrush.Get());
+                    }
+                }
+                const float drawRadius = theme.name == L"HighContrast" ? 0.0f : radius;
+                rt->FillRoundedRectangle(
+                    D2D1::RoundedRect(box, drawRadius, drawRadius), surfaceBrush.Get());
+                if (theme.name == L"HighContrast") {
+                    ComPtr<ID2D1SolidColorBrush> borderBrush;
+                    const Color borderColor = theme.Get(ThemeRole::Border);
+                    if (SUCCEEDED(rt->CreateSolidColorBrush(borderColor.ToD2D(), &borderBrush)) && borderBrush)
+                        rt->DrawRectangle(box, borderBrush.Get(), 2.0f);
+                    return;
+                }
+                if (arrow) {
+                    float x = min(box.left + 24.0f, (box.left + box.right) * 0.5f);
+                    float y = min(box.top + 20.0f, (box.top + box.bottom) * 0.5f);
+                    if (side == FlyoutPlacement::Bottom) y = box.top;
+                    if (side == FlyoutPlacement::Top) y = box.bottom;
+                    if (side == FlyoutPlacement::Left) x = box.right;
+                    if (side == FlyoutPlacement::Right) x = box.left;
+                    if (surfaceBrush) {
+                        D2D1_MATRIX_3X2_F saved{};
+                        rt->GetTransform(&saved);
+                        rt->SetTransform(D2D1::Matrix3x2F::Rotation(45.0f, D2D1::Point2F(x, y)) * saved);
+                        rt->FillRectangle(D2D1::RectF(x - 5, y - 5, x + 5, y + 5), surfaceBrush.Get());
+                        rt->SetTransform(saved);
+                    }
+                }
+            }
+        };
+    }
+
+    class Flyout : public std::enable_shared_from_this<Flyout> {
+        friend class UIElement;
+        using Ptr = std::shared_ptr<Flyout>;
+        UIElement* anchor_ = nullptr;
+        std::weak_ptr<UIElement::LifetimeState> lifetime_;
+        std::shared_ptr<UIElement> content_;
+        std::shared_ptr<detail::FlyoutFrame> frame_;
+        std::shared_ptr<detail::FlyoutWindow> popup_;
+        std::weak_ptr<Flyout> parent_;
+        std::weak_ptr<Flyout> previousParent_;
+        Window* root_ = nullptr;
+        Connection tick_, closed_, deactivated_, popupClosed_, theme_, mouseDown_;
+        FlyoutTrigger trigger_ = FlyoutTrigger::Click;
+        bool alsoClick_ = false;
+        static constexpr float openingOpacity_ = 0.65f;
+        FlyoutPlacement side_ = FlyoutPlacement::Bottom;
+        FlyoutAlignment align_ = FlyoutAlignment::Start;
+        Thickness padding_{ 12, 12, 12, 12 };
+        Size min_{ 96, 32 }, max_{ 400, 600 };
+        POINT offset_{};
+        DWORD openDelay_ = 300, closeDelay_ = 400, start_ = 0, shown_ = 0;
+        std::optional<DWORD> outside_;
+        bool pending_ = false, interacted_ = false, wasDown_ = false;
+        bool pinAllowed_ = false, dragAllowed_ = false, pinned_ = false, dragging_ = false;
+        bool headerVisible_ = true;
+        bool arrow_ = true, shadow_ = true;
+        bool windowDropTarget_ = false;
+        float radius_ = 8.0f, opacity_ = 1.0f;
+        int fadeMs_ = 120, snap_ = 10;
+        std::optional<Color> background_;
+        std::weak_ptr<Button> pinButton_;
+        POINT dragStart_{};
+        RECT bounds_{}, dragRect_{};
+        bool closing_ = false, passive_ = false, fadingIn_ = false;
+        DWORD duration_ = 0;
+        std::optional<DWORD> fadeOut_;
+        int escapeId_ = 0;
+        std::weak_ptr<UIElement::LifetimeState> previousFocusLife_;
+        UIElement* previousFocus_ = nullptr;
+
+        static std::vector<Ptr>& Active() {
+            static thread_local std::vector<Ptr> list;
+            return list;
+        }
+        bool ValidAnchor() const {
+            auto life = lifetime_.lock();
+            if (!life || !life->alive.load(std::memory_order_acquire)) return false;
+            Window* w = anchor_ ? anchor_->GetWindow() : nullptr;
+            return anchor_ && w && w->GetHwnd() && anchor_->IsEffectivelyEnabled() &&
+                [this] {
+                    for (const UIElement* e = anchor_; e; e = e->GetParent())
+                        if (!e->IsVisible()) return false;
+                    return true;
+                }();
+        }
+        bool ChildOf(const Flyout* target) const {
+            for (auto p = parent_.lock(); p; p = p->parent_.lock())
+                if (p.get() == target) return true;
+            return false;
+        }
+        bool UnderPinnedPanel() const {
+            for (auto p = parent_.lock(); p; p = p->parent_.lock())
+                if (p->pinned_) return true;
+            return false;
+        }
+        bool IsInside(POINT pt) const {
+            if (PtInRect(&bounds_, pt)) return true;
+            for (const auto& child : Active())
+                if (child->ChildOf(this) && PtInRect(&child->bounds_, pt)) return true;
+            return false;
+        }
+        RECT AnchorRect() const {
+            Window* w = anchor_ ? anchor_->GetWindow() : nullptr;
+            if (!w) return {};
+            D2D1_RECT_F rc = anchor_->GetArrangedRect().ToD2D();
+            for (const UIElement* e = anchor_; e; e = e->GetParent()) {
+                if (auto clip = e->GetClipRect()) {
+                    rc.left = max(rc.left, clip->left);
+                    rc.top = max(rc.top, clip->top);
+                    rc.right = min(rc.right, clip->right);
+                    rc.bottom = min(rc.bottom, clip->bottom);
+                }
+            }
+            const float scale = w->GetDpiScale() / 96.0f;
+            RECT a{ lround(rc.left * scale), lround(rc.top * scale),
+                    lround(rc.right * scale), lround(rc.bottom * scale) };
+            RECT client{}, clipped{};
+            GetClientRect(w->GetHwnd(), &client);
+            if (!IntersectRect(&clipped, &client, &a)) return {};
+            MapWindowPoints(w->GetHwnd(), nullptr, (POINT*)&clipped, 2);
+            return clipped;
+        }
+        RECT Work(RECT a) const {
+            MONITORINFO m{ sizeof(m) };
+            if (!GetMonitorInfoW(MonitorFromRect(&a, MONITOR_DEFAULTTONEAREST), &m) &&
+                !SystemParametersInfoW(SPI_GETWORKAREA, 0, &m.rcWork, 0))
+                m.rcWork = { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) };
+            return m.rcWork;
+        }
+        RECT Calculate(RECT a) {
+            const float scale = anchor_->GetWindow()->GetDpiScale() / 96.0f;
+            const RECT work = Work(a);
+            auto lock = (popup_ ? popup_.get() : anchor_->GetWindow())->LockRender();
+            const float extraX = padding_.left + padding_.right + 2.0f * frame_->border;
+            const float extraY = padding_.top + padding_.bottom + 2.0f * frame_->border;
+            const float availableW = min(max_.width, (work.right - work.left) / scale);
+            const float availableH = min(max_.height, (work.bottom - work.top) / scale);
+            Size desired = frame_->Measure(Size(max(1.0f, availableW - extraX),
+                max(1.0f, availableH - extraY)));
+            auto dim = [scale](float value, float lo, float hi) {
+                return LONG(ceilf(min(hi, max(lo, value)) * scale));
+            };
+            SIZE size{ dim(desired.width + extraX, min_.width, max_.width),
+                       dim(desired.height + extraY, min_.height, max_.height) };
+            FlyoutPlacement side = side_;
+            RECT bounds = detail::PlaceFlyout(a, size, work, side, align_, 0,
+                { lround(offset_.x * scale), lround(offset_.y * scale) });
+            frame_->side = side;
+            return bounds;
+        }
+        void MoveTo(RECT rect) {
+            bounds_ = rect;
+            if (popup_ && popup_->GetHwnd())
+                SetWindowPos(popup_->GetHwnd(), nullptr, rect.left, rect.top,
+                    rect.right - rect.left, rect.bottom - rect.top,
+                    SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        void CancelPending() {
+            if (pending_) {
+                pending_ = false;
+                tick_.disconnect();
+            }
+        }
+        bool Request(FlyoutTrigger event) {
+            if (event != trigger_ && event != FlyoutTrigger::Manual &&
+                !(alsoClick_ && event == FlyoutTrigger::Click))
+                return false;
+            if (!passive_ && anchor_ && anchor_->richTip_) anchor_->richTip_->Hide();
+            if (!ValidAnchor()) return false;
+            if (event == FlyoutTrigger::Hover) {
+                if (pending_ || IsOpen()) return true;
+                start_ = GetTickCount();
+                pending_ = true;
+                Window* w = anchor_->GetWindow();
+                tick_.disconnect();
+                tick_ = w->HoverTick.connect([weak = weak_from_this()] {
+                    auto p = weak.lock();
+                    if (!p || !p->pending_) return;
+                    POINT pt{};
+                    if (!p->ValidAnchor() || !detail::QueryCursorPosition(pt)) {
+                        p->CancelPending();
+                        return;
+                    }
+                    Window* owner = p->anchor_->GetWindow();
+                    const RECT anchor = p->AnchorRect();
+                    if (!PtInRect(&anchor, pt) || !owner ||
+                        detail::QueryWindowAtPoint(pt) != owner->GetHwnd() ||
+                        owner->IsInputBlocked() || detail::g_activeMenu || GetCapture()) {
+                        p->CancelPending();
+                        return;
+                    }
+                    ScreenToClient(owner->GetHwnd(), &pt);
+                    UIElement* hit = owner->HitTestElementDIP(
+                        owner->ScreenPxToDipX(pt.x), owner->ScreenPxToDipY(pt.y));
+                    while (hit && hit != p->anchor_) hit = hit->GetParent();
+                    if (!hit) {
+                        p->CancelPending();
+                        return;
+                    }
+                    if (GetTickCount() - p->start_ >= p->openDelay_) p->Show();
+                });
+                return true;
+            }
+            CancelPending();
+            Window* owner = anchor_->GetWindow();
+            if (!owner) return false;
+            detail::QueueToUIThread([weak = weak_from_this(), event] {
+                auto p = weak.lock();
+                if (!p) return;
+                if (event == FlyoutTrigger::Click && p->trigger_ == FlyoutTrigger::Hover &&
+                    p->alsoClick_) {
+                    p->ShowInteractive();
+                    return;
+                }
+                if (p->IsOpen()) p->Hide();
+                else if (p->Show() && p->IsOpen() && event == FlyoutTrigger::Manual) {
+                    Window* target = p->popup_ ? p->popup_.get() : p->root_;
+                    if (p->popup_) SetActiveWindow(target->GetHwnd());
+                    p->FocusFirst(p->frame_.get());
+                    p->interacted_ = true;
+                    p->outside_.reset();
+                }
+            });
+            return true;
+        }
+        bool FocusFirst(UIElement* elem) {
+            if (!elem || !elem->IsVisible() || !elem->IsEffectivelyEnabled()) return false;
+            if (elem->IsFocusable() && elem->IsTabStop()) {
+                if (Window* w = elem->GetWindow()) {
+                    w->FocusElement(elem);
+                    return true;
+                }
+            }
+            elem->RefreshChildren();
+            for (UIElement* child : elem->GetChildren()) {
+                if (FocusFirst(child)) return true;
+            }
+            return false;
+        }
+        void AddHeader() {
+            if (!headerVisible_ || (!pinAllowed_ && !dragAllowed_)) return;
+            auto row = std::make_shared<RowBox>();
+            row->SetHeight(28.0f);
+            row->SetFillWidth(true);
+            row->SetSpacing(4.0f);
+            auto grip = std::make_shared<Label>(L"···");
+            grip->SetAccessibleName(L"拖动面板");
+            grip->SetFillWidth(true);
+            grip->SetHeight(28.0f);
+            row->AddChild(grip);
+            if (pinAllowed_) {
+                auto pin = std::make_shared<Button>(L"固定");
+                pin->SetWidth(64.0f);
+                pin->SetHeight(28.0f);
+                std::weak_ptr<Flyout> weak = weak_from_this();
+                pin->Clicked.connect([weak] {
+                    if (auto p = weak.lock()) p->SetPinned(!p->IsPinned());
+                });
+                pinButton_ = pin;
+                row->AddChild(pin);
+            }
+            auto close = std::make_shared<Button>(L"×");
+            close->SetAccessibleName(L"关闭面板");
+            close->SetWidth(32.0f);
+            close->SetHeight(28.0f);
+            std::weak_ptr<Flyout> weak = weak_from_this();
+            close->Clicked.connect([weak] {
+                if (auto p = weak.lock()) p->RequestHide(true);
+            });
+            row->AddChild(close);
+            frame_->AddChild(row);
+        }
+        void Drag(POINT pt) {
+            const LONG dx = pt.x - dragStart_.x;
+            const LONG dy = pt.y - dragStart_.y;
+            RECT r = dragRect_;
+            OffsetRect(&r, dx, dy);
+            const RECT work = Work(r);
+            const int dpi = (int)(popup_ ? popup_.get() : root_)->GetDpiScale();
+            const int snap = MulDiv(snap_, max(1, dpi), 96);
+            auto adjust = [snap](LONG a, LONG b, LONG low, LONG high) {
+                if (a <= low + snap) return low - a;
+                if (b >= high - snap) return high - b;
+                return 0L;
+            };
+            OffsetRect(&r, adjust(r.left, r.right, work.left, work.right),
+                adjust(r.top, r.bottom, work.top, work.bottom));
+            MoveTo(r);
+        }
+        void OnPress(Window* window, float x, float y) {
+            if (!IsOpen() || closing_) return;
+            if (passive_) {
+                RequestHide();
+                return;
+            }
+            POINT pt{ lround(x * window->GetDpiScale() / 96.0f),
+                      lround(y * window->GetDpiScale() / 96.0f) };
+            ClientToScreen(window->GetHwnd(), &pt);
+            if (window == popup_.get() && PtInRect(&bounds_, pt)) {
+                interacted_ = true;
+                wasDown_ = true;
+                const float scale = window->GetDpiScale() / 96.0f;
+                bool canDrag = false;
+                if (headerVisible_) {
+                    const float headerY =
+                        (pt.y - bounds_.top) / scale - frame_->border - padding_.top;
+                    const float reservedX =
+                        (frame_->border + padding_.right + (pinAllowed_ ? 104.0f : 36.0f)) * scale;
+                    canDrag = headerY >= 0.0f && headerY < 28.0f &&
+                        bounds_.right - pt.x > reservedX;
+                }
+                else {
+                    // 无标题栏模式：只把非交互空白区域当拖动把手，输入框/按钮照常工作。
+                    UIElement* hit = frame_ ? frame_->HitTest(x, y) : nullptr;
+                    bool interactive = false;
+                    for (UIElement* e = hit; e; e = e->GetParent())
+                        if (e->IsFocusable() && e->IsEffectivelyEnabled()) { interactive = true; break; }
+                    canDrag = !interactive;
+                }
+                if (dragAllowed_ && canDrag) {
+                    dragStart_ = pt;
+                    dragRect_ = bounds_;
+                    dragging_ = true;
+                    if (window->GetHwnd()) SetCapture(window->GetHwnd());
+                }
+                return;
+            }
+            if (!pinned_ && !IsInside(pt) && !detail::IsPointInActiveMenuPopup(pt)) {
+                RECT anchor = ValidAnchor() ? AnchorRect() : RECT{};
+                if (!PtInRect(&anchor, pt)) RequestHide();
+            }
+        }
+        void RequestHide(bool includePinned = false) {
+            if (!root_) return;
+            detail::QueueToUIThread(
+                [weak = weak_from_this(), frame = std::weak_ptr<detail::FlyoutFrame>(frame_),
+                 includePinned] {
+                    auto p = weak.lock();
+                    if (p && p->frame_ && p->frame_ == frame.lock() &&
+                        (includePinned || !p->pinned_))
+                        p->Hide();
+                });
+        }
+        void ApplyOpacity(float value) {
+            if (popup_) popup_->SetContentOpacity(clamp(value, 0.0f, 1.0f));
+        }
+        void Poll() {
+            if (!IsOpen()) return;
+            if (!root_ || !root_->GetHwnd()) {
+                Hide();
+                return;
+            }
+            if (popup_) {
+                if (!popup_->GetHwnd()) {
+                    Hide();
+                    return;
+                }
+                GetWindowRect(popup_->GetHwnd(), &bounds_);
+            }
+            const DWORD elapsed = GetTickCount() - shown_;
+            if (fadeOut_) {
+                const float k = float(GetTickCount() - *fadeOut_) / max(1, fadeMs_);
+                if (k >= 1.0f) {
+                    Hide();
+                    return;
+                }
+                ApplyOpacity(opacity_ * (1.0f - k));
+                return;
+            }
+            if (fadingIn_ && fadeMs_ > 0) {
+                const float k = min(1.0f, float(elapsed) / fadeMs_);
+                ApplyOpacity(opacity_ * (openingOpacity_ + (1.0f - openingOpacity_) * k));
+                fadingIn_ = k < 1.0f;
+            }
+            POINT pt{};
+            if (!detail::QueryCursorPosition(pt)) return;
+            const bool down = detail::QueryPointerButtonDown();
+            const bool clicked = down && !wasDown_;
+            wasDown_ = down;
+            if (!pinned_ && (!ValidAnchor() ||
+                (!UnderPinnedPanel() &&
+                    (IsIconic(root_->GetHwnd()) || !IsWindowVisible(root_->GetHwnd()))))) {
+                Hide();
+                return;
+            }
+            const RECT anchor = ValidAnchor() ? AnchorRect() : RECT{};
+            if (!pinned_ && IsRectEmpty(&anchor)) {
+                Hide();
+                return;
+            }
+            if (dragging_) {
+                if (!detail::QueryPointerButtonDown()) {
+                    dragging_ = false;
+                }
+                else {
+                    if (abs(pt.x - dragStart_.x) < GetSystemMetrics(SM_CXDRAG) &&
+                        abs(pt.y - dragStart_.y) < GetSystemMetrics(SM_CYDRAG) &&
+                        EqualRect(&dragRect_, &bounds_))
+                        return;
+                    if (!pinned_) SetPinned(true);
+                    if (IsOpen() && pinned_) Drag(pt);
+                    return;
+                }
+            }
+            if (pinned_) {
+                RECT r = bounds_;
+                const RECT work = Work(r);
+                const LONG width = min(r.right - r.left, work.right - work.left);
+                const LONG height = min(r.bottom - r.top, work.bottom - work.top);
+                r.left = max(work.left, min(r.left, work.right - width));
+                r.top = max(work.top, min(r.top, work.bottom - height));
+                r.right = r.left + width;
+                r.bottom = r.top + height;
+                if (!EqualRect(&bounds_, &r)) MoveTo(r);
+                return;
+            }
+            const RECT next = Calculate(anchor);
+            if (!EqualRect(&bounds_, &next)) MoveTo(next);
+            if (passive_) {
+                const bool expired = duration_ && GetTickCount() - shown_ >= duration_;
+                const bool over = PtInRect(&anchor, pt) &&
+                    detail::QueryWindowAtPoint(pt) == anchor_->GetWindow()->GetHwnd();
+                if (over) outside_.reset();
+                else if (!outside_) outside_ = GetTickCount();
+                if (down || expired ||
+                    (outside_ && GetTickCount() - *outside_ >= closeDelay_)) {
+                    if (fadeMs_ > 0) fadeOut_ = GetTickCount();
+                    else Hide();
+                }
+                return;
+            }
+            if (PtInRect(&anchor, pt) || IsInside(pt) ||
+                detail::IsPointInActiveMenuPopup(pt)) {
+                outside_.reset();
+                return;
+            }
+            if (clicked) {
+                Hide();
+                return;
+            }
+            if (trigger_ == FlyoutTrigger::Hover && !interacted_) {
+                if (!outside_) outside_ = GetTickCount();
+                if (GetTickCount() - *outside_ >= closeDelay_) Hide();
+            }
+        }
+        static bool Escape(Window* root, int key) {
+            if (key != VK_ESCAPE) return false;
+            auto snapshot = Active();
+            for (auto i = snapshot.rbegin(); i != snapshot.rend(); ++i) {
+                if ((*i)->root_ == root && !(*i)->pinned_) {
+                    auto p = *i;
+                    p->RequestHide();
+                    return true;
+                }
+            }
+            return false;
+        }
+    public:
+        ZSignal<> Opened, Closed;
+        ZSignal<bool> PinnedChanged;
+        ~Flyout() {
+            tick_.disconnect();
+        }
+        void SetContent(std::shared_ptr<UIElement> value) {
+            if (!IsOpen()) content_ = std::move(value);
+        }
+        std::shared_ptr<UIElement> GetContent() const { return content_; }
+        void SetTrigger(FlyoutTrigger value) { trigger_ = value; }
+        void SetOpenOnClick(bool enabled) { alsoClick_ = enabled; }
+        void SetPlacement(FlyoutPlacement value) { side_ = value; }
+        void SetAlignment(FlyoutAlignment value) { align_ = value; }
+        void SetOffset(int x, int y) { offset_ = { x, y }; }
+        void SetOpenDelay(int ms) { openDelay_ = max(0, ms); }
+        void SetCloseDelay(int ms) { closeDelay_ = max(0, ms); }
+        void SetMinSize(float w, float h) { min_ = { max(1.0f, w), max(1.0f, h) }; }
+        void SetMaxSize(float w, float h) { max_ = { max(1.0f, w), max(1.0f, h) }; }
+        void SetPadding(float l, float t, float r, float b) {
+            padding_ = { max(0.0f, l), max(0.0f, t), max(0.0f, r), max(0.0f, b) };
+        }
+        void SetCornerRadius(float radius) { radius_ = max(0.0f, radius); }
+        void SetPinnable(bool value) { pinAllowed_ = value; }
+        void SetDraggable(bool value) { dragAllowed_ = value; }
+        void SetSnapDistance(int dip) { snap_ = max(0, dip); }
+        void SetArrowVisible(bool value) { arrow_ = value; }
+        void SetShadow(bool value) { shadow_ = value; }
+        void SetHeaderVisible(bool value) { headerVisible_ = value; }
+        void SetWindowDropTargetEnabled(bool enabled) { windowDropTarget_ = enabled; }
+        void SetBackgroundColor(Color value) { background_ = value; }
+        void SetOpacity(float value) { opacity_ = clamp(value, 0.0f, 1.0f); }
+        void SetAnimationDuration(int ms) { fadeMs_ = max(0, ms); }
+        bool IsOpen() const { return frame_ != nullptr; }
+        bool IsPinned() const { return pinned_; }
+        HWND GetHwnd() const { return popup_ ? popup_->GetHwnd() : nullptr; }
+        void SetPinned(bool value) {
+            if (!IsOpen() || pinned_ == value) return;
+            if (!value && !ValidAnchor()) {
+                Hide();
+                return;
+            }
+            pinned_ = value;
+            if (pinned_) {
+                previousParent_ = parent_;
+                parent_.reset();
+            }
+            else {
+                parent_ = previousParent_;
+                previousParent_.reset();
+                outside_.reset();
+                interacted_ = false;
+            }
+            frame_->arrow = arrow_ && !pinned_;
+            frame_->RequestRepaint();
+            if (auto button = pinButton_.lock()) button->SetText(pinned_ ? L"取消" : L"固定");
+            if (popup_ && popup_->GetHwnd()) {
+                Window* anchorWindow = anchor_ ? anchor_->GetWindow() : nullptr;
+                popup_->SetOwner(pinned_ ? nullptr : (anchorWindow ? anchorWindow : root_));
+                SetWindowPos(popup_->GetHwnd(), pinned_ ? HWND_TOPMOST : HWND_NOTOPMOST,
+                    0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            }
+            PinnedChanged.Fire(value);
+        }
+        bool ShowInteractive() {
+            if (!Show() || !IsOpen()) return false;
+            interacted_ = true;
+            outside_.reset();
+            return true;
+        }
+        bool Show() {
+            CancelPending();
+            if (closing_) return false;
+            if (IsOpen()) return true;
+            if (!ValidAnchor() || !content_ || content_->GetWindow() || content_->GetParent() ||
+                content_.get() == anchor_)
+                return false;
+            const RECT anchor = AnchorRect();
+            if (IsRectEmpty(&anchor)) return false;
+            Window* w = anchor_->GetWindow();
+            if (!w) return false;
+            root_ = w;
+            previousFocus_ = w->GetFocusedElement();
+            previousFocusLife_ = previousFocus_ ? previousFocus_->lifetime_ : nullptr;
+            for (const auto& candidate : Active()) {
+                if (candidate->popup_.get() == w) {
+                    parent_ = candidate;
+                    root_ = candidate->root_;
+                    break;
+                }
+            }
+            frame_ = std::make_shared<detail::FlyoutFrame>();
+            frame_->padding = padding_;
+            frame_->passive = passive_;
+            frame_->SetFocusScope(!passive_ ? 1 : 0);
+            frame_->radius = root_->GetTheme().name == L"HighContrast" ? 0.0f : radius_;
+            frame_->arrow = arrow_;
+            frame_->shadow = shadow_;
+            frame_->background = background_;
+            frame_->SetAccessibleName(anchor_->GetAccessibleName());
+            AddHeader();
+            frame_->AddChild(content_);
+            frame_->SetSpacing(headerVisible_ ? 6.0f : 0.0f);
+            bounds_ = Calculate(anchor);
+            popup_ = std::make_shared<detail::FlyoutWindow>();
+            popup_->passive = passive_;
+            popup_->SetBackdrop(Backdrop::None, 0x00000000);
+            popup_->SetOwner(w);
+            {
+                std::weak_ptr<Flyout> weak = weak_from_this();
+                popup_->dragMove = [weak](POINT pt) {
+                    auto p = weak.lock();
+                    if (!p || !p->dragging_ || !detail::QueryPointerButtonDown()) return false;
+                    if (!p->pinned_) p->SetPinned(true);
+                    if (p->IsOpen() && p->pinned_) p->Drag(pt);
+                    return true;
+                };
+                popup_->dragEnd = [weak] {
+                    auto p = weak.lock();
+                    if (p && p->dragging_) p->dragging_ = false;
+                };
+            }
+            const int dpi = (int)w->GetDpiScale();
+            if (!popup_->Create(
+                    max(1, MulDiv(bounds_.right - bounds_.left, 96, dpi)),
+                    max(1, MulDiv(bounds_.bottom - bounds_.top, 96, dpi)),
+                    L"", bounds_.left, bounds_.top)) {
+                frame_->ClearChildren();
+                frame_.reset();
+                popup_.reset();
+                root_ = nullptr;
+                parent_.reset();
+                return false;
+            }
+            popup_->SetRootLayout(frame_);
+            popup_->SetTheme(w->GetTheme());
+            if (windowDropTarget_) {
+                std::weak_ptr<Flyout> weakDrop = weak_from_this();
+                popup_->SetDropTargetEnabled(true);
+                popup_->DragEnter.connect([weakDrop](DragEventArgs& e) {
+                    if (auto p = weakDrop.lock(); p && p->content_) p->content_->OnDragEnter(e);
+                });
+                popup_->DragOver.connect([weakDrop](DragEventArgs& e) {
+                    if (auto p = weakDrop.lock(); p && p->content_) p->content_->OnDragOver(e);
+                });
+                popup_->DragLeave.connect([weakDrop](DragEventArgs& e) {
+                    if (auto p = weakDrop.lock(); p && p->content_) p->content_->OnDragLeave(e);
+                });
+                popup_->Drop.connect([weakDrop](DragEventArgs& e) {
+                    if (auto p = weakDrop.lock(); p && p->content_)
+                        e.effect = p->content_->OnDrop(e);
+                });
+            }
+            popup_->AddKeyHandler([root = root_](int key) { return Escape(root, key); });
+            fadeOut_.reset();
+            shown_ = GetTickCount64() & 0xFFFFFFFFu;
+            fadingIn_ = fadeMs_ > 0;
+            ApplyOpacity(fadingIn_ ? opacity_ * 0.65f : opacity_);
+            MoveTo(bounds_);
+            // 定时器要在首显前接通：第二次创建窗口时 WM_WINDOWPOSCHANGED
+            // 可能立刻启动 16ms 定时器，先等首帧再连接会把淡入停在 65%。
+            tick_.disconnect();
+            tick_ = popup_->HoverTick.connect([weak = weak_from_this()] {
+                if (auto p = weak.lock()) p->Poll();
+            });
+            popup_->ShowNoActivate();
+            popup_->RenderNowSync();
+            std::weak_ptr<Flyout> weak = weak_from_this();
+            popupClosed_ = popup_->Closed.connect([weak] {
+                if (auto p = weak.lock()) p->RequestHide(true);
+            });
+            theme_ = UIZSignals::ThemeChanged.connect([weak](Window* target) {
+                auto p = weak.lock();
+                if (p && p->popup_ && (!target || target == p->root_))
+                    p->popup_->SetTheme(p->root_->GetTheme());
+            });
+            mouseDown_ = UIZSignals::GlobalMouseDown.connect(
+                [weak](Window* window, float x, float y) {
+                    if (auto p = weak.lock()) p->OnPress(window, x, y);
+                });
+            closed_ = root_->Closed.connect([weak] {
+                if (auto p = weak.lock()) p->Hide();
+            });
+            deactivated_ = root_->Deactivated.connect([weak] {
+                auto p = weak.lock();
+                if (p && p->root_ && IsIconic(p->root_->GetHwnd()) &&
+                    !p->pinned_ && !p->UnderPinnedPanel())
+                    p->RequestHide();
+            });
+            escapeId_ = root_->AddKeyHandler([root = root_](int key) { return Escape(root, key); });
+            interacted_ = false;
+            wasDown_ = true;
+            outside_.reset();
+            Active().push_back(shared_from_this());
+            Opened.Fire();
+            return true;
+        }
+        void Hide() {
+            CancelPending();
+            if (!IsOpen() || closing_) return;
+            closing_ = true;
+            auto self = shared_from_this();
+            auto snapshot = Active();
+            for (auto i = snapshot.rbegin(); i != snapshot.rend(); ++i)
+                if ((*i)->ChildOf(this)) (*i)->Hide();
+            tick_.disconnect();
+            closed_.disconnect();
+            deactivated_.disconnect();
+            popupClosed_.disconnect();
+            theme_.disconnect();
+            mouseDown_.disconnect();
+            if (root_) root_->RemoveKeyHandler(escapeId_);
+            auto frame = std::move(frame_);
+            auto popup = std::move(popup_);
+            if (popup) {
+                popup->Hide();
+                auto lock = popup->LockRender();
+                frame->ClearChildren();
+                frame->AttachWindowRecursive(nullptr);
+                popup->ForceClose();
+                detail::QueueToUIThread([keepAlive = popup] {});
+            }
+            auto& active = Active();
+            active.erase(std::remove(active.begin(), active.end(), self), active.end());
+            pinned_ = dragging_ = false;
+            root_ = nullptr;
+            parent_.reset();
+            previousParent_.reset();
+            if (!passive_ && ValidAnchor()) {
+                Window* w = anchor_->GetWindow();
+                auto life = previousFocusLife_.lock();
+                if (life && life->alive.load(std::memory_order_acquire) &&
+                    previousFocus_ && previousFocus_->GetWindow() == w &&
+                    previousFocus_->IsFocusable() && previousFocus_->IsEffectivelyEnabled())
+                    w->FocusElement(previousFocus_);
+                else if (anchor_->IsFocusable() && anchor_->IsEffectivelyEnabled())
+                    w->FocusElement(anchor_);
+            }
+            closing_ = false;
+            Closed.Fire();
+        }
+    };
+
+    inline void UIElement::SetFlyout(std::shared_ptr<Flyout> value) {
+        if (flyout_ == value) return;
+        if (value && value->anchor_ && value->anchor_ != this) {
+            auto life = value->lifetime_.lock();
+            if (life && life->alive.load()) value->anchor_->SetFlyout(nullptr);
+        }
+        if (flyout_) {
+            flyout_->Hide();
+            flyout_->anchor_ = nullptr;
+            flyout_->lifetime_.reset();
+        }
+        flyout_ = std::move(value);
+        flyoutInput_ = {};
+        if (flyout_) {
+            flyout_->anchor_ = this;
+            flyout_->lifetime_ = lifetime_;
+            flyoutInput_ = [this](FlyoutTrigger trigger) {
+                return flyout_ && flyout_->Request(trigger);
+            };
+        }
+    }
+
+    inline void UIElement::ClearRichToolTip() {
+        richTipInput_ = {};
+        if (auto tip = std::move(richTip_)) tip->Hide();
+    }
+
+    inline void UIElement::SetRichToolTip(const RichToolTip& options) {
+        ClearRichToolTip();
+        if (options.title.empty() && options.description.empty() &&
+            options.shortcut.empty() && !options.image)
+            return;
+        auto body = std::make_shared<ColumnBox>();
+        body->SetSpacing(6.0f);
+        auto line = [&](const std::wstring& text, float size) {
+            auto label = std::make_shared<Label>(text);
+            label->SetFontSize(size);
+            label->SetTextOverflow(Label::TextOverflow::Wrap);
+            body->AddChild(label);
+            return label;
+        };
+        if (!options.title.empty() || options.image) {
+            auto title = line(options.title, 15.0f);
+            title->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            if (options.image) {
+                const float size = clamp(options.imageSize, 1.0f, max(1.0f, options.maxWidth - 42.0f));
+                title->SetImage(options.image);
+                title->SetIconSize(size, size);
+                title->SetIconSpacing(8.0f);
+            }
+        }
+        if (!options.description.empty()) line(options.description, 13.0f);
+        if (!options.shortcut.empty())
+            line(options.shortcut, 12.0f)->SetAlignment(Label::HAlign::Right, Label::VAlign::Center);
+        auto tip = std::make_shared<Flyout>();
+        tip->passive_ = true;
+        tip->anchor_ = this;
+        tip->lifetime_ = lifetime_;
+        tip->duration_ = max(0, options.duration);
+        tip->SetContent(body);
+        tip->SetTrigger(FlyoutTrigger::Hover);
+        tip->SetAlignment(FlyoutAlignment::Center);
+        tip->SetPlacement(options.placement);
+        tip->SetOpenDelay(options.openDelay);
+        tip->SetCloseDelay(options.closeDelay);
+        tip->SetMaxSize(max(60.0f, options.maxWidth), 800.0f);
+        tip->SetAnimationDuration(options.fadeDuration);
+        richTip_ = std::move(tip);
+        richTipInput_ = [this](FlyoutTrigger event) {
+            return event == FlyoutTrigger::Hover &&
+                (!flyout_ || !flyout_->IsOpen()) && richTip_->Request(event);
+        };
+    }
+
+    // ===================== 指令式通用控件（第 6 层） =====================
+    enum class InfoLevel { Info, Success, Warning, Error };
+
+    class InfoBar : public Label {
+        class CloseButton : public Button {
+            Color hoverTint_{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float hoverVisual_ = 0.0f;
+            float hoverTarget_ = 0.0f;
+            void SetHoverTarget(bool hovered) {
+                const float target = hovered ? 1.0f : 0.0f;
+                if (hoverTarget_ == target) return;
+                hoverTarget_ = target;
+                RequestRepaint();
+            }
+        public:
+            ZSignal<> PressedDown;
+            void SetParentHover(bool hovered) { SetHoverTarget(hovered); }
+            void SetHoverTint(Color color) {
+                hoverTint_ = color;
+                RequestRepaint();
+            }
+            float DebugAnimationProgress() const override { return hoverVisual_; }
+            void OnMouseEnter() override {
+                SetHoverTarget(true);
+                Button::OnMouseEnter();
+            }
+            void OnMouseLeave() override {
+                SetHoverTarget(false);
+                Button::OnMouseLeave();
+            }
+            void UpdateAnimation(float deltaTime) override {
+                Button::UpdateAnimation(deltaTime);
+                if (fabs(hoverVisual_ - hoverTarget_) <= 0.001f) {
+                    hoverVisual_ = hoverTarget_;
+                    return;
+                }
+                const float step = min(1.0f, max(0.0f, deltaTime) * 10.0f);
+                hoverVisual_ += (hoverTarget_ - hoverVisual_) * step;
+                if (fabs(hoverVisual_ - hoverTarget_) <= 0.001f) hoverVisual_ = hoverTarget_;
+                RequestRepaint();
+            }
+            bool HasActiveAnimation() const override {
+                return Button::HasActiveAnimation() || fabs(hoverVisual_ - hoverTarget_) > 0.001f;
+            }
+            void OnMouseDown(float x, float y) override {
+                if (IsEffectivelyEnabled() && HitTestAccepts(x, y)) PressedDown.Fire();
+            }
+            void Draw(ID2D1RenderTarget* rt) override {
+                Button::Draw(rt);
+                if (!rt) return;
+                const Rect r = GetArrangedRect();
+                if (hoverVisual_ > 0.001f && hoverTint_.a > 0.001f) {
+                    Color tinted = hoverTint_;
+                    tinted.a *= hoverVisual_;
+                    PaintStyleFill(rt, r, StyleCorners(GetCornerRadius()),
+                        StyleFill::Solid(tinted), 1.0f);
+                }
+                // 字体“×”在不同 DPI/字体回退下有基线偏差；图标按钮用两条居中线段，
+                // 保证视觉中心严格等于按钮矩形中心。
+                const Color ink = ThemeManager::AppTheme().Get(ThemeRole::Text);
+                ComPtr<ID2D1SolidColorBrush> brush;
+                if (SUCCEEDED(rt->CreateSolidColorBrush(ink.ToD2D(), &brush)) && brush) {
+                    const float cx = r.x + r.width * 0.5f;
+                    const float cy = r.y + r.height * 0.5f;
+                    const float arm = 3.8f;
+                    rt->DrawLine(D2D1::Point2F(cx - arm, cy - arm),
+                        D2D1::Point2F(cx + arm, cy + arm), brush.Get(), 1.6f);
+                    rt->DrawLine(D2D1::Point2F(cx + arm, cy - arm),
+                        D2D1::Point2F(cx - arm, cy + arm), brush.Get(), 1.6f);
+                }
+            }
+        };
+        InfoLevel level_ = InfoLevel::Info;
+        std::shared_ptr<CloseButton> close_ = std::make_shared<CloseButton>();
+        Color background_{ Color::FromArgb(46, 26, 110, 224) };
+        bool closable_ = true;
+        static Color Darker(Color color) {
+            color.r *= 0.82f;
+            color.g *= 0.82f;
+            color.b *= 0.82f;
+            return color;
+        }
+        void RefreshCloseColors() {
+            const Color clear(0.0f, 0.0f, 0.0f, 0.0f);
+            Color hover = Darker(background_);
+            hover.a = min(1.0f, max(0.30f, background_.a + 0.18f));
+            // 关闭发生在松开时，按下态用户看不到；只允许悬停渐变到加深提示色。
+            close_->SetHoverTint(hover);
+            close_->SetColors(clear, clear, clear);
+            close_->SetTextColor(ThemeManager::AppTheme().Get(ThemeRole::Text));
+        }
+    public:
+        InfoBar() {
+            SetPadding(Thickness(10.0f, 10.0f, 36.0f, 10.0f));
+            SetTextOverflow(TextOverflow::Wrap);
+            SetBackgroundCornerRadius(6.0f);
+            close_->SetText(L"");
+            close_->SetAutoSizeToText(false);
+            close_->SetWidth(26.0f);
+            close_->SetHeight(26.0f);
+            close_->SetCornerRadius(7.0f);
+            close_->SetUseCache(false);   // 悬停渐变逐帧变化，不能复用上一帧关闭叉位图。
+            close_->SetHoverAnimationSpeed(10.0f);
+            close_->SetToolTip(L"关闭");
+            close_->SetAccessibleName(L"关闭提示");
+            Connect(close_->PressedDown, [this] { Dismiss(); });
+            Connect(close_->Clicked, [this] { Dismiss(); });
+            AddChild(close_);
+            RefreshCloseColors();
+            Dismiss();
+        }
+        void ShowMessage(const std::wstring& text, InfoLevel level = InfoLevel::Info) {
+            level_ = level;
+            SetText(text);
+            static const Color colors[] = {
+                Color::FromArgb(46, 26, 110, 224),
+                Color::FromArgb(51, 20, 156, 92),
+                Color::FromArgb(64, 247, 153, 20),
+                Color::FromArgb(51, 242, 56, 38)
+            };
+            background_ = colors[(int)level];
+            SetBackgroundColor(background_);
+            close_->SetVisible(closable_);
+            RefreshCloseColors();
+            SetVisible(true);
+        }
+        void SetClosable(bool closable) {
+            closable_ = closable;
+            close_->SetVisible(closable_ && IsVisible());
+            RequestRepaint();
+        }
+        bool IsClosable() const { return closable_; }
+        InfoLevel Level() const { return level_; }
+        std::shared_ptr<Button> GetCloseButton() const { return close_; }
+        void Dismiss() {
+            close_->SetVisible(false);
+            SetVisible(false);
+        }
+        UIElement* HitTest(float x, float y) override {
+            if (!visible_) return nullptr;
+            const bool overClose = close_->IsVisible() && close_->HitTest(x, y);
+            close_->SetParentHover(overClose);
+            if (overClose) return close_.get();
+            return Label::HitTest(x, y);
+        }
+        void ArrangeOverride(const Rect& finalRect) override {
+            Label::ArrangeOverride(finalRect);
+            const float size = 26.0f;
+            close_->Arrange(Rect(finalRect.x + finalRect.width - size - 6.0f,
+                finalRect.y + max(0.0f, (finalRect.height - size) * 0.5f),
+                size, size));
+        }
+    };
+
+    class Notification : public InfoBar {
+    public:
+        struct Message {
+            std::wstring text;
+            InfoLevel level = InfoLevel::Info;
+            DWORD duration = 3000;
+            std::wstring key;
+            size_t repeats = 1;
+        };
+        Notification() { Dismiss(); }
+        void Enqueue(std::wstring text, InfoLevel level = InfoLevel::Info, int ms = 3000) {
+            EnqueueKey({}, std::move(text), level, ms);
+        }
+        void EnqueueKey(std::wstring key, std::wstring text,
+                        InfoLevel level = InfoLevel::Info, int ms = 3000) {
+            Message next{ std::move(text), level, (DWORD)max(0, ms), std::move(key), 1 };
+            if (quiet_) {
+                Archive(std::move(next));
+                return;
+            }
+            if (!next.key.empty()) {
+                for (auto& item : queue_) {
+                    if (item.key != next.key) continue;
+                    next.repeats = item.repeats + 1;
+                    item = std::move(next);
+                    if (&item == &queue_.front()) Present();
+                    return;
+                }
+            }
+            queue_.push_back(std::move(next));
+            if (queue_.size() == 1) Present();
+        }
+        void SetPaused(bool paused) {
+            if (paused_ == paused) return;
+            if (paused) elapsed_ += GetTickCount64() - start_;
+            else start_ = GetTickCount64();
+            paused_ = paused;
+            RequestRepaint();
+        }
+        void SetDoNotDisturb(bool on) {
+            if (quiet_ == on) return;
+            quiet_ = on;
+            if (!on) return;
+            for (auto& item : queue_) Archive(std::move(item));
+            queue_.clear();
+            Dismiss();
+        }
+        void SetHistoryLimit(size_t limit) {
+            historyLimit_ = limit;
+            if (history_.size() > limit)
+                history_.erase(history_.begin(), history_.end() - limit);
+        }
+        const std::vector<Message>& History() const { return history_; }
+        void ClearHistory() { history_.clear(); }
+        void Next() {
+            if (!queue_.empty()) {
+                Archive(std::move(queue_.front()));
+                queue_.erase(queue_.begin());
+            }
+            Present();
+        }
+        size_t Count() const { return queue_.size(); }
+        bool HasActiveAnimation() const override {
+            return !paused_ && !queue_.empty() && queue_.front().duration > 0;
+        }
+        void UpdateAnimation(float dt) override {
+            Label::UpdateAnimation(dt);
+            if (HasActiveAnimation() &&
+                elapsed_ + GetTickCount64() - start_ >= queue_.front().duration)
+                Next();
+        }
+    private:
+        std::vector<Message> queue_, history_;
+        size_t historyLimit_ = 0;
+        bool quiet_ = false, paused_ = false;
+        ULONGLONG start_ = 0, elapsed_ = 0;
+        void Archive(Message item) {
+            if (!historyLimit_) return;
+            if (history_.size() >= historyLimit_) history_.erase(history_.begin());
+            history_.push_back(std::move(item));
+        }
+        void Present() {
+            if (queue_.empty()) {
+                Dismiss();
+                return;
+            }
+            start_ = GetTickCount64();
+            elapsed_ = 0;
+            ShowMessage(queue_.front().text, queue_.front().level);
+        }
+    };
+
+    class Breadcrumb : public GridLayout {
+    public:
+        using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
+        using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
+    private:
+        class EditorBox : public TextBox {
+            bool paint_ = false;
+        public:
+            void SetEditVisible(bool visible) {
+                paint_ = visible;
+                SetHitTestVisible(visible);
+                RequestRepaint();
+            }
+            void Draw(ID2D1RenderTarget* rt) override {
+                if (paint_) TextBox::Draw(rt);
+            }
+        };
+        std::shared_ptr<Card> crumbCard_ = std::make_shared<Card>();
+        std::shared_ptr<RowBox> crumbRow_ = std::make_shared<RowBox>();
+        std::shared_ptr<EditorBox> editor_ = std::make_shared<EditorBox>();
+        std::vector<std::wstring> parts_;
+        std::vector<std::wstring> targets_;
+        std::wstring path_;
+        std::function<bool(const std::wstring&)> validator_;
+        PathParser pathParser_;
+        PathFormatter pathFormatter_;
+        Icon leadingIcon_ = Icon::Home;
+        float leadingIconSize_ = 14.0f;
+        std::wstring leadingText_;
+        bool leadingTextMode_ = false;
+        float leadingWidth_ = 26.0f;
+        bool editable_ = false;
+        bool editing_ = false;
+        float arrangedWidth_ = -1.0f;
+        static std::wstring Trim(std::wstring value) {
+            const size_t first = value.find_first_not_of(L" \t\r\n\"");
+            if (first == std::wstring::npos) return L"";
+            const size_t last = value.find_last_not_of(L" \t\r\n\"");
+            return value.substr(first, last - first + 1);
+        }
+        bool PathAccepted(const std::wstring& value) const {
+            return !value.empty() && (!validator_ || validator_(value));
+        }
+        static float MeasureTextWidth(const std::wstring& text, const FontSpec& spec) {
+            if (text.empty()) return 0.0f;
+            FontManager& fm = FontManager::Instance();
+            IDWriteTextFormat* fmt = fm.GetFormat(spec);
+            if (!fmt) return 0.0f;
+            auto layout = fm.GetRawLayout(text, fmt, 8192.0f, 128.0f, true);
+            if (!layout) return 0.0f;
+            DWRITE_TEXT_METRICS metrics{};
+            if (FAILED(layout->GetMetrics(&metrics))) return 0.0f;
+            return metrics.widthIncludingTrailingWhitespace > 0.0f
+                ? metrics.widthIncludingTrailingWhitespace : metrics.width;
+        }
+        static std::wstring ElideMiddle(const std::wstring& text,
+                                        const FontSpec& spec, float maxWidth) {
+            if (text.empty() || MeasureTextWidth(text, spec) <= maxWidth) return text;
+            const std::wstring ellipsis = L"...";
+            for (size_t keep = text.size(); keep >= 1; --keep) {
+                const size_t head = (keep + 1) / 2;
+                const size_t tail = keep / 2;
+                std::wstring candidate = text.substr(0, head) + ellipsis;
+                if (tail) candidate += text.substr(text.size() - tail);
+                if (MeasureTextWidth(candidate, spec) <= maxWidth) return candidate;
+            }
+            return ellipsis;
+        }
+        void BuildSegments(float arrangedWidth) {
+            crumbRow_->ClearChildren();
+            if (parts_.empty()) return;
+            const Theme& theme = ThemeManager::AppTheme();
+            const Color hover = theme.Get(ThemeRole::ControlHover);
+            const Color pressed = theme.Get(ThemeRole::ControlPressed);
+            const Color textColor = theme.Get(ThemeRole::Text);
+            const Color secondary = theme.Get(ThemeRole::TextSecondary);
+            constexpr float kCrumbSegMaxWidth = 180.0f;
+            const float kHomeWidth = leadingWidth_;
+            constexpr float kSeparatorWidth = 12.0f;
+            constexpr float kSpacing = 2.0f;
+            constexpr float kEllipsisWidth = 30.0f;
+
+            auto makeSeparator = [&]() {
+                auto separator = std::make_shared<Label>(L"\u203A");
+                separator->SetTextColor(secondary);
+                separator->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+                separator->SetWidth(kSeparatorWidth);
+                separator->SetHeight(24.0f);
+                return separator;
+            };
+            auto makeSegment = [&](size_t index, float widthBudget) {
+                constexpr float kPadX = 8.0f;
+                constexpr float kSlack = 4.0f;
+                const std::wstring& text = parts_[index];
+                auto button = std::make_shared<Button>(text);
+                const FontSpec spec = button->GetLabel()->GetEffectiveFontSpec();
+                const float maxButtonWidth =
+                    max(32.0f, min(widthBudget, kCrumbSegMaxWidth + kPadX * 2.0f + kSlack));
+                const float textCap = max(4.0f, maxButtonWidth - kPadX * 2.0f - kSlack);
+                const std::wstring shown = ElideMiddle(text, spec, textCap);
+                button->SetText(shown);
+                const float measuredWidth = button->GetLabel()->Measure(Size(FLT_MAX, FLT_MAX)).width;
+                const float textWidth = min(max(MeasureTextWidth(shown, spec),
+                    max(measuredWidth, shown.size() * max(4.0f, spec.size * 0.4f))), textCap);
+                button->SetPadding(kPadX);
+                button->SetWidth(min(maxButtonWidth, textWidth + kPadX * 2.0f + kSlack));
+                button->SetHeight(26.0f);
+                button->SetCornerRadius(4.0f);
+                button->SetColors(Color(0.0f, 0.0f, 0.0f, 0.0f), hover, pressed);
+                button->SetTextColor(textColor);
+                const int targetIndex = (int)index;
+                Connect(button->Clicked, [this, targetIndex] {
+                    // 地址段只负责导航；当前段也不直接编辑，编辑入口固定为右侧空白。
+                    Navigate.Fire(targetIndex);
+                });
+                return button;
+            };
+
+            auto leading = std::make_shared<Label>();
+            if (leadingTextMode_) leading->SetText(leadingText_);
+            else leading->SetIcon(leadingIcon_, leadingIconSize_);
+            leading->SetWidth(kHomeWidth);
+            leading->SetHeight(24.0f);
+            leading->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+            crumbRow_->AddChild(leading);
+
+            float available = arrangedWidth > 10.0f ? arrangedWidth - 6.0f : 320.0f;
+            available = max(0.0f, available - kSpacing);
+            std::vector<std::shared_ptr<Button>> fullSegments;
+            std::vector<float> fullWidths{ kHomeWidth, kSeparatorWidth };
+            for (size_t i = 0; i < parts_.size(); ++i) {
+                auto segment = makeSegment(i, kCrumbSegMaxWidth + 20.0f);
+                fullWidths.push_back(segment->GetWidth());
+                if (i + 1 < parts_.size()) fullWidths.push_back(kSeparatorWidth);
+                fullSegments.push_back(std::move(segment));
+            }
+            float fullWidth = kSpacing * (float)(fullWidths.size() - 1);
+            for (float width : fullWidths) fullWidth += width;
+            crumbRow_->AddChild(makeSeparator());
+            if (fullWidth <= available || parts_.size() == 1) {
+                for (size_t i = 0; i < fullSegments.size(); ++i) {
+                    crumbRow_->AddChild(fullSegments[i]);
+                    if (i + 1 < fullSegments.size()) crumbRow_->AddChild(makeSeparator());
+                }
+            }
+            else {
+                const float rootBudget = max(40.0f, min(kCrumbSegMaxWidth + 20.0f,
+                    available - kHomeWidth - kSeparatorWidth * 2.0f -
+                        kEllipsisWidth - kSpacing * 6.0f - 28.0f));
+                auto root = makeSegment(0, rootBudget);
+                crumbRow_->AddChild(root);
+                crumbRow_->AddChild(makeSeparator());
+                auto ellipsis = std::make_shared<Button>(L"...");
+                ellipsis->SetWidth(kEllipsisWidth);
+                ellipsis->SetHeight(26.0f);
+                ellipsis->SetCornerRadius(4.0f);
+                ellipsis->SetColors(Color(0.0f, 0.0f, 0.0f, 0.0f), hover, pressed);
+                ellipsis->SetTextColor(textColor);
+                ellipsis->SetToolTip(L"显示完整路径");
+                Connect(ellipsis->Clicked, [this] {
+                    auto menu = std::make_shared<Menu>();
+                    for (size_t i = 0; i < parts_.size(); ++i) {
+                        auto item = Menu::MakeItem(parts_[i], [this, i] { NavigateTo((int)i); });
+                        item->SetGlyphIcon(i == 0 ? Icon::Home : Icon::Folder, 16.0f);
+                        item->isDefault = i + 1 == parts_.size();
+                        menu->items.push_back(std::move(item));
+                    }
+                    menu->ShowAtCursor();
+                });
+                crumbRow_->AddChild(ellipsis);
+                float used = kHomeWidth + kSeparatorWidth + root->GetWidth() +
+                    kSeparatorWidth + kEllipsisWidth + kSpacing * 4.0f;
+                std::vector<size_t> tailIndices;
+                for (size_t i = parts_.size(); i-- > 1;) {
+                    auto candidate = makeSegment(i, kCrumbSegMaxWidth + 20.0f);
+                    const float needed = kSeparatorWidth + candidate->GetWidth() + kSpacing * 2.0f;
+                    if (used + needed <= available) {
+                        used += needed;
+                        tailIndices.push_back(i);
+                        continue;
+                    }
+                    if (tailIndices.empty()) {
+                        const float budget = available - used - kSeparatorWidth - kSpacing * 2.0f;
+                        if (budget >= 28.0f) {
+                            crumbRow_->AddChild(makeSeparator());
+                            crumbRow_->AddChild(makeSegment(i, budget));
+                        }
+                    }
+                    break;
+                }
+                std::reverse(tailIndices.begin(), tailIndices.end());
+                for (size_t index : tailIndices) {
+                    crumbRow_->AddChild(makeSeparator());
+                    crumbRow_->AddChild(makeSegment(index, kCrumbSegMaxWidth + 20.0f));
+                }
+            }
+            auto blank = std::make_shared<Button>(L"");
+            blank->SetHeight(24.0f);
+            blank->SetFillWidth(true);
+            blank->SetAutoSizeToText(false);
+            const Color clear(0.0f, 0.0f, 0.0f, 0.0f);
+            blank->SetColors(clear, clear, clear);
+            blank->SetEnabled(editable_);
+            Connect(blank->Clicked, [this] { BeginEdit(); });
+            crumbRow_->AddChild(blank);
+        }
+        void FinishEdit(bool commit) {
+            if (!editing_) return;
+            if (commit) {
+                const std::wstring value = Trim(editor_->GetText());
+                if (!PathAccepted(value)) {
+                    editor_->SetError(true);
+                    ValidationFailed.Fire(value);
+                    return;
+                }
+                SetPathText(value);
+                EditCommitted.Fire(path_);
+            }
+            editing_ = false;
+            editor_->SetError(false);
+            editor_->SetEditVisible(false);
+            crumbCard_->SetVisible(true);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+    public:
+        ZSignal<int> Navigate;
+        ZSignal<std::wstring> PathChanged;
+        ZSignal<std::wstring> EditCommitted;
+        ZSignal<std::wstring> ValidationFailed;
+        Breadcrumb() {
+            pathParser_ = [](const std::wstring& text) {
+                std::vector<std::wstring> out;
+                std::wstring current;
+                for (wchar_t ch : text) {
+                    if (ch == L'\\' || ch == L'/') {
+                        if (!current.empty()) { out.push_back(current); current.clear(); }
+                    }
+                    else current.push_back(ch);
+                }
+                if (!current.empty()) out.push_back(current);
+                if (out.empty() && !text.empty()) out.push_back(text);
+                return out;
+            };
+            pathFormatter_ = [](const std::vector<std::wstring>& parts) {
+                std::wstring out;
+                for (size_t i = 0; i < parts.size(); ++i) {
+                    if (i && !out.empty() && out.back() != L'\\') out += L'\\';
+                    out += parts[i];
+                }
+                return out;
+            };
+            SetColumnCount(1);
+            SetRowCount(1);
+            SetFillWidth(true);
+            SetHeight(32.0f);
+            SetColumnStretch(0, 1.0f);
+            const Theme& theme = ThemeManager::AppTheme();
+            editor_->SetPlaceholder(L"输入路径后回车");
+            editor_->SetWidth(0.0f);
+            editor_->SetMinWidth(0.0f);
+            editor_->SetHeight(32.0f);
+            editor_->SetFillWidth(true);
+            editor_->SetEditVisible(false);
+            editor_->SetAccessibleName(L"编辑路径");
+            crumbCard_->SetHeight(32.0f);
+            crumbCard_->SetPadding(3.0f);
+            crumbCard_->SetCornerRadius(6.0f);
+            crumbCard_->SetBackgroundColor(theme.Get(ThemeRole::Surface));
+            crumbCard_->SetBorderColor(theme.Get(ThemeRole::Border));
+            crumbCard_->SetFillWidth(true);
+            crumbCard_->SetBleed(4.0f);
+            crumbRow_->SetSpacing(2.0f);
+            crumbRow_->SetCrossAlign(LayoutAlignment::Center);
+            crumbCard_->SetContent(crumbRow_);
+            AddChild(editor_, 0, 0, 1, 1);
+            AddChild(crumbCard_, 0, 0, 1, 1);
+            Connect(editor_->ReturnPressed, [this] { FinishEdit(true); });
+            Connect(editor_->Blurred, [this] { if (editing_) FinishEdit(true); });
+            Connect(editor_->KeyDown, [this](WPARAM key, LPARAM) {
+                if (key == VK_ESCAPE) FinishEdit(false);
+            });
+            editor_->TextChanged.connect([this](const std::wstring&) { editor_->SetError(false); });
+        }
+        void SetPath(const std::vector<std::wstring>& parts) {
+            parts_ = parts;
+            targets_.clear();
+            path_.clear();
+            for (size_t i = 0; i < parts_.size(); ++i) {
+                const std::vector<std::wstring> prefix(parts_.begin(), parts_.begin() + (ptrdiff_t)i + 1);
+                const std::wstring target = pathFormatter_ ? pathFormatter_(prefix) : std::wstring{};
+                targets_.push_back(target.empty() ? parts_[i] : target);
+            }
+            path_ = targets_.empty() ? std::wstring{} : targets_.back();
+            BuildSegments(arrangedWidth_);
+            PathChanged.Fire(path_);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        void SetPathText(const std::wstring& text) {
+            SetPath(pathParser_ ? pathParser_(text) : std::vector<std::wstring>{ text });
+        }
+        void SetPathString(const std::wstring& path, wchar_t separator = L'\\') {
+            if (separator == L'\\') {
+                SetPathText(path);
+                return;
+            }
+            std::vector<std::wstring> parts;
+            std::wstring current;
+            for (wchar_t c : path) {
+                if (c == separator || c == L'/') {
+                    if (!current.empty()) { parts.push_back(current); current.clear(); }
+                }
+                else current.push_back(c);
+            }
+            if (!current.empty()) parts.push_back(current);
+            if (parts.empty()) parts.push_back(path);
+            SetPath(parts);
+        }
+        void ArrangeOverride(const Rect& finalRect) override {
+            if (fabs(finalRect.width - arrangedWidth_) > 1.0f) {
+                arrangedWidth_ = finalRect.width;
+                BuildSegments(arrangedWidth_);
+            }
+            GridLayout::ArrangeOverride(finalRect);
+        }
+        const std::wstring& GetPath() const { return path_; }
+        const std::wstring& GetPathText() const { return path_; }
+        void SetPathCodec(PathParser parser, PathFormatter formatter) {
+            pathParser_ = std::move(parser);
+            pathFormatter_ = std::move(formatter);
+        }
+        void SetLeadingIcon(Icon icon, float size = 14.0f) {
+            leadingTextMode_ = false;
+            leadingIcon_ = icon;
+            leadingIconSize_ = max(1.0f, size);
+            leadingWidth_ = 26.0f;
+            BuildSegments(arrangedWidth_);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        void SetLeadingText(std::wstring text) {
+            leadingTextMode_ = true;
+            leadingText_ = std::move(text);
+            auto probe = std::make_shared<Label>(leadingText_);
+            leadingWidth_ = max(26.0f, MeasureTextWidth(leadingText_, probe->GetEffectiveFontSpec()) + 12.0f);
+            BuildSegments(arrangedWidth_);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        void SetPathValidator(std::function<bool(const std::wstring&)> validator) {
+            validator_ = std::move(validator);
+        }
+        bool IsError() const { return editor_->IsError(); }
+        bool ValidatePath(const std::wstring& value) const { return PathAccepted(Trim(value)); }
+        void SetEditable(bool editable) {
+            editable_ = editable;
+            if (!editable_) CancelEdit();
+            BuildSegments(arrangedWidth_);
+            RequestRepaint();
+        }
+        bool IsEditable() const { return editable_; }
+        bool IsEditing() const { return editing_; }
+        void BeginEdit() {
+            if (!editable_ || editing_) return;
+            editing_ = true;
+            editor_->SetText(path_);
+            editor_->SetSelection(0, (int)editor_->GetText().size());
+            crumbCard_->SetVisible(false);
+            editor_->SetEditVisible(true);
+            editor_->SetError(false);
+            if (Window* window = GetWindow()) window->FocusElement(editor_.get());
+            else editor_->Focus();
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        void CommitEdit() { FinishEdit(true); }
+        void CancelEdit() { FinishEdit(false); }
+        std::shared_ptr<TextBox> GetEditor() const { return editor_; }
+        void NavigateTo(int index) {
+            if (index < 0 || index >= (int)targets_.size()) return;
+            const std::vector<std::wstring> prefix(parts_.begin(), parts_.begin() + (ptrdiff_t)index + 1);
+            SetPath(prefix);
+            Navigate.Fire(index);
+        }
+    };
+
+    class Badge : public Label {
+    public:
+        Badge() {
+            SetPadding(6.0f);
+            SetBackgroundCornerRadius(14.0f);
+            SetAlignment(HAlign::Center, VAlign::Center);
+        }
+        void SetCount(int count) {
+            SetVisible(count > 0);
+            SetText(count > 99 ? L"99+" : std::to_wstring(count));
+            SetBackgroundColor(Color::FromArgb(255, 217, 41, 31));
+            SetTextColor(Color::FromArgb(255, 255, 255, 255));
+        }
+        void SetStatus(const std::wstring& text, Color color) {
+            SetText(text);
+            SetBackgroundColor(color);
+            SetVisible(true);
+        }
+    };
+
+    class Tag : public RowBox {
+        std::shared_ptr<Button> label_;
+    public:
+        ZSignal<> Removed;
+        ZSignal<bool> SelectionChanged;
+        explicit Tag(std::wstring text) {
+            label_ = std::make_shared<Button>(text);
+            label_->SetAutoSizeToText(false);
+            label_->SetWidth(0.0f);
+            label_->SetFillWidth(true);
+            label_->SetCheckable(true);
+            Connect(label_->Toggled, [this](bool on) { SelectionChanged.Fire(on); });
+            auto remove = std::make_shared<Button>(L"×");
+            remove->SetWidth(32.0f);
+            remove->SetAccessibleName(L"删除 " + text);
+            Connect(remove->Clicked, [this] {
+                SetVisible(false);
+                Removed.Fire();
+            });
+            SetSpacing(2.0f);
+            AddChild(label_);
+            AddChild(remove);
+        }
+        void SetSelected(bool on) { label_->SetChecked(on); }
+        bool IsSelected() const { return label_->IsChecked(); }
+    };
+
+    namespace detail {
+        inline std::shared_ptr<NumberBox> IntegerField(
+            const wchar_t* name, int low, int high, float width = 80.0f) {
+            auto field = std::make_shared<NumberBox>();
+            field->SetDecimals(0);
+            field->SetStep(1.0);
+            field->SetRange(low, high);
+            field->SetWidth(width);
+            field->SetHeight(34.0f);
+            field->SetAccessibleName(name);
+            return field;
+        }
+    }
+
+    class Pagination : public RowBox {
+        std::shared_ptr<Button> prev_ = std::make_shared<Button>(L"<");
+        std::shared_ptr<Button> next_ = std::make_shared<Button>(L">");
+        std::shared_ptr<NumberBox> number_ = detail::IntegerField(L"Page", 1, 1, 96.0f);
+        std::shared_ptr<Label> total_ = std::make_shared<Label>();
+        int page_ = 1, count_ = 1;
+    public:
+        ZSignal<int> PageChanged;
+        explicit Pagination(int total = 1) {
+            SetSpacing(6.0f);
+            SetHeight(36.0f);
+            SetCrossAlign(LayoutAlignment::Center);
+            prev_->SetWidth(40.0f);
+            next_->SetWidth(40.0f);
+            AddChild(prev_);
+            AddChild(number_);
+            AddChild(total_);
+            AddChild(next_);
+            Connect(prev_->Clicked, [this] { GoTo(page_ - 1); });
+            Connect(next_->Clicked, [this] { GoTo(page_ + 1); });
+            Connect(number_->ValueChanged, [this](double value) { GoTo((int)lround(value)); });
+            SetPageCount(total);
+        }
+        void SetPageCount(int count) {
+            count_ = max(1, count);
+            number_->SetRange(1, count_);
+            total_->SetText(L"/ " + std::to_wstring(count_));
+            GoTo(page_);
+        }
+        void GoTo(int page) {
+            const int last = page_;
+            page_ = clamp(page, 1, count_);
+            number_->SetValue(page_, false);
+            prev_->SetEnabled(page_ > 1);
+            next_->SetEnabled(page_ < count_);
+            if (last != page_) PageChanged.Fire(page_);
+        }
+        int CurrentPage() const { return page_; }
+    };
+
+    class SegmentedControl : public RowBox {
+        std::vector<std::shared_ptr<Button>> buttons_;
+        int selected_ = -1;
+    public:
+        ZSignal<int> SelectionChanged;
+        void SetItems(const std::vector<std::wstring>& names) {
+            ClearChildren();
+            buttons_.clear();
+            selected_ = -1;
+            SetSpacing(3.0f);
+            for (int i = 0; i < (int)names.size(); ++i) {
+                auto button = std::make_shared<Button>(names[(size_t)i]);
+                button->SetCheckable(true);
+                Connect(button->Clicked, [this, i] { Select(i); });
+                buttons_.push_back(button);
+                AddChild(button);
+            }
+            if (!names.empty()) Select(0);
+        }
+        int Selected() const { return selected_; }
+        void Select(int index) {
+            if (index < 0 || index >= (int)buttons_.size()) return;
+            const int old = selected_;
+            selected_ = index;
+            for (int i = 0; i < (int)buttons_.size(); ++i)
+                buttons_[(size_t)i]->SetChecked(index == i);
+            if (old != index) SelectionChanged.Fire(index);
+        }
+    };
+
+    class Rating : public RowBox {
+        int value_ = 0;
+        std::vector<std::shared_ptr<Button>> buttons_;
+    public:
+        ZSignal<int> ValueChanged;
+        explicit Rating(int count = 5) {
+            SetHeight(34.0f);
+            SetSpacing(3.0f);
+            for (int i = 1; i <= clamp(count, 1, 20); ++i) {
+                auto button = std::make_shared<Button>(L"");
+                button->SetWidth(36.0f);
+                button->SetIcon(Icon::Favorite, 16.0f);
+                button->SetCheckable(true);
+                button->SetAccessibleName(std::to_wstring(i));
+                Connect(button->Clicked, [this, i] { SetValue(i); });
+                AddChild(button);
+                buttons_.push_back(button);
+            }
+        }
+        void SetValue(int value) {
+            const int old = value_;
+            value_ = clamp(value, 0, (int)buttons_.size());
+            for (int i = 0; i < (int)buttons_.size(); ++i)
+                buttons_[(size_t)i]->SetChecked(i < value_);
+            if (old != value_) ValueChanged.Fire(value_);
+        }
+        int GetValue() const { return value_; }
+    };
+
+    class Skeleton : public Label {
+        float phase_ = 0.0f;
+    public:
+        Skeleton() {
+            SetHeight(24.0f);
+            SetBackgroundCornerRadius(6.0f);
+            SetBackgroundColor(Color::FromArgb(50, 128, 140, 153));
+        }
+        bool HasActiveAnimation() const override { return IsVisible(); }
+        void UpdateAnimation(float dt) override {
+            if (!HasActiveAnimation()) return;
+            phase_ = fmodf(phase_ + dt * 4.0f, 6.283185f);
+            SetBackgroundColor(Color::FromArgb(
+                (int)(round(48 + 18 * sinf(phase_))), 128, 140, 153));
+        }
+    };
+
+    class DatePicker : public RowBox {
+    public:
+        enum class ViewMode { Days, Months, Years };
+        enum class SelectionPrecision { Year, Month, Day };
+        inline static float DefaultViewAnimationDuration = 0.22f;
+    private:
+        class DateBody final : public ColumnBox {
+        public:
+            Size MeasureOverride(const Size& available) override {
+                const auto& children = GetChildren();
+                const float width = width_ > 0.0f ? width_ : available.width;
+                float toolbarHeight = 32.0f;
+                if (!children.empty() && children[0])
+                    toolbarHeight = children[0]->Measure(Size(width, FLT_MAX)).height;
+                for (size_t index = 1; index < children.size(); ++index)
+                    if (children[index]) children[index]->Measure(Size(width, 232.0f));
+                return Size(width, toolbarHeight + 8.0f + 232.0f);
+            }
+            void ArrangeOverride(const Rect& finalRect) override {
+                UIElement::ArrangeOverride(finalRect);
+                const auto& children = GetChildren();
+                if (children.empty() || !children[0]) return;
+                const float toolbarHeight = children[0]->Measure(
+                    Size(finalRect.width, FLT_MAX)).height;
+                children[0]->Arrange(Rect(finalRect.x, finalRect.y,
+                    finalRect.width, toolbarHeight));
+                const Rect layer(finalRect.x, finalRect.y + toolbarHeight + 8.0f,
+                    finalRect.width, 232.0f);
+                for (size_t index = 1; index < children.size(); ++index)
+                    if (children[index] && children[index]->IsVisible())
+                        children[index]->Arrange(layer);
+            }
+        };
+        class AnimatedGrid final : public GridLayout {
+        public:
+            float transitionOffsetX = 0.0f;
+            float transitionOffsetY = 0.0f;
+            float transitionScale = 1.0f;
+            std::function<void(float)> onUpdate;
+            std::function<bool()> onActive;
+            D2D1::Matrix3x2F GetChildRenderTransform(UIElement*) const override {
+                D2D1::Matrix3x2F transform =
+                    D2D1::Matrix3x2F::Translation(transitionOffsetX, transitionOffsetY);
+                if (fabs(transitionScale - 1.0f) > 0.0001f) {
+                    const Rect bounds = GetArrangedRect();
+                    transform = D2D1::Matrix3x2F::Scale(transitionScale, transitionScale,
+                        D2D1::Point2F(bounds.x + bounds.width * 0.5f,
+                            bounds.y + bounds.height * 0.5f)) * transform;
+                }
+                return transform;
+            }
+            void UpdateAnimation(float dt) override {
+                GridLayout::UpdateAnimation(dt);
+                if (IsVisible() && onUpdate) onUpdate(dt);
+            }
+            bool HasActiveAnimation() const override {
+                return GridLayout::HasActiveAnimation() ||
+                    (IsVisible() && onActive && onActive());
+            }
+            std::optional<D2D1_RECT_F> GetClipRect() const override {
+                return arrangedRect_.ToD2D();
+            }
+        };
+        std::shared_ptr<Button> display_ = std::make_shared<Button>();
+        std::shared_ptr<Flyout> popup_ = std::make_shared<Flyout>();
+        std::shared_ptr<Button> previous_ = std::make_shared<Button>(L"<");
+        std::shared_ptr<Button> header_ = std::make_shared<Button>();
+        std::shared_ptr<Button> next_ = std::make_shared<Button>(L">");
+        std::shared_ptr<DateBody> body_ = std::make_shared<DateBody>();
+        std::shared_ptr<AnimatedGrid> daysGrid_ = std::make_shared<AnimatedGrid>();
+        std::shared_ptr<AnimatedGrid> monthsGrid_ = std::make_shared<AnimatedGrid>();
+        std::shared_ptr<AnimatedGrid> yearsGrid_ = std::make_shared<AnimatedGrid>();
+        std::shared_ptr<AnimatedGrid> snapshotGrid_ = std::make_shared<AnimatedGrid>();
+        std::shared_ptr<AnimatedGrid> yearInputGrid_ = std::make_shared<AnimatedGrid>();
+        std::shared_ptr<NumberBox> yearInput_ = std::make_shared<NumberBox>();
+        std::shared_ptr<Button> yearInputCancel_ = std::make_shared<Button>(L"取消");
+        std::shared_ptr<Button> yearInputApply_ = std::make_shared<Button>(L"应用");
+        std::vector<std::shared_ptr<Label>> weekdayLabels_;
+        std::vector<std::shared_ptr<Button>> dayButtons_;
+        std::vector<std::shared_ptr<Button>> monthButtons_;
+        std::vector<std::shared_ptr<Button>> yearButtons_;
+        SYSTEMTIME date_{};
+        SYSTEMTIME minDate_{};
+        SYSTEMTIME maxDate_{};
+        bool limitsEnabled_ = false;
+        SelectionPrecision precision_ = SelectionPrecision::Day;
+        uint64_t revision_ = 0;
+        int viewYear_ = 0, viewMonth_ = 1, yearPageStart_ = 2000, dayOffset_ = 0;
+        ViewMode mode_ = ViewMode::Days;
+        float viewAnimationDuration_ = DefaultViewAnimationDuration;
+        float viewAnimationProgress_ = 1.0f;
+        float viewAnimationStartX_ = 0.0f;
+        float viewAnimationStartY_ = 0.0f;
+        float viewAnimationStartScale_ = 1.0f;
+        int viewAnimationDirection_ = 1;
+        bool viewAnimationActive_ = false;
+        ViewMode displayedMode_ = ViewMode::Days;
+        ViewMode transitionFromMode_ = ViewMode::Days;
+        bool slideFromSnapshot_ = false;
+        bool yearInputVisible_ = false;
+
+        static int DateKey(int year, int month, int day) {
+            return year * 10000 + month * 100 + day;
+        }
+        int EffectivePrecisionValue(SelectionPrecision precision) const {
+            return precision == SelectionPrecision::Year ? 0
+                : precision == SelectionPrecision::Month ? 1 : 2;
+        }
+        void NormalizePrecision(int& year, int& month, int& day) const {
+            if (precision_ == SelectionPrecision::Year) {
+                month = 1;
+                day = 1;
+            }
+            else if (precision_ == SelectionPrecision::Month) {
+                day = 1;
+            }
+            if (limitsEnabled_) {
+                const int key = DateKey(year, month, day);
+                if (key < DateKey(minDate_.wYear, minDate_.wMonth, minDate_.wDay)) {
+                    year = minDate_.wYear;
+                    month = minDate_.wMonth;
+                    day = minDate_.wDay;
+                }
+                else if (key > DateKey(maxDate_.wYear, maxDate_.wMonth, maxDate_.wDay)) {
+                    year = maxDate_.wYear;
+                    month = maxDate_.wMonth;
+                    day = maxDate_.wDay;
+                }
+            }
+        }
+        std::wstring DisplayText(const SYSTEMTIME& date) const {
+            wchar_t text[32]{};
+            if (precision_ == SelectionPrecision::Year)
+                swprintf_s(text, L"%04d年", date.wYear);
+            else if (precision_ == SelectionPrecision::Month)
+                swprintf_s(text, L"%04d年%02d月", date.wYear, date.wMonth);
+            else
+                swprintf_s(text, L"%04d年%02d月%02d日",
+                    date.wYear, date.wMonth, date.wDay);
+            return text;
+        }
+        bool InLimits(int year, int month, int day) const {
+            if (!limitsEnabled_) return true;
+            const int key = DateKey(year, month, day);
+            return key >= DateKey(minDate_.wYear, minDate_.wMonth, minDate_.wDay) &&
+                key <= DateKey(maxDate_.wYear, maxDate_.wMonth, maxDate_.wDay);
+        }
+        bool MonthAllowed(int year, int month) const {
+            if (!limitsEnabled_) return true;
+            return DateKey(year, month, Days(year, month)) >=
+                    DateKey(minDate_.wYear, minDate_.wMonth, minDate_.wDay) &&
+                DateKey(year, month, 1) <=
+                    DateKey(maxDate_.wYear, maxDate_.wMonth, maxDate_.wDay);
+        }
+        bool YearAllowed(int year) const {
+            return !limitsEnabled_ ||
+                (year >= minDate_.wYear && year <= maxDate_.wYear);
+        }
+        static Color Alpha(Color color, float alpha) {
+            color.a = alpha;
+            return color;
+        }
+        static void StyleCell(Button& button, bool selected) {
+            const Theme& theme = ThemeManager::AppTheme();
+            if (selected) {
+                button.SetColors(theme.Get(ThemeRole::Accent),
+                    theme.Get(ThemeRole::AccentHover),
+                    theme.Get(ThemeRole::AccentPressed));
+                button.SetTextColor(theme.Get(ThemeRole::TextOnAccent));
+            }
+            else {
+                button.SetColors(Color(0.0f, 0.0f, 0.0f, 0.0f),
+                    Alpha(theme.Get(ThemeRole::Accent), 0.13f),
+                    Alpha(theme.Get(ThemeRole::Accent), 0.24f));
+                button.SetTextColor(theme.Get(ThemeRole::Text));
+            }
+        }
+        static void StyleBlank(Button& button) {
+            const Color clear(0.0f, 0.0f, 0.0f, 0.0f);
+            button.SetColors(clear, clear, clear);
+            button.SetTextColor(clear);
+        }
+        void ApplyViewAlpha(float progress) {
+            progress = clamp(progress, 0.0f, 1.0f);
+            const float eased = progress * progress * (3.0f - 2.0f * progress);
+            auto applyElement = [&](const std::shared_ptr<UIElement>& element, float alpha) {
+                if (!element) return;
+                element->SetStyleValue(StyleTokens::Opacity, alpha);
+                element->RequestRepaint();
+            };
+            const float remaining = 1.0f - eased;
+            const float offsetX = viewAnimationStartX_ * remaining;
+            const float offsetY = viewAnimationStartY_ * remaining;
+            const float scale = viewAnimationStartScale_ +
+                (1.0f - viewAnimationStartScale_) * eased;
+            auto gridFor = [&](ViewMode mode) -> std::shared_ptr<AnimatedGrid> {
+                return mode == ViewMode::Days ? daysGrid_
+                    : mode == ViewMode::Months ? monthsGrid_ : yearsGrid_;
+            };
+            for (auto& grid : { daysGrid_, monthsGrid_, yearsGrid_ }) {
+                grid->transitionOffsetX = 0.0f;
+                grid->transitionOffsetY = 0.0f;
+                grid->transitionScale = 1.0f;
+            }
+            snapshotGrid_->transitionOffsetX = 0.0f;
+            snapshotGrid_->transitionOffsetY = 0.0f;
+            snapshotGrid_->transitionScale = 1.0f;
+            yearInputGrid_->transitionOffsetX = 0.0f;
+            yearInputGrid_->transitionOffsetY = 0.0f;
+            yearInputGrid_->transitionScale = 1.0f;
+            auto incomingGrid = gridFor(mode_);
+            if (yearInputVisible_) {
+                yearInputGrid_->transitionOffsetX = offsetX;
+                yearInputGrid_->transitionOffsetY = offsetY;
+                yearInputGrid_->transitionScale = scale;
+                return;
+            }
+            incomingGrid->transitionOffsetX = offsetX;
+            incomingGrid->transitionOffsetY = offsetY;
+            incomingGrid->transitionScale = scale;
+
+            auto applyMode = [&](ViewMode mode, bool outgoing, float uniformAlpha = -1.0f) {
+                auto apply = [&](const std::shared_ptr<UIElement>& element, float order) {
+                    if (!element) return;
+                    const float alpha = uniformAlpha >= 0.0f
+                        ? uniformAlpha
+                        : (outgoing
+                            ? clamp(1.0f - eased, 0.0f, 1.0f)
+                            : clamp((eased - order * 0.18f) / 0.82f, 0.0f, 1.0f));
+                    applyElement(element, alpha);
+                    element->SetHitTestVisible(!outgoing);
+                    if (auto button = dynamic_cast<Button*>(element.get()))
+                        applyElement(button->GetLabel(), alpha);
+                };
+                if (mode == ViewMode::Days) {
+                    for (int index = 0; index < (int)weekdayLabels_.size(); ++index)
+                        apply(weekdayLabels_[(size_t)index],
+                            viewAnimationDirection_ >= 0 ? index / 7.0f : 1.0f - index / 7.0f);
+                    for (int index = 0; index < (int)dayButtons_.size(); ++index) {
+                        const float order = viewAnimationDirection_ >= 0
+                            ? index / 42.0f : 1.0f - index / 42.0f;
+                        apply(dayButtons_[(size_t)index], order);
+                    }
+                }
+                else {
+                    auto& buttons = mode == ViewMode::Months ? monthButtons_ : yearButtons_;
+                    for (int index = 0; index < (int)buttons.size(); ++index) {
+                        const float order = viewAnimationDirection_ >= 0
+                            ? index / 12.0f : 1.0f - index / 12.0f;
+                        apply(buttons[(size_t)index], order);
+                    }
+                }
+            };
+            if (slideFromSnapshot_) {
+                incomingGrid->transitionOffsetX = offsetX;
+                applyMode(mode_, false, 1.0f);
+                snapshotGrid_->transitionOffsetX = -viewAnimationStartX_ * eased;
+                for (UIElement* child : snapshotGrid_->GetChildren()) {
+                    if (!child) continue;
+                    child->SetStyleValue(StyleTokens::Opacity, 1.0f);
+                    child->SetHitTestVisible(false);
+                    child->RequestRepaint();
+                }
+                return;
+            }
+            applyMode(mode_, false);
+            if (viewAnimationActive_ && transitionFromMode_ != mode_) {
+                auto outgoingGrid = gridFor(transitionFromMode_);
+                outgoingGrid->transitionOffsetX = -viewAnimationStartX_ * eased;
+                outgoingGrid->transitionOffsetY = -viewAnimationStartY_ * eased;
+                if (viewAnimationStartScale_ > 1.0f)
+                    outgoingGrid->transitionScale =
+                        1.0f - (viewAnimationStartScale_ - 1.0f) * 0.65f * eased;
+                else if (viewAnimationStartScale_ < 1.0f)
+                    outgoingGrid->transitionScale =
+                        1.0f + (1.0f - viewAnimationStartScale_) * 0.35f * eased;
+                applyMode(transitionFromMode_, true);
+            }
+        }
+        void SetYearInputHitTest(bool enabled) {
+            std::function<void(UIElement*)> apply = [&](UIElement* element) {
+                if (!element) return;
+                element->SetHitTestVisible(enabled);
+                for (UIElement* child : element->GetChildren()) apply(child);
+            };
+            apply(yearInputGrid_.get());
+        }
+        void Render(bool animate = false, int direction = 1,
+                    float startOffsetX = 0.0f, float startOffsetY = 0.0f,
+                    float startScale = 1.0f) {
+            yearInputVisible_ = false;
+            yearInputGrid_->SetVisible(false);
+            SetYearInputHitTest(false);
+            const Theme& theme = ThemeManager::AppTheme();
+            header_->SetText(mode_ == ViewMode::Days
+                ? std::to_wstring(viewYear_) + L"年" + std::to_wstring(viewMonth_) + L"月 ▾"
+                : mode_ == ViewMode::Months
+                    ? std::to_wstring(viewYear_) + L"年 ▾"
+                    : std::to_wstring(yearPageStart_) + L" - " +
+                        std::to_wstring(yearPageStart_ + 11));
+            header_->SetAccessibleName(mode_ == ViewMode::Years
+                ? L"输入年份" : L"切换月或年视图");
+            StyleCell(*header_, false);
+            StyleCell(*previous_, false);
+            StyleCell(*next_, false);
+            previous_->SetEnabled(CanStep(-1));
+            next_->SetEnabled(CanStep(1));
+            for (auto& label : weekdayLabels_)
+                label->SetTextColor(theme.Get(ThemeRole::TextSecondary));
+            const bool runAnimation = animate && viewAnimationDuration_ > 0.001f;
+            if (runAnimation) {
+                if (!viewAnimationActive_) transitionFromMode_ = displayedMode_;
+            }
+            else {
+                transitionFromMode_ = mode_;
+            }
+            const bool keepOutgoing = runAnimation && transitionFromMode_ != mode_;
+            daysGrid_->SetVisible(mode_ == ViewMode::Days ||
+                (keepOutgoing && transitionFromMode_ == ViewMode::Days));
+            monthsGrid_->SetVisible(mode_ == ViewMode::Months ||
+                (keepOutgoing && transitionFromMode_ == ViewMode::Months));
+            yearsGrid_->SetVisible(mode_ == ViewMode::Years ||
+                (keepOutgoing && transitionFromMode_ == ViewMode::Years));
+            if (mode_ == ViewMode::Days) {
+                const int priorYear = viewYear_ - 1;
+                int firstOrdinal = priorYear + priorYear / 4 - priorYear / 100 +
+                    priorYear / 400 + 1;
+                for (int priorMonth = 1; priorMonth < viewMonth_; ++priorMonth)
+                    firstOrdinal += Days(viewYear_, priorMonth);
+                dayOffset_ = firstOrdinal % 7;
+                const int days = Days(viewYear_, viewMonth_);
+                for (int index = 0; index < (int)dayButtons_.size(); ++index) {
+                    const int day = index - dayOffset_ + 1;
+                    auto& button = dayButtons_[(size_t)index];
+                    const bool valid = day >= 1 && day <= days &&
+                        InLimits(viewYear_, viewMonth_, day);
+                    button->SetText(valid ? std::to_wstring(day) : L"");
+                    button->SetEnabled(true);
+                    const bool selected = valid &&
+                        (precision_ == SelectionPrecision::Year
+                            ? viewYear_ == date_.wYear
+                            : precision_ == SelectionPrecision::Month
+                                ? viewYear_ == date_.wYear && viewMonth_ == date_.wMonth
+                                : viewYear_ == date_.wYear && viewMonth_ == date_.wMonth &&
+                                    day == date_.wDay);
+                    if (valid) StyleCell(*button, selected);
+                    else StyleBlank(*button);
+                    button->SetAccessibleName(valid
+                        ? std::to_wstring(viewYear_) + L"年" +
+                            std::to_wstring(viewMonth_) + L"月" +
+                            std::to_wstring(day) + L"日"
+                        : L"");
+                }
+            }
+            else if (mode_ == ViewMode::Months) {
+                for (int index = 0; index < 12; ++index) {
+                    auto& button = monthButtons_[(size_t)index];
+                    const bool allowed = MonthAllowed(viewYear_, index + 1);
+                    button->SetEnabled(true);
+                    if (allowed) StyleCell(*button,
+                        (precision_ == SelectionPrecision::Year
+                            ? false
+                            : viewYear_ == date_.wYear && index + 1 == date_.wMonth));
+                    else StyleBlank(*button);
+                }
+            }
+            else {
+                for (int index = 0; index < 12; ++index) {
+                    const int year = yearPageStart_ + index;
+                    auto& button = yearButtons_[(size_t)index];
+                    const bool allowed = year <= 9999 && YearAllowed(year);
+                    button->SetEnabled(true);
+                    button->SetText(allowed ? std::to_wstring(year) : L"");
+                    if (allowed) StyleCell(*button, year == date_.wYear);
+                    else StyleBlank(*button);
+                    button->SetAccessibleName(std::to_wstring(year) + L"年");
+                }
+            }
+            body_->InvalidateLayout();
+            if (runAnimation) {
+                viewAnimationDirection_ = direction >= 0 ? 1 : -1;
+                viewAnimationStartX_ = startOffsetX;
+                viewAnimationStartY_ = startOffsetY;
+                viewAnimationStartScale_ = startScale;
+                viewAnimationProgress_ = 0.0f;
+                viewAnimationActive_ = true;
+                ApplyViewAlpha(viewAnimationProgress_);
+            }
+            else {
+                viewAnimationActive_ = false;
+                viewAnimationProgress_ = 1.0f;
+                viewAnimationStartX_ = 0.0f;
+                viewAnimationStartY_ = 0.0f;
+                viewAnimationStartScale_ = 1.0f;
+                transitionFromMode_ = mode_;
+                displayedMode_ = mode_;
+                ApplyViewAlpha(viewAnimationProgress_);
+            }
+            RequestRepaint();
+        }
+        bool AdvanceViewAnimation(float dt) {
+            if (!viewAnimationActive_) return false;
+            if (viewAnimationDuration_ <= 0.001f) {
+                FinishViewTransition();
+                return false;
+            }
+            viewAnimationProgress_ = min(1.0f,
+                viewAnimationProgress_ + max(0.0f, dt) / viewAnimationDuration_);
+            ApplyViewAlpha(viewAnimationProgress_);
+            if (viewAnimationProgress_ >= 1.0f) {
+                viewAnimationActive_ = false;
+                transitionFromMode_ = mode_;
+                displayedMode_ = mode_;
+                daysGrid_->SetVisible(!yearInputVisible_ && mode_ == ViewMode::Days);
+                monthsGrid_->SetVisible(!yearInputVisible_ && mode_ == ViewMode::Months);
+                yearsGrid_->SetVisible(!yearInputVisible_ && mode_ == ViewMode::Years);
+                yearInputGrid_->SetVisible(yearInputVisible_);
+                SetYearInputHitTest(yearInputVisible_);
+                if (snapshotGrid_->GetParent() == body_.get())
+                    body_->RemoveChild(snapshotGrid_);
+                slideFromSnapshot_ = false;
+                ApplyViewAlpha(1.0f);
+            }
+            return viewAnimationActive_;
+        }
+        void SyncView(bool animate = false) {
+            viewYear_ = date_.wYear;
+            viewMonth_ = date_.wMonth;
+            yearPageStart_ = min((viewYear_ / 12) * 12, 9988);
+            mode_ = precision_ == SelectionPrecision::Year ? ViewMode::Years
+                : precision_ == SelectionPrecision::Month ? ViewMode::Months
+                : ViewMode::Days;
+            Render(animate, 1, 0.0f, 0.0f, 0.92f);
+        }
+        void FinishViewTransition() {
+            slideFromSnapshot_ = false;
+            viewAnimationActive_ = false;
+            viewAnimationProgress_ = 1.0f;
+            transitionFromMode_ = mode_;
+            displayedMode_ = mode_;
+            yearInputVisible_ = false;
+            daysGrid_->SetVisible(mode_ == ViewMode::Days);
+            monthsGrid_->SetVisible(mode_ == ViewMode::Months);
+            yearsGrid_->SetVisible(mode_ == ViewMode::Years);
+            yearInputGrid_->SetVisible(false);
+            SetYearInputHitTest(false);
+            if (snapshotGrid_->GetParent() == body_.get())
+                body_->RemoveChild(snapshotGrid_);
+            ApplyViewAlpha(1.0f);
+        }
+        void ClosePopup() {
+            FinishViewTransition();
+            popup_->Hide();
+        }
+        bool CanStep(int direction) const {
+            if (mode_ == ViewMode::Days) {
+                int year = viewYear_, month = viewMonth_ + direction;
+                if (month > 12) { month = 1; ++year; }
+                if (month < 1) { month = 12; --year; }
+                return year >= 1 && year <= 9999 && MonthAllowed(year, month);
+            }
+            if (mode_ == ViewMode::Months) {
+                const int year = viewYear_ + direction;
+                return year >= 1 && year <= 9999 && YearAllowed(year);
+            }
+            int page = clamp(yearPageStart_ + direction * 12, 0, 9988);
+            if (limitsEnabled_) {
+                const int lowPage = min((minDate_.wYear / 12) * 12, 9988);
+                const int highPage = min((maxDate_.wYear / 12) * 12, 9988);
+                if (page < lowPage || page > highPage) return false;
+            }
+            return page != yearPageStart_;
+        }
+        void ApplyStepModel(int direction) {
+            if (mode_ == ViewMode::Days) {
+                int year = viewYear_, month = viewMonth_ + direction;
+                if (month > 12) { month = 1; ++year; }
+                if (month < 1) { month = 12; --year; }
+                year = clamp(year, 1, 9999);
+                if (MonthAllowed(year, month)) {
+                    viewYear_ = year;
+                    viewMonth_ = month;
+                }
+            }
+            else if (mode_ == ViewMode::Months) {
+                const int year = clamp(viewYear_ + direction, 1, 9999);
+                if (YearAllowed(year)) viewYear_ = year;
+            }
+            else {
+                int page = clamp(yearPageStart_ + direction * 12, 0, 9988);
+                if (limitsEnabled_) {
+                    const int lowPage = min((minDate_.wYear / 12) * 12, 9988);
+                    const int highPage = min((maxDate_.wYear / 12) * 12, 9988);
+                    page = clamp(page, lowPage, highPage);
+                }
+                yearPageStart_ = page;
+            }
+        }
+        bool ParseYearInput(int& year) const {
+            const std::wstring text = yearInput_->GetTextBox()->GetText();
+            size_t i = (!text.empty() && text[0] == L'+') ? 1 : 0;
+            if (i == text.size()) return false;
+            for (size_t index = i; index < text.size(); ++index)
+                if (text[index] < L'0' || text[index] > L'9') return false;
+            wchar_t* end = nullptr;
+            const long parsed = wcstol(text.c_str(), &end, 10);
+            if (!end || end != text.c_str() + text.size()) return false;
+            const int low = limitsEnabled_ ? minDate_.wYear : 1;
+            const int high = limitsEnabled_ ? maxDate_.wYear : 9999;
+            if (parsed < low || parsed > high) return false;
+            year = (int)parsed;
+            return true;
+        }
+        void ValidateYearInput() {
+            int year = 0;
+            const bool valid = ParseYearInput(year);
+            yearInput_->SetError(!valid);
+            yearInputApply_->SetEnabled(valid);
+        }
+        void ShowYearInput() {
+            if (mode_ != ViewMode::Years) return;
+            if (viewAnimationActive_) FinishViewTransition();
+            const int low = limitsEnabled_ ? minDate_.wYear : 1;
+            const int high = limitsEnabled_ ? maxDate_.wYear : 9999;
+            yearInput_->SetRange(low, high);
+            yearInput_->SetValue(clamp(viewYear_, low, high), false);
+            yearInput_->SetError(false);
+            yearInputApply_->SetEnabled(true);
+            yearInputVisible_ = true;
+            daysGrid_->SetVisible(false);
+            monthsGrid_->SetVisible(false);
+            yearsGrid_->SetVisible(false);
+            yearInputGrid_->SetVisible(true);
+            SetYearInputHitTest(true);
+            body_->InvalidateLayout();
+            body_->MarkChildrenDirty();
+            viewAnimationDirection_ = 1;
+            viewAnimationStartX_ = 0.0f;
+            viewAnimationStartY_ = 0.0f;
+            viewAnimationStartScale_ = 0.94f;
+            viewAnimationActive_ = viewAnimationDuration_ > 0.001f;
+            viewAnimationProgress_ = viewAnimationActive_ ? 0.0f : 1.0f;
+            ApplyViewAlpha(viewAnimationProgress_);
+            RequestRepaint();
+        }
+        void ApplyYearInput() {
+            int year = 0;
+            if (!ParseYearInput(year)) {
+                ValidateYearInput();
+                return;
+            }
+            viewYear_ = year;
+            yearPageStart_ = min((viewYear_ / 12) * 12, 9988);
+            yearInputVisible_ = false;
+            yearInputGrid_->SetVisible(false);
+            SetYearInputHitTest(false);
+            if (precision_ == SelectionPrecision::Year) {
+                SetDate(year, date_.wMonth, date_.wDay);
+                ClosePopup();
+                return;
+            }
+            mode_ = ViewMode::Months;
+            Render(true, 1, 0.0f, 0.0f, 0.82f);
+        }
+        void BuildSlideSnapshot() {
+            snapshotGrid_->ClearChildren();
+            snapshotGrid_->transitionOffsetX = 0.0f;
+            snapshotGrid_->transitionOffsetY = 0.0f;
+            snapshotGrid_->transitionScale = 1.0f;
+            snapshotGrid_->SetSpacing(
+                mode_ == ViewMode::Days ? 2.0f : 6.0f,
+                mode_ == ViewMode::Days ? 2.0f : 6.0f);
+            const int columns = mode_ == ViewMode::Days ? 7 : 4;
+            const int rows = mode_ == ViewMode::Days ? 7 : 3;
+            snapshotGrid_->SetColumnCount(columns);
+            snapshotGrid_->SetRowCount(rows);
+            snapshotGrid_->SetHeight(232.0f);
+            for (int col = 0; col < columns; ++col) snapshotGrid_->SetColumnStretch(col, 1.0f);
+            for (int row = 0; row < rows; ++row) snapshotGrid_->SetRowStretch(row, 1.0f);
+            auto copyButton = [&](const std::shared_ptr<Button>& source,
+                                  int row, int col, float height) {
+                auto button = std::make_shared<Button>(source->GetText());
+                button->SetWidth(0.0f);
+                button->SetFillWidth(true);
+                button->SetHeight(height);
+                button->SetAutoSizeToText(false);
+                button->SetColors(source->GetNormalColor(), source->GetHoverColor(),
+                    source->GetPressedColor());
+                button->SetTextColor(source->GetTextColor());
+                button->SetEnabled(source->IsEnabled());
+                button->SetHitTestVisible(false);
+                snapshotGrid_->AddChild(button, row, col, 1, 1);
+            };
+            if (mode_ == ViewMode::Days) {
+                for (int col = 0; col < 7; ++col) {
+                    auto source = weekdayLabels_[(size_t)col];
+                    auto label = std::make_shared<Label>(source->GetText());
+                    label->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+                    label->SetHeight(28.0f);
+                    label->SetFontSize(12.0f);
+                    label->SetTextColor(source->GetTextColor());
+                    label->SetHitTestVisible(false);
+                    snapshotGrid_->AddChild(label, 0, col, 1, 1);
+                }
+                for (int index = 0; index < (int)dayButtons_.size(); ++index)
+                    copyButton(dayButtons_[(size_t)index], index / 7 + 1, index % 7, 32.0f);
+            }
+            else {
+                auto& buttons = mode_ == ViewMode::Months ? monthButtons_ : yearButtons_;
+                for (int index = 0; index < (int)buttons.size(); ++index)
+                    copyButton(buttons[(size_t)index], index / 4, index % 4, 40.0f);
+            }
+            snapshotGrid_->SetVisible(true);
+            body_->AddChild(snapshotGrid_);
+            // 紧随其后的 ApplyViewAlpha 会立即遍历快照子项设置透明度与命中；
+            // AddChild 只标脏 childrenView_，必须同步刷新，不能等下一帧。
+            snapshotGrid_->RefreshChildren();
+            body_->MarkChildrenDirty();
+        }
+        void Step(int direction) {
+            if (viewAnimationActive_) return;
+            if (viewAnimationDuration_ <= 0.001f) {
+                ApplyStepModel(direction);
+                Render();
+                return;
+            }
+            if (mode_ != ViewMode::Years) {
+                ApplyStepModel(direction);
+                Render(true, direction,
+                    direction >= 0 ? 36.0f : -36.0f, 0.0f, 1.0f);
+                return;
+            }
+            BuildSlideSnapshot();
+            ApplyStepModel(direction);
+            slideFromSnapshot_ = true;
+            transitionFromMode_ = mode_;
+            viewAnimationActive_ = true;
+            Render(true, direction, direction >= 0 ? 280.0f : -280.0f, 0.0f, 1.0f);
+        }
+    public:
+        ZSignal<SYSTEMTIME> DateChanged;
+        static int Days(int year, int month) {
+            constexpr int days[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+            if (month < 1 || month > 12) return 0;
+            return days[month - 1] +
+                (month == 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
+        }
+        DatePicker() {
+            minDate_.wYear = 1; minDate_.wMonth = 1; minDate_.wDay = 1;
+            maxDate_.wYear = 9999; maxDate_.wMonth = 12; maxDate_.wDay = 31;
+            auto bind = [this](const std::shared_ptr<AnimatedGrid>& grid, ViewMode mode) {
+                grid->onUpdate = [this, mode](float dt) {
+                    if (mode_ == mode) AdvanceViewAnimation(dt);
+                };
+                grid->onActive = [this, mode]() {
+                    return mode_ == mode && viewAnimationActive_;
+                };
+            };
+            bind(daysGrid_, ViewMode::Days);
+            bind(monthsGrid_, ViewMode::Months);
+            bind(yearsGrid_, ViewMode::Years);
+            SetSpacing(6.0f);
+            SetHeight(38.0f);
+            SetWidth(158.0f);
+            display_->SetWidth(158.0f);
+            display_->SetHeight(36.0f);
+            display_->SetAutoSizeToText(false);
+            display_->SetIcon(Icon::Calendar, 16.0f);
+            display_->SetAccessibleName(L"选择日期");
+            display_->SetToolTip(L"打开日期选择器");
+            AddChild(display_);
+
+            body_->SetWidth(280.0f);
+            body_->SetSpacing(8.0f);
+            auto toolbar = std::make_shared<GridLayout>();
+            toolbar->SetColumnCount(3);
+            toolbar->SetRowCount(1);
+            toolbar->SetColumnStretch(1, 1.0f);
+            toolbar->SetSpacing(4.0f, 0.0f);
+            previous_->SetWidth(34.0f);
+            previous_->SetHeight(32.0f);
+            previous_->SetAutoSizeToText(false);
+            previous_->SetAccessibleName(L"上个月或上一年");
+            header_->SetHeight(32.0f);
+            header_->SetFillWidth(true);
+            header_->SetAutoSizeToText(false);
+            header_->SetAccessibleName(L"切换月或年视图");
+            next_->SetWidth(34.0f);
+            next_->SetHeight(32.0f);
+            next_->SetAutoSizeToText(false);
+            next_->SetAccessibleName(L"下个月或下一年");
+            toolbar->AddChild(previous_, 0, 0);
+            toolbar->AddChild(header_, 0, 1);
+            toolbar->AddChild(next_, 0, 2);
+            body_->AddChild(toolbar);
+
+            const wchar_t* weekdays[] = { L"日", L"一", L"二", L"三", L"四", L"五", L"六" };
+            daysGrid_->SetColumnCount(7);
+            daysGrid_->SetRowCount(7);
+            daysGrid_->SetSpacing(2.0f, 2.0f);
+            daysGrid_->SetHeight(232.0f);
+            for (int col = 0; col < 7; ++col) {
+                daysGrid_->SetColumnStretch(col, 1.0f);
+                auto label = std::make_shared<Label>(weekdays[col]);
+                label->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+                label->SetHeight(28.0f);
+                label->SetFontSize(12.0f);
+                label->SetTextColor(ThemeManager::AppTheme().Get(ThemeRole::TextSecondary));
+                weekdayLabels_.push_back(label);
+                daysGrid_->AddChild(label, 0, col, 1, 1);
+            }
+            for (int row = 0; row < 7; ++row) daysGrid_->SetRowStretch(row, 1.0f);
+            for (int index = 0; index < 42; ++index) {
+                auto button = std::make_shared<Button>();
+                button->SetWidth(0.0f);
+                button->SetFillWidth(true);
+                button->SetAutoSizeToText(false);
+                button->SetHeight(32.0f);
+                dayButtons_.push_back(button);
+                daysGrid_->AddChild(button, index / 7 + 1, index % 7, 1, 1);
+                Connect(button->Clicked, [this, index] {
+                    if (mode_ != ViewMode::Days) return;
+                    const int day = index - dayOffset_ + 1;
+                    if (day < 1 || day > Days(viewYear_, viewMonth_) ||
+                        !InLimits(viewYear_, viewMonth_, day)) return;
+                    SetDate(viewYear_, viewMonth_, day);
+                    ClosePopup();
+                });
+            }
+
+            for (auto* grid : { monthsGrid_.get(), yearsGrid_.get() }) {
+                grid->SetColumnCount(4);
+                grid->SetRowCount(3);
+                grid->SetSpacing(6.0f, 6.0f);
+                grid->SetHeight(232.0f);
+                for (int col = 0; col < 4; ++col) grid->SetColumnStretch(col, 1.0f);
+                for (int row = 0; row < 3; ++row) grid->SetRowStretch(row, 1.0f);
+            }
+            for (int index = 0; index < 12; ++index) {
+                auto month = std::make_shared<Button>(std::to_wstring(index + 1) + L"月");
+                month->SetWidth(0.0f);
+                month->SetFillWidth(true);
+                month->SetAutoSizeToText(false);
+                month->SetHeight(40.0f);
+                month->SetAccessibleName(std::to_wstring(index + 1) + L"月");
+                monthButtons_.push_back(month);
+                monthsGrid_->AddChild(month, index / 4, index % 4, 1, 1);
+                Connect(month->Clicked, [this, index] {
+                    if (!MonthAllowed(viewYear_, index + 1)) return;
+                    if (precision_ == SelectionPrecision::Month) {
+                        SetDate(viewYear_, index + 1, 1);
+                        ClosePopup();
+                        return;
+                    }
+                    viewMonth_ = index + 1;
+                    mode_ = ViewMode::Days;
+                    Render(true, 1, 0.0f, 0.0f, 0.82f);
+                });
+
+                auto year = std::make_shared<Button>();
+                year->SetWidth(0.0f);
+                year->SetFillWidth(true);
+                year->SetAutoSizeToText(false);
+                year->SetHeight(40.0f);
+                yearButtons_.push_back(year);
+                yearsGrid_->AddChild(year, index / 4, index % 4, 1, 1);
+                Connect(year->Clicked, [this, index] {
+                    const int selectedYear = yearPageStart_ + index;
+                    if (selectedYear > 9999 || !YearAllowed(selectedYear)) return;
+                    if (precision_ == SelectionPrecision::Year) {
+                        SetDate(selectedYear, date_.wMonth, date_.wDay);
+                        ClosePopup();
+                        return;
+                    }
+                    viewYear_ = selectedYear;
+                    mode_ = ViewMode::Months;
+                    Render(true, 1, 0.0f, 0.0f, 0.82f);
+                });
+            }
+            monthsGrid_->SetVisible(false);
+            yearsGrid_->SetVisible(false);
+            body_->AddChild(daysGrid_);
+            body_->AddChild(monthsGrid_);
+            body_->AddChild(yearsGrid_);
+
+            yearInputGrid_->SetColumnCount(1);
+            yearInputGrid_->SetRowCount(3);
+            yearInputGrid_->SetHeight(232.0f);
+            yearInputGrid_->SetColumnStretch(0, 1.0f);
+            yearInputGrid_->SetRowStretch(1, 1.0f);
+            auto inputTitle = std::make_shared<Label>(L"输入年份");
+            inputTitle->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+            inputTitle->SetFontSize(16.0f);
+            inputTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            yearInputGrid_->AddChild(inputTitle, 0, 0, 1, 1);
+            yearInput_->SetDecimals(0);
+            yearInput_->SetStep(1.0);
+            yearInput_->SetWidth(0.0f);
+            yearInput_->SetFillWidth(true);
+            yearInput_->SetHeight(38.0f);
+            yearInput_->SetAccessibleName(L"年份");
+            yearInputGrid_->AddChild(yearInput_, 1, 0, 1, 1,
+                GridLayout::Alignment::Stretch, GridLayout::Alignment::Center);
+            auto inputActions = std::make_shared<GridLayout>();
+            inputActions->SetColumnCount(3);
+            inputActions->SetRowCount(1);
+            inputActions->SetSpacing(8.0f, 0.0f);
+            inputActions->SetColumnStretch(0, 1.0f);
+            const Theme& inputTheme = ThemeManager::AppTheme();
+            const Color cancelColor = inputTheme.Get(ThemeRole::Control);
+            yearInputCancel_->SetColors(cancelColor,
+                inputTheme.Get(ThemeRole::ControlHover),
+                inputTheme.Get(ThemeRole::ControlPressed));
+            yearInputCancel_->SetTextColor(inputTheme.Get(ThemeRole::Text));
+            yearInputCancel_->SetAutoSizeToText(false);
+            yearInputCancel_->SetWidth(84.0f);
+            yearInputCancel_->SetHeight(34.0f);
+            yearInputApply_->SetColors(inputTheme.Get(ThemeRole::Accent),
+                inputTheme.Get(ThemeRole::AccentHover),
+                inputTheme.Get(ThemeRole::AccentPressed));
+            yearInputApply_->SetTextColor(inputTheme.Get(ThemeRole::TextOnAccent));
+            yearInputApply_->SetAutoSizeToText(false);
+            yearInputApply_->SetWidth(84.0f);
+            yearInputApply_->SetHeight(34.0f);
+            inputActions->AddChild(yearInputCancel_, 0, 1, 1, 1);
+            inputActions->AddChild(yearInputApply_, 0, 2, 1, 1);
+            yearInputGrid_->AddChild(inputActions, 2, 0, 1, 1);
+            Connect(yearInputCancel_->Clicked, [this] {
+                yearInputVisible_ = false;
+                yearInputGrid_->SetVisible(false);
+                SetYearInputHitTest(false);
+                Render();
+            });
+            Connect(yearInputApply_->Clicked, [this] { ApplyYearInput(); });
+            Connect(yearInput_->GetTextBox()->ReturnPressed, [this] { ApplyYearInput(); });
+            Connect(yearInput_->TextChanged, [this](const std::wstring&) {
+                ValidateYearInput();
+            });
+            yearInputGrid_->onUpdate = [this](float dt) {
+                if (mode_ == ViewMode::Years && yearInputVisible_)
+                    AdvanceViewAnimation(dt);
+            };
+            yearInputGrid_->onActive = [this]() {
+                return mode_ == ViewMode::Years && yearInputVisible_ &&
+                    viewAnimationActive_;
+            };
+            yearInputGrid_->SetVisible(false);
+            SetYearInputHitTest(false);
+            body_->AddChild(yearInputGrid_);
+
+            popup_->SetContent(body_);
+            popup_->SetTrigger(FlyoutTrigger::Click);
+            popup_->SetPlacement(FlyoutPlacement::Bottom);
+            popup_->SetAlignment(FlyoutAlignment::Start);
+            popup_->SetPadding(14.0f, 14.0f, 14.0f, 14.0f);
+            popup_->SetMinSize(300.0f, 286.0f);
+            popup_->SetMaxSize(350.0f, 360.0f);
+            popup_->SetCornerRadius(12.0f);
+            popup_->SetShadow(true);
+            display_->SetFlyout(popup_);
+            popup_->Closed.connect([this] { FinishViewTransition(); });
+            Connect(display_->Clicked, [this] { SyncView(true); });
+            Connect(previous_->Clicked, [this] { Step(-1); });
+            Connect(next_->Clicked, [this] { Step(1); });
+            Connect(header_->Clicked, [this] {
+                if (mode_ == ViewMode::Years) {
+                    ShowYearInput();
+                    return;
+                }
+                if (mode_ == ViewMode::Days) {
+                    mode_ = ViewMode::Months;
+                }
+                else if (mode_ == ViewMode::Months) {
+                    yearPageStart_ = min((viewYear_ / 12) * 12, 9988);
+                    mode_ = ViewMode::Years;
+                }
+                Render(true, 1, 0.0f, 0.0f, 1.16f);
+            });
+
+            SYSTEMTIME now{};
+            GetLocalTime(&now);
+            SetDate(now.wYear, now.wMonth, now.wDay, false);
+        }
+        SYSTEMTIME GetDate() const { return date_; }
+        bool SetDateLimits(int minYear, int minMonth, int minDay,
+                           int maxYear, int maxMonth, int maxDay) {
+            minYear = clamp(minYear, 1, 9999); minMonth = clamp(minMonth, 1, 12);
+            minDay = clamp(minDay, 1, Days(minYear, minMonth));
+            maxYear = clamp(maxYear, 1, 9999); maxMonth = clamp(maxMonth, 1, 12);
+            maxDay = clamp(maxDay, 1, Days(maxYear, maxMonth));
+            if (DateKey(minYear, minMonth, minDay) >
+                DateKey(maxYear, maxMonth, maxDay)) return false;
+            minDate_.wYear = (WORD)minYear;
+            minDate_.wMonth = (WORD)minMonth;
+            minDate_.wDay = (WORD)minDay;
+            maxDate_.wYear = (WORD)maxYear;
+            maxDate_.wMonth = (WORD)maxMonth;
+            maxDate_.wDay = (WORD)maxDay;
+            limitsEnabled_ = true;
+            int year = date_.wYear, month = date_.wMonth, day = date_.wDay;
+            NormalizePrecision(year, month, day);
+            SetDate(year, month, day);
+            return true;
+        }
+        bool SetMinDate(int year, int month = 1, int day = 1) {
+            return SetDateLimits(year, month, day,
+                limitsEnabled_ ? maxDate_.wYear : 9999,
+                limitsEnabled_ ? maxDate_.wMonth : 12,
+                limitsEnabled_ ? maxDate_.wDay : 31);
+        }
+        bool SetMaxDate(int year, int month = 12, int day = 31) {
+            return SetDateLimits(limitsEnabled_ ? minDate_.wYear : 1,
+                limitsEnabled_ ? minDate_.wMonth : 1,
+                limitsEnabled_ ? minDate_.wDay : 1,
+                year, month, day);
+        }
+        void ClearDateLimits() {
+            limitsEnabled_ = false;
+            if (popup_->IsOpen()) SyncView(false);
+        }
+        bool HasDateLimits() const { return limitsEnabled_; }
+        SYSTEMTIME GetMinDate() const { return minDate_; }
+        SYSTEMTIME GetMaxDate() const { return maxDate_; }
+        void SetSelectionPrecision(SelectionPrecision precision) {
+            if (precision_ == precision) return;
+            precision_ = precision;
+            int year = date_.wYear, month = date_.wMonth, day = date_.wDay;
+            NormalizePrecision(year, month, day);
+            SetDate(year, month, day);
+            if (!popup_->IsOpen() || !yearInputVisible_) SyncView(false);
+        }
+        SelectionPrecision GetSelectionPrecision() const { return precision_; }
+        void SetDate(int year, int month, int day, bool notify = true) {
+            year = clamp(year, 1, 9999);
+            month = clamp(month, 1, 12);
+            day = clamp(day, 1, Days(year, month));
+            NormalizePrecision(year, month, day);
+            auto life = lifetime_;
+            const uint64_t revision = ++revision_;
+            if (!life->alive.load() || revision != revision_) return;
+            display_->SetText(DisplayText({ (WORD)year, (WORD)month, 0, (WORD)day }));
+            display_->SetAccessibleName(L"选择日期 " + DisplayText(
+                { (WORD)year, (WORD)month, 0, (WORD)day }));
+            if (date_.wYear == year && date_.wMonth == month && date_.wDay == day) {
+                if (popup_->IsOpen()) Render();
+                return;
+            }
+            date_.wYear = (WORD)year;
+            date_.wMonth = (WORD)month;
+            date_.wDay = (WORD)day;
+            const int prev = year - 1;
+            int ordinal = prev + prev / 4 - prev / 100 + prev / 400 + day;
+            for (int m = 1; m < month; ++m) ordinal += Days(year, m);
+            date_.wDayOfWeek = (WORD)(ordinal % 7);
+            if (popup_->IsOpen()) SyncView();
+            if (notify) DateChanged.Fire(date_);
+        }
+        ViewMode GetViewMode() const { return mode_; }
+        std::wstring GetHeaderText() const { return header_->GetText(); }
+        void ShowMonthView() {
+            if (!popup_->IsOpen()) {
+                viewYear_ = date_.wYear;
+                viewMonth_ = date_.wMonth;
+            }
+            mode_ = ViewMode::Months;
+            Render(true, 1, 0.0f, 0.0f, 1.16f);
+        }
+        void ShowYearView() {
+            if (!popup_->IsOpen()) {
+                viewYear_ = date_.wYear;
+                viewMonth_ = date_.wMonth;
+            }
+            yearPageStart_ = min((viewYear_ / 12) * 12, 9988);
+            mode_ = ViewMode::Years;
+            Render(true, 1, 0.0f, 0.0f, 1.16f);
+        }
+        void SetViewAnimationDuration(float seconds) {
+            viewAnimationDuration_ = clamp(seconds, 0.0f, 2.0f);
+            if (viewAnimationDuration_ <= 0.001f) {
+                slideFromSnapshot_ = false;
+                viewAnimationActive_ = false;
+                viewAnimationProgress_ = 1.0f;
+                transitionFromMode_ = mode_;
+                displayedMode_ = mode_;
+                yearInputVisible_ = false;
+                daysGrid_->SetVisible(mode_ == ViewMode::Days);
+                monthsGrid_->SetVisible(mode_ == ViewMode::Months);
+                yearsGrid_->SetVisible(mode_ == ViewMode::Years);
+                yearInputGrid_->SetVisible(false);
+                SetYearInputHitTest(false);
+                if (snapshotGrid_->GetParent() == body_.get())
+                    body_->RemoveChild(snapshotGrid_);
+                ApplyViewAlpha(1.0f);
+            }
+        }
+        float GetViewAnimationDuration() const { return viewAnimationDuration_; }
+        bool IsViewAnimating() const { return viewAnimationActive_; }
+        bool ShowPopup() { SyncView(true); return popup_->ShowInteractive(); }
+        void HidePopup() {
+            FinishViewTransition();
+            popup_->Hide();
+        }
+        bool IsPopupOpen() const { return popup_->IsOpen(); }
+        std::shared_ptr<Flyout> GetPopup() const { return popup_; }
+    };
+
+    class TimePicker : public RowBox {
+    public:
+        enum class SelectionPrecision { Hour, Minute, Second };
+    private:
+        std::shared_ptr<Button> display_ = std::make_shared<Button>();
+        std::shared_ptr<Flyout> popup_ = std::make_shared<Flyout>();
+        std::shared_ptr<NumberBox> hours_ = detail::IntegerField(L"Hour", 0, 23, 62.0f);
+        std::shared_ptr<NumberBox> minutes_ = detail::IntegerField(L"Minute", 0, 59, 62.0f);
+        std::shared_ptr<NumberBox> seconds_ = detail::IntegerField(L"Second", 0, 59, 62.0f);
+        std::shared_ptr<Label> preview_ = std::make_shared<Label>();
+        std::shared_ptr<Button> apply_ = std::make_shared<Button>(L"应用");
+        std::shared_ptr<GridLayout> fields_ = std::make_shared<GridLayout>();
+        std::shared_ptr<ColumnBox> fieldColumns_[3];
+        SYSTEMTIME time_{};
+        SYSTEMTIME minTime_{};
+        SYSTEMTIME maxTime_{};
+        bool limitsEnabled_ = false;
+        SelectionPrecision precision_ = SelectionPrecision::Second;
+        uint64_t revision_ = 0;
+        bool syncing_ = false;
+
+        std::wstring Format(int hour, int minute, int second) const {
+            wchar_t text[16]{};
+            if (precision_ == SelectionPrecision::Hour)
+                swprintf_s(text, L"%02d时", hour);
+            else if (precision_ == SelectionPrecision::Minute)
+                swprintf_s(text, L"%02d:%02d", hour, minute);
+            else
+                swprintf_s(text, L"%02d:%02d:%02d", hour, minute, second);
+            return text;
+        }
+        static int TimeKey(int hour, int minute, int second) {
+            return hour * 3600 + minute * 60 + second;
+        }
+        void NormalizePrecision(int& hour, int& minute, int& second) const {
+            if (precision_ == SelectionPrecision::Hour) {
+                minute = 0;
+                second = 0;
+            }
+            else if (precision_ == SelectionPrecision::Minute) {
+                second = 0;
+            }
+            if (limitsEnabled_) {
+                const int key = TimeKey(hour, minute, second);
+                if (key < TimeKey(minTime_.wHour, minTime_.wMinute, minTime_.wSecond)) {
+                    hour = minTime_.wHour;
+                    minute = minTime_.wMinute;
+                    second = minTime_.wSecond;
+                }
+                else if (key > TimeKey(maxTime_.wHour, maxTime_.wMinute, maxTime_.wSecond)) {
+                    hour = maxTime_.wHour;
+                    minute = maxTime_.wMinute;
+                    second = maxTime_.wSecond;
+                }
+            }
+        }
+        bool InTimeLimits(int hour, int minute, int second) const {
+            if (!limitsEnabled_) return true;
+            const int key = TimeKey(hour, minute, second);
+            return key >= TimeKey(minTime_.wHour, minTime_.wMinute, minTime_.wSecond) &&
+                key <= TimeKey(maxTime_.wHour, maxTime_.wMinute, maxTime_.wSecond);
+        }
+        bool InTimeLimitsAtPrecision(int hour, int minute, int second) const {
+            if (!limitsEnabled_) return true;
+            if (precision_ == SelectionPrecision::Hour)
+                return hour >= minTime_.wHour && hour <= maxTime_.wHour;
+            if (precision_ == SelectionPrecision::Minute) {
+                const int value = hour * 60 + minute;
+                return value >= minTime_.wHour * 60 + minTime_.wMinute &&
+                    value <= maxTime_.wHour * 60 + maxTime_.wMinute;
+            }
+            return InTimeLimits(hour, minute, second);
+        }
+        void UpdateFieldVisibility() {
+            const int count = precision_ == SelectionPrecision::Hour ? 1
+                : precision_ == SelectionPrecision::Minute ? 2 : 3;
+            for (int index = 0; index < 3; ++index) {
+                if (fieldColumns_[index]) fieldColumns_[index]->SetVisible(index < count);
+                fields_->SetColumnStretch(index, index < count ? 1.0f : 0.0f);
+            }
+            fields_->InvalidateLayout();
+        }
+        static bool ReadInteger(const std::shared_ptr<NumberBox>& field,
+                                int low, int high, int& result) {
+            const std::wstring text = field->GetTextBox()->GetText();
+            size_t i = (!text.empty() && (text[0] == L'+' || text[0] == L'-')) ? 1 : 0;
+            if (i == text.size()) return false;
+            for (size_t index = i; index < text.size(); ++index)
+                if (text[index] < L'0' || text[index] > L'9') return false;
+            wchar_t* end = nullptr;
+            const long value = wcstol(text.c_str(), &end, 10);
+            if (!end || end != text.c_str() + text.size() || value < low || value > high)
+                return false;
+            result = (int)value;
+            return true;
+        }
+        void UpdateDraftState() {
+            UpdateFieldVisibility();
+            int hour = 0, minute = 0, second = 0;
+            const bool hourValid = ReadInteger(hours_, 0, 23, hour);
+            const bool minuteValid = precision_ == SelectionPrecision::Hour ||
+                ReadInteger(minutes_, 0, 59, minute);
+            const bool secondValid = precision_ != SelectionPrecision::Second ||
+                ReadInteger(seconds_, 0, 59, second);
+            if (precision_ == SelectionPrecision::Hour) { minute = 0; second = 0; }
+            else if (precision_ == SelectionPrecision::Minute) second = 0;
+            const bool syntaxValid = hourValid && minuteValid && secondValid;
+            bool limitValid = syntaxValid &&
+                InTimeLimitsAtPrecision(hour, minute, second);
+            bool hourError = !hourValid;
+            bool minuteError = !minuteValid;
+            bool secondError = !secondValid;
+            if (syntaxValid && !limitValid) {
+                if (precision_ == SelectionPrecision::Hour) {
+                    hourError = true;
+                }
+                else if (precision_ == SelectionPrecision::Minute) {
+                    if (hour == minTime_.wHour && minute < minTime_.wMinute) minuteError = true;
+                    else if (hour == maxTime_.wHour && minute > maxTime_.wMinute) minuteError = true;
+                    else hourError = true;
+                }
+                else if (hour == minTime_.wHour && minute == minTime_.wMinute &&
+                         second < minTime_.wSecond) secondError = true;
+                else if (hour == maxTime_.wHour && minute == maxTime_.wMinute &&
+                         second > maxTime_.wSecond) secondError = true;
+                else if (hour == minTime_.wHour && minute < minTime_.wMinute) minuteError = true;
+                else if (hour == maxTime_.wHour && minute > maxTime_.wMinute) minuteError = true;
+                else hourError = true;
+            }
+            hours_->SetError(hourError);
+            minutes_->SetError(minuteError);
+            seconds_->SetError(secondError);
+            const bool valid = syntaxValid && limitValid;
+            const Theme& theme = ThemeManager::AppTheme();
+            if (valid) {
+                const std::wstring text = Format(hour, minute, second);
+                preview_->SetText(text);
+                preview_->SetAccessibleName(L"时间预览 " + text);
+                preview_->SetTextColor(theme.Get(ThemeRole::Text));
+            }
+            else {
+                preview_->SetText(L"无效时间");
+                preview_->SetAccessibleName(L"时间无效");
+                preview_->SetTextColor(theme.Get(ThemeRole::Danger));
+            }
+            apply_->SetEnabled(valid);
+        }
+        void SyncDraft() {
+            syncing_ = true;
+            hours_->SetValue(time_.wHour, false);
+            minutes_->SetValue(time_.wMinute, false);
+            seconds_->SetValue(time_.wSecond, false);
+            syncing_ = false;
+            UpdateDraftState();
+        }
+        void ClosePopup() { popup_->Hide(); }
+        bool CommitDraft() {
+            int hour = 0, minute = 0, second = 0;
+            if (!ReadInteger(hours_, 0, 23, hour) ||
+                (precision_ != SelectionPrecision::Hour &&
+                    !ReadInteger(minutes_, 0, 59, minute)) ||
+                (precision_ == SelectionPrecision::Second &&
+                    !ReadInteger(seconds_, 0, 59, second))) {
+                UpdateDraftState();
+                return false;
+            }
+            if (precision_ == SelectionPrecision::Hour) { minute = 0; second = 0; }
+            else if (precision_ == SelectionPrecision::Minute) second = 0;
+            if (!InTimeLimitsAtPrecision(hour, minute, second)) {
+                UpdateDraftState();
+                return false;
+            }
+            SetTime(hour, minute, second, true);
+            ClosePopup();
+            return true;
+        }
+    public:
+        ZSignal<SYSTEMTIME> TimeChanged;
+        TimePicker() {
+            minTime_.wHour = 0; minTime_.wMinute = 0; minTime_.wSecond = 0;
+            maxTime_.wHour = 23; maxTime_.wMinute = 59; maxTime_.wSecond = 59;
+            SetSpacing(6.0f);
+            SetHeight(38.0f);
+            display_->SetWidth(132.0f);
+            display_->SetHeight(36.0f);
+            display_->SetAutoSizeToText(false);
+            display_->SetIcon(Icon::Clock, 16.0f);
+            display_->SetAccessibleName(L"选择时间");
+            display_->SetToolTip(L"打开时间预览");
+            AddChild(display_);
+
+            auto body = std::make_shared<ColumnBox>();
+            body->SetFillWidth(true);
+            body->SetSpacing(10.0f);
+            preview_->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+            preview_->SetHeight(38.0f);
+            preview_->SetFontSize(24.0f);
+            preview_->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            preview_->SetAutomationId(L"TimePicker.Preview");
+            body->AddChild(preview_);
+            fields_->SetColumnCount(3);
+            fields_->SetRowCount(1);
+            fields_->SetSpacing(8.0f, 0.0f);
+            for (int col = 0; col < 3; ++col) fields_->SetColumnStretch(col, 1.0f);
+            const wchar_t* captions[] = { L"时", L"分", L"秒" };
+            const std::shared_ptr<NumberBox> boxes[] = { hours_, minutes_, seconds_ };
+            for (int i = 0; i < 3; ++i) {
+                auto column = std::make_shared<ColumnBox>();
+                fieldColumns_[i] = column;
+                column->SetSpacing(3.0f);
+                column->SetFillWidth(true);
+                auto caption = std::make_shared<Label>(captions[i]);
+                caption->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+                caption->SetHeight(18.0f);
+                column->AddChild(caption);
+                boxes[i]->SetWidth(0.0f);
+                boxes[i]->SetFillWidth(true);
+                boxes[i]->SetHeight(36.0f);
+                column->AddChild(boxes[i]);
+                fields_->AddChild(column, 0, i, 1, 1);
+                Connect(boxes[i]->ValueChanged, [this](double) {
+                    if (!syncing_) UpdateDraftState();
+                });
+                boxes[i]->TextChanged.connect([this](const std::wstring&) {
+                    if (!syncing_) UpdateDraftState();
+                });
+            }
+            body->AddChild(fields_);
+            auto actions = std::make_shared<GridLayout>();
+            actions->SetColumnCount(3);
+            actions->SetRowCount(1);
+            actions->SetSpacing(8.0f, 0.0f);
+            for (int col = 0; col < 3; ++col) actions->SetColumnStretch(col, 1.0f);
+            auto now = std::make_shared<Button>(L"现在");
+            auto cancel = std::make_shared<Button>(L"取消");
+            const Theme& theme = ThemeManager::AppTheme();
+            Color neutral = theme.Get(ThemeRole::Control);
+            neutral.a = 0.55f;
+            Color neutralHover = theme.Get(ThemeRole::ControlHover);
+            neutralHover.a = 0.72f;
+            Color neutralPressed = theme.Get(ThemeRole::ControlPressed);
+            neutralPressed.a = 0.88f;
+            for (auto button : { now, cancel }) {
+                button->SetColors(neutral, neutralHover, neutralPressed);
+                button->SetTextColor(theme.Get(ThemeRole::Text));
+            }
+            apply_->SetColors(theme.Get(ThemeRole::Accent),
+                theme.Get(ThemeRole::AccentHover),
+                theme.Get(ThemeRole::AccentPressed));
+            apply_->SetTextColor(theme.Get(ThemeRole::TextOnAccent));
+            int actionColumn = 0;
+            for (auto button : { now, cancel, apply_ }) {
+                button->SetWidth(0.0f);
+                button->SetFillWidth(true);
+                button->SetHeight(34.0f);
+                button->SetAutoSizeToText(false);
+                actions->AddChild(button, 0, actionColumn++, 1, 1);
+            }
+            body->AddChild(actions);
+
+            popup_->SetContent(body);
+            popup_->SetTrigger(FlyoutTrigger::Click);
+            popup_->SetPlacement(FlyoutPlacement::Bottom);
+            popup_->SetAlignment(FlyoutAlignment::Start);
+            popup_->SetPadding(14.0f, 14.0f, 14.0f, 14.0f);
+            popup_->SetMinSize(320.0f, 210.0f);
+            popup_->SetMaxSize(380.0f, 270.0f);
+            popup_->SetCornerRadius(10.0f);
+            popup_->SetShadow(true);
+            display_->SetFlyout(popup_);
+            Connect(display_->Clicked, [this] { SyncDraft(); });
+            Connect(now->Clicked, [this] {
+                SYSTEMTIME current{};
+                GetLocalTime(&current);
+                SetTime(current.wHour, current.wMinute, current.wSecond, true);
+                ClosePopup();
+            });
+            Connect(cancel->Clicked, [this] { ClosePopup(); });
+            Connect(apply_->Clicked, [this] { CommitDraft(); });
+
+            SYSTEMTIME current{};
+            GetLocalTime(&current);
+            SetTime(current.wHour, current.wMinute, current.wSecond, false);
+        }
+        void SetTime(int hour, int minute, int second = 0, bool notify = true) {
+            hour = clamp(hour, 0, 23);
+            minute = clamp(minute, 0, 59);
+            second = clamp(second, 0, 59);
+            NormalizePrecision(hour, minute, second);
+            auto life = lifetime_;
+            const uint64_t revision = ++revision_;
+            hours_->SetValue(hour, false);
+            if (!life->alive.load() || revision != revision_) return;
+            minutes_->SetValue(minute, false);
+            if (!life->alive.load() || revision != revision_) return;
+            seconds_->SetValue(second, false);
+            if (!life->alive.load() || revision != revision_) return;
+            display_->SetText(Format(hour, minute, second));
+            display_->SetAccessibleName(L"选择时间 " + Format(hour, minute, second));
+            UpdateDraftState();
+            if (time_.wHour == hour && time_.wMinute == minute && time_.wSecond == second) return;
+            time_.wHour = (WORD)hour;
+            time_.wMinute = (WORD)minute;
+            time_.wSecond = (WORD)second;
+            if (notify) TimeChanged.Fire(time_);
+        }
+        SYSTEMTIME GetTime() const { return time_; }
+        bool SetTimeLimits(int minHour, int minMinute, int minSecond,
+                           int maxHour, int maxMinute, int maxSecond) {
+            minHour = clamp(minHour, 0, 23); minMinute = clamp(minMinute, 0, 59);
+            minSecond = clamp(minSecond, 0, 59);
+            maxHour = clamp(maxHour, 0, 23); maxMinute = clamp(maxMinute, 0, 59);
+            maxSecond = clamp(maxSecond, 0, 59);
+            if (TimeKey(minHour, minMinute, minSecond) >
+                TimeKey(maxHour, maxMinute, maxSecond)) return false;
+            minTime_.wHour = (WORD)minHour; minTime_.wMinute = (WORD)minMinute;
+            minTime_.wSecond = (WORD)minSecond;
+            maxTime_.wHour = (WORD)maxHour; maxTime_.wMinute = (WORD)maxMinute;
+            maxTime_.wSecond = (WORD)maxSecond;
+            limitsEnabled_ = true;
+            int hour = time_.wHour, minute = time_.wMinute, second = time_.wSecond;
+            NormalizePrecision(hour, minute, second);
+            SetTime(hour, minute, second);
+            UpdateDraftState();
+            return true;
+        }
+        bool SetMinTime(int hour, int minute = 0, int second = 0) {
+            return SetTimeLimits(hour, minute, second,
+                limitsEnabled_ ? maxTime_.wHour : 23,
+                limitsEnabled_ ? maxTime_.wMinute : 59,
+                limitsEnabled_ ? maxTime_.wSecond : 59);
+        }
+        bool SetMaxTime(int hour, int minute = 59, int second = 59) {
+            return SetTimeLimits(limitsEnabled_ ? minTime_.wHour : 0,
+                limitsEnabled_ ? minTime_.wMinute : 0,
+                limitsEnabled_ ? minTime_.wSecond : 0,
+                hour, minute, second);
+        }
+        void ClearTimeLimits() {
+            limitsEnabled_ = false;
+            UpdateDraftState();
+        }
+        bool HasTimeLimits() const { return limitsEnabled_; }
+        SYSTEMTIME GetMinTime() const { return minTime_; }
+        SYSTEMTIME GetMaxTime() const { return maxTime_; }
+        void SetSelectionPrecision(SelectionPrecision precision) {
+            if (precision_ == precision) return;
+            precision_ = precision;
+            int hour = time_.wHour, minute = time_.wMinute, second = time_.wSecond;
+            NormalizePrecision(hour, minute, second);
+            SetTime(hour, minute, second);
+            UpdateDraftState();
+        }
+        SelectionPrecision GetSelectionPrecision() const { return precision_; }
+        std::wstring GetPreviewText() const { return preview_->GetText(); }
+        bool IsDraftValid() const { return apply_ && apply_->IsEnabled(); }
+        bool ShowPopup() { SyncDraft(); return popup_->ShowInteractive(); }
+        void HidePopup() { popup_->Hide(); }
+        bool IsPopupOpen() const { return popup_->IsOpen(); }
+        std::shared_ptr<Flyout> GetPopup() const { return popup_; }
+    };
+
+    class DateTimePicker : public RowBox {
+        std::shared_ptr<DatePicker> date_ = std::make_shared<DatePicker>();
+        std::shared_ptr<TimePicker> time_ = std::make_shared<TimePicker>();
+        SYSTEMTIME value_{};
+        uint64_t revision_ = 0;
+        void CommitValue() {
+            auto date = date_->GetDate();
+            const auto time = time_->GetTime();
+            if (date.wYear == value_.wYear && date.wMonth == value_.wMonth &&
+                date.wDay == value_.wDay && time.wHour == value_.wHour &&
+                time.wMinute == value_.wMinute && time.wSecond == value_.wSecond)
+                return;
+            date.wHour = time.wHour;
+            date.wMinute = time.wMinute;
+            date.wSecond = time.wSecond;
+            value_ = date;
+            ValueChanged.Fire(value_);
+        }
+    public:
+        ZSignal<SYSTEMTIME> ValueChanged;
+        DateTimePicker() {
+            SetSpacing(12.0f);
+            AddChild(date_);
+            AddChild(time_);
+            SYSTEMTIME now{};
+            GetLocalTime(&now);
+            SetValue(now);
+            auto changed = [this](SYSTEMTIME) {
+                ++revision_;
+                CommitValue();
+            };
+            Connect(date_->DateChanged, changed);
+            Connect(time_->TimeChanged, changed);
+        }
+        void SetValue(SYSTEMTIME value) {
+            auto life = lifetime_;
+            const uint64_t revision = ++revision_;
+            date_->SetDate(value.wYear, value.wMonth, value.wDay, false);
+            if (!life->alive.load() || revision != revision_) return;
+            time_->SetTime(value.wHour, value.wMinute, value.wSecond, false);
+            if (life->alive.load() && revision == revision_) CommitValue();
+        }
+        SYSTEMTIME GetValue() const { return value_; }
+    };
+
+    class DateRangePicker : public ColumnBox {
+        std::shared_ptr<DatePicker> from_ = std::make_shared<DatePicker>();
+        std::shared_ptr<DatePicker> to_ = std::make_shared<DatePicker>();
+        SYSTEMTIME first_{}, last_{};
+        uint64_t revision_ = 0;
+        bool notifying_ = false, reportingInvalid_ = false;
+        static bool Valid(SYSTEMTIME t) {
+            return t.wYear > 0 && t.wYear <= 9999 && t.wDay > 0 &&
+                t.wDay <= DatePicker::Days(t.wYear, t.wMonth);
+        }
+        static int Key(SYSTEMTIME t) {
+            return t.wYear * 10000 + t.wMonth * 100 + t.wDay;
+        }
+    public:
+        ZSignal<SYSTEMTIME, SYSTEMTIME> RangeChanged;
+        ZSignal<> InvalidRange;
+        DateRangePicker() {
+            AddChild(from_);
+            AddChild(to_);
+            first_ = from_->GetDate();
+            last_ = to_->GetDate();
+            auto changed = [this](SYSTEMTIME) { SetRange(from_->GetDate(), to_->GetDate()); };
+            Connect(from_->DateChanged, changed);
+            Connect(to_->DateChanged, changed);
+        }
+        std::pair<SYSTEMTIME, SYSTEMTIME> GetRange() const { return { first_, last_ }; }
+        bool SetRange(SYSTEMTIME start, SYSTEMTIME end) {
+            const bool ok = Valid(start) && Valid(end) && Key(start) <= Key(end);
+            if (!ok) {
+                start = first_;
+                end = last_;
+            }
+            auto life = lifetime_;
+            const uint64_t revision = ++revision_;
+            from_->SetDate(start.wYear, start.wMonth, start.wDay, false);
+            if (!life->alive.load() || revision != revision_) return ok;
+            to_->SetDate(end.wYear, end.wMonth, end.wDay, false);
+            if (!life->alive.load() || revision != revision_) return ok;
+            if (ok) {
+                if (notifying_ && Key(first_) == Key(start) && Key(last_) == Key(end)) return true;
+                first_ = from_->GetDate();
+                last_ = to_->GetDate();
+            }
+            else if (reportingInvalid_) return false;
+            bool& active = ok ? notifying_ : reportingInvalid_;
+            struct Guard {
+                bool& flag;
+                bool previous;
+                std::shared_ptr<UIElement::LifetimeState> state;
+                ~Guard() { if (state->alive.load()) flag = previous; }
+            } guard{ active, std::exchange(active, true), life };
+            if (ok) RangeChanged.Fire(first_, last_);
+            else InvalidRange.Fire();
+            return ok;
+        }
+    };
+
+    class Calendar : public ColumnBox {
+        std::shared_ptr<DatePicker> date_ = std::make_shared<DatePicker>();
+        std::vector<std::shared_ptr<Button>> cells_;
+        int offset_ = 0;
+        void Refresh() {
+            const auto t = date_->GetDate();
+            offset_ = (t.wDayOfWeek + 7 - ((t.wDay - 1) % 7)) % 7;
+            for (int i = 0; i < 42; ++i) {
+                const int day = i - offset_ + 1;
+                const bool valid = day > 0 && day <= DatePicker::Days(t.wYear, t.wMonth);
+                cells_[(size_t)i]->SetEnabled(valid);
+                cells_[(size_t)i]->SetText(valid ? std::to_wstring(day) : L"");
+                cells_[(size_t)i]->SetChecked(day == t.wDay);
+            }
+        }
+    public:
+        ZSignal<SYSTEMTIME> DateChanged;
+        Calendar() {
+            AddChild(date_);
+            auto grid = std::make_shared<GridLayout>();
+            grid->SetColumnCount(7);
+            grid->SetRowCount(6);
+            for (int i = 0; i < 42; ++i) {
+                auto button = std::make_shared<Button>();
+                button->SetWidth(0.0f);
+                button->SetFillWidth(true);
+                button->SetCheckable(true);
+                button->SetHeight(32.0f);
+                Connect(button->Clicked, [this, i] {
+                    const auto t = GetDate();
+                    const int day = i - offset_ + 1;
+                    if (day == t.wDay) cells_[(size_t)i]->SetChecked(true);
+                    else if (day >= 1 && day <= DatePicker::Days(t.wYear, t.wMonth))
+                        SetDate(t.wYear, t.wMonth, day);
+                });
+                cells_.push_back(button);
+                grid->AddChild(button, i / 7, i % 7, 1, 1);
+            }
+            AddChild(grid);
+            Connect(date_->DateChanged, [this](SYSTEMTIME t) {
+                Refresh();
+                DateChanged.Fire(t);
+            });
+            Refresh();
+        }
+        SYSTEMTIME GetDate() const { return date_->GetDate(); }
+        void SetDate(int year, int month, int day) { date_->SetDate(year, month, day); }
+    };
+
+    class ColorPicker : public ColumnBox {
+        Color color_;
+        std::shared_ptr<Label> preview_ = std::make_shared<Label>();
+        std::shared_ptr<TextBox> hex_ = std::make_shared<TextBox>();
+        std::shared_ptr<NumberBox> channels_[7];
+        bool syncing_ = false;
+    public:
+        ZSignal<Color> ColorChanged;
+        ColorPicker() {
+            SetSpacing(8.0f);
+            SetWidth(0.0f);
+            SetFillWidth(true);
+            auto palette = std::make_shared<GridLayout>();
+            palette->SetColumnCount(7);
+            palette->SetRowCount(1);
+            palette->SetSpacing(5.0f, 0.0f);
+            int swatchColumn = 0;
+            for (unsigned rgb : { 0x157f83u, 0x3970c8u, 0x7652b5u,
+                                  0xd04f46u, 0xe79627u, 0x303030u, 0xffffffu }) {
+                palette->SetColumnStretch(swatchColumn, 1.0f);
+                auto swatch = std::make_shared<Button>();
+                swatch->SetText(L"");
+                swatch->SetAutoSizeToText(false);
+                swatch->SetWidth(0.0f);
+                swatch->SetFillWidth(true);
+                swatch->SetHeight(28.0f);
+                Color c = Color::FromArgb(255, (BYTE)(rgb >> 16), (BYTE)(rgb >> 8), (BYTE)rgb);
+                swatch->SetColors(c, c, c);
+                Connect(swatch->Clicked, [this, c] { SetColor(c); });
+                palette->AddChild(swatch, 0, swatchColumn++, 1, 1);
+            }
+            AddChild(palette);
+            auto identity = std::make_shared<GridLayout>();
+            identity->SetColumnCount(2);
+            identity->SetRowCount(1);
+            identity->SetColumnStretch(0, 1.0f);
+            identity->SetColumnStretch(1, 2.0f);
+            identity->SetSpacing(8.0f, 0.0f);
+            preview_->SetWidth(0.0f);
+            preview_->SetFillWidth(true);
+            preview_->SetHeight(34.0f);
+            hex_->SetWidth(0.0f);
+            hex_->SetFillWidth(true);
+            hex_->SetHeight(34.0f);
+            hex_->SetAccessibleName(L"HEX RGBA");
+            identity->AddChild(preview_, 0, 0, 1, 1);
+            identity->AddChild(hex_, 0, 1, 1, 1);
+            Connect(hex_->ReturnPressed, [this] { if (!SetHex(hex_->GetText())) hex_->SetText(GetHex()); });
+            Connect(hex_->Blurred, [this] { if (!SetHex(hex_->GetText())) hex_->SetText(GetHex()); });
+            AddChild(identity);
+            auto channels = std::make_shared<GridLayout>();
+            channels->SetColumnCount(4);
+            channels->SetRowCount(2);
+            channels->SetSpacing(6.0f, 6.0f);
+            for (int col = 0; col < 4; ++col) channels->SetColumnStretch(col, 1.0f);
+            const wchar_t* names[] = { L"R", L"G", L"B", L"A", L"H", L"S", L"V" };
+            for (int i = 0; i < 7; ++i) {
+                auto column = std::make_shared<ColumnBox>();
+                column->SetWidth(0.0f);
+                column->SetFillWidth(true);
+                column->AddChild(std::make_shared<Label>(names[i]));
+                channels_[i] = detail::IntegerField(names[i], 0,
+                    i < 4 ? 255 : i == 4 ? 360 : 100, 0.0f);
+                channels_[i]->SetFillWidth(true);
+                column->AddChild(channels_[i]);
+                channels->AddChild(column, i / 4, i % 4, 1, 1);
+                Connect(channels_[i]->ValueChanged, [this, i](double) {
+                    if (syncing_) return;
+                    auto value = [this](int k) { return (float)channels_[k]->GetValue(); };
+                    if (i < 4) SetColor(Color(value(0) / 255.0f, value(1) / 255.0f,
+                        value(2) / 255.0f, value(3) / 255.0f));
+                    else SetHSV(value(4), value(5) / 100.0f, value(6) / 100.0f);
+                });
+            }
+            AddChild(channels);
+            SetColor(Color(0.08f, 0.5f, 0.52f, 1.0f));
+        }
+        Color GetColor() const { return color_; }
+        std::wstring GetHex() const {
+            wchar_t text[12]{};
+            swprintf_s(text, L"#%02X%02X%02X%02X",
+                (unsigned)lround(color_.r * 255.0f), (unsigned)lround(color_.g * 255.0f),
+                (unsigned)lround(color_.b * 255.0f), (unsigned)lround(color_.a * 255.0f));
+            return text;
+        }
+        bool SetHex(std::wstring text) {
+            if (!text.empty() && text[0] == L'#') text.erase(0, 1);
+            if (text.size() != 6 && text.size() != 8) return false;
+            if (text.find_first_not_of(L"0123456789abcdefABCDEF") != std::wstring::npos) return false;
+            if (text.size() == 6) text += L"FF";
+            const unsigned value = wcstoul(text.c_str(), nullptr, 16);
+            SetColor(Color::FromArgb((BYTE)value, (BYTE)(value >> 24),
+                (BYTE)(value >> 16), (BYTE)(value >> 8)));
+            return true;
+        }
+        void SetColor(Color c) {
+            color_ = c = Color(clamp(c.r, 0.0f, 1.0f), clamp(c.g, 0.0f, 1.0f),
+                clamp(c.b, 0.0f, 1.0f), clamp(c.a, 0.0f, 1.0f));
+            const float hi = max(c.r, max(c.g, c.b));
+            const float lo = min(c.r, min(c.g, c.b));
+            const float d = hi - lo;
+            float h = d == 0.0f ? (float)channels_[4]->GetValue()
+                : 60.0f * (hi == c.r ? (c.g - c.b) / d
+                    : hi == c.g ? 2.0f + (c.b - c.r) / d
+                    : 4.0f + (c.r - c.g) / d);
+            if (h < 0.0f) h += 360.0f;
+            const float values[] = { 255.0f * c.r, 255.0f * c.g, 255.0f * c.b,
+                255.0f * c.a, h, hi ? 100.0f * d / hi : 0.0f, hi * 100.0f };
+            syncing_ = true;
+            for (int i = 0; i < 7; ++i)
+                channels_[i]->SetValue(round(values[i]), false);
+            preview_->SetBackgroundColor(c);
+            hex_->SetText(GetHex());
+            syncing_ = false;
+            ColorChanged.Fire(c);
+        }
+        void SetHSV(float h, float s, float v) {
+            h = fmodf(h, 360.0f);
+            if (h < 0.0f) h += 360.0f;
+            s = clamp(s, 0.0f, 1.0f);
+            v = clamp(v, 0.0f, 1.0f);
+            auto channel = [=](float n) {
+                const float k = fmodf(n + h / 60.0f, 6.0f);
+                return v - v * s * clamp(min(k, 4.0f - k), 0.0f, 1.0f);
+            };
+            SetColor(Color(channel(5.0f), channel(3.0f), channel(1.0f), color_.a));
+        }
+    };
+
+    class HotKeyBox : public Button {
+    protected:
+        KeyChord chord_{};
+        KeyChord previous_{};
+        bool capturing_ = false;
+        virtual bool RejectCapture(KeyChord) { return false; }
+    public:
+        ZSignal<KeyChord> ChordChanged;
+        HotKeyBox() : Button(L"输入快捷键") {
+            SetAccessibleName(L"快捷键");
+            SetWidth(200.0f);
+            SetHeight(34.0f);
+            SetCornerRadius(6.0f);
+            Connect(Clicked, [this] { BeginRecording(); });
+        }
+        KeyChord GetChord() const { return chord_; }
+        bool Recording() const { return capturing_; }
+        void BeginRecording() {
+            if (capturing_) return;
+            previous_ = chord_;
+            capturing_ = true;
+            SetText(L"...");
+            SetToolTip(L"请按下快捷键，Esc 取消");
+        }
+        void CancelRecording() {
+            if (!capturing_) return;
+            capturing_ = false;
+            chord_ = previous_;
+            SetChord(chord_);
+        }
+        void SetChord(KeyChord chord) {
+            chord_ = chord;
+            if (!chord.key) SetText(L"输入快捷键");
+            else {
+                std::wstring text;
+                if (chord.ctrl) text += L"Ctrl + ";
+                if (chord.alt) text += L"Alt + ";
+                if (chord.shift) text += L"Shift + ";
+                wchar_t name[64]{};
+                const LONG scan = (LONG)MapVirtualKeyW((UINT)chord.key, MAPVK_VK_TO_VSC_EX);
+                if (GetKeyNameTextW(((scan & 255) << 16) | ((scan & 0xff00) ? 1 << 24 : 0), name, 64))
+                    text += name;
+                else text += std::to_wstring(chord.key);
+                SetText(text);
+            }
+            ChordChanged.Fire(chord_);
+        }
+        void OnBlur() override {
+            if (capturing_) CancelRecording();
+            Button::OnBlur();
+        }
+        void OnKeyDown(WPARAM key, LPARAM flags) override {
+            if (!capturing_) return;
+            if (key == VK_ESCAPE) {
+                CancelRecording();
+                return;
+            }
+            if (key == VK_CONTROL || key == VK_MENU || key == VK_SHIFT ||
+                (flags & ((LPARAM)1 << 30))) return;
+            KeyChord next;
+            if (key != VK_BACK && key != VK_DELETE)
+                next = { (int)key, GetKeyState(VK_CONTROL) < 0,
+                    GetKeyState(VK_MENU) < 0, GetKeyState(VK_SHIFT) < 0 };
+            if (RejectCapture(next)) return;
+            capturing_ = false;
+            SetChord(next);
+        }
+    };
+
+    class ShortcutRecorder : public HotKeyBox {
+    protected:
+        bool RejectCapture(KeyChord chord) override {
+            if (chord.key && Accept && !Accept(chord)) {
+                Rejected.Fire(chord);
+                return true;
+            }
+            return false;
+        }
+    public:
+        std::function<bool(KeyChord)> Accept;
+        ZSignal<KeyChord> Rejected;
+        ShortcutRecorder() = default;
+    };
+
+    class AutoCompleteBox : public ComboBox {
+    public:
+        ZSignal<std::wstring> Submitted;
+        AutoCompleteBox() {
+            SetEditable(true);
+            SetFilterEnabled(true);
+            SetHeight(36.0f);
+        }
+        void SetSuggestions(const std::vector<std::wstring>& values) {
+            const auto keep = GetEditText();
+            SetItems(values);
+            SetEditText(keep);
+        }
+        void OnKeyDown(WPARAM key, LPARAM args) override {
+            ComboBox::OnKeyDown(key, args);
+            if (key == VK_RETURN) Submitted.Fire(GetEditText());
+        }
+    };
+
+    class SearchBox : public RowBox {
+        std::shared_ptr<AutoCompleteBox> editor_ = std::make_shared<AutoCompleteBox>();
+        std::vector<std::wstring> history_;
+    public:
+        ZSignal<std::wstring> Search;
+        ZSignal<> Cleared;
+        SearchBox() {
+            SetHeight(36.0f);
+            SetSpacing(6.0f);
+            editor_->SetPlaceholder(L"搜索");
+            editor_->SetAccessibleName(L"搜索");
+            editor_->SetFillWidth(true);
+            auto submit = std::make_shared<Button>(L"搜索");
+            auto clear = std::make_shared<Button>(L"×");
+            submit->SetAutoSizeToText(false);
+            clear->SetAutoSizeToText(false);
+            submit->SetWidth(72.0f);
+            clear->SetWidth(36.0f);
+            clear->SetAccessibleName(L"清空");
+            AddChild(editor_);
+            AddChild(submit);
+            AddChild(clear);
+            Connect(editor_->Submitted, [this](const std::wstring&) { Submit(); });
+            Connect(submit->Clicked, [this] { Submit(); });
+            Connect(clear->Clicked, [this] { Clear(); });
+        }
+        Size MeasureOverride(const Size& available) override {
+            Size desired = RowBox::MeasureOverride(available);
+            if (available.width != FLT_MAX)
+                desired.width = min(desired.width, available.width);
+            return desired;
+        }
+        void SetQuery(const std::wstring& text) { editor_->SetEditText(text); }
+        std::wstring GetQuery() const { return editor_->GetEditText(); }
+        const std::vector<std::wstring>& History() const { return history_; }
+        void Clear() {
+            SetQuery(L"");
+            Cleared.Fire();
+        }
+        void ClearHistory() {
+            history_.clear();
+            editor_->SetSuggestions(history_);
+        }
+        void Submit() {
+            const auto text = GetQuery();
+            if (text.empty()) return;
+            std::erase(history_, text);
+            history_.insert(history_.begin(), text);
+            if (history_.size() > 20) history_.resize(20);
+            editor_->SetSuggestions(history_);
+            Search.Fire(text);
+        }
+    };
+
+    class ColorPalette : public RowBox {
+        std::vector<Color> colors_;
+        std::vector<std::shared_ptr<Button>> swatches_;
+        int selected_ = -1;
+    public:
+        ZSignal<Color> ColorChanged;
+        void SetColors(std::vector<Color> colors,
+                       const std::vector<std::wstring>& names = {}) {
+            ClearChildren();
+            swatches_.clear();
+            colors_ = std::move(colors);
+            selected_ = -1;
+            SetSpacing(4.0f);
+            for (size_t i = 0; i < colors_.size(); ++i) {
+                const Color c = colors_[i];
+                auto swatch = std::make_shared<Button>();
+                swatch->SetText(L"");
+                swatch->SetWidth(32.0f);
+                swatch->SetHeight(32.0f);
+                swatch->SetAutoSizeToText(false);
+                const std::wstring name = i < names.size() ? names[i] : std::to_wstring(i + 1);
+                swatch->SetToolTip(name);
+                swatch->SetAccessibleName(name);
+                swatch->SetColors(c, c, c);
+                swatch->SetTextColor(c.r * 0.299f + c.g * 0.587f + c.b * 0.114f > 0.5f
+                    ? Color(0.0f, 0.0f, 0.0f, 1.0f) : Color(1.0f, 1.0f, 1.0f, 1.0f));
+                Connect(swatch->Clicked, [this, i] { Select((int)i); });
+                swatches_.push_back(swatch);
+                AddChild(swatch);
+            }
+        }
+        int Selected() const { return selected_; }
+        void Select(int index) {
+            if (index < 0 || index >= (int)colors_.size() || index == selected_) return;
+            if (selected_ >= 0) swatches_[(size_t)selected_]->SetText(L"");
+            selected_ = index;
+            swatches_[(size_t)index]->SetText(L"\u2713");
+            ColorChanged.Fire(colors_[(size_t)index]);
+        }
+    };
+
+    class TagInput : public ColumnBox {
+        class Entry : public TextBox {
+        public:
+            ZSignal<> RemoveLast;
+            void OnKeyDown(WPARAM key, LPARAM flags) override {
+                if (!IsFocused() || !IsEffectivelyEnabled()) return;
+                if ((key == VK_RETURN || key == VK_BACK) && IsComposing()) return;
+                if (key == VK_BACK && !IsReadOnly() && GetText().empty() &&
+                    !(GetKeyState(VK_CONTROL) & 0x8000)) {
+                    RemoveLast.Fire();
+                    return;
+                }
+                TextBox::OnKeyDown(key, flags);
+            }
+        };
+        std::shared_ptr<Entry> entry_ = std::make_shared<Entry>();
+        std::shared_ptr<GridLayout> tags_ = std::make_shared<GridLayout>();
+        std::vector<std::wstring> values_;
+        size_t limit_ = 0;
+        size_t revision_ = 0;
+        static std::wstring Trim(const std::wstring& value) {
+            constexpr const wchar_t* space = L" \r\n\t\u3000";
+            const size_t start = value.find_first_not_of(space);
+            return start == std::wstring::npos ? L"" :
+                value.substr(start, value.find_last_not_of(space) - start + 1);
+        }
+        void Rebuild() {
+            ClearChildren();
+            tags_->ClearChildren();
+            tags_->SetColumnCount(2);
+            tags_->SetRowCount(max(1, ((int)values_.size() + 1) / 2));
+            tags_->SetSpacing(6.0f, 6.0f);
+            tags_->SetColumnStretch(0, 1.0f);
+            tags_->SetColumnStretch(1, 1.0f);
+            for (size_t index = 0; index < values_.size(); ++index) {
+                const auto& value = values_[index];
+                auto tag = std::make_shared<Tag>(value);
+                tag->SetWidth(0.0f);
+                tag->SetFillWidth(true);
+                tag->SetAccessibleName(value);
+                tag->SetEnabled(!entry_->IsReadOnly());
+                Connect(tag->Removed, [this, value] {
+                    if (!entry_->IsReadOnly() && entry_->IsEffectivelyEnabled())
+                        RemoveTag(value);
+                });
+                tags_->AddChild(tag, (int)index / 2, (int)index % 2, 1, 1);
+            }
+            tags_->SetVisible(!values_.empty());
+            if (!values_.empty()) AddChild(tags_);
+            AddChild(entry_);
+        }
+        bool Accept(const std::wstring& value) const {
+            return !value.empty() && (!limit_ || values_.size() < limit_) &&
+                std::find(values_.begin(), values_.end(), value) == values_.end();
+        }
+        void Notify() {
+            ++revision_;
+            TagsChanged.Fire(values_);
+        }
+    public:
+        ZSignal<std::vector<std::wstring>> TagsChanged;
+        TagInput() {
+            SetSpacing(6.0f);
+            SetWidth(0.0f);
+            SetFillWidth(true);
+            tags_->SetColumnCount(2);
+            tags_->SetRowCount(1);
+            tags_->SetSpacing(6.0f, 6.0f);
+            tags_->SetColumnStretch(0, 1.0f);
+            tags_->SetColumnStretch(1, 1.0f);
+            tags_->SetVisible(false);
+            entry_->SetWidth(0.0f);
+            entry_->SetFillWidth(true);
+            entry_->SetAccessibleName(L"标签");
+            AddChild(tags_);
+            AddChild(entry_);
+            Connect(entry_->ReturnPressed, [this] { Commit(); });
+            Connect(entry_->RemoveLast, [this] {
+                if (!values_.empty()) RemoveTag(values_.back());
+            });
+            Connect(entry_->TextChanged, [this](const std::wstring&) {
+                for (auto* child : GetChildren()) {
+                    if (dynamic_cast<Tag*>(child)) child->SetEnabled(!entry_->IsReadOnly());
+                }
+            });
+        }
+        std::shared_ptr<TextBox> GetEditor() const { return entry_; }
+        const std::vector<std::wstring>& GetTags() const { return values_; }
+        bool SetMaxTags(size_t count) {
+            if (count && count < values_.size()) return false;
+            limit_ = count;
+            return true;
+        }
+        bool SetTags(std::vector<std::wstring> values) {
+            if (limit_ && values.size() > limit_) return false;
+            std::unordered_set<std::wstring> seen;
+            for (auto& value : values) {
+                value = Trim(value);
+                if (value.empty() || !seen.insert(value).second) return false;
+            }
+            if (values == values_) return true;
+            values_ = std::move(values);
+            Rebuild();
+            Notify();
+            return true;
+        }
+        bool AddTag(const std::wstring& text) {
+            const auto value = Trim(text);
+            if (!Accept(value)) return false;
+            values_.push_back(value);
+            Rebuild();
+            Notify();
+            return true;
+        }
+        bool RemoveTag(const std::wstring& text) {
+            auto it = std::find(values_.begin(), values_.end(), Trim(text));
+            if (it == values_.end()) return false;
+            values_.erase(it);
+            Rebuild();
+            Notify();
+            return true;
+        }
+        bool Commit() {
+            if (entry_->IsComposing() || entry_->IsReadOnly() || !entry_->IsEffectivelyEnabled())
+                return false;
+            const auto value = Trim(entry_->GetText());
+            if (!Accept(value)) return false;
+            values_.push_back(value);
+            Rebuild();
+            auto life = lifetime_;
+            auto editor = entry_;
+            const size_t revision = revision_;
+            editor->SetText(L"");
+            if (life->alive.load() && revision_ == revision) Notify();
+            return true;
+        }
+    };
+
+    class EmptyState : public ColumnBox {
+    public:
+        EmptyState(std::wstring title, std::wstring message,
+                   std::wstring action = {}, std::function<void()> retry = {}) {
+            SetSpacing(10.0f);
+            auto heading = std::make_shared<Label>(title);
+            auto font = heading->GetEffectiveFontSpec();
+            font.size += 3.0f;
+            font.weight = DWRITE_FONT_WEIGHT_SEMI_BOLD;
+            heading->SetFont(font);
+            AddChild(heading);
+            auto description = std::make_shared<Label>(message);
+            description->SetTextOverflow(Label::TextOverflow::Wrap);
+            AddChild(description);
+            if (retry && !action.empty()) {
+                auto button = std::make_shared<Button>(action);
+                Connect(button->Clicked, std::move(retry));
+                AddChild(button);
+            }
+        }
+    };
+
+    class Stepper : public RowBox {
+        std::vector<std::shared_ptr<Button>> steps_;
+        int current_ = 0;
+        void Refresh() {
+            const auto& theme = ThemeManager::AppTheme();
+            for (int i = 0; i < (int)steps_.size(); ++i) {
+                auto& button = steps_[(size_t)i];
+                const bool selected = i == current_;
+                Color normal = selected ? theme.Get(ThemeRole::Accent)
+                    : theme.Get(ThemeRole::Control);
+                if (!selected) normal.a = min(normal.a, 0.58f);
+                Color hover = selected ? theme.Get(ThemeRole::AccentHover)
+                    : theme.Get(ThemeRole::Accent);
+                if (!selected) hover.a = 0.16f;
+                Color pressed = selected ? theme.Get(ThemeRole::AccentPressed)
+                    : theme.Get(ThemeRole::Accent);
+                if (!selected) pressed.a = 0.26f;
+                button->SetCornerRadius(6.0f);
+                button->SetColors(normal, hover, pressed);
+                button->SetTextColor(selected ? theme.Get(ThemeRole::TextOnAccent)
+                    : theme.Get(ThemeRole::Text));
+            }
+        }
+    public:
+        ZSignal<int> Changed;
+        explicit Stepper(const std::vector<std::wstring>& names) {
+            SetSpacing(6.0f);
+            for (const auto& name : names) {
+                const int index = (int)steps_.size();
+                auto button = std::make_shared<Button>(
+                    std::to_wstring(index + 1) + L". " + name);
+                button->SetHeight(32.0f);
+                Connect(button->Clicked, [this, index] { Select(index); });
+                steps_.push_back(button);
+                AddChild(button);
+            }
+            Refresh();
+        }
+        int Current() const { return steps_.empty() ? -1 : current_; }
+        bool Select(int index) {
+            if (index < 0 || index >= (int)steps_.size() || current_ == index) return false;
+            current_ = index;
+            Refresh();
+            Changed.Fire(index);
+            return true;
+        }
+        bool Next() { return Select(current_ + 1); }
+        bool Back() { return Select(current_ - 1); }
+    };
+
+    class ToastStack : public ColumnBox {
+        struct Entry {
+            std::shared_ptr<RowBox> row;
+            ULONGLONG deadline = 0;
+            std::wstring group;
+            std::shared_ptr<InfoBar> text;
+            std::shared_ptr<ProgressBar> progress;
+        };
+        std::vector<Entry> entries_;
+        void DismissRow(RowBox* key) {
+            auto it = std::find_if(entries_.begin(), entries_.end(),
+                [key](const Entry& entry) { return entry.row.get() == key; });
+            if (it == entries_.end()) return;
+            auto row = it->row;
+            entries_.erase(it);
+            RemoveChild(row);
+        }
+    public:
+        ToastStack() { SetSpacing(6.0f); }
+        size_t Count() const { return entries_.size(); }
+        void Push(std::wstring message, InfoLevel level = InfoLevel::Info, int ms = 3500,
+                  std::wstring action = {}, std::function<void()> callback = {},
+                  std::wstring group = {}) {
+            auto row = std::make_shared<RowBox>();
+            row->SetSpacing(6.0f);
+            auto text = std::make_shared<InfoBar>();
+            text->ShowMessage(message, level);
+            text->SetFillWidth(true);
+            row->AddChild(text);
+            auto addButton = [&](const std::wstring& name, std::function<void()> fn) {
+                if (name.empty() && !fn) return;
+                auto button = std::make_shared<Button>(name);
+                Connect(button->Clicked,
+                    [this, key = row.get(), fn = std::move(fn)] {
+                        DismissRow(key);
+                        if (fn) fn();
+                    });
+                row->AddChild(button);
+            };
+            if (callback) addButton(action, std::move(callback));
+            AddChild(row);
+            entries_.push_back({ row, ms > 0 ? GetTickCount64() + (ULONGLONG)ms : 0,
+                std::move(group), text, {} });
+        }
+        void ReportProgress(const std::wstring& group, const std::wstring& message,
+                            float value, std::wstring action = {},
+                            std::function<void()> callback = {}) {
+            if (group.empty() || !std::isfinite(value)) return;
+            auto it = std::find_if(entries_.begin(), entries_.end(),
+                [&](const Entry& entry) { return entry.group == group; });
+            if (it == entries_.end()) {
+                Push(message, InfoLevel::Info, 0, std::move(action), std::move(callback), group);
+                it = entries_.end() - 1;
+            }
+            if (!it->progress) {
+                it->progress = std::make_shared<ProgressBar>();
+                it->progress->SetWidth(96.0f);
+                it->progress->SetHeight(6.0f);
+                it->row->AddChild(it->progress);
+            }
+            it->progress->SetValue(clamp(value, 0.0f, 1.0f));
+            it->text->ShowMessage(message, value >= 1.0f ? InfoLevel::Success : InfoLevel::Info);
+            it->deadline = value >= 1.0f ? GetTickCount64() + 3500 : 0;
+            RequestRepaint();
+        }
+        bool HasActiveAnimation() const override {
+            for (const auto& entry : entries_)
+                if (entry.deadline) return true;
+            return ColumnBox::HasActiveAnimation();
+        }
+        void UpdateAnimation(float dt) override {
+            ColumnBox::UpdateAnimation(dt);
+            const ULONGLONG now = GetTickCount64();
+            for (size_t i = entries_.size(); i-- > 0;) {
+                if (!entries_[i].deadline || now < entries_[i].deadline) continue;
+                auto row = entries_[i].row;
+                entries_.erase(entries_.begin() + (ptrdiff_t)i);
+                RemoveChild(row);
+            }
+        }
+    };
+
+    inline std::shared_ptr<Flyout> TeachingTip(UIElement& anchor,
+        std::wstring title, std::wstring message, std::wstring dismiss = L"知道了") {
+        auto tip = std::make_shared<Flyout>();
+        tip->SetTrigger(FlyoutTrigger::Manual);
+        tip->SetMinSize(240.0f, 100.0f);
+        tip->SetMaxSize(360.0f, 360.0f);
+        tip->SetArrowVisible(true);
+        tip->SetContent(std::make_shared<EmptyState>(
+            std::move(title), std::move(message), std::move(dismiss),
+            [weak = std::weak_ptr<Flyout>(tip)] {
+                if (auto popup = weak.lock()) popup->Hide();
+            }));
+        anchor.SetFlyout(tip);
+        return tip;
+    }
+
+    class NavigationView : public RowBox {
+        struct Entry {
+            std::wstring name;
+            std::shared_ptr<Page> page;
+            int parent = -1;
+            bool expanded = false;
+        };
+        std::vector<Entry> entries_;
+        std::vector<size_t> visible_;
+        std::shared_ptr<TreeView> rail_;
+        std::vector<std::shared_ptr<TreeNode>> nodes_;
+        std::shared_ptr<PageHost> host_ = std::make_shared<PageHost>();
+        size_t current_ = 0;
+        bool IsVisibleEntry(size_t index) const {
+            for (int parent = entries_[index].parent; parent >= 0; parent = entries_[(size_t)parent].parent)
+                if (!entries_[(size_t)parent].expanded) return false;
+            return true;
+        }
+        void RefreshVisibility();
+    public:
+        ZSignal<int> Changed;
+        NavigationView();
+        size_t Selected() const { return current_; }
+        size_t PageCount() const { return entries_.size(); }
+        bool IsPageVisible(size_t index) const {
+            return index < entries_.size() && IsVisibleEntry(index);
+        }
+        void SetExpanded(size_t index, bool expanded);
+        void Select(size_t index);
+        void AddPage(std::wstring name, std::shared_ptr<UIElement> content);
+        bool AddChildPage(size_t parent, std::wstring name,
+                          std::shared_ptr<UIElement> content) {
+            if (parent >= entries_.size() || !content || content->GetParent()) return false;
+            AddPage(std::move(name), std::move(content));
+            entries_.back().parent = (int)parent;
+            RefreshVisibility();
+            InvalidateLayout();
+            return true;
+        }
+        void RemovePage(size_t index);
+    };
 
 } // namespace ZufyUI

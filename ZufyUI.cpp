@@ -5,6 +5,10 @@
 #include "ZufyUIWindowTool.h"
 #include "ZufyUICharts.h"
 #include "ZufyUIDsl.h"
+#include "ZufyUIInput.h"
+#include "ZufyUIProfessional.h"
+#include "ZufyUIDraw.h"
+#include "ZufyUIVector.h"
 #include <cwctype>
 
 using namespace ZufyUI;
@@ -32,7 +36,7 @@ namespace {
         L"首页", L"基础控件", L"输入与滚动", L"嵌套与联动", L"列表视图", L"表格视图",
         L"树形视图", L"树形增强", L"图像", L"多窗口", L"窗口属性", L"页签与单选", L"进度与分割",
         L"多行文本", L"条形图", L"折线图", L"饼图", L"拖放", L"设置卡片", L"主题", L"DSL", L"环境组合", L"原生HWND", L"抽屉",
-        L"布局压力测试", L"弹窗行为", L"右键菜单行", L"全控件总览"
+        L"布局压力测试", L"弹窗行为", L"右键菜单行", L"日期时间选择", L"扩展控件验收", L"全控件总览"
     };
     inline constexpr int kPageCount = (int)(sizeof(kPageNames) / sizeof(kPageNames[0]));
     inline const wchar_t* kPageDescriptions[] = {
@@ -63,6 +67,8 @@ namespace {
         L"复杂布局、极值尺寸和深层嵌套。",
         L"Modal、owner 跟随、首帧和关闭策略。",
         L"横向菜单行、图标、快捷键与子菜单。",
+        L"日期与时间选择的限位、精度和输入交互。",
+        L"集中验收通知、专业控件、停靠与 WebView 适配。",
         L"一页浏览全部控件、容器与窗口组件。",
     };
     static_assert(sizeof(kPageDescriptions) / sizeof(kPageDescriptions[0]) == kPageCount,
@@ -560,6 +566,8 @@ namespace {
         lbl->SetIconSpacing(7.0f);
         lbl->SetFontSize(16.0f);
         lbl->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        lbl->SetTextOverflow(Label::TextOverflow::Wrap);
+        lbl->SetFillWidth(true);
         lbl->SetMargin(Thickness(0, 16, 0, 2));
         col->AddChild(lbl);
     }
@@ -993,6 +1001,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         { L"布局压力测试", Icon::Warning },
         { L"弹窗行为", Icon::Info },
         { L"右键菜单行", Icon::More },
+        { L"日期时间选择", Icon::Calendar },
+        { L"扩展控件验收", Icon::AllApps },
         { L"全控件总览", Icon::AllApps },
     };
     static_assert(sizeof(navItems) / sizeof(navItems[0]) == kPageCount,
@@ -1532,6 +1542,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             buttonGrid->AddChild(noWriteNoOpen, 2, 1);
             col->AddChild(buttonGrid);
             col->AddChild(dropStatus);
+            auto split = std::make_shared<SplitButton>(L"保存");
+            split->SetDropItems({ L"另存为", L"导出副本", L"取消" });
+            auto splitStatus = std::make_shared<Label>(L"SplitButton：主按钮点击，箭头只开菜单");
+            split->Clicked.connect([splitStatus]() { splitStatus->SetText(L"SplitButton：主命令已执行"); });
+            split->DropSelected.connect([splitStatus](int i) {
+                splitStatus->SetText(L"SplitButton：菜单项 #" + std::to_wstring(i));
+            });
+            col->AddChild(ZRow(split, splitStatus).spacing(10.0f).shared());
         }
 
         AddSection(col, L"开关与勾选");
@@ -1555,6 +1573,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                      .on<&::ZufyUI::Slider::ValueChanged>([progress](float v) { progress->SetValue(v); }),
             progress
         ).spacing(12.0f).shared());
+        auto range = std::make_shared<RangeSlider>(25.0f, 75.0f);
+        range->SetFillWidth(true);
+        range->SetWidth(240.0f);
+        auto rangeLabel = std::make_shared<Label>(L"范围：25 – 75");
+        range->RangeChanged.connect([rangeLabel](float low, float high) {
+            rangeLabel->SetText(L"范围：" + std::to_wstring((int)std::round(low)) +
+                L" – " + std::to_wstring((int)std::round(high)));
+        });
+        col->AddChild(ZRow(range, rangeLabel).spacing(10.0f).shared());
 
         AddSection(col, L"下拉框");
         auto combo1 = ZCombo().placeholder(L"请选择").with(&ComboBox::SetMaxVisibleItems, 5)
@@ -1577,6 +1604,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZLbl(L"可编辑过滤下拉"),
             filterCombo
         ).spacing(10.0f).shared());
+        auto previewCombo = ZCombo().items({ L"键盘预览 A", L"键盘预览 B", L"键盘预览 C" })
+            .shared();
+        previewCombo->SetPreviewSelection(true);
+        auto previewStatus = std::make_shared<Label>(L"预览模式：方向键预览，Enter 提交，Esc 取消");
+        previewCombo->DropDownOpened.connect([previewStatus]() {
+            previewStatus->SetText(L"预览模式：正在浏览候选项");
+        });
+        col->AddChild(ZRow(previewCombo, previewStatus).spacing(10.0f).shared());
 
         AddSection(col, L"卡片与阴影");
         auto cardShadow = ZCard().padding(12.0f)
@@ -1663,7 +1698,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         filterColumn->AddChild(filterTitle);
         auto filterGrid = std::make_shared<GridLayout>();
         filterGrid->SetColumnCount(2);
-        filterGrid->SetRowCount(2);
+        filterGrid->SetRowCount(3);
         filterGrid->SetSpacing(12.0f, 10.0f);
         filterGrid->SetColumnStretch(0, 1.0f);
         filterGrid->SetColumnStretch(1, 1.0f);
@@ -1687,10 +1722,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto coloredPlaceholder = ZTxt().placeholder(L"彩色占位")
             .with(&TextBox::SetPlaceholderColor, ThemeColor(ThemeRole::Danger));
         coloredPlaceholder->SetFillWidth(true);
+        auto clearBox = ZTxt(L"点击右侧 × 清空")
+            .with(&TextBox::SetClearButtonEnabled, true);
+        clearBox->SetFillWidth(true);
         addField(L"仅允许数字", filterBox, 0, 0);
         addField(L"只读", readOnlyBox.shared(), 0, 1);
         addField(L"密码与显隐", passwordBox.shared(), 1, 0);
         addField(L"自定义占位色", coloredPlaceholder.shared(), 1, 1);
+        addField(L"清除按钮", clearBox.shared(), 2, 0);
         filterColumn->AddChild(filterGrid);
         filterCard->SetLayout(filterColumn);
         col->AddChild(filterCard);
@@ -3188,6 +3227,78 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         }
         col->AddChild(richRef.shared());
 
+        auto addTextExtension = [&](const std::wstring& title, const std::wstring& hint,
+                                    const std::shared_ptr<UIElement>& control) {
+            auto card = std::make_shared<Card>();
+            card->SetPadding(14.0f);
+            auto body = std::make_shared<ColumnBox>();
+            body->SetSpacing(8.0f);
+            auto heading = std::make_shared<Label>(title);
+            heading->SetFontSize(15.0f);
+            heading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            auto note = std::make_shared<Label>(hint);
+            note->SetFontSize(12.0f);
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            note->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+            body->AddChild(heading);
+            body->AddChild(note);
+            body->AddChild(control);
+            card->SetContent(body);
+            col->AddChild(card);
+        };
+
+        auto codeEditor = std::make_shared<CodeEditor>();
+        codeEditor->SetHeight(170.0f);
+        codeEditor->SetFillWidth(true);
+        codeEditor->SetPlainText(
+            L"// CodeEditor：语法着色、当前行与选择态\n"
+            L"int main() {\n"
+            L"    const int value = 42;\n"
+            L"    return value;\n"
+            L"}");
+        addTextExtension(L"CodeEditor",
+            L"多行代码编辑：关键字、字符串、数字、注释分色，当前行与选区亮度独立。",
+            codeEditor);
+
+        auto logViewer = std::make_shared<LogViewer>();
+        logViewer->SetHeight(120.0f);
+        logViewer->SetFillWidth(true);
+        logViewer->Append(L"编辑器已创建", InfoLevel::Success);
+        logViewer->Append(L"语法服务就绪", InfoLevel::Info);
+        logViewer->Append(L"示例警告：配置项已回退", InfoLevel::Warning);
+        addTextExtension(L"LogViewer",
+            L"多行日志视图：级别着色、筛选、尾部跟随与保留数量均由调用方控制。",
+            logViewer);
+
+        auto markdownView = std::make_shared<MarkdownView>();
+        markdownView->SetHeight(150.0f);
+        markdownView->SetFillWidth(true);
+        markdownView->SetMarkdown(
+            L"# MarkdownView\n\n- **粗体** 与 *斜体*\n- `inline code`\n"
+            L"- [链接](https://example.com)\n\n```\ncode fence\n```");
+        addTextExtension(L"MarkdownView",
+            L"只读 Markdown：标题、强调、链接、行内代码与围栏代码。"
+            L"可复制的嵌套只读 TextEdit 已登记为 TODO。",
+            markdownView);
+
+        auto markdownEditor = std::make_shared<MarkdownEditor>();
+        markdownEditor->SetHeight(170.0f);
+        markdownEditor->SetFillWidth(true);
+        markdownEditor->SetMarkdown(L"# MarkdownEditor\n\n- 指令式 API\n- Provider\n`DrawSurface`");
+        addTextExtension(L"MarkdownEditor",
+            L"Markdown 编辑与预览切换；内容由调用方直接写入。",
+            markdownEditor);
+
+        auto terminal = std::make_shared<TerminalView>();
+        terminal->SetHeight(130.0f);
+        terminal->SetFillWidth(true);
+        terminal->WriteLine(L"$ zufyui --release");
+        terminal->WriteLine(L"build succeeded");
+        terminal->WriteLine(L"tests 16200 / failed 0");
+        addTextExtension(L"TerminalView",
+            L"只读等宽终端视图，继承 TextEdit 选择与复制规则。",
+            terminal);
+
         pageText->SetLayout(ZScroll().fill(true)
                                     .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
@@ -3462,21 +3573,64 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 19);
+        auto addActionGrid = [&](int columns,
+            const std::vector<std::pair<std::wstring, std::function<void()>>>& actions) {
+            auto grid = std::make_shared<GridLayout>();
+            grid->SetFillWidth(true);
+            grid->SetColumnCount(columns);
+            grid->SetRowCount(max(1, ((int)actions.size() + columns - 1) / columns));
+            grid->SetSpacing(8.0f, 8.0f);
+            for (int c = 0; c < columns; ++c) grid->SetColumnStretch(c, 1.0f);
+            for (int index = 0; index < (int)actions.size(); ++index) {
+                auto button = std::make_shared<Button>(actions[(size_t)index].first);
+                button->SetWidth(0.0f);
+                button->SetFillWidth(true);
+                button->SetHeight(36.0f);
+                button->Clicked.connect(actions[(size_t)index].second);
+                grid->AddChild(button, index / columns, index % columns, 1, 1);
+            }
+            col->AddChild(grid);
+        };
 
 
         AddSection(col, L"主题系统：切换浅色 / 深色 / 高对比度（也可模拟系统主题变化）");
-        col->AddChild(ZRow(
-            ZBtn(L"浅色").on<&Button::Clicked>([]() { ThemeManager::SetLightAppTheme(); }),
-            ZBtn(L"深色").on<&Button::Clicked>([]() { ThemeManager::SetDarkAppTheme(); }),
-            ZBtn(L"高对比度").on<&Button::Clicked>([]() { ThemeManager::SetAppTheme(Theme::HighContrast()); }),
-            ZBtn(L"模拟系统:深色").on<&Button::Clicked>([]() { ThemeManager::DebugForceSystemTheme(true, true, false); }),
-            ZBtn(L"模拟系统:高对比度").on<&Button::Clicked>([]() { ThemeManager::DebugForceSystemTheme(true, false, true); }),
-            ZBtn(L"关闭模拟").on<&Button::Clicked>([]() { ThemeManager::DebugForceSystemTheme(false, false, false); })
-        ).spacing(8.0f).shared());
+        addActionGrid(3, {
+            { L"浅色", []() { ThemeManager::SetLightAppTheme(); } },
+            { L"深色", []() { ThemeManager::SetDarkAppTheme(); } },
+            { L"高对比度", []() { ThemeManager::SetAppTheme(Theme::HighContrast()); } },
+            { L"模拟系统:深色", []() { ThemeManager::DebugForceSystemTheme(true, true, false); } },
+            { L"模拟系统:高对比度", []() { ThemeManager::DebugForceSystemTheme(true, false, true); } },
+            { L"关闭模拟", []() { ThemeManager::DebugForceSystemTheme(false, false, false); } }
+        });
 
         AddSection(col, L"StyleProvider v2：默认 Fluent / 厂商渐变 / Gallery / 紧凑主题（只换绘制值，不改交互与布局）");
         auto vendor = MakeShowcaseProvider(false);
         auto gallery = MakeShowcaseProvider(true);
+        struct PaintDemoProvider final : StyleProvider {
+            StyleSnapshot ResolveResources(const StyleQuery& query) const override {
+                StyleSnapshot out;
+                if (query.element && query.element->HasStyleClass(L"paint-demo-text"))
+                    out.Set(StyleTokens::TextColor, Color::FromArgb(255, 255, 255, 255));
+                return out;
+            }
+            bool PaintOverride(const StylePaintContext& context,
+                               StylePaintLayer layer) const override {
+                if (layer != StylePaintLayer::Background || !context.query.element ||
+                    !context.query.element->HasStyleClass(L"paint-demo"))
+                    return false;
+                StyleFill fill = StyleFill::Radial(0.35f, 0.25f, 0.85f, 0.85f, {
+                    { 0.0f, Color::FromArgb(235, 48, 145, 220) },
+                    { 0.55f, Color::FromArgb(225, 82, 74, 190) },
+                    { 1.0f, Color::FromArgb(230, 20, 28, 56) }
+                });
+                PaintStyleFill(context.renderTarget, context.bounds,
+                    StyleCorners(14.0f), fill, 1.0f);
+                StrokeStyleBorder(context.renderTarget, context.bounds,
+                    StyleCorners(14.0f), Color::FromArgb(180, 255, 255, 255), 1.5f);
+                return true;
+            }
+        };
+        auto paintDemo = std::make_shared<PaintDemoProvider>();
         auto compact = std::make_shared<StyleSheetProvider>();
         {
             auto& button = compact->AddResourceRule(L"Button");
@@ -3493,21 +3647,206 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             list.SetFill(StyleTokens::RowHoverFill,
                 StyleFill::Solid(Color::FromArgb(70, 255, 255, 255)));
         }
-        col->AddChild(ZRow(
-            ZBtn(L"默认 Fluent").on<&Button::Clicked>([&win]() {
-                win.ClearStyleProvider();
-            }),
-            ZBtn(L"厂商渐变").on<&Button::Clicked>([&win, vendor]() {
-                win.SetStyleProvider(vendor);
-            }),
-            ZBtn(L"Gallery 全控件").on<&Button::Clicked>([&win, navList, gallery]() {
+        addActionGrid(3, {
+            { L"默认 Fluent", [&win]() { win.ClearStyleProvider(); } },
+            { L"厂商渐变", [&win, vendor]() { win.SetStyleProvider(vendor); } },
+            { L"Gallery 全控件", [&win, navList, gallery]() {
                 win.SetStyleProvider(gallery);
                 navList->SetSelectedIndex(kPageCount - 1);
-            }),
-            ZBtn(L"紧凑黑色").on<&Button::Clicked>([&win, compact]() {
-                win.SetStyleProvider(compact);
-            })
-        ).spacing(8.0f).shared());
+            } },
+            { L"紧凑黑色", [&win, compact]() { win.SetStyleProvider(compact); } },
+            { L"第三层：自定义绘制", [&win, paintDemo]() { win.SetStyleProvider(paintDemo); } }
+        });
+        auto paintCard = std::make_shared<Card>();
+        paintCard->AddStyleClass(L"paint-demo");
+        paintCard->SetUseCache(false);
+        paintCard->SetHeight(96.0f);
+        auto paintLabel = std::make_shared<Label>(L"PaintOverride：径向渐变 + 自定义背景绘制");
+        paintLabel->AddStyleClass(L"paint-demo-text");
+        paintCard->SetContent(paintLabel);
+        col->AddChild(paintCard);
+
+        AddSection(col, L"社区指令式扩展：表单 / 数据与文档 / 专业控件 / 可编程图层绘制");
+        auto communityTabs = std::make_shared<TabView>();
+        communityTabs->SetFillWidth(true);
+        communityTabs->SetHeight(590.0f);
+
+        auto formDemo = std::make_shared<ColumnBox>();
+        formDemo->SetSpacing(10.0f);
+        formDemo->SetMargin(Thickness(12.0f));
+        auto formGrid = std::make_shared<GridLayout>();
+        formGrid->SetFillWidth(true);
+        formGrid->SetColumnCount(2);
+        formGrid->SetRowCount(1);
+        formGrid->SetColumnStretch(0, 1.0f);
+        formGrid->SetColumnStretch(1, 1.0f);
+        formGrid->SetRowStretch(0, 1.0f);
+        formGrid->SetSpacing(12.0f, 10.0f);
+
+        auto scheduleCard = std::make_shared<Card>();
+        scheduleCard->SetPadding(16.0f);
+        auto schedule = std::make_shared<ColumnBox>();
+        schedule->SetSpacing(10.0f);
+        auto scheduleTitle = std::make_shared<Label>(L"日程与提醒");
+        scheduleTitle->SetFontSize(18.0f);
+        scheduleTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        schedule->AddChild(scheduleTitle);
+        auto scheduleHint = std::make_shared<Label>(L"日期与时间采用一致的表单层级；时间按钮会在 Flyout 中显示大号预览。");
+        scheduleHint->SetFontSize(12.0f);
+        scheduleHint->SetTextOverflow(Label::TextOverflow::Wrap);
+        scheduleHint->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        schedule->AddChild(scheduleHint);
+        schedule->AddChild(std::make_shared<DatePicker>());
+        schedule->AddChild(std::make_shared<TimePicker>());
+        auto email = std::make_shared<FormField>(L"demo.email", L"通知邮箱", L"请输入邮箱");
+        email->SetHelpText(L"仅在保存后发送一条测试提醒。");
+        email->GetEditor()->SetPlaceholder(L"name@example.com");
+        schedule->AddChild(email);
+        auto shortcut = std::make_shared<ShortcutRecorder>();
+        shortcut->SetChord({ 'K', true, false, false });
+        schedule->AddChild(shortcut);
+        auto toasts = std::make_shared<ToastStack>();
+        auto toastButton = std::make_shared<Button>(L"保存并显示 Toast");
+        toastButton->Clicked.connect([toasts]() {
+            toasts->Push(L"设置已保存", InfoLevel::Success, 2500);
+        });
+        schedule->AddChild(toastButton);
+        schedule->AddChild(toasts);
+        scheduleCard->SetContent(schedule);
+        formGrid->AddChild(scheduleCard, 0, 0);
+
+        auto styleCard = std::make_shared<Card>();
+        styleCard->SetPadding(16.0f);
+        auto styleForm = std::make_shared<ColumnBox>();
+        styleForm->SetSpacing(8.0f);
+        auto styleTitle = std::make_shared<Label>(L"外观与标签");
+        styleTitle->SetFontSize(18.0f);
+        styleTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        styleForm->AddChild(styleTitle);
+        auto rating = std::make_shared<Rating>(5);
+        rating->SetValue(3);
+        styleForm->AddChild(rating);
+        auto segment = std::make_shared<SegmentedControl>();
+        segment->SetItems({ L"桌面", L"移动", L"网页" });
+        styleForm->AddChild(segment);
+        styleForm->AddChild(std::make_shared<Pagination>(8));
+        styleForm->AddChild(std::make_shared<ColorPicker>());
+        auto search = std::make_shared<SearchBox>();
+        search->SetFillWidth(true);
+        styleForm->AddChild(search);
+        auto tags = std::make_shared<TagInput>();
+        tags->SetMaxTags(6);
+        tags->SetTags({ L"Fluent", L"Provider", L"指令式" });
+        styleForm->AddChild(tags);
+        styleCard->SetContent(styleForm);
+        formGrid->AddChild(styleCard, 0, 1);
+        formDemo->AddChild(formGrid);
+        auto formScroll = std::make_shared<ScrollViewer>();
+        formScroll->SetFillWidth(true);
+        formScroll->SetFillHeight(true);
+        formScroll->SetHorizontalScrollEnabled(false);
+        formScroll->SetHorizontalScrollBarVisibility(ScrollViewer::ScrollBarVisibility::Hidden);
+        formScroll->SetContentMargin(Thickness(0.0f));
+        formScroll->SetContent(formDemo);
+        communityTabs->AddTab(L"表单与输入", formScroll);
+
+        auto dataDemo = std::make_shared<ColumnBox>();
+        dataDemo->SetSpacing(8.0f);
+        dataDemo->SetMargin(Thickness(10.0f));
+        auto gridData = std::make_shared<std::vector<std::vector<std::wstring>>>();
+        *gridData = {
+            { L"连接", L"已就绪", L"12 ms" },
+            { L"缓存", L"刷新中", L"48 ms" },
+            { L"渲染器", L"正常", L"6 ms" }
+        };
+        auto gridSource = std::make_shared<ViewDataSource>();
+        gridSource->rows = 3;
+        gridSource->columns = 3;
+        gridSource->header = [](int col) {
+            return col == 0 ? L"项目" : col == 1 ? L"状态" : L"延迟";
+        };
+        gridSource->read = [gridData](int row, int col) {
+            return gridData->at((size_t)row).at((size_t)col);
+        };
+        gridSource->write = [gridData](int row, int col, const std::wstring& value) {
+            gridData->at((size_t)row).at((size_t)col) = value;
+        };
+        auto demoGrid = std::make_shared<DataGrid>();
+        demoGrid->SetFillWidth(true);
+        demoGrid->SetHeight(170.0f);
+        demoGrid->SetSource(gridSource);
+        demoGrid->SetColumnWidth(0, 210.0f);
+        demoGrid->SetColumnWidth(1, 210.0f);
+        demoGrid->SetColumnWidth(2, 210.0f);
+        dataDemo->AddChild(demoGrid);
+        auto jsonViewer = std::make_shared<JsonViewer>();
+        jsonViewer->SetHeight(150.0f);
+        jsonViewer->SetFillWidth(true);
+        jsonViewer->SetJson(L"{\"theme\":\"Fluent\",\"acrylic\":true,\"layers\":[1,2,3]}");
+        dataDemo->AddChild(jsonViewer);
+        communityTabs->AddTab(L"数据与文档", dataDemo);
+
+        auto professionalDemo = std::make_shared<ColumnBox>();
+        professionalDemo->SetSpacing(8.0f);
+        professionalDemo->SetMargin(Thickness(10.0f));
+        auto diagram = std::make_shared<DiagramCanvas>();
+        diagram->SetHeight(170.0f);
+        diagram->SetFillWidth(true);
+        const int nodeA = diagram->AddNode(L"主题 Provider", 20.0f, 24.0f);
+        const int nodeB = diagram->AddNode(L"控件", 210.0f, 70.0f);
+        const int nodeC = diagram->AddNode(L"渲染", 400.0f, 24.0f);
+        diagram->Link(nodeA, nodeB);
+        diagram->Link(nodeB, nodeC);
+        professionalDemo->AddChild(diagram);
+        communityTabs->AddTab(L"专业控件", professionalDemo);
+
+        auto drawDemo = std::make_shared<ColumnBox>();
+        drawDemo->SetSpacing(8.0f);
+        drawDemo->SetMargin(Thickness(10.0f));
+        auto drawSurface = std::make_shared<DrawSurface>();
+        drawSurface->SetWidth(520.0f);
+        drawSurface->SetHeight(260.0f);
+        drawSurface->AddRoundedRectangle(Rect(0.0f, 0.0f, 520.0f, 260.0f), 18.0f,
+            StyleFill::Linear(0.0f, 0.0f, 1.0f, 1.0f, {
+                { 0.0f, Color::FromArgb(255, 24, 76, 164) },
+                { 0.5f, Color::FromArgb(255, 68, 49, 154) },
+                { 1.0f, Color::FromArgb(255, 122, 37, 108) }
+            }));
+        const uint64_t drawButton = drawSurface->AddRoundedRectangle(
+            Rect(34.0f, 84.0f, 180.0f, 48.0f), 10.0f,
+            StyleFill::Solid(Color::FromArgb(245, 255, 255, 255)));
+        drawSurface->SetLayerFill(drawButton, VisualState::Hover,
+            StyleFill::Solid(Color::FromArgb(255, 255, 204, 102)));
+        drawSurface->SetLayerFill(drawButton, VisualState::Pressed,
+            StyleFill::Solid(Color::FromArgb(255, 255, 174, 54)));
+        drawSurface->SetLayerFill(drawButton, VisualState::Selected,
+            StyleFill::Solid(Color::FromArgb(255, 116, 226, 158)));
+        drawSurface->AddEllipse(Rect(385.0f, 34.0f, 88.0f, 88.0f),
+            StyleFill::Radial(0.35f, 0.28f, 0.75f, 0.75f, {
+                { 0.0f, Color::FromArgb(255, 255, 255, 255) },
+                { 1.0f, Color::FromArgb(70, 255, 255, 255) }
+            }));
+        drawSurface->AddPolygon(Rect(370.0f, 150.0f, 112.0f, 66.0f),
+            { { 56.0f, 0.0f }, { 112.0f, 66.0f }, { 0.0f, 66.0f } },
+            StyleFill::Solid(Color::FromArgb(220, 78, 226, 166)));
+        drawSurface->AddPath(Rect(300.0f, 36.0f, 62.0f, 62.0f),
+            [](ID2D1RenderTarget* rt) {
+                return SvgPathGeometry(rt,
+                    L"M 50 0 L 61 35 L 98 35 L 68 57 L 79 92 L 50 70 L 21 92 L 32 57 L 2 35 L 39 35 Z",
+                    D2D1::RectF(0.0f, 0.0f, 100.0f, 100.0f),
+                    D2D1::RectF(0.0f, 0.0f, 62.0f, 62.0f));
+            }, StyleFill::Solid(Color::FromArgb(245, 255, 229, 143)));
+        drawSurface->AddText(Rect(34.0f, 146.0f, 300.0f, 34.0f),
+            L"DrawSurface：线性/径向渐变、几何图层与状态绘制",
+            FontSpec{}, Color::FromArgb(255, 255, 255, 255));
+        auto drawStatus = std::make_shared<Label>(L"点击左侧白色按钮：Hover → Pressed → Selected");
+        drawSurface->LayerClicked.connect([drawStatus](uint64_t) {
+            drawStatus->SetText(L"LayerClicked：交互图层已选中");
+        });
+        drawDemo->AddChild(drawSurface);
+        drawDemo->AddChild(drawStatus);
+        communityTabs->AddTab(L"图层绘制", drawDemo);
+        col->AddChild(communityTabs);
 
         AddSection(col, L"阴影模式：Filled / Outer / OuterInner（半透明大表面实际效果）");
         col->AddChild(ZLbl(L"三种模式使用相同颜色、偏移和模糊；Outer 挖空内部，OuterInner 再叠加向内渐隐阴影。")
@@ -4744,14 +5083,26 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(hint);
 
         auto logText = std::make_shared<std::wstring>(L"事件日志：尚未打开弹窗。");
-        auto log = std::make_shared<Label>(*logText);
-        log->SetTextOverflow(Label::TextOverflow::Wrap);
+        auto log = std::make_shared<TextEdit>();
         log->SetFillWidth(true);
+        log->SetHeight(140.0f);
+        log->SetReadOnly(true);
+        log->SetShowLineNumbers(false);
+        log->SetWrapMode(TextEdit::WrapMode::WidgetWidth);
+        log->SetPlainText(*logText);
         col->AddChild(log);
 
         auto appendLog = [logText, log](const std::wstring& line) {
             *logText += L"\n" + line;
-            log->SetText(*logText);
+            log->SetPlainText(*logText);
+            int rows = 1;
+            size_t lastLine = 0;
+            for (size_t i = 0; i < logText->size(); ++i) {
+                if ((*logText)[i] == L'\n') { ++rows; lastLine = i + 1; }
+            }
+            log->SetCursorLineColumn(max(0, rows - 1),
+                (int)(logText->size() - lastLine));
+            log->EnsureCursorVisible();
         };
 
         auto popupKeep = std::make_shared<std::vector<std::shared_ptr<Window>>>();
@@ -4769,6 +5120,49 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto open = std::make_shared<Button>(L"打开测试弹窗");
         open->SetFillWidth(true);
         col->AddChild(open);
+
+        // 应用内小浮层：沿用社区 Flyout 的触发、定位、Pin 和生命周期，
+        // 只在现有弹窗行为页保留一个真实“连接设置”场景。
+        auto flyoutAnchor = std::make_shared<Button>(L"连接设置…");
+        auto flyout = std::make_shared<Flyout>();
+        auto flyoutBody = std::make_shared<ColumnBox>();
+        flyoutBody->SetSpacing(8.0f);
+        flyoutBody->AddChild(std::make_shared<Label>(L"连接设置"));
+        auto flyoutAddress = std::make_shared<TextBox>();
+        flyoutAddress->SetText(L"localhost");
+        flyoutAddress->SetPlaceholder(L"主机地址");
+        flyoutAddress->SetFillWidth(true);
+        flyoutBody->AddChild(flyoutAddress);
+        auto flyoutApply = std::make_shared<Button>(L"应用");
+        flyoutApply->Clicked.connect([flyoutAddress, appendLog]() {
+            appendLog(L"连接地址：" + flyoutAddress->GetText());
+        });
+        flyoutBody->AddChild(flyoutApply);
+        flyout->SetContent(flyoutBody);
+        flyout->SetTrigger(FlyoutTrigger::Click);
+        flyout->SetPlacement(FlyoutPlacement::Bottom);
+        flyout->SetAlignment(FlyoutAlignment::Start);
+        flyout->SetPinnable(true);
+        flyout->SetDraggable(true);
+        flyoutAnchor->SetFlyout(flyout);
+        col->AddChild(flyoutAnchor);
+
+        auto taskbarProgress = std::make_shared<TaskbarProgress>(&win);
+        auto taskbarRow = std::make_shared<RowBox>();
+        taskbarRow->SetSpacing(8.0f);
+        auto taskbarStart = std::make_shared<Button>(L"任务栏进度 65%");
+        taskbarStart->Clicked.connect([taskbarProgress]() {
+            taskbarProgress->SetNormal();
+            taskbarProgress->SetValue(65, 100);
+        });
+        auto taskbarPause = std::make_shared<Button>(L"暂停 / 错误演示");
+        taskbarPause->Clicked.connect([taskbarProgress]() { taskbarProgress->SetPaused(); });
+        auto taskbarClear = std::make_shared<Button>(L"清除任务栏进度");
+        taskbarClear->Clicked.connect([taskbarProgress]() { taskbarProgress->Clear(); });
+        taskbarRow->AddChild(taskbarStart);
+        taskbarRow->AddChild(taskbarPause);
+        taskbarRow->AddChild(taskbarClear);
+        col->AddChild(taskbarRow);
 
         open->Connect(open->Clicked, [w = &win, placement, bounds, movable, follow, escape, closable, guard,
                                       popupKeep, retain, appendLog, appIcon]() {
@@ -4937,11 +5331,545 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     mainHost->AddPage(pagePopup);
 
+    auto pageDateTime = std::make_shared<Page>();
+    {
+        auto col = std::make_shared<ColumnBox>();
+        col->SetSpacing(12.0f);
+        col->SetMargin(Thickness(16.0f));
+        AddDemoPageHeader(col, 27);
+        auto intro = std::make_shared<Label>(
+            L"集中验证日期与时间选择：日期支持年/月/日精度和完整上下限；时间支持时/分/秒精度与时间范围。");
+        intro->SetTextOverflow(Label::TextOverflow::Wrap);
+        intro->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        col->AddChild(intro);
+
+        auto makeCard = [](const std::wstring& title, const std::wstring& hint,
+                           const std::shared_ptr<UIElement>& control) {
+            auto card = std::make_shared<Card>();
+            card->SetPadding(16.0f);
+            auto body = std::make_shared<ColumnBox>();
+            body->SetSpacing(10.0f);
+            auto heading = std::make_shared<Label>(title);
+            heading->SetFontSize(17.0f);
+            heading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            body->AddChild(heading);
+            auto note = std::make_shared<Label>(hint);
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            note->SetFontSize(12.0f);
+            note->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+            body->AddChild(note);
+            body->AddChild(control);
+            card->SetContent(body);
+            return card;
+        };
+
+        AddSection(col, L"日期选择");
+        auto dateGrid = std::make_shared<GridLayout>();
+        dateGrid->SetFillWidth(true);
+        dateGrid->SetColumnCount(3);
+        dateGrid->SetRowCount(1);
+        dateGrid->SetSpacing(12.0f, 12.0f);
+        for (int c = 0; c < 3; ++c) dateGrid->SetColumnStretch(c, 1.0f);
+        auto dateDay = std::make_shared<DatePicker>();
+        dateDay->SetDateLimits(2024, 3, 15, 2026, 11, 20);
+        dateDay->SetDate(2025, 6, 18, false);
+        auto dateMonth = std::make_shared<DatePicker>();
+        dateMonth->SetSelectionPrecision(DatePicker::SelectionPrecision::Month);
+        dateMonth->SetDateLimits(2024, 1, 1, 2026, 12, 31);
+        dateMonth->SetDate(2025, 8, 1, false);
+        auto dateYear = std::make_shared<DatePicker>();
+        dateYear->SetSelectionPrecision(DatePicker::SelectionPrecision::Year);
+        dateYear->SetDateLimits(2020, 1, 1, 2035, 12, 31);
+        dateYear->SetDate(2026, 1, 1, false);
+        dateGrid->AddChild(makeCard(L"年 / 月 / 日",
+            L"范围 2024-03-15 至 2026-11-20；越界日期留空，边界翻页禁用，年份标题可键入。", dateDay), 0, 0);
+        dateGrid->AddChild(makeCard(L"只选到月",
+            L"显示 YYYY年MM月，选中月份即提交。", dateMonth), 0, 1);
+        dateGrid->AddChild(makeCard(L"只选到年",
+            L"显示 YYYY年，年份预览中选择或键入后直接提交。", dateYear), 0, 2);
+        col->AddChild(dateGrid);
+
+        AddSection(col, L"时间选择");
+        auto timeGrid = std::make_shared<GridLayout>();
+        timeGrid->SetFillWidth(true);
+        timeGrid->SetColumnCount(3);
+        timeGrid->SetRowCount(1);
+        timeGrid->SetSpacing(12.0f, 12.0f);
+        for (int c = 0; c < 3; ++c) timeGrid->SetColumnStretch(c, 1.0f);
+        auto timeSecond = std::make_shared<TimePicker>();
+        timeSecond->SetTimeLimits(8, 30, 15, 18, 45, 30);
+        timeSecond->SetTime(10, 20, 30, false);
+        auto timeMinute = std::make_shared<TimePicker>();
+        timeMinute->SetSelectionPrecision(TimePicker::SelectionPrecision::Minute);
+        timeMinute->SetTimeLimits(9, 15, 0, 17, 40, 59);
+        timeMinute->SetTime(11, 25, 0, false);
+        auto timeHour = std::make_shared<TimePicker>();
+        timeHour->SetSelectionPrecision(TimePicker::SelectionPrecision::Hour);
+        timeHour->SetTimeLimits(7, 0, 0, 21, 59, 59);
+        timeHour->SetTime(12, 0, 0, false);
+        timeGrid->AddChild(makeCard(L"时 / 分 / 秒",
+            L"范围 08:30:15 至 18:45:30；边界字段错误时拒绝应用。", timeSecond), 0, 0);
+        timeGrid->AddChild(makeCard(L"只选到分",
+            L"显示 HH:MM，仅展开时与分输入框。", timeMinute), 0, 1);
+        timeGrid->AddChild(makeCard(L"只选到时",
+            L"显示 HH时，仅展开小时输入框。", timeHour), 0, 2);
+        col->AddChild(timeGrid);
+        SetScrollablePage(pageDateTime, col);
+    }
+
+    auto pageExtended = std::make_shared<Page>();
+    {
+        auto outer = std::make_shared<ColumnBox>();
+        outer->SetSpacing(12.0f);
+        outer->SetMargin(Thickness(16.0f));
+        AddDemoPageHeader(outer, 28);
+        auto intro = std::make_shared<Label>(
+            L"本页按用途集中验收此前只存在于代码中的指令式能力；每个卡片都可直接操作。");
+        intro->SetTextOverflow(Label::TextOverflow::Wrap);
+        intro->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        outer->AddChild(intro);
+
+        auto tabs = std::make_shared<TabView>();
+        tabs->SetFillWidth(true);
+        tabs->SetHeight(620.0f);
+
+        auto makeCard = [](const std::wstring& title, const std::wstring& hint,
+                           const std::shared_ptr<UIElement>& control) {
+            auto card = std::make_shared<Card>();
+            card->SetPadding(14.0f);
+            auto body = std::make_shared<ColumnBox>();
+            body->SetSpacing(8.0f);
+            auto heading = std::make_shared<Label>(title);
+            heading->SetFontSize(16.0f);
+            heading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            body->AddChild(heading);
+            auto note = std::make_shared<Label>(hint);
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            note->SetFontSize(12.0f);
+            note->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+            body->AddChild(note);
+            body->AddChild(control);
+            card->SetContent(body);
+            return card;
+        };
+        auto makeGrid = [](int columns) {
+            auto grid = std::make_shared<GridLayout>();
+            grid->SetFillWidth(true);
+            grid->SetColumnCount(columns);
+            grid->SetRowCount(1);
+            grid->SetSpacing(10.0f, 10.0f);
+            for (int c = 0; c < columns; ++c) grid->SetColumnStretch(c, 1.0f);
+            return grid;
+        };
+        auto makeScrollPage = [](const std::shared_ptr<ColumnBox>& content) {
+            auto scroll = std::make_shared<ScrollViewer>();
+            scroll->SetFillWidth(true);
+            scroll->SetFillHeight(true);
+            scroll->SetContentMargin(Thickness(10.0f));
+            scroll->SetContent(content);
+            return scroll;
+        };
+
+        // ---------- 输入、反馈与系统能力 ----------
+        auto feedbackCol = std::make_shared<ColumnBox>();
+        feedbackCol->SetSpacing(10.0f);
+        auto feedbackGrid1 = makeGrid(2);
+        {
+            auto notification = std::make_shared<Notification>();
+            auto info = std::make_shared<InfoBar>();
+            auto strip = std::make_shared<ColumnBox>();
+            strip->SetSpacing(6.0f);
+            auto enqueue = std::make_shared<Button>(L"发送通知");
+            enqueue->Clicked.connect([notification]() {
+                notification->Enqueue(L"通知队列：设置已同步", InfoLevel::Success, 3000);
+            });
+            auto infoButton = std::make_shared<Button>(L"显示 InfoBar");
+            infoButton->Clicked.connect([info]() {
+                info->ShowMessage(L"InfoBar：这是可关闭的状态提示", InfoLevel::Warning);
+            });
+            auto closableButton = std::make_shared<Button>(L"切换关闭能力");
+            auto closable = std::make_shared<bool>(true);
+            closableButton->Clicked.connect([info, notification, closable, closableButton]() {
+                *closable = !*closable;
+                info->SetClosable(*closable);
+                notification->SetClosable(*closable);
+                closableButton->SetText(*closable ? L"关闭能力：开" : L"关闭能力：关");
+            });
+            strip->AddChild(notification);
+            strip->AddChild(info);
+            strip->AddChild(enqueue);
+            strip->AddChild(infoButton);
+            strip->AddChild(closableButton);
+            feedbackGrid1->AddChild(makeCard(L"Notification / InfoBar",
+                L"点击两个按钮：通知会按队列展示，InfoBar 可切换级别。", strip), 0, 0);
+        }
+        {
+            auto status = std::make_shared<Label>(L"Breadcrumb：尚未导航");
+            auto crumb = std::make_shared<Breadcrumb>();
+            crumb->SetPathString(L"C:\\project\\ZufyUI\\docs");
+            crumb->SetEditable(true);
+            crumb->SetPathValidator([](const std::wstring& value) {
+                std::error_code error;
+                return !value.empty() && std::filesystem::exists(value, error) && !error;
+            });
+            crumb->PathChanged.connect([status](const std::wstring& path) {
+                status->SetText(L"路径：" + path);
+            });
+            crumb->Navigate.connect([status](int index) {
+                status->SetText(L"Breadcrumb 点击索引：" + std::to_wstring(index));
+            });
+            auto skeleton = std::make_shared<Skeleton>();
+            skeleton->SetWidth(180.0f);
+            skeleton->SetHeight(20.0f);
+            auto stack = std::make_shared<ColumnBox>();
+            stack->SetSpacing(8.0f);
+            stack->AddChild(crumb); stack->AddChild(status); stack->AddChild(skeleton);
+            feedbackGrid1->AddChild(makeCard(L"Breadcrumb / Skeleton",
+                L"点击路径右侧空白进入地址编辑，回车提交；不存在路径显示错误态。骨架条持续呼吸。", stack), 0, 1);
+        }
+        feedbackCol->AddChild(feedbackGrid1);
+
+        auto feedbackGrid2 = makeGrid(2);
+        {
+            auto navigation = std::make_shared<NavigationView>();
+            navigation->SetHeight(170.0f);
+            navigation->AddPage(L"概览", std::make_shared<Label>(L"NavigationView / 概览"));
+            navigation->AddPage(L"设置", std::make_shared<Label>(L"NavigationView / 设置"));
+            navigation->AddChildPage(0, L"子页面", std::make_shared<Label>(L"嵌套子页面"));
+            feedbackGrid2->AddChild(makeCard(L"NavigationView / TreeView 按钮模式",
+                L"左侧为无表头/无网格的树形按钮列表，点击页面切换；可展开子页面。", navigation), 0, 0);
+        }
+        feedbackCol->AddChild(feedbackGrid2);
+
+        auto feedbackGrid3 = makeGrid(2);
+        {
+            auto state = std::make_shared<EmptyState>(L"没有匹配结果",
+                L"EmptyState 支持标题、说明与一个操作按钮。", L"重试", []() {});
+            feedbackGrid3->AddChild(makeCard(L"EmptyState",
+                L"空状态排版应清晰，重试按钮可点击。", state), 0, 0);
+        }
+        {
+            auto stepper = std::make_shared<Stepper>(std::vector<std::wstring>{
+                L"账号", L"验证", L"完成" });
+            auto status = std::make_shared<Label>(L"当前步骤：0");
+            stepper->Changed.connect([status](int index) {
+                status->SetText(L"当前步骤：" + std::to_wstring(index));
+            });
+            auto tipAnchor = std::make_shared<Button>(L"打开 TeachingTip");
+            auto tip = TeachingTip(*tipAnchor, L"新手提示", L"TeachingTip 是有箭头的可交互浮层。");
+            tipAnchor->Clicked.connect([tip]() { tip->ShowInteractive(); });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(stepper); body->AddChild(status); body->AddChild(tipAnchor);
+            feedbackGrid3->AddChild(makeCard(L"Stepper / TeachingTip",
+                L"步骤按钮应高亮切换；TeachingTip 应贴近按钮显示并可关闭。", body), 0, 1);
+        }
+        feedbackCol->AddChild(feedbackGrid3);
+
+        auto feedbackGrid4 = makeGrid(2);
+        {
+            auto path = std::make_shared<PathPicker>(L"demo.path", PathPicker::Mode::OpenFile, L"选择文件");
+            path->SetTitle(L"选择文件（右侧按钮打开 Shell 文件选择）");
+            path->GetEditor()->SetText(L"C:\\project\\ZufyUI\\README.md");
+            auto zone = std::make_shared<FileDropZone>(L"demo.drop", L"点击或拖入文件");
+            auto dropStatus = std::make_shared<Label>(L"文件区：等待选择");
+            zone->FilesChanged.connect([dropStatus](FileDropZone::Files files) {
+                dropStatus->SetText(files.empty() ? L"文件区：已清空" :
+                    L"文件区：" + files.front());
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(zone); body->AddChild(dropStatus);
+            auto wrap = std::make_shared<ColumnBox>();
+            wrap->SetSpacing(8.0f);
+            wrap->AddChild(path);
+            auto hint = std::make_shared<Label>(
+                L"PathPicker 右侧按钮调用真实 Shell 文件选择；下方按钮打开同款 PathPicker 卡片 Flyout，可置顶、失焦不收起并支持拖入文件。");
+            hint->SetTextOverflow(Label::TextOverflow::Wrap);
+            hint->SetFontSize(12.0f);
+            hint->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+            wrap->AddChild(hint);
+            auto showFlyout = std::make_shared<Button>(L"打开常驻拖放 Flyout");
+            showFlyout->SetAutoSizeToText(false);
+            showFlyout->SetFillWidth(true);
+            showFlyout->Clicked.connect([path]() { path->ShowDropFlyout(); });
+            wrap->AddChild(showFlyout);
+            wrap->AddChild(body);
+            feedbackGrid4->AddChild(wrap, 0, 0);
+        }
+        {
+            auto richAnchor = std::make_shared<Button>(L"悬停查看 RichToolTip");
+            RichToolTip rich;
+            rich.title = L"富提示";
+            rich.description = L"支持标题、说明、快捷键与图片。";
+            rich.shortcut = L"Ctrl+K";
+            rich.openDelay = 100; rich.closeDelay = 120; rich.fadeDuration = 100;
+            richAnchor->SetRichToolTip(rich);
+            auto hitStatus = std::make_shared<Label>(L"圆角命中：点击次数 0");
+            auto hit = std::make_shared<Button>(L"圆角 HitShape");
+            hit->SetHitShape(HitShape::Rounded(18.0f));
+            int clicks = 0;
+            hit->Clicked.connect([hitStatus, clicks]() mutable {
+                ++clicks;
+                hitStatus->SetText(L"圆角命中：点击次数 " + std::to_wstring(clicks));
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(richAnchor); body->AddChild(hit); body->AddChild(hitStatus);
+            feedbackGrid4->AddChild(makeCard(L"RichToolTip / HitShape",
+                L"悬停按钮查看富提示；圆角控件四角应不命中、主体应计数。", body), 0, 1);
+        }
+        feedbackCol->AddChild(feedbackGrid4);
+
+        auto systemGrid = makeGrid(2);
+        {
+            auto tray = std::make_shared<SystemTray>();
+            auto status = std::make_shared<Label>(L"SystemTray：0 个图标");
+            auto add = std::make_shared<Button>(L"添加托盘图标");
+            auto remove = std::make_shared<Button>(L"移除托盘图标");
+            add->Clicked.connect([tray, status]() {
+                tray->AddResource(0x5101, IDI_APPICON, L"ZufyUI 验收");
+                status->SetText(L"SystemTray：" + std::to_wstring(tray->Count()) + L" 个图标");
+            });
+            remove->Clicked.connect([tray, status]() {
+                tray->Remove(0x5101);
+                status->SetText(L"SystemTray：" + std::to_wstring(tray->Count()) + L" 个图标");
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(add); body->AddChild(remove); body->AddChild(status);
+            systemGrid->AddChild(makeCard(L"SystemTray",
+                L"添加后通知区域出现 ZufyUI 图标，移除后消失；应用退出时自动清理。", body), 0, 0);
+        }
+        {
+            auto layers = std::make_shared<InputLayers>();
+            InputLayers::Layer base;
+            base.id = 1;
+            base.policy = InputLayers::Policy::Shared;
+            base.regions.push_back({ 1, Rect(0, 0, 280, 120), HitShape::Rounded(18.0f) });
+            auto modal = std::make_shared<InputLayers::Layer>();
+            modal->id = 2;
+            modal->policy = InputLayers::Policy::Modal;
+            modal->regions.push_back({ 2, Rect(70, 14, 140, 92), HitShape::Ellipse() });
+            layers->Push(base); layers->Push(*modal);
+            auto surface = std::make_shared<DrawSurface>();
+            surface->SetWidth(280.0f);
+            surface->SetHeight(120.0f);
+            const uint64_t baseLayer = surface->AddRoundedRectangle(
+                Rect(0, 0, 280, 120), 18.0f,
+                StyleFill::Solid(Color::FromArgb(90, 90, 148, 214)));
+            const uint64_t modalLayer = surface->AddEllipse(
+                Rect(70, 14, 140, 92),
+                StyleFill::Solid(Color::FromArgb(190, 28, 118, 218)));
+            surface->SetLayerFill(baseLayer, VisualState::Hover,
+                StyleFill::Solid(Color::FromArgb(130, 90, 148, 214)));
+            surface->SetLayerFill(baseLayer, VisualState::Pressed,
+                StyleFill::Solid(Color::FromArgb(160, 61, 121, 193)));
+            surface->SetLayerFill(modalLayer, VisualState::Hover,
+                StyleFill::Solid(Color::FromArgb(220, 37, 132, 232)));
+            surface->SetLayerFill(modalLayer, VisualState::Pressed,
+                StyleFill::Solid(Color::FromArgb(235, 17, 99, 194)));
+            surface->SetLayerStroke(baseLayer,
+                Color::FromArgb(175, 78, 127, 188), 1.0f);
+            surface->SetInputLayers(layers);
+            auto status = std::make_shared<Label>(L"InputLayers：等待路由");
+            status->SetTextOverflow(Label::TextOverflow::Wrap);
+            surface->InputRouted.connect([status, modalLayer](const InputLayers::Result& hit) {
+                if (hit.target == (InputLayers::Key{ 2, 2 }))
+                    status->SetText(L"InputLayers：顶层模态椭圆优先命中。");
+                else if (hit.blocked && hit.target.id != modalLayer)
+                    status->SetText(L"InputLayers：空白区被模态层拦截，未传给下层圆角基座。");
+                else
+                    status->SetText(hit.target
+                        ? L"InputLayers：命中下层圆角基座" : L"InputLayers：未命中");
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(surface); body->AddChild(status);
+            systemGrid->AddChild(makeCard(L"InputLayers",
+                L"点击蓝色椭圆应命中模态层；点击椭圆外也应显示模态层拦截，不能再选中下层圆角基座。", body), 0, 1);
+        }
+        feedbackCol->AddChild(systemGrid);
+
+        auto compositeInputGrid = makeGrid(2);
+        {
+            auto dateTime = std::make_shared<DateTimePicker>();
+            SYSTEMTIME value{};
+            value.wYear = 2025; value.wMonth = 6; value.wDay = 18;
+            value.wHour = 10; value.wMinute = 20; value.wSecond = 30;
+            dateTime->SetValue(value);
+            auto status = std::make_shared<Label>(L"DateTimePicker：日期与时间联动");
+            dateTime->ValueChanged.connect([status](SYSTEMTIME v) {
+                status->SetText(L"DateTime：" + std::to_wstring(v.wYear) + L"-" +
+                    std::to_wstring(v.wMonth) + L"-" + std::to_wstring(v.wDay) + L" " +
+                    std::to_wstring(v.wHour) + L":" + std::to_wstring(v.wMinute));
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(dateTime); body->AddChild(status);
+            compositeInputGrid->AddChild(makeCard(L"DateTimePicker",
+                L"选择日期或时间后，状态行应同步组合值。", body), 0, 0);
+        }
+        {
+            auto range = std::make_shared<DateRangePicker>();
+            SYSTEMTIME start{}, end{};
+            start.wYear = 2025; start.wMonth = 6; start.wDay = 10;
+            end.wYear = 2025; end.wMonth = 6; end.wDay = 20;
+            range->SetRange(start, end);
+            auto status = std::make_shared<Label>(L"DateRangePicker：2025-06-10 → 2025-06-20");
+            range->RangeChanged.connect([status](SYSTEMTIME a, SYSTEMTIME b) {
+                status->SetText(L"日期范围：" + std::to_wstring(a.wYear) + L"-" +
+                    std::to_wstring(a.wMonth) + L"-" + std::to_wstring(a.wDay) + L" → " +
+                    std::to_wstring(b.wYear) + L"-" + std::to_wstring(b.wMonth) + L"-" +
+                    std::to_wstring(b.wDay));
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(range); body->AddChild(status);
+            compositeInputGrid->AddChild(makeCard(L"DateRangePicker",
+                L"起始日期不得晚于结束日期；非法组合应保留旧范围并显示提示。", body), 0, 1);
+        }
+        {
+            auto palette = std::make_shared<ColorPalette>();
+            palette->SetColors({
+                Color::FromArgb(255, 21, 127, 131), Color::FromArgb(255, 57, 112, 200),
+                Color::FromArgb(255, 118, 82, 181), Color::FromArgb(255, 208, 79, 70),
+                Color::FromArgb(255, 231, 150, 39)
+            }, { L"青", L"蓝", L"紫", L"红", L"橙" });
+            auto status = std::make_shared<Label>(L"ColorPalette：选择色块");
+            palette->ColorChanged.connect([status, palette](Color) {
+                status->SetText(L"已选择色块索引：" + std::to_wstring(palette->Selected()));
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(palette); body->AddChild(status);
+            compositeInputGrid->AddChild(makeCard(L"ColorPalette",
+                L"点击色块应显示勾选与索引；颜色来自调用方传入。", body), 1, 0);
+        }
+        {
+            auto hotkey = std::make_shared<HotKeyBox>();
+            hotkey->SetChord({ 'S', true, false, true });
+            auto autoComplete = std::make_shared<AutoCompleteBox>();
+            autoComplete->SetSuggestions({ L"Fluent", L"Gallery", L"Vendor", L"Acrylic" });
+            auto status = std::make_shared<Label>(L"快捷键与自动完成");
+            hotkey->ChordChanged.connect([status](KeyChord) {
+                status->SetText(L"快捷键已更新");
+            });
+            autoComplete->Submitted.connect([status](std::wstring text) {
+                status->SetText(L"自动完成提交：" + text);
+            });
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(hotkey); body->AddChild(autoComplete); body->AddChild(status);
+            compositeInputGrid->AddChild(makeCard(L"HotKeyBox / AutoCompleteBox",
+                L"焦点进入快捷键后按键录入；自动完成输入关键字并从建议中选择。", body), 1, 1);
+        }
+        feedbackCol->AddChild(compositeInputGrid);
+        tabs->AddTab(L"输入与反馈", makeScrollPage(feedbackCol));
+
+        // ---------- 数据、文档与专业控件 ----------
+        auto dataCol = std::make_shared<ColumnBox>();
+        dataCol->SetSpacing(10.0f);
+        auto dataGrid1 = makeGrid(2);
+        {
+            auto note = std::make_shared<Label>(
+                L"通用属性编辑层延后实施，未来作为可选能力供 List/Table/Tree/Property "
+                L"等数据视图复用；调用方继续通过各视图现有指令式 API 配置字段与提交。");
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            dataGrid1->AddChild(makeCard(L"通用属性编辑（延后）",
+                L"该项已登记为后续通用能力；本次不保留已删除的组合控件卡片。", note), 0, 0);
+        }
+        dataCol->AddChild(dataGrid1);
+
+        auto dataGrid2 = makeGrid(1);
+        {
+            auto note = std::make_shared<Label>(
+                L"FileExplorer 已从官方库移除，计划参考 ZExplorer 作为独立扩展头提供；"
+                L"当前先保留 TODO，不在官方库内固化私有文件浏览策略。");
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            dataGrid2->AddChild(makeCard(L"FileExplorer（延后）",
+                L"该组合控件归入 TODO，由用户后续亲自规划 ZExplorer 风格扩展。", note), 0, 0);
+        }
+        dataCol->AddChild(dataGrid2);
+
+        auto dataGrid3 = makeGrid(2);
+        {
+            auto hex = std::make_shared<HexView>();
+            hex->SetHeight(150.0f); hex->SetFillWidth(true);
+            std::vector<unsigned char> bytes;
+            for (int i = 0; i < 64; ++i) bytes.push_back((unsigned char)(i * 3));
+            hex->SetBytes(bytes);
+            dataGrid3->AddChild(makeCard(L"HexView",
+                L"应显示偏移、十六进制列与 ASCII 列。", hex), 0, 0);
+        }
+        dataCol->AddChild(dataGrid3);
+
+        auto dataGrid5 = makeGrid(1);
+        {
+            auto viewer = std::make_shared<ImageViewer>();
+            viewer->SetHeight(170.0f); viewer->SetFillWidth(true);
+            viewer->SetImage(Image::FromResource(IDI_APPICON, RT_GROUP_ICON));
+            dataGrid5->AddChild(makeCard(L"ImageViewer",
+                L"滚轮缩放、左键拖动平移；ResetView 可复位。", viewer), 0, 0);
+        }
+        dataCol->AddChild(dataGrid5);
+        tabs->AddTab(L"数据与专业", makeScrollPage(dataCol));
+
+        // ---------- 工作区、命令与宿主 ----------
+        auto workCol = std::make_shared<ColumnBox>();
+        workCol->SetSpacing(10.0f);
+        {
+            auto docking = std::make_shared<DockingManager>();
+            docking->SetHeight(260.0f); docking->SetFillWidth(true);
+            auto workspace = std::make_shared<Label>(L"工作区：中央内容");
+            workspace->SetAlignment(Label::HAlign::Center, Label::VAlign::Center);
+            docking->SetWorkspace(workspace);
+            auto left = std::make_shared<Label>(L"资源管理器");
+            auto right = std::make_shared<Label>(L"属性");
+            docking->AddPane(L"left", DockSide::Left, 0.25f, left);
+            docking->AddPane(L"right", DockSide::Right, 0.25f, right);
+            auto controls = std::make_shared<RowBox>();
+            controls->SetSpacing(6.0f);
+            for (auto [name, edge] : std::vector<std::pair<std::wstring, DockSide>>{
+                     { L"左", DockSide::Left }, { L"右", DockSide::Right },
+                     { L"上", DockSide::Top }, { L"下", DockSide::Bottom } }) {
+                auto button = std::make_shared<Button>(name);
+                button->Clicked.connect([docking, edge]() { docking->DockPane(L"left", edge); });
+                controls->AddChild(button);
+            }
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(8.0f);
+            body->AddChild(docking); body->AddChild(controls);
+            workCol->AddChild(makeCard(L"DockingManager",
+                L"点击左/右/上/下，将左侧“资源管理器”面板停靠到对应边缘。", body));
+        }
+        {
+            auto ribbon = std::make_shared<RibbonBar>();
+            ribbon->SetHeight(170.0f); ribbon->SetFillWidth(true);
+            auto status = std::make_shared<Label>(L"RibbonBar：点击命令");
+            auto homeCommands = std::vector<std::shared_ptr<Command>>{
+                std::make_shared<Command>(L"新建", [status]() { status->SetText(L"执行：新建"); }),
+                std::make_shared<Command>(L"打开", [status]() { status->SetText(L"执行：打开"); })
+            };
+            auto viewCommands = std::vector<std::shared_ptr<Command>>{
+                std::make_shared<Command>(L"主题", [status]() { status->SetText(L"执行：主题"); })
+            };
+            ribbon->AddGroup(L"开始", homeCommands);
+            ribbon->AddGroup(L"视图", viewCommands);
+            auto body = std::make_shared<ColumnBox>(); body->SetSpacing(6.0f);
+            body->AddChild(ribbon); body->AddChild(status);
+            workCol->AddChild(makeCard(L"RibbonBar",
+                L"切换“开始/视图”页签，点击命令应更新状态行。", body));
+        }
+        {
+            auto web = std::make_shared<WebView>(win.GetHwnd());
+            web->SetHeight(150.0f); web->SetFillWidth(true);
+            web->Probe(nullptr);
+            web->SetFallback(L"WebView2 适配器：当前演示未加载 WebView2 Loader/Runtime，显示自绘回退内容。");
+            workCol->AddChild(makeCard(L"WebView",
+                L"无 WebView2 运行时时必须显示回退文字；有运行时时宿主区域用于承载浏览器。", web));
+        }
+        tabs->AddTab(L"工作区与宿主", makeScrollPage(workCol));
+
+        outer->AddChild(tabs);
+        SetScrollablePage(pageExtended, outer);
+    }
+
     auto pageAll = std::make_shared<Page>();
     {
         auto col = std::make_shared<ColumnBox>();
         col->SetSpacing(12.0f);
-        AddDemoPageHeader(col, 27);
+        AddDemoPageHeader(col, 29);
 
         auto intro = std::make_shared<Label>(
             L"本页用于一次性检查：基础控件、输入控件、选择控件、进度控件、文本编辑、数据视图、图表、"
@@ -5534,6 +6462,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         SetScrollablePage(pageMenuRows, col.shared());
     }
     mainHost->AddPage(pageMenuRows);
+    mainHost->AddPage(pageDateTime);
+    mainHost->AddPage(pageExtended);
     mainHost->AddPage(pageAll);
 
     // 主页面导航：记录当前索引，根据相对位置设置上下方向

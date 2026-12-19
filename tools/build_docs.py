@@ -12,7 +12,7 @@ The generic converter lives outside this repository and knows nothing about
 ZufyUI. Run from the repository root:
 
     python tools/build_docs.py
-    python tools/build_docs.py --md2html ../md2html/mdapi2html.py
+    python tools/build_docs.py --md2html ../md2html/zufydocs.py
     python tools/build_docs.py --lang zh
 """
 
@@ -53,6 +53,7 @@ def find_md2html(explicit):
     candidates = [
         explicit,
         os.environ.get("MD2HTML", ""),
+        os.path.join(ROOT, "..", "md2html", "zufydocs.py"),
         os.path.join(ROOT, "..", "md2html", "mdapi2html.py"),
     ]
     for path in candidates:
@@ -60,7 +61,7 @@ def find_md2html(explicit):
             return os.path.abspath(path)
     raise SystemExit(
         "md2html not found. Pass --md2html <path>, set %MD2HTML%, "
-        "or place it at ../md2html/mdapi2html.py"
+        "or place zufydocs.py at ../md2html/"
     )
 
 

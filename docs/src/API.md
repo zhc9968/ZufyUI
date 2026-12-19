@@ -33,6 +33,9 @@
   - `ZufyUIWindowTool.h`：窗口周边（标题栏 / MessageBox / 托盘 / 系统对话框 / 无障碍提供程序 / 调试通道）；**自 v1.20.0 起自身包含 `ZufyUIWidgets.h`**，可单独包含；末尾包含 `ZufyUIHwndView.h`。
   - `ZufyUIHwndView.h`：原生 HWND 宿主 `HwndView`（WebView2 / 摄像头 / 第三方 / 进程外窗口）。
   - `ZufyUIDragDrop.h`：拖放（由 `ZufyUI.h` 末尾包含）。
+  - `ZufyUIInput.h`：`HitShape` 几何/透明位图命中和 `InputLayers` 输入层路由。
+  - `ZufyUIProfessional.h`：`DataGrid` 之上的 `LogViewer`、`CodeEditor`、`TerminalView`、`HexView`、`JsonViewer`、Markdown/Editor、`ImageViewer`、停靠、Ribbon、`DiagramCanvas` 与 WebView 宿主适配。
+  - `ZufyUIDraw.h`：纯 C++ 指令式多图层 `DrawSurface`；`ZufyUIVector.h`：紧凑归一化矢量路径 `VectorGeometry`。
   - `ZufyUIDsl.h`：可选**链式构造 DSL**（纯附加，不修改任何现有控件）。
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
 - **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `dist/ascii`（不提交；详见 README「纯 ASCII 导出」）。
@@ -646,6 +649,7 @@ void SetSpacing(float h, float v);
 void SetColumnStretch(int col, float weight);  void SetRowStretch(int row, float weight);
 void SetHorizontalAlignment(Alignment);        void SetVerticalAlignment(Alignment);
 void SetCellAlignment(int row, int col, Alignment h, Alignment v);
+void ClearChildren();
 ```
 - 行/列数由 `SetColumnCount/SetRowCount`（或 `SetColumnStretch/SetRowStretch`）定义；**空轨道仍然存在**，不需要占位元素。
 - `SetCellAlignment` 控制子元素在自己的 cell 内如何摆放，默认 `Stretch`；`SetHorizontalAlignment/SetVerticalAlignment` 控制整个 Grid 内容在剩余空间中的位置。
@@ -1220,7 +1224,7 @@ void SetReadOnly(bool);  bool IsReadOnly() const;
 ###block_red_start
 **易错**
 
-- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。非法文本保持上一次有效值并显示错误态，失焦或回车不会把它提交成 0；`Esc` 恢复当前有效值。
+- 数字文本只接受可选正负号、十进制数字和至多一个小数点；空串、纯符号、多余小数点、空白、指数写法及 `NaN`/`Inf` 都视为非法。输入超过 `[min,max]` 也立即显示错误态；非法或越界文本保持上一次有效值，失焦或回车不会把它静默钳制后提交；`Esc` 恢复当前有效值。
 - `SetValue` 只接受有限值并按 `[min,max]` 钳制；`SetRange` 拒绝非有限值或 `lo > hi`，`SetStep` 对非有限/非正值回退为 1，`SetDecimals` 限制到 `0..12`。`SetDefaultValue` 只接受有限值。
 - 可编辑时 `Up`/`Down` 步进、`Esc` 撤销未提交文本；只读状态禁止键入、步进、清除键、滚轮和方向键改值，`SetEnabled` 会同步到内部输入框。步进按钮先提交当前合法编辑值；若 `ValueChanged` 回调重入修改值或销毁控件，外层更新会立即停止。
 ###block_red_end
@@ -1587,6 +1591,7 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 - 池化下改行文本走 `SetTextFast`，且容器宽度变化必须重测（`v1.18.0` 修：新增 `poolW_`，宽度变也重测，修省略号错位）。
 - `SetFilter` / `SetViewComparator` 把 `std::function` **存在控件里**；按引用捕获外部变量会有悬空风险。虚拟模式下比较器每次都会调 `GetItemText`，大表请先快照文本，避免重复哈希查找。
 - `SetItemHeight` 会把高度夹到 ≥1；但 `TableView::SetRowHeight` / `TreeView::SetRowHeight` **没有夹取**，传 0 会让行高计算/命中测试失效——行高必须 > 0。
+- `ListView` 的按钮模式把普通/悬停/选中背景都画成内缩圆角矩形；Y 轴指示器按行中心缓动。
 ###block_red_end
 
 - **`版本`**：`BeginUpdate` `v1.9.6`；坐标转换 `v1.10.0`；虚拟化/隐藏/筛选/可见序 `v1.15.0`。
@@ -1661,12 +1666,17 @@ void SetNodeLabelProvider(NodeLabelProvider);   void RefreshNodeLabels();
 void SetAsyncNodeLabelProvider(AsyncCellFetcher);
 void SetRichTextClip(Label::RichTextClip);
 void SetStretchLastColumn(bool);  bool GetStretchLastColumn() const;   // v1.27.2
+void SetButtonMode(bool);  bool IsButtonMode() const;
+void SetButtonSpacing(float);  float GetButtonSpacing() const;
+void SetButtonCornerRadius(float);  float GetButtonCornerRadius() const;
 std::shared_ptr<TreeNode> AddRoot(const std::wstring&);   std::shared_ptr<TreeNode> AddChild(parent, const std::wstring&);
 void RemoveNode(node);  void RemoveChildren(node);  void MoveNode(node, newParent, int index);  void Clear();
 void BeginUpdate();  void EndUpdate();                       // v1.15.0：延后 BuildVisibleList（避免 O(N^2)）
 void SetLazyLoader(std::function<void(std::shared_ptr<TreeNode>)>);   // called before expanding a node
 void SetNodeText(node,int col,const std::wstring&);   void SetNodeTooltip(node, ...);   void SetNodeIcon(node, ...);   void SetNodeHasChildren(node, bool);
 void ExpandNode(node,bool);  void ExpandAll();  void CollapseAll();  void ExpandToDepth(int);
+void SetExpandAnimationDuration(float seconds);  float GetExpandAnimationDuration() const;
+float GetNodeExpandProgress(node) const;  bool HasActiveExpandAnimation() const;
 void SetDefaultExpandDepth(int);                             // 只影响之后插入的节点
 void SetFilter(std::function<bool(const std::shared_ptr<TreeNode>&)>);   void Search(const std::wstring&);
 void SetSelectionMode(SelectionMode);  void SetSelectedNode(node);  std::vector<std::shared_ptr<TreeNode>> GetSelectedNodes() const;
@@ -1684,6 +1694,10 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 - `Search` 保留命中节点**及其祖先链**；`SetDefaultExpandDepth` 只影响**未来**插入；`CheckMode::Linked` 自动算 `PartiallyChecked`。
 - `GetVisibleNodeAt` 按**最新重建**的可见列表索引，不是节点树顺序。
 - `MoveNode` 不能把节点移到自己的后代（返回 `false`，树不变）；忽略返回值会误以为移动成功。
+- 节点展开/收起默认使用 0.18 秒、可反向中断的连续动画：子树按实际高度逐步展开，子行通过祖先裁剪区逐行揭示，箭头旋转与进度同步；设为 0 可立即切换。
+- `SetButtonMode(true)` 面向导航场景：强制单列，隐藏表头和网格线，根表面默认透明且无外围边框，并默认关闭框选；每个节点的普通、悬停、选中背景都是显式内缩圆角按钮，按钮间距与圆角由 `SetButtonSpacing` / `SetButtonCornerRadius` 控制。
+- 按钮模式下圆角背景覆盖完整行，展开箭头、文字与圆角指示器都位于按钮命中区内；指示器左缘与按钮可见左边界对齐。`NavigationView` 默认折叠子页，并把 `ExpandChanged` 写回页面状态，重建可见列表时不会重新展开所有页面。
+- 原版 TreeView 的指示器独立于行绘制并区分两套转场：新旧节点层级相同（或按钮模式）时 X 固定、仅 Y 按 ListView 的方式缓动；跨层级时 Y 立即到目标行，X 先短暂保持，再匀速移动，末段平滑减速到目标缩进。纵向高度比例继续与 ListView 等控件统一使用 `IndicatorHeightRatio`。
 ###block_red_end
 
 - **`版本`**：`BeginUpdate`/`SetNodeText`/tooltip + 并发 `v1.15.0`；首列省略号修 `v1.16.0`；`Get/SetScrollOffsetY` + `ScrollToNode` + 节点 `bgColor` `v1.17.0`；`SetStretchLastColumn` 末列补宽 `v1.27.2`。
@@ -2025,7 +2039,7 @@ ZSignal<Window*> UIZSignals::ThemeReapply;   // 页面/标签切换后重套可�
 
 - **`版本`**：`v1.19.0` 引入；窗口周边（标题栏三件套）跟随**系统**主题而非窗口主题；`WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` 自动重解析。
 
-###chapter: 样式 Provider | 资源、模板、状态（v2.0.0）
+###chapter: 样式 Provider | 资源、模板、状态与自定义绘制（v2.0.0；v2.1.0 扩充）
 
 > 主题不是重写控件，而是把“已经存在的绘制逻辑”接到可替换的视觉值上。动画、命中、布局、滚动和裁剪仍由控件自己负责；Provider 只决定颜色、填充、圆角、边框、字体和 part 模板。
 
@@ -2035,12 +2049,26 @@ enum class StyleState : uint32_t {
     Expanded, Dragging, Indeterminate, Invalid
 };
 struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient };
+    enum class Kind { Inherit, None, Solid, LinearGradient,
+                      RadialGradient, Bitmap, Custom };
     static StyleFill None();
     static StyleFill Solid(Color);
     static StyleFill Linear(float x1, float y1, float x2, float y2,
                             std::vector<StyleGradientStop>);
+    static StyleFill Radial(float cx, float cy, float rx, float ry,
+                            std::vector<StyleGradientStop>);
+    static StyleFill Bitmap(std::function<ComPtr<ID2D1Bitmap>(ID2D1RenderTarget*)>,
+                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
+    static StyleFill Custom(std::function<ComPtr<ID2D1Brush>(ID2D1RenderTarget*, const Rect&)>);
 };
+enum class StylePaintLayer { Background, Content, Overlay };
+struct StylePaintContext {
+    StyleQuery query;
+    ID2D1RenderTarget* renderTarget;
+    Rect bounds;
+    StyleCorners corners;
+};
+enum class StyleValueOrigin { Default, Provider, Element, Part };
 struct StyleCorners {
     StyleCorners(); explicit StyleCorners(float uniform);
     StyleCorners(float tl, float tr, float br, float bl);
@@ -2053,6 +2081,7 @@ public:
     virtual StyleSnapshot ResolveBase(const StyleQuery&, const StyleSnapshot&);
     virtual StyleSnapshot ResolveResources(const StyleQuery&) const;
     virtual StyleSnapshot ResolveState(const StyleQuery&) const;
+    virtual bool PaintOverride(const StylePaintContext&, StylePaintLayer) const;
     virtual std::shared_ptr<const ControlTemplate>
         ResolveTemplate(const TemplateQuery&) const;
 };
@@ -2079,6 +2108,11 @@ void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
 void UIElement::AddStyleClass(const std::wstring&);
 void UIElement::SetStyleValue(uint64_t, StyleValue);
 void UIElement::SetStyleValueForPart(const std::wstring&, uint64_t, StyleValue);
+void UIElement::ResetStyle();
+StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
+StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);
 ```
 
 - **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
@@ -2094,7 +2128,236 @@ void UIElement::SetStyleValueForPart(const std::wstring&, uint64_t, StyleValue);
 - 动画禁止“先变暗再变亮”。状态过渡应从当前视觉值直接混合到目标值；按钮、下拉项、标题栏按钮也应遵守。
 ###block_red_end
 
-- **`版本`**：`v2.0.0` 引入三层 Provider；当前阶段不包含任意 Direct2D `PaintOverride`、背景图片和控件内部 Acrylic 合成，这些属于后续绘制插件层。
+- `ResolveResources/ResolveState` 可返回径向渐变、位图或自定义 Brush；`PaintOverride` 在 `Background / Content / Overlay` 三个阶段接管任意 Direct2D 绘制。`Background` 返回 `true` 时完全接管背景，默认控件绘制不会重复。
+- 模板的 `measure / arrange / paint` 回调进入实际布局/绘制路径；`StyleSnapshot` 与元素分别记录 `Default / Provider / Element / Part` 来源。解析缓存按 Provider revision、元素稳定身份与样式 revision、class、part、state、item 和默认值指纹失效。
+- `DrawSurface` 是独立于 Provider 的纯 C++ 图层表面：矩形、圆角矩形、椭圆、线、折线、多边形、路径、文本、图片和自定义回调共用 state 过渡与命中模型；它不是 JSON 或声明式节点。
+- **`版本`**：`v2.0.0` 引入三层 Provider；`v2.1.0` 增加径向/位图/自定义 Brush、三阶段 `PaintOverride`、模板回调、来源追踪与缓存。控件内部 Acrylic 合成可通过 `StyleFill::Bitmap/Custom` 接管，Provider 不修改控件裁剪边界。
+
+###chapter: 指令式社区能力 | Flyout、输入层、数据与专业控件、DrawSurface（v2.1.0）
+
+> v2.1.0 按社区版八层合并计划吸收了纯 C++ 指令式能力。没有引入声明式 JSON UI、ViewModel、数据绑定表达式、设计器、响应式布局或旧 Windows 渲染回退。
+>
+> **最近一次社区参考与致谢**：本章 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等能力的规划、接口形状和交互参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：<https://gitee.com/whrct22/ZufyUI>（MIT）。没有整包照搬，均按官方主线重新审核为纯指令式实现。感谢 whrct22（gitee）的贡献；完整来源见 `THIRD_PARTY_NOTICES.md`。
+
+## Flyout / RichToolTip
+
+- `Flyout` 是从社区普通窗口路径移植的小型应用浮层，支持 `Hover / Click / RightClick / Manual`、自动翻转、嵌套、拖动、Pin、外部点击、Esc 逐层关闭和焦点恢复。
+- `FlyoutFrame` 以 `ThemeRole::Backdrop` 绘制完整不透明表面；`SetBackgroundColor` 可显式覆盖。`RichToolTip` 本身就是被动、点击透明的 Flyout，默认 450 ms 打开、6 s 持续。
+- `HoverTick` 是窗口级 16 ms 生命周期节拍；无激活弹出层通过 `WM_WINDOWPOSCHANGED` 补同步定时器，不能依赖 `WM_SHOWWINDOW` 必然送达。
+
+```cpp
+enum class FlyoutTrigger { Hover, Click, RightClick, Manual };
+enum class FlyoutPlacement { Bottom, Top, Left, Right };
+enum class FlyoutAlignment { Start, Center, End };
+struct RichToolTip {
+    std::wstring title, description, shortcut;
+    std::shared_ptr<Image> image;
+    float maxWidth = 320.0f, imageSize = 32.0f;
+    int openDelay = 450, closeDelay = 120, duration = 6000, fadeDuration = 100;
+    FlyoutPlacement placement = FlyoutPlacement::Top;
+};
+class Flyout {
+public:
+    void SetContent(std::shared_ptr<UIElement>);
+    std::shared_ptr<UIElement> GetContent() const;
+    void SetTrigger(FlyoutTrigger);
+    void SetOpenOnClick(bool);
+    void SetPlacement(FlyoutPlacement);
+    void SetAlignment(FlyoutAlignment);
+    void SetOpenDelay(int); void SetCloseDelay(int);
+    void SetMinSize(float, float); void SetMaxSize(float, float);
+    void SetPadding(float, float, float, float);
+    void SetCornerRadius(float);
+    void SetPinnable(bool); void SetDraggable(bool); void SetSnapDistance(int);
+    void SetArrowVisible(bool); void SetShadow(bool);
+    void SetBackgroundColor(Color); void SetOpacity(float);
+    bool Show(); bool ShowInteractive(); void Hide(); bool IsOpen() const;
+    void SetPinned(bool); bool IsPinned() const; HWND GetHwnd() const;
+    ZSignal<> Opened, Closed; ZSignal<bool> PinnedChanged;
+};
+void UIElement::SetFlyout(std::shared_ptr<Flyout>);
+void UIElement::SetRichToolTip(const RichToolTip&);
+void UIElement::ClearRichToolTip();
+```
+
+## 输入命中与输入层
+
+- `HitShape` 使用元素局部 DIP：支持圆角矩形、椭圆、多边形、`ID2D1Geometry` 与透明位图 alpha 蒙版。`SetHitShape({})` 恢复普通矩形命中；`SetHitTestVisible(false)` 让元素完全退出命中。
+- `InputLayers` 是自绘表面的 UI 线程输入栈，可叠放 `Modal / NonModal / PassThrough / Shared / Observe / Custom` 层，并分别路由 Hover、Press、Wheel、Drag、Capture、Focus、Keyboard 与 Touch。
+- `DrawSurface::SetInputLayers` 把输入栈真正接入图层 Hover / Down / Up / Cancel 流程：坐标转换为画布局部 DIP，`Region::id` 与图层 id 对应。`Modal` 层在区域外仍返回 `blocked`，因此不会选中下层图层；`InputRouted` 暴露按下时的路由结果。
+
+```cpp
+struct HitShape {
+    using Test = std::function<bool(float x, float y, float w, float h)>;
+    static Test Rounded(float radius);
+    static Test Ellipse(bool circle = false);
+    static Test Polygon(std::vector<D2D1_POINT_2F>);
+    static Test Geometry(ComPtr<ID2D1Geometry>);
+    static Test AlphaMask(UINT width, UINT height, std::vector<BYTE> alpha, BYTE threshold = 1);
+};
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);
+class InputLayers {
+public:
+    enum class Policy { Auto, Modal, NonModal, PassThrough, Shared, Observe, Custom };
+    enum class Channel { Hover, Press, Wheel, Drag, Capture, Focus, Keyboard, Touch, Count };
+    bool Push(Layer); bool Pop(uint64_t layer); bool Replace(uint64_t layer, std::vector<Region>);
+    Result Route(Channel, float x, float y) const;
+    const Result& Move(float x, float y); void Leave();
+    Result Down(float x, float y); Key Up(float x, float y); void Cancel();
+    Key Pressed() const; Key Captured() const; Key Focused() const; Key KeyboardTarget() const;
+    bool Focus(Key); bool Tab(bool backward = false);
+};
+void DrawSurface::SetInputLayers(std::shared_ptr<InputLayers>);
+ZSignal<InputLayers::Result> DrawSurface::InputRouted;
+```
+
+## 数据、表单、专业控件与绘制
+
+- `ViewDataSource` / `DataGrid` 支持同步行与异步分页、来源列顺序、排序筛选、编辑历史、CSV 导入导出和 Flyout 单元格编辑；不会自动绑定 ViewModel。
+- `ZufyUIWidgets.h` 新增日期时间、颜色、快捷键、搜索、标签、通知、分页、评分、骨架、步骤、导航与表单控件；`ZufyUIWindowTool.h` 新增 `SystemTray`、`FormField`、`PathPicker`、`FileDropZone`。
+- `InfoBar` 与 `Notification` 默认隐藏；`ShowMessage` 后才显示内容与可选的关闭叉。关闭叉无常态背景，只从透明渐变到当前提示色加深；鼠标按下立即关闭，不再显示独立按下色。`SetClosable(false)` 可完全隐藏并禁用关闭能力；`Notification` 不再额外叠加第二套外部关闭按钮。
+- `Breadcrumb` 按 ZExplorer 地址栏结构移植并去文件系统耦合：Surface 底、Border 描边、3 DIP 内边距、6 DIP 圆角、默认 Home 图标、路径段、`›` 分隔符、单段 180 DIP 上限与中间省略、按可用宽度生成的 `...` 完整路径菜单，以及右侧空白编辑区。`SetPathCodec` 注入“路径语言文本 ↔ 路径段”的解析与格式化函数；`SetLeadingIcon` / `SetLeadingText` 可替换最左端图标或文字；`SetEditable(false)` 关闭空白区点击编辑。地址段只触发 `Navigate`，点击空白才 `BeginEdit` 并全选；回车提交、Esc 取消，`SetPathValidator` 注入文件系统或业务校验，`ValidationFailed` / `IsError()` / `ValidatePath()` 公开错误态。
+- `PathPicker` 是 Card 组合：标题可定制，编辑框与右侧白色方形按钮等宽对齐；默认路径始终直接调用已有 `FileDialog` Shell 文件/文件夹 API，支持拖入，按 `Mode` 与 `SetFilesystemValidation` 动态显示错误态并按需显示取消/应用。校验结果由 `ValidationError::{None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError}` 精确区分，分别显示空值、非法字符、路径不存在、目标不是文件/文件夹、无法访问；`SetAllowEmpty(true)` 可把空值视为有效，供调用方走自己的特殊分支。`ValidatePath` / `DescribeValidationError` 可在提交前验证任意候选值，`GetValidationError` / `GetValidationMessage` 返回当前值状态。文本输入校验延迟 300ms 防抖，外部选择/程序化设置保持立即校验。`SetOptions` 把文件、文件夹、过滤器与多选策略交还调用方，`SetPicker` 仅用于调用方策略注入或测试。`ShowDropFlyout` 复用同一组 PathPicker 内容控件，但不再追加 Flyout 标题栏或 Card 外壳；零外边距的内容表面整块都是拖放目标，保持置顶、失焦不关闭，且取消淡入以避免第二次打开停在半透明；空白区域拖动由鼠标消息直接驱动。取消/应用都会直接关闭浮层，并用 `ShowActivate(ActivateMode::All)` 把主窗口恢复到前台。
+- `DatePicker` 默认显示紧凑日期按钮，点击后打开完整三层选择器：星期标题与 6×7 日期网格、4×3 月份预览、按 12 年分页的年份预览；点击年月标题逐层切换，左右按钮在当前层级翻页，选中日期后提交并关闭。月/年/日格子按 Grid 轨道填充，不会沿用按钮默认宽度而把后两列裁出弹层。三层结构和数据仍由 DatePicker 自己维护；年视图左右切换 12 年页时仿照 PageHost 的矩阵转场，用旧页快照与新页并行整页滑出/滑入；年视图再次点击年份标题会进入年份输入页：标题在顶、输入框横向撑满并在中间区域垂直居中，底部的取消/应用按钮靠右紧凑排列，取消为中性色、应用为强调色，输入越界时拒绝提交并显示错误态。进入月/年概览时新层缩放 `1.16 → 1`、旧层同步缩小淡出，从年/月返回明细时新层 `0.82 → 1`、旧层扩大淡出，打开选择器从 `0.92 → 1`；所有转场裁剪在各层内边界，文字不会绘制到 Flyout 阴影上。按钮背景和内部文字使用同一真实透明度，退场层在转场期间禁用命中，不会挡住新层点击；全部由 Flyout 窗口自身时钟推进。
+- `SetSelectionPrecision` 支持只选到 `Year` / `Month` / `Day`；对应显示文本和提交行为会收束到该精度。`SetDateLimits` / `SetMinDate` / `SetMaxDate` 同时覆盖年、月、日边界：不可选的日期、月份、年份会透明留空，翻页按钮在边界处禁用，程序化 `SetDate` 与年份输入都会夹到允许范围。`ShowMonthView / ShowYearView` 仍可直接进入对应预览。
+- `TimePicker` 默认显示紧凑时间按钮，点击后在 `Flyout` 中用大号时间预览和按精度显示的等宽时/分/秒编辑框；“现在 / 取消 / 应用”三等分底部一行，前两者使用普通半透明中性色，应用使用强调色。`SelectionPrecision::{Hour, Minute, Second}` 支持只选到时、分或秒；`SetTimeLimits / SetMinTime / SetMaxTime` 覆盖完整时分秒上下限。不可用或越界字段立即进入错误态，预览显示“无效时间”，“应用”禁用并拒绝提交，修正后即时恢复。
+- `ColorPicker` 的色卡、HEX 与通道行以及 `TagInput` 的标签网格会服从有限父宽度，不再把表单横向撑出滚动区。
+- `TextEdit` 滚轮只在自身仍有滚动余量时消费，到边界后返回 false 让外层 `ScrollViewer` 接续。`CodeEditor` 将关键字、字符串、数字和注释分色，当前行约 10% 强调色、选区约 30%，并监听主题变化重算。
+- `ZufyUIProfessional.h` 提供 `LogViewer`、`CodeEditor`、`TerminalView`、`HexView`、`JsonViewer`、Markdown/Editor、`ImageViewer`、`DockingManager`、`RibbonBar`、`DiagramCanvas` 与 WebView2 宿主适配。`FileExplorer` 作为 ZExplorer 风格独立扩展登记在 TODO；`PropertyGrid`、`VirtualTreeGrid`、`Timeline`、`DiffViewer`、`CommandPalette`、`CommandBar` 已从官方库移除。
+- `MarkdownView` 解析行内代码、反引号转义、强调、链接、标题、引用、列表和代码围栏；`DiagramCanvas` 节点文本默认水平/垂直居中，并通过 `SetNodeTextPadding` / `SetNodeTextAlignment` 调整。
+- `DrawSurface` 的图层只由 C++ 结构与方法创建；每个图层有五种 `VisualState` 填充，状态切换按当前值直接混合到目标值，绘制与命中使用同一形状。
+- `ZufyUIVector.h` 提供归一化路径包、SVG path data 解析、几何并/交/异或/排除组合与长度查询；它只作为矢量图片资源，不承载界面结构。
+
+```cpp
+struct ViewDataSource {
+    int rows = 0, columns = 1;
+    std::function<std::wstring(int,int)> read;
+    std::function<void(int,int,const std::wstring&)> write;
+    std::function<int(int)> parent;
+    std::function<std::wstring(int)> header;
+};
+class Breadcrumb : public GridLayout {
+public:
+    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
+    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
+    ZSignal<int> Navigate;
+    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
+    void SetPath(const std::vector<std::wstring>&);
+    void SetPathText(const std::wstring&);
+    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
+    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
+    void SetPathCodec(PathParser, PathFormatter);
+    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
+    void SetPathValidator(std::function<bool(const std::wstring&)>);
+    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
+    void BeginEdit(); void CommitEdit(); void CancelEdit();
+    bool IsError() const; bool ValidatePath(const std::wstring&) const;
+    std::shared_ptr<TextBox> GetEditor() const;
+    void NavigateTo(int index);
+};
+class PathPicker : public Card {
+public:
+    enum class Mode { OpenFile, SaveFile, Folder };
+    enum class ValidationError { None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError };
+    ZSignal<std::wstring> PathChanged, PathApplied; ZSignal<> Cancelled;
+    void SetTitle(const std::wstring&); std::wstring GetTitle() const;
+    void SetActionsVisible(bool); bool AreActionsVisible() const;
+    void SetFilesystemValidation(bool); void SetAllowEmpty(bool); bool AllowsEmpty() const;
+    bool IsValid() const;
+    ValidationError ValidatePath(const std::wstring&) const;
+    std::wstring DescribeValidationError(ValidationError) const;
+    ValidationError GetValidationError() const; std::wstring GetValidationMessage() const;
+    void SetDropFlyoutPinned(bool);
+    void SetMode(Mode); Mode GetMode() const;
+    void ShowDropFlyout(); void HideDropFlyout();
+    bool IsDropFlyoutOpen() const; std::shared_ptr<Flyout> GetDropFlyout() const;
+    bool SetPath(const std::wstring&); const std::wstring& GetPath() const;
+    void SetOptions(FileDialogOptions); const FileDialogOptions& GetOptions() const;
+    void SetPicker(std::function<std::optional<std::wstring>(HWND, const FileDialogOptions&)>);
+    bool Browse(); std::shared_ptr<TextBox> GetEditor() const;
+    std::shared_ptr<Button> GetBrowseButton() const;
+};
+class DataGrid : public TableView {
+public:
+    void SetSource(std::shared_ptr<ViewDataSource>);
+    bool SetServerSource(GridFetcher, GridQuery = {});
+    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
+    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
+    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
+    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
+    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
+    bool EditCell(int row, int column, const std::wstring&);
+    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
+    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
+    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
+};
+class DatePicker : public RowBox {
+public:
+    enum class ViewMode { Days, Months, Years };
+    enum class SelectionPrecision { Year, Month, Day };
+    void SetDate(int year, int month, int day, bool notify = true);
+    SYSTEMTIME GetDate() const;
+    void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
+    bool SetDateLimits(int minY, int minM, int minD, int maxY, int maxM, int maxD);
+    bool SetMinDate(int year, int month = 1, int day = 1);
+    bool SetMaxDate(int year, int month = 12, int day = 31);
+    void ClearDateLimits(); bool HasDateLimits() const;
+    SYSTEMTIME GetMinDate() const; SYSTEMTIME GetMaxDate() const;
+    ViewMode GetViewMode() const; std::wstring GetHeaderText() const;
+    void SetViewAnimationDuration(float seconds); float GetViewAnimationDuration() const;
+    bool IsViewAnimating() const;
+    void ShowMonthView(); void ShowYearView();
+    bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
+    std::shared_ptr<Flyout> GetPopup() const;
+};
+class TimePicker : public RowBox {
+public:
+    enum class SelectionPrecision { Hour, Minute, Second };
+    void SetTime(int hour, int minute, int second = 0, bool notify = true);
+    SYSTEMTIME GetTime() const;
+    void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
+    bool SetTimeLimits(int minH, int minM, int minS, int maxH, int maxM, int maxS);
+    bool SetMinTime(int hour, int minute = 0, int second = 0);
+    bool SetMaxTime(int hour, int minute = 59, int second = 59);
+    void ClearTimeLimits(); bool HasTimeLimits() const;
+    SYSTEMTIME GetMinTime() const; SYSTEMTIME GetMaxTime() const;
+    bool IsDraftValid() const;
+    bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
+    std::wstring GetPreviewText() const;
+    std::shared_ptr<Flyout> GetPopup() const;
+};
+class DiagramCanvas : public UIElement {
+public:
+    void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
+    void SetNodeTextAlignment(Label::HAlign); Label::HAlign GetNodeTextAlignment() const;
+    int AddNode(std::wstring title, float x, float y);
+    bool Link(int from, int to); bool Selected(int index) const;
+};
+class DrawSurface : public UIElement {
+public:
+    uint64_t AddRectangle(const Rect&, StyleFill);
+    uint64_t AddRoundedRectangle(const Rect&, float radius, StyleFill);
+    uint64_t AddEllipse(const Rect&, StyleFill);
+    uint64_t AddLine(D2D1_POINT_2F, D2D1_POINT_2F, Color, float width = 1.0f);
+    uint64_t AddPolyline(std::vector<PointF>, Color, float width = 1.0f);
+    uint64_t AddPolygon(const Rect&, std::vector<PointF>, StyleFill);
+    uint64_t AddPath(const Rect&, std::function<ComPtr<ID2D1PathGeometry>(ID2D1RenderTarget*)>, StyleFill);
+    uint64_t AddText(const Rect&, std::wstring, FontSpec, Color);
+    uint64_t AddImage(const Rect&, std::shared_ptr<Image>);
+    uint64_t AddCustom(const Rect&, std::function<void(ID2D1RenderTarget*, const Rect&)>);
+    bool SetLayerFill(uint64_t, VisualState, StyleFill);
+    bool SetLayerStroke(uint64_t, Color, float width = 1.0f);
+    bool SetLayerHitShape(uint64_t, HitShape::Test);
+    std::optional<VisualState> GetLayerVisualState(uint64_t id) const;
+    void SetVisualState(VisualState, float durationSeconds = 0.14f);
+    ZSignal<uint64_t> LayerClicked; ZSignal<VisualState> VisualStateChanged;
+};
+ComPtr<ID2D1PathGeometry> VectorGeometry(ID2D1RenderTarget*, std::span<const BYTE>, D2D1_RECT_F);
+ComPtr<ID2D1PathGeometry> SvgPathGeometry(ID2D1RenderTarget*, const std::wstring&, D2D1_RECT_F, D2D1_RECT_F);
+ComPtr<ID2D1PathGeometry> CombineVectorGeometry(ID2D1RenderTarget*, ID2D1Geometry*, ID2D1Geometry*, D2D1_COMBINE_MODE);
+float VectorGeometryLength(ID2D1Geometry*);
+```
 
 ###chapter: DSL | 链式构造（ZufyUIDsl.h，v1.19.4；v1.20.0 扩充）
 
@@ -2333,7 +2596,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - 调试器侧发命令要带超时（`SendMessageTimeout`，不加 `SMTO_BLOCK`），否则目标忙时会卡死调试器。`ZUFYUI_DEBUG` 是**编译期**开关（日志），`SetDebugEnabled` 是**运行期**开关（通道/统计）——两套语义别混。
 ###block_red_end
 
-###chapter: 版本变化摘录 | v1.15.0 → v2.0.1
+###chapter: 版本变化摘录 | v1.15.0 → v2.1.0
 
 > 只列**对你写代码有影响**的显著变化。
 
@@ -2449,6 +2712,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
   - **新增 · `Drawer`**：左/右/上/下 × Overlay / Push / Permanent；圆角遮罩、面板圆角/边框/外侧阴影、Esc/点外部关闭。
   - **新增 · `Window::AddKeyHandler / RemoveKeyHandler`**：临时窗口级键处理器。
   - **改进**：`ScrollViewer` 裁剪出血跟随内容 `GetBleed()`；测试改名 `zufyui_tests`，新增信号专项与 Drawer 测试（213 项）。
+- **v2.1.0**：按社区版八层计划吸收指令式能力：三阶段 `PaintOverride` 与位图/自定义 Brush、完整 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、日期/颜色/搜索/标签/通知等通用控件、LogViewer/CodeEditor/HexView/JsonViewer 等专业控件、DrawSurface 与 VectorGeometry；新增 SystemTray/FormField/PathPicker/FileDropZone。私有组合控件 PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 不进入官方 API，FileExplorer 延后为独立扩展。
 - **v2.0.1**：新增单窗口/应用级 `DisplayAffinity` 截屏保护、应用级默认、实际应用状态与变更信号；新增可恢复样式、位置和标题栏状态的无边框显示器全屏，支持 DPI/显示器变化重新贴合与 F11 / Esc 演示。
 - **v2.0.0**：新增资源 / 模板 / 状态三层 `StyleProvider` 与应用、窗口、元素、part 级联；内置 Fluent 基线及 Gallery、厂商渐变、紧凑示例；大表面默认 40% 透明并可全局/局部覆盖；Card 支持整卡交互、默认不缓存及 `Filled/Outer/OuterInner` 阴影；统一 Row/ComboBox/ScrollViewer 宽度约束、滚动条轴特判、滚轮后 Hover 刷新和逐帧指数平滑滚动。
 - **v1.31.0**：`TableView` 新增精确单元格命中、无滚动恢复选择和滚动偏移读写；`Label::SetText` 显式失效缓存；`ComboBox` 的绘制、命中、动画和宽度限制共用最终弹层几何；菜单 Home/End 与行内方向键跳过不可用项。

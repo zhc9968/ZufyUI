@@ -13,6 +13,7 @@
 #include <vector>
 #include <memory>
 #include <unordered_map>
+#include <filesystem>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>   // IFileOpenDialog / IFileSaveDialog（新版文件对话框）
@@ -1422,6 +1423,683 @@ namespace ZufyUI {
         std::shared_ptr<Menu> menu_;
     };
 
+    // 独立多图标托盘控制器：按调用方 ID 唯一持有多个 TrayIcon。
+    // 所有操作都在创建图标的 UI 线程执行，析构时逐个执行 NIM_DELETE。
+    class SystemTray {
+        std::unordered_map<UINT, std::unique_ptr<TrayIcon>> icons_;
+    public:
+        TrayIcon* Find(UINT id) const {
+            auto it = icons_.find(id);
+            return it == icons_.end() ? nullptr : it->second.get();
+        }
+        bool AddResource(UINT id, int resource, const std::wstring& title) {
+            if (!id || id > 65535 || Find(id)) return false;
+            auto icon = std::make_unique<TrayIcon>();
+            if (!icon->AddFromResource(resource, title, id)) return false;
+            icons_.emplace(id, std::move(icon));
+            return true;
+        }
+        bool AddFile(UINT id, const std::wstring& path, const std::wstring& title) {
+            if (!id || id > 65535 || Find(id)) return false;
+            auto icon = std::make_unique<TrayIcon>();
+            if (!icon->AddFromFile(path, title, id)) return false;
+            icons_.emplace(id, std::move(icon));
+            return true;
+        }
+        template<class TImage>
+        bool AddImage(UINT id, std::shared_ptr<TImage> image, const std::wstring& title) {
+            if (!id || id > 65535 || Find(id) || !image) return false;
+            auto icon = std::make_unique<TrayIcon>();
+            if (!icon->Add(std::move(image), title, id)) return false;
+            icons_.emplace(id, std::move(icon));
+            return true;
+        }
+        bool Remove(UINT id) { return icons_.erase(id) != 0; }
+        void Clear() { icons_.clear(); }
+        size_t Count() const { return icons_.size(); }
+    };
+
+    struct FileDialogOptions;
+    class FileDialog;
+
+    // 指令式表单项：不依赖 ViewModel/绑定，校验器由调用方提供普通 C++ 回调。
+    class FormField : public ColumnBox {
+        std::shared_ptr<Label> caption_ = std::make_shared<Label>();
+        std::shared_ptr<TextBox> editor_ = std::make_shared<TextBox>();
+        std::shared_ptr<Label> message_ = std::make_shared<Label>();
+        std::function<std::wstring(const std::wstring&)> validator_;
+        std::wstring help_, requiredError_;
+        bool required_ = false;
+
+        void RefreshMessage(const std::wstring& error = {}) {
+            editor_->SetError(!error.empty());
+            const std::wstring text = !error.empty() ? error : help_;
+            if (message_->GetText() != text) message_->SetText(text);
+            message_->SetVisible(!text.empty());
+            editor_->SetAccessibleDescription(text);
+        }
+    public:
+        ZSignal<bool> Validated;
+        FormField(const std::wstring& id, const std::wstring& caption,
+                  const std::wstring& requiredError = {})
+            : required_(!requiredError.empty()), requiredError_(requiredError) {
+            if (id.empty()) throw std::invalid_argument("FormField requires an automation id");
+            SetAutomationId(id);
+            caption_->SetAutomationId(id + L".label");
+            editor_->SetAutomationId(id + L".editor");
+            message_->SetAutomationId(id + L".message");
+            SetSpacing(4.0f);
+            SetFillWidth(true);
+            caption_->SetTextOverflow(Label::TextOverflow::Wrap);
+            caption_->SetFillWidth(true);
+            message_->SetTextOverflow(Label::TextOverflow::Wrap);
+            message_->SetFillWidth(true);
+            editor_->SetFillWidth(true);
+            SetCaption(caption);
+            AddChild(caption_);
+            AddChild(editor_);
+            AddChild(message_);
+            RefreshMessage();
+        }
+        void SetCaption(const std::wstring& text) {
+            caption_->SetText(required_ ? text + L" *" : text);
+            editor_->SetAccessibleName(caption_->GetText());
+        }
+        void SetHelpText(std::wstring text) {
+            help_ = std::move(text);
+            RefreshMessage();
+        }
+        void SetValidator(std::function<std::wstring(const std::wstring&)> validator) {
+            validator_ = std::move(validator);
+            RefreshMessage();
+        }
+        std::shared_ptr<TextBox> GetEditor() const { return editor_; }
+        bool Validate() {
+            std::wstring error;
+            if (required_ && editor_->GetText().empty()) error = requiredError_;
+            else if (validator_) error = validator_(editor_->GetText());
+            RefreshMessage(error);
+            const bool ok = error.empty();
+            Validated.Fire(ok);
+            return ok;
+        }
+    };
+
+    class PathPicker : public Card {
+    public:
+        enum class Mode { OpenFile, SaveFile, Folder };
+        enum class ValidationError {
+            None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError
+        };
+        using Picker = std::function<std::optional<std::wstring>(HWND, const FileDialogOptions&)>;
+        ZSignal<std::wstring> PathChanged;
+        ZSignal<std::wstring> PathApplied;
+        ZSignal<> Cancelled;
+    private:
+        class Editor : public TextBox {
+        public:
+            ZSignal<bool> ReadOnlyChanged;
+            void OnReadOnlyChanged(bool value) override { ReadOnlyChanged.Fire(value); }
+        };
+        std::shared_ptr<Label> title_ = std::make_shared<Label>(L"选择文件或文件夹");
+        std::shared_ptr<Label> message_ = std::make_shared<Label>();
+        std::shared_ptr<Editor> editor_ = std::make_shared<Editor>();
+        std::shared_ptr<Button> browse_ = std::make_shared<Button>(L"");
+        std::shared_ptr<Button> cancel_ = std::make_shared<Button>(L"取消");
+        std::shared_ptr<Button> apply_ = std::make_shared<Button>(L"应用");
+        std::shared_ptr<Flyout> flyout_;
+        std::shared_ptr<PathPicker> flyoutPicker_;
+        std::shared_ptr<Timer> validationTimer_;
+        std::function<HWND()> dialogOwnerProvider_;
+        std::function<void(bool)> dialogVisibility_;
+        std::wstring automationId_;
+        std::wstring path_;
+        std::wstring appliedPath_;
+        mutable std::shared_ptr<FileDialogOptions> options_;
+        Mode mode_ = Mode::OpenFile;
+        Picker picker_;
+        size_t revision_ = 0;
+        bool picking_ = false;
+        bool actionsVisible_ = true;
+        bool filesystemValidation_ = true;
+        bool allowEmpty_ = false;
+        bool pinnedFlyout_ = true;
+        bool syncingFlyout_ = false;
+
+        static std::optional<std::wstring> Native(HWND owner, const FileDialogOptions& options);
+        const FileDialogOptions& CurrentOptions() const;
+        static ValidationError ClassifyFilesystemError(const std::error_code& error) {
+            if (!error) return ValidationError::None;
+            if (error == std::errc::no_such_file_or_directory ||
+                error == std::errc::not_a_directory)
+                return ValidationError::NotFound;
+            if (error == std::errc::invalid_argument ||
+                error == std::errc::filename_too_long)
+                return ValidationError::InvalidCharacters;
+            // Win32 的 ERROR_FILE_NOT_FOUND / ERROR_PATH_NOT_FOUND 在 MSVC
+            // filesystem 中可能仍以 system_category 返回，而不是 generic_category。
+            if (error.category() == std::system_category()) {
+                if (error.value() == ERROR_FILE_NOT_FOUND || error.value() == ERROR_PATH_NOT_FOUND)
+                    return ValidationError::NotFound;
+                if (error.value() == ERROR_INVALID_NAME || error.value() == ERROR_BAD_PATHNAME)
+                    return ValidationError::InvalidCharacters;
+            }
+            return ValidationError::IoError;
+        }
+        ValidationError CheckPath(const std::wstring& path) const {
+            if (path.empty()) return allowEmpty_ ? ValidationError::None : ValidationError::Empty;
+            const bool extendedPrefix = path.size() >= 4 && path[0] == L'\\' &&
+                path[1] == L'\\' && (path[2] == L'?' || path[2] == L'.') && path[3] == L'\\';
+            for (size_t i = 0; i < path.size(); ++i) {
+                const wchar_t c = path[i];
+                if (c < 0x20) return ValidationError::InvalidCharacters;
+                if ((c == L'<' || c == L'>' || c == L'"' || c == L'|' || c == L'*' ||
+                    (c == L'?' && !(extendedPrefix && i == 2))))
+                    return ValidationError::InvalidCharacters;
+            }
+            if (!filesystemValidation_) return ValidationError::None;
+            std::error_code error;
+            const std::filesystem::path value(path);
+            const bool exists = std::filesystem::exists(value, error);
+            if (error) return ClassifyFilesystemError(error);
+            if (!exists) return ValidationError::NotFound;
+            if (mode_ == Mode::Folder) {
+                const bool directory = std::filesystem::is_directory(value, error);
+                if (error) return ClassifyFilesystemError(error);
+                return directory ? ValidationError::None : ValidationError::TypeMismatch;
+            }
+            const bool file = std::filesystem::is_regular_file(value, error);
+            if (error) return ClassifyFilesystemError(error);
+            return file ? ValidationError::None : ValidationError::TypeMismatch;
+        }
+        static std::wstring MessageFor(ValidationError error, Mode mode) {
+            switch (error) {
+            case ValidationError::Empty: return L"路径不能为空";
+            case ValidationError::InvalidCharacters: return L"路径包含非法字符";
+            case ValidationError::NotFound: return L"路径不存在";
+            case ValidationError::TypeMismatch:
+                return mode == Mode::Folder ? L"目标不是文件夹" : L"目标不是文件";
+            case ValidationError::IoError: return L"无法访问该路径";
+            default: return L"";
+            }
+        }
+        void RefreshValidation() {
+            const ValidationError error = CheckPath(path_);
+            const bool valid = error == ValidationError::None;
+            editor_->SetError(!valid);
+            message_->SetText(MessageFor(error, mode_));
+            message_->SetTextColor(ThemeManager::AppTheme().Get(ThemeRole::Danger));
+            message_->SetVisible(!valid);
+            apply_->SetEnabled(valid);
+        }
+        void UpdatePathValue(const std::wstring& value) {
+            const bool changed = path_ != value;
+            path_ = value;
+            if (editor_->GetText() != value) editor_->SetText(value);
+            if (flyoutPicker_ && flyoutPicker_->GetPath() != value) {
+                syncingFlyout_ = true;
+                flyoutPicker_->SetPath(value);
+                syncingFlyout_ = false;
+            }
+            if (changed) PathChanged.Fire(path_);
+        }
+        void AcceptPath(const std::wstring& value) {
+            UpdatePathValue(value);
+            RefreshValidation();
+        }
+        void ScheduleValidation() {
+            if (!validationTimer_ || !validationTimer_->GetWindow()) {
+                RefreshValidation();   // 未挂窗口的纯逻辑/测试路径保持同步行为
+                return;
+            }
+            validationTimer_->Stop();
+            validationTimer_->SetInterval(300);
+            validationTimer_->Start();
+        }
+        void HandleTextInput(const std::wstring& value) {
+            if (path_ == value) return;
+            ++revision_;
+            UpdatePathValue(value);
+            ScheduleValidation();
+        }
+        void AcceptDroppedFiles(DragEventArgs& e) {
+            if (!e.data.HasFiles()) return;
+            auto files = e.data.GetFiles();
+            if (files.empty()) return;
+            AcceptPath(files.front());
+            e.effect = DROPEFFECT_COPY;
+        }
+        void OpenNativePicker();
+        void EnsureFlyout();
+    public:
+        PathPicker(const std::wstring& id, Mode mode, const std::wstring& accessibleName,
+                   bool cardSurface = true)
+            : Card(), automationId_(id), mode_(mode) {
+            if (id.empty()) throw std::invalid_argument("PathPicker requires an automation id");
+            SetAutomationId(id);
+            SetPadding(14.0f);
+            SetFillWidth(true);
+            if (!cardSurface) {
+                SetBackgroundColor(Color(0, 0, 0, 0));
+                SetBorderColor(Color(0, 0, 0, 0));
+                SetCornerRadius(0.0f);
+                SetShadow(false);
+            }
+            title_->SetText(accessibleName);
+            title_->SetFontSize(15.0f);
+            title_->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            editor_->SetAutomationId(id + L".editor");
+            editor_->SetAccessibleName(accessibleName);
+            editor_->SetHeight(36.0f);
+            editor_->SetFillWidth(true);
+            browse_->SetAutomationId(id + L".browse");
+            browse_->SetAccessibleName(accessibleName);
+            browse_->SetToolTip(accessibleName);
+            browse_->SetIcon(mode_ == Mode::SaveFile ? Icon::Save : Icon::Folder);
+            browse_->SetWidth(38.0f);
+            browse_->SetHeight(36.0f);
+            browse_->SetCornerRadius(6.0f);
+            browse_->SetColors(Color::FromArgb(255, 255, 255, 255),
+                Color::FromArgb(255, 246, 246, 246),
+                Color::FromArgb(255, 232, 232, 232));
+            browse_->SetIconColor(Color::FromArgb(255, 49, 54, 61));
+            browse_->SetStyleValue(StyleTokens::BorderColor,
+                Color::FromArgb(255, 218, 220, 224));
+            browse_->SetStyleValue(StyleTokens::BorderWidth, 1.0f);
+            message_->SetFontSize(12.0f);
+            message_->SetVisible(false);
+            auto row = std::make_shared<RowBox>();
+            row->SetSpacing(6.0f);
+            row->SetCrossAlign(LayoutAlignment::Center);
+            row->AddChild(editor_);
+            row->AddChild(browse_);
+            auto actions = std::make_shared<GridLayout>();
+            actions->SetColumnCount(2);
+            actions->SetRowCount(1);
+            actions->SetSpacing(8.0f, 0.0f);
+            actions->SetColumnStretch(0, 1.0f);
+            actions->SetColumnStretch(1, 1.0f);
+            cancel_->SetAutoSizeToText(false);
+            apply_->SetAutoSizeToText(false);
+            const Theme& theme = ThemeManager::AppTheme();
+            cancel_->SetColors(theme.Get(ThemeRole::Control),
+                theme.Get(ThemeRole::ControlHover), theme.Get(ThemeRole::ControlPressed));
+            cancel_->SetTextColor(theme.Get(ThemeRole::Text));
+            apply_->SetColors(theme.Get(ThemeRole::Accent),
+                theme.Get(ThemeRole::AccentHover), theme.Get(ThemeRole::AccentPressed));
+            apply_->SetTextColor(theme.Get(ThemeRole::TextOnAccent));
+            cancel_->SetHeight(34.0f); apply_->SetHeight(34.0f);
+            actions->AddChild(cancel_, 0, 0, 1, 1);
+            actions->AddChild(apply_, 0, 1, 1, 1);
+            auto body = std::make_shared<ColumnBox>();
+            body->SetSpacing(8.0f);
+            body->AddChild(title_);
+            body->AddChild(row);
+            body->AddChild(message_);
+            body->AddChild(actions);
+            SetContent(body);
+            SetDropTargetEnabled(true);
+            Connect(DragEnter, [this](DragEventArgs& e) {
+                if (e.data.HasFiles()) e.effect = DROPEFFECT_COPY;
+            });
+            Connect(DragOver, [this](DragEventArgs& e) {
+                if (e.data.HasFiles()) e.effect = DROPEFFECT_COPY;
+            });
+            Connect(Drop, [this](DragEventArgs& e) { AcceptDroppedFiles(e); });
+            Connect(editor_->TextChanged, [this](const std::wstring& value) {
+                HandleTextInput(value);
+            });
+            Connect(editor_->ReadOnlyChanged, [this](bool value) {
+                ++revision_;
+                browse_->SetEnabled(!value);
+            });
+            Connect(editor_->KeyDown, [this](WPARAM key, LPARAM flags) {
+                if (key == VK_F4 && !(flags & ((LPARAM)1 << 30))) OpenNativePicker();
+            });
+            Connect(browse_->Clicked, [this] { OpenNativePicker(); });
+            Connect(cancel_->Clicked, [this]() {
+                AcceptPath(appliedPath_);
+                Cancelled.Fire();
+            });
+            Connect(apply_->Clicked, [this]() {
+                RefreshValidation();
+                if (!IsValid()) return;
+                appliedPath_ = path_;
+                PathApplied.Fire(path_);
+            });
+            // 构造完成即应用初始校验态；否则空路径虽然 IsValid=false，
+            // 编辑器不会显示错误，取消/应用也保留默认启用状态。
+            RefreshValidation();
+        }
+        void AttachWindowRecursive(Window* window) override {
+            if (!window) ++revision_;
+            Card::AttachWindowRecursive(window);
+            if (!window) {
+                if (validationTimer_) validationTimer_->Stop();
+                return;
+            }
+            if (!validationTimer_) {
+                validationTimer_ = window->CreateTimer(300);
+                validationTimer_->Stop();
+                validationTimer_->Tick.connect([this] {
+                    if (validationTimer_) validationTimer_->Stop();
+                    RefreshValidation();
+                });
+            }
+            else validationTimer_->Attach(window);
+        }
+        std::shared_ptr<TextBox> GetEditor() const { return editor_; }
+        std::shared_ptr<Button> GetBrowseButton() const { return browse_; }
+        const std::wstring& GetPath() const { return path_; }
+        void SetTitle(const std::wstring& title) {
+            title_->SetText(title);
+            if (flyoutPicker_) flyoutPicker_->SetTitle(title);
+        }
+        std::wstring GetTitle() const { return title_->GetText(); }
+        void SetActionsVisible(bool visible) {
+            actionsVisible_ = visible;
+            cancel_->SetVisible(visible);
+            apply_->SetVisible(visible);
+            if (flyoutPicker_) flyoutPicker_->SetActionsVisible(visible);
+            InvalidateLayout(); RequestRepaint();
+        }
+        bool AreActionsVisible() const { return actionsVisible_; }
+        void SetFilesystemValidation(bool enabled) {
+            filesystemValidation_ = enabled;
+            RefreshValidation();
+            if (flyoutPicker_) flyoutPicker_->SetFilesystemValidation(enabled);
+        }
+        void SetAllowEmpty(bool allow) {
+            allowEmpty_ = allow;
+            RefreshValidation();
+            if (flyoutPicker_) flyoutPicker_->SetAllowEmpty(allow);
+        }
+        bool AllowsEmpty() const { return allowEmpty_; }
+        ValidationError ValidatePath(const std::wstring& path) const { return CheckPath(path); }
+        std::wstring DescribeValidationError(ValidationError error) const {
+            return MessageFor(error, mode_);
+        }
+        ValidationError GetValidationError() const { return CheckPath(path_); }
+        std::wstring GetValidationMessage() const { return MessageFor(CheckPath(path_), mode_); }
+        bool IsValid() const { return CheckPath(path_) == ValidationError::None; }
+        void SetDropFlyoutPinned(bool pinned) {
+            pinnedFlyout_ = pinned;
+            if (flyout_ && flyout_->IsOpen()) flyout_->SetPinned(pinned);
+        }
+        void SetMode(Mode mode) {
+            mode_ = mode;
+            RefreshValidation();
+            if (flyoutPicker_) flyoutPicker_->SetMode(mode);
+        }
+        Mode GetMode() const { return mode_; }
+        void ShowDropFlyout() {
+            EnsureFlyout();
+            if (flyout_->ShowInteractive()) {
+                flyout_->SetPinned(pinnedFlyout_);
+            }
+        }
+        void HideDropFlyout() { if (flyout_) flyout_->Hide(); }
+        bool IsDropFlyoutOpen() const { return flyout_ && flyout_->IsOpen(); }
+        std::shared_ptr<Flyout> GetDropFlyout() const { return flyout_; }
+        bool SetPath(const std::wstring& path) {
+            const int limit = editor_->GetMaxLength();
+            if (path.find_first_of(L"\0\r\n", 0, 3) != std::wstring::npos ||
+                (limit >= 0 && path.size() > (size_t)limit))
+                return false;
+            UpdatePathValue(path);
+            RefreshValidation();
+            return true;
+        }
+        void SetOptions(FileDialogOptions options);
+        const FileDialogOptions& GetOptions() const;
+        void SetPicker(Picker picker) {
+            ++revision_;
+            picker_ = std::move(picker);
+            if (flyoutPicker_) flyoutPicker_->SetPicker(picker_);
+        }
+        bool Browse() {
+            OpenNativePicker();
+            return !path_.empty();
+        }
+    };
+
+    inline void PathPicker::EnsureFlyout() {
+        if (flyout_) return;
+        flyout_ = std::make_shared<Flyout>();
+        browse_->SetFlyout(flyout_);
+        flyout_->SetTrigger(FlyoutTrigger::Manual);
+        flyout_->SetPinnable(false);   // 不要额外的固定/关闭标题栏
+        flyout_->SetDraggable(true);   // 空白区域拖动整个浮层
+        flyout_->SetHeaderVisible(false);
+        flyout_->SetArrowVisible(false);
+        flyout_->SetShadow(true);
+        flyout_->SetWindowDropTargetEnabled(true);
+        flyout_->SetPadding(0.0f, 0.0f, 0.0f, 0.0f);
+        flyout_->SetCornerRadius(8.0f);
+        flyout_->SetMinSize(320.0f, 190.0f);
+        flyout_->SetMaxSize(460.0f, 340.0f);
+        // PathPicker 的浮层直接承载输入控件。淡入期间的 65% 整窗透明度会
+        // 让第二次打开像“卡在半透明”，且拖动时再叠加逐帧视觉更新没有必要；
+        // 此处的交互浮层始终实心显示。
+        flyout_->SetAnimationDuration(0);
+
+        // 内容直接铺在 Flyout 表面，不再套一层可见 Card；内容和它内部所有控件
+        // 都继承同一个拖放目标覆盖范围。
+        flyoutPicker_ = std::make_shared<PathPicker>(
+            automationId_ + L".flyout", mode_, GetTitle(), false);
+        flyoutPicker_->SetTitle(GetTitle());
+        flyoutPicker_->SetMode(mode_);
+        flyoutPicker_->SetActionsVisible(actionsVisible_);
+        flyoutPicker_->SetFilesystemValidation(filesystemValidation_);
+        flyoutPicker_->SetAllowEmpty(allowEmpty_);
+        flyoutPicker_->SetPath(path_);
+        flyoutPicker_->SetPicker(picker_);
+        flyoutPicker_->dialogOwnerProvider_ = [this]() -> HWND {
+            Window* host = GetWindow();
+            return host ? host->GetHwnd() : nullptr;
+        };
+        flyoutPicker_->dialogVisibility_ = [this, hostLife = lifetime_](bool opening) {
+            if (!hostLife->alive.load(std::memory_order_acquire)) return;
+            if (!flyout_) return;
+            if (opening) {
+                // 置顶 Flyout 会盖住它自己的模态 Shell 窗口；打开系统选择器前
+                // 暂时收起浮层，并让主窗口成为 Shell 对话框的所属窗口。
+                flyout_->Hide();
+                if (Window* host = GetWindow()) host->ShowActivate(Window::ActivateMode::All);
+            }
+            else {
+                // 系统文件对话框的清理可能还在收尾，下一轮 UI 队列再恢复浮层。
+                detail::QueueToUIThread([this, hostLife] {
+                    if (!hostLife->alive.load(std::memory_order_acquire) || !flyout_) return;
+                    if (flyout_->ShowInteractive()) flyout_->SetPinned(pinnedFlyout_);
+                });
+            }
+        };
+        Connect(flyoutPicker_->PathChanged, [this](const std::wstring& value) {
+            if (!syncingFlyout_) HandleTextInput(value);
+        });
+        Connect(flyoutPicker_->PathApplied, [this](const std::wstring& value) {
+            ++revision_;
+            AcceptPath(value);
+            PathApplied.Fire(path_);
+            HideDropFlyout();
+            if (Window* host = GetWindow()) host->ShowActivate(Window::ActivateMode::All);
+        });
+        Connect(flyoutPicker_->Cancelled, [this] {
+            syncingFlyout_ = true;
+            flyoutPicker_->SetPath(appliedPath_);
+            syncingFlyout_ = false;
+            HideDropFlyout();
+            if (Window* host = GetWindow()) host->ShowActivate(Window::ActivateMode::All);
+        });
+        flyout_->SetContent(flyoutPicker_);
+    }
+
+    class FileDropZone : public Button {
+    public:
+        using Files = std::vector<std::wstring>;
+        using Picker = std::function<Files(HWND, const FileDialogOptions&)>;
+        enum class Rejection { NotFile, Extension, Limit };
+        ZSignal<Files> FilesChanged;
+        ZSignal<Rejection> Rejected;
+    private:
+        Files files_, extensions_;
+        size_t limit_ = 0;
+        std::shared_ptr<FileDialogOptions> options_;
+        Picker picker_;
+        uint64_t revision_ = 0;
+        bool picking_ = false;
+        static bool Matches(const std::wstring& path, const Files& extensions) {
+            if (extensions.empty()) return true;
+            for (const auto& suffix : extensions) {
+                if (path.size() < suffix.size()) continue;
+                const wchar_t* tail = path.c_str() + path.size() - suffix.size();
+                if (CompareStringOrdinal(tail, -1, suffix.c_str(), -1, TRUE) == CSTR_EQUAL)
+                    return true;
+            }
+            return false;
+        }
+        static bool IsFile(const std::wstring& path) {
+            const DWORD attributes = GetFileAttributesW(path.c_str());
+            return attributes != INVALID_FILE_ATTRIBUTES &&
+                !(attributes & FILE_ATTRIBUTE_DIRECTORY);
+        }
+        bool Available() const {
+            if (picking_ || !IsEffectivelyEnabled()) return false;
+            for (const UIElement* p = this; p; p = p->GetParent())
+                if (!p->IsVisible()) return false;
+            return true;
+        }
+        bool Reject(Rejection reason) {
+            Rejected.Fire(reason);
+            return false;
+        }
+    public:
+        FileDropZone(const std::wstring& id, const std::wstring& caption) : Button(caption) {
+            if (id.empty()) throw std::invalid_argument("FileDropZone requires an automation id");
+            SetAutomationId(id);
+            SetDropTargetEnabled(true);
+            SetFillWidth(true);
+            Connect(Clicked, [this] { Browse(); });
+        }
+        const Files& GetFiles() const { return files_; }
+        bool SetFiles(Files paths) {
+            if (limit_ && paths.size() > limit_) return Reject(Rejection::Limit);
+            for (const auto& path : paths) {
+                if (path.empty() || path.find_first_of(L"\0\r\n", 0, 3) != path.npos)
+                    return Reject(Rejection::NotFile);
+                if (!Matches(path, extensions_)) return Reject(Rejection::Extension);
+                if (!IsFile(path)) return Reject(Rejection::NotFile);
+            }
+            ++revision_;
+            if (files_ != paths) {
+                files_ = std::move(paths);
+                FilesChanged.Fire(files_);
+            }
+            return true;
+        }
+        void Clear() { SetFiles({}); }
+        bool SetMaxFiles(size_t count) {
+            if (count && files_.size() > count) return false;
+            ++revision_;
+            limit_ = count;
+            return true;
+        }
+        bool SetExtensions(Files extensions) {
+            for (const auto& ext : extensions) {
+                if (ext.size() < 2 || ext.front() != L'.' || ext.back() == L'.' ||
+                    ext.find_first_of(L"\\/:;*?\"<>| \t\r\n") != ext.npos ||
+                    ext.find(L'\0') != ext.npos)
+                    return false;
+            }
+            for (const auto& path : files_)
+                if (!Matches(path, extensions)) return false;
+            ++revision_;
+            extensions_ = std::move(extensions);
+            return true;
+        }
+        void SetOptions(FileDialogOptions options);
+        void SetPicker(Picker picker) {
+            ++revision_;
+            picker_ = std::move(picker);
+        }
+        void AttachWindowRecursive(Window* window) override {
+            if (!window) ++revision_;
+            Button::AttachWindowRecursive(window);
+        }
+        void OnVisibilityChanged(bool visible) override {
+            if (!visible) ++revision_;
+            Button::OnVisibilityChanged(visible);
+        }
+        bool Browse();
+        DWORD GetAllowedDropEffects() const override { return DROPEFFECT_COPY; }
+        bool IsDropTargetEnabled() const override {
+            return Button::IsDropTargetEnabled() && Available();
+        }
+        void OnDragOver(DragEventArgs& e) override {
+            e.effect = DROPEFFECT_NONE;
+            if (!(e.allowed & DROPEFFECT_COPY) || !IsDropTargetEnabled() ||
+                !e.data.HasFiles())
+                return;
+            e.effect = DROPEFFECT_COPY;
+            DragOver.Fire(e);
+            e.effect &= DROPEFFECT_COPY;
+        }
+        DWORD OnDrop(DragEventArgs& e) override {
+            e.effect = DROPEFFECT_NONE;
+            if (!(e.allowed & DROPEFFECT_COPY) || !IsDropTargetEnabled())
+                return e.effect;
+            auto life = lifetime_;
+            const uint64_t revision = revision_;
+            auto paths = e.data.GetFiles();
+            if (!life->alive.load() || revision != revision_ || paths.empty() ||
+                !IsDropTargetEnabled())
+                return e.effect;
+            if (SetFiles(std::move(paths))) e.effect = DROPEFFECT_COPY;
+            return e.effect;
+        }
+    };
+
+    // 可独立持有的任务栏进度控制器。保存 window id 而不是裸指针，
+    // 目标窗口销毁后自动变为无操作。
+    class TaskbarProgress {
+    public:
+        TaskbarProgress() = default;
+        explicit TaskbarProgress(Window* window) { Attach(window); }
+
+        void Attach(Window* window) { windowId_ = window ? window->GetId() : 0; }
+        void Detach() { windowId_ = 0; }
+        Window* GetWindow() const {
+            return windowId_ ? detail::AppCore::Instance().GetWindowById(windowId_) : nullptr;
+        }
+        bool SetState(Window::TaskbarProgress state,
+                      ULONGLONG completed = 0, ULONGLONG total = 0) {
+            Window* window = GetWindow();
+            if (!window) return false;
+            window->SetTaskbarProgress(state, completed, total);
+            return true;
+        }
+        bool SetValue(ULONGLONG completed, ULONGLONG total) {
+            Window* window = GetWindow();
+            if (!window || total == 0) return false;
+            window->SetTaskbarProgressValue(completed, total);
+            return true;
+        }
+        bool SetNormal() { return SetState(Window::TaskbarProgress::Normal); }
+        bool SetIndeterminate() { return SetState(Window::TaskbarProgress::Indeterminate); }
+        bool SetPaused() { return SetState(Window::TaskbarProgress::Paused); }
+        bool SetError() { return SetState(Window::TaskbarProgress::Error); }
+        bool Clear() {
+            Window* window = GetWindow();
+            if (!window) return false;
+            window->ClearTaskbarProgress();
+            return true;
+        }
+
+    private:
+        int windowId_ = 0;
+    };
+
     // ============================================================================
     // AppRegistration —— 应用身份(AUMID)自注册（默认关闭，需显式授权）
     // ----------------------------------------------------------------------------
@@ -1724,6 +2402,95 @@ namespace ZufyUI {
             return result;
         }
     };
+
+    inline void PathPicker::SetOptions(FileDialogOptions options) {
+        ++revision_;
+        if (!options_) options_ = std::make_shared<FileDialogOptions>();
+        *options_ = std::move(options);
+        if (flyoutPicker_) flyoutPicker_->SetOptions(*options_);
+    }
+
+    inline const FileDialogOptions& PathPicker::CurrentOptions() const {
+        if (!options_) options_ = std::make_shared<FileDialogOptions>();
+        return *options_;
+    }
+
+    inline const FileDialogOptions& PathPicker::GetOptions() const {
+        return CurrentOptions();
+    }
+
+    inline std::optional<std::wstring> PathPicker::Native(
+        HWND owner, const FileDialogOptions& options) {
+        if (!owner || !IsWindow(owner)) return {};
+        if (options.pickFolders) return FileDialog::PickFolder(owner, options);
+        if (options.save) return FileDialog::SaveOne(owner, options);
+        return FileDialog::OpenOne(owner, options);
+    }
+
+    inline void PathPicker::OpenNativePicker() {
+        if (picking_ || editor_->IsReadOnly() || !editor_->IsEffectivelyEnabled())
+            return;
+        picking_ = true;
+        const size_t currentRevision = revision_;
+        if (dialogVisibility_) dialogVisibility_(true);
+        HWND owner = dialogOwnerProvider_ && dialogOwnerProvider_()
+            ? dialogOwnerProvider_()
+            : (GetWindow() ? GetWindow()->GetHwnd() : nullptr);
+        const FileDialogOptions& configured = CurrentOptions();
+        std::optional<std::wstring> value;
+        if (picker_) value = picker_(owner, configured);
+        else {
+            FileDialogOptions options = configured;
+            options.pickFolders = mode_ == Mode::Folder;
+            options.save = mode_ == Mode::SaveFile;
+            value = Native(owner, options);
+        }
+        auto life = lifetime_;
+        if (dialogVisibility_) dialogVisibility_(false);
+        if (!life->alive.load()) return;
+        picking_ = false;
+        if (revision_ != currentRevision) return;
+        if (value && !value->empty()) AcceptPath(*value);
+    }
+
+    inline void FileDropZone::SetOptions(FileDialogOptions options) {
+        ++revision_;
+        options_ = std::make_shared<FileDialogOptions>(std::move(options));
+    }
+
+    inline bool FileDropZone::Browse() {
+        if (!Available()) return false;
+        Window* window = GetWindow();
+        HWND owner = window ? window->GetHwnd() : nullptr;
+        auto picker = picker_;
+        if (!picker && (!owner || !IsWindow(owner))) return false;
+        auto options = options_ ? *options_ : FileDialogOptions{};
+        options.save = options.pickFolders = false;
+        options.forceFilesystem = true;
+        options.multiSelect = limit_ != 1;
+        if (!extensions_.empty()) {
+            FileFilter filter{ GetAccessibleName(), {} };
+            for (const auto& ext : extensions_) filter.patterns.push_back(L"*" + ext);
+            options.filters = { std::move(filter) };
+            options.addAllFiles = false;
+            options.filterIndex = 1;
+        }
+        auto life = lifetime_;
+        const uint64_t revision = revision_;
+        Files paths;
+        {
+            struct Guard {
+                bool& flag;
+                decltype(life) state;
+                ~Guard() { if (state->alive.load()) flag = false; }
+            } guard{ picking_, life };
+            picking_ = true;
+            paths = picker ? picker(owner, options) : FileDialog::Open(owner, options);
+        }
+        if (!life->alive.load() || revision != revision_ || paths.empty() || !Available())
+            return false;
+        return SetFiles(std::move(paths));
+    }
 
     // ---------- 颜色选择 ----------
     class ColorDialog {

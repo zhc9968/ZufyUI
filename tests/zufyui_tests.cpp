@@ -13,6 +13,10 @@
 // 所以这里不再手动包含 —— 这个测试同时验证 WindowTool 是否自洽。
 #include "ZufyUIWindowTool.h"   // 无障碍提供程序：UIElement 析构要用其中的定义（ForgetAccessibleElement 等）
 #include "ZufyUIDsl.h"
+#include "ZufyUIInput.h"
+#include "ZufyUIProfessional.h"
+#include "ZufyUIDraw.h"
+#include "ZufyUIVector.h"
 #include <chrono>
 #include <cstdio>
 #include <future>
@@ -471,9 +475,31 @@ static bool PumpUntil(Pred pred, int timeoutMs = 3000) {
             DispatchMessageW(&msg);
         }
         if (pred()) return true;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        const int elapsed = (int)(GetTickCount() - start);
+        const DWORD wait = (DWORD)max(1, min(5, timeoutMs - elapsed));
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, wait, QS_ALLINPUT);
+    }
+    MSG msg;
+    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
     return pred();
+}
+
+static void PumpFor(int milliseconds) {
+    const DWORD start = GetTickCount();
+    for (;;) {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        const int elapsed = (int)(GetTickCount() - start);
+        if (elapsed >= milliseconds) break;
+        const DWORD wait = (DWORD)max(1, min(5, milliseconds - elapsed));
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, wait, QS_ALLINPUT);
+    }
 }
 
 static void test_async_edge_cases() {
@@ -1674,6 +1700,15 @@ static void test_community_safety_layer() {
         box.ResetToDefault();
         CHECK(!box.IsError());
         CHECK(text->GetText() == L"0");
+        box.SetRange(0.0, 23.0);
+        text->SetText(L"99");
+        CHECK(box.IsError());
+        text->Blur();
+        CHECK(box.IsError() && box.GetValue() == 0.0 && text->GetText() == L"99");
+        text->SetText(L"23");
+        CHECK(!box.IsError());
+        text->Blur();
+        CHECK(!box.IsError() && box.GetValue() == 23.0 && text->GetText() == L"23");
     }
     {
         std::weak_ptr<TextBox> weakText;
@@ -3189,6 +3224,46 @@ static void test_quick_patches() {
     }
 
     {
+        TreeView tv;
+        tv.SetExpandAnimationDuration(0.2f);
+        auto root = tv.AddRoot(L"animated-root");
+        auto first = tv.AddChild(root, L"first-child");
+        tv.AddChild(root, L"second-child");
+        tv.Measure(Size(300.0f, 200.0f));
+        tv.Arrange(Rect(0.0f, 0.0f, 300.0f, 200.0f));
+        tv.RefreshChildren();
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetVisibleNodeCount() == 1);
+
+        tv.ExpandNode(root, true);
+        CHECK(tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 0.0f);
+        CHECK(tv.GetVisibleNodeCount() == 3);
+        CHECK(tv.GetNodeAtY(0.0f + TreeView::DefaultHeaderHeight + 2.0f) == root);
+        tv.UpdateAnimation(0.1f);
+        const float opening = tv.GetNodeExpandProgress(root);
+        CHECK(opening > 0.2f && opening < 0.8f);
+        CHECK(tv.GetNodeAtY(TreeView::DefaultHeaderHeight + 26.0f) == first);
+        tv.RefreshChildren();
+        tv.UpdateAnimation(0.2f);
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 1.0f);
+        CHECK(tv.GetVisibleNodeCount() == 3);
+
+        tv.ExpandNode(root, false);
+        CHECK(tv.HasActiveExpandAnimation() && tv.GetVisibleNodeCount() == 3);
+        tv.UpdateAnimation(0.1f);
+        const float closing = tv.GetNodeExpandProgress(root);
+        CHECK(closing > 0.2f && closing < 0.8f);
+        CHECK(tv.GetNodeAtY(TreeView::DefaultHeaderHeight + 26.0f) == first);
+        tv.UpdateAnimation(0.2f);
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 0.0f);
+        CHECK(tv.GetVisibleNodeCount() == 1);
+
+        tv.SetExpandAnimationDuration(0.0f);
+        tv.ExpandNode(root, true);
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 1.0f);
+        CHECK(tv.GetVisibleNodeCount() == 3);
+    }
+
+    {
         Label lb(L"0123456789");
         const Size natural = lb.Measure(Size(FLT_MAX, FLT_MAX));
         lb.SetWidth(natural.width - 0.2f);
@@ -3554,7 +3629,154 @@ static void test_style_layers_v2() {
     auto local = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
     auto localText = local.GetColor(StyleTokens::TextColor, Color(0, 0, 0, 0));
     CHECK(std::fabs(localText.r - (1.0f / 255.0f)) < 0.002f);
+    CHECK(normal.GetOrigin(StyleTokens::CornerRadius) == StyleValueOrigin::Provider);
+    CHECK(local.GetOrigin(StyleTokens::TextColor) == StyleValueOrigin::Element);
+    button.SetStyleValueForPart(L"thumb", StyleTokens::TextColor, Color::FromArgb(255, 4, 5, 6));
+    auto partOrigin = window.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    CHECK(partOrigin.GetOrigin(StyleTokens::TextColor) == StyleValueOrigin::Element);
+    button.ClearStyleValuesForPart(L"thumb");
 
+    const StyleFill radial = StyleFill::Radial(0.5f, 0.5f, 0.5f, 0.5f, {
+        { 0.0f, Color::FromArgb(255, 255, 255, 255) },
+        { 1.0f, Color::FromArgb(0, 255, 255, 255) }
+    });
+    CHECK(radial.kind == StyleFill::Kind::RadialGradient);
+    const StyleFill radialHalf = BlendStyleFill(radial, radial, 0.5f);
+    CHECK(radialHalf.kind == StyleFill::Kind::RadialGradient);
+    CHECK(std::fabs(radialHalf.centerX - 0.5f) < 0.001f);
+    auto bitmapFill = StyleFill::Bitmap([](ID2D1RenderTarget*) {
+        return ComPtr<ID2D1Bitmap>{};
+    });
+    CHECK(bitmapFill.kind == StyleFill::Kind::Bitmap);
+    auto customFill = StyleFill::Custom([](ID2D1RenderTarget*, const Rect&) {
+        return ComPtr<ID2D1Brush>{};
+    });
+    CHECK(customFill.kind == StyleFill::Kind::Custom);
+    auto blendBitmap = BlendStyleFill(bitmapFill, customFill, 0.25f);
+    CHECK(blendBitmap.kind == StyleFill::Kind::Bitmap);
+
+    struct CountingProvider final : StyleProvider {
+        mutable int resources = 0;
+        StyleSnapshot ResolveResources(const StyleQuery&) const override {
+            ++resources;
+            StyleSnapshot out;
+            out.Set(StyleTokens::TextColor, Color::FromArgb(255, 9, 8, 7));
+            return out;
+        }
+    };
+    auto counting = std::make_shared<CountingProvider>();
+    Window cacheWindow;
+    cacheWindow.SetStyleProvider(counting);
+    auto cacheA = cacheWindow.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    auto cacheB = cacheWindow.ResolveStyle(&button, L"root", StyleState::Normal, defaults);
+    CHECK(counting->resources == 1);
+    CHECK(cacheA.GetColor(StyleTokens::TextColor, Color(0,0,0,0)).r ==
+        cacheB.GetColor(StyleTokens::TextColor, Color(0,0,0,0)).r);
+    cacheWindow.ResolveStyle(&button, L"root", StyleState::Hover, defaults);
+    CHECK(counting->resources == 2);
+    button.AddStyleClass(L"cache-key-change");
+    cacheWindow.ResolveStyle(&button, L"root", StyleState::Hover, defaults);
+    CHECK(counting->resources == 3);
+    button.RemoveStyleClass(L"cache-key-change");
+
+    // 第三层：模板 measure / arrange 回调真正进入布局包装器。
+    auto callbackTemplate = std::make_shared<ControlTemplate>();
+    callbackTemplate->name = L"Callback.Template";
+    callbackTemplate->root.measure = [](const TemplateMeasureContext& ctx) {
+        return Size(ctx.proposed.width + 17.0f, ctx.proposed.height + 5.0f);
+    };
+    callbackTemplate->root.arrange = [](const TemplateArrangeContext& ctx) {
+        return Rect(ctx.proposed.x + 2.0f, ctx.proposed.y + 3.0f,
+            max(0.0f, ctx.proposed.width - 4.0f), max(0.0f, ctx.proposed.height - 6.0f));
+    };
+    struct TemplateProvider final : StyleProvider {
+        std::shared_ptr<const ControlTemplate> value;
+        std::shared_ptr<const ControlTemplate> ResolveTemplate(const TemplateQuery&) const override {
+            return value;
+        }
+    };
+    auto callbackProvider = std::make_shared<TemplateProvider>();
+    callbackProvider->value = callbackTemplate;
+    Window callbackWindow;
+    callbackWindow.SetStyleProvider(callbackProvider);
+    Label callbackElement(L"template");
+    Size templateMeasured = ApplyStyleTemplateMeasure(
+        &callbackWindow, &callbackElement, Size(80.0f, 30.0f), Size(80.0f, 30.0f));
+    CHECK(std::fabs(templateMeasured.width - 97.0f) < 0.001f);
+    CHECK(std::fabs(templateMeasured.height - 35.0f) < 0.001f);
+    Rect templateProposal =
+        ApplyStyleTemplateArrange(&callbackWindow, &callbackElement,
+            Size(80.0f, 30.0f), Rect(10.0f, 20.0f, 80.0f, 30.0f));
+    CHECK(std::fabs(templateProposal.x - 12.0f) < 0.001f);
+    CHECK(std::fabs(templateProposal.width - 76.0f) < 0.001f);
+
+    SplitButton split(L"Save");
+    CHECK(!split.GetDropOpenOnClick());
+    CHECK(!split.GetDropWriteBack());
+    TextBox clearBox;
+    clearBox.SetText(L"clear me");
+    clearBox.SetClearButtonEnabled(true);
+    CHECK(clearBox.IsClearButtonEnabled());
+    RangeSlider range(70.0f, 20.0f);
+    CHECK(std::fabs(range.GetLowValue() - 20.0f) < 0.001f);
+    CHECK(std::fabs(range.GetHighValue() - 70.0f) < 0.001f);
+    int rangeChanges = 0;
+    range.RangeChanged.connect([&](float, float) { ++rangeChanges; });
+    range.SetValue(10.0f, 90.0f);
+    CHECK(std::fabs(range.GetLowValue() - 10.0f) < 0.001f);
+    CHECK(std::fabs(range.GetHighValue() - 90.0f) < 0.001f);
+    CHECK(rangeChanges == 1);
+    RangeSlider reversed;
+    reversed.SetValue(90.0f, 10.0f);
+    CHECK(reversed.GetLowValue() <= reversed.GetHighValue());
+    ComboBox previewCombo;
+    previewCombo.SetItems({ L"a", L"b", L"c" });
+    previewCombo.SetSelectedIndex(0);
+    previewCombo.SetPreviewSelection(true);
+    int previewChanges = 0;
+    previewCombo.SelectionChanged.connect([&](int) { ++previewChanges; });
+    previewCombo.SetOpen(true);
+    previewCombo.OnKeyDown(VK_DOWN, 0);
+    CHECK(previewCombo.GetSelectedIndex() == 1);
+    CHECK(previewChanges == 0);
+    previewCombo.OnKeyDown(VK_ESCAPE, 0);
+    CHECK(previewCombo.GetSelectedIndex() == 0);
+    CHECK(!previewCombo.IsExpanded());
+    previewCombo.SetOpen(true);
+    previewCombo.OnKeyDown(VK_DOWN, 0);
+    previewCombo.OnKeyDown(VK_RETURN, 0);
+    CHECK(previewCombo.GetSelectedIndex() == 1);
+    CHECK(previewChanges == 1);
+    CHECK(!previewCombo.IsExpanded());
+    ScrollBarStyle barStyle;
+    barStyle.width = 13.0f;
+    barStyle.minLength = 31.0f;
+    barStyle.thumbInset = 2.0f;
+    barStyle.cornerRadius = 3.0f;
+    ScrollBar styledBar(true);
+    styledBar.SetStyle(barStyle);
+    CHECK(std::fabs(styledBar.GetStyle().width - 13.0f) < 0.001f);
+    CHECK(std::fabs(styledBar.GetStyle().minLength - 31.0f) < 0.001f);
+    CHECK(std::fabs(styledBar.GetStyle().thumbInset - 2.0f) < 0.001f);
+    ScrollViewer styledViewer;
+    styledViewer.SetScrollBarStyle(barStyle);
+    CHECK(std::fabs(styledViewer.GetScrollBarStyle().width - 13.0f) < 0.001f);
+    button.SetTabIndex(7);
+    button.SetTabStop(false);
+    button.SetFocusScope(42);
+    CHECK(button.GetTabIndex() == 7);
+    CHECK(!button.IsTabStop());
+    CHECK(button.GetFocusScope() == 42);
+    button.SetTabStop(true);
+    button.SetFocusScope(0);
+    Label richTip(L"tip");
+    richTip.SetRichToolTip(L"Title", L"Description");
+    CHECK(richTip.GetToolTip() == L"Title");
+    CHECK(richTip.GetToolTipDescription() == L"Description");
+    TaskbarProgress taskbar;
+    CHECK(!taskbar.SetNormal());
+    CHECK(!taskbar.SetValue(1, 2));
+    CHECK(!taskbar.Clear());
     Card clickCard;
     CHECK(clickCard.DrawsOwnShadow());
     CHECK(clickCard.GetShadowMode() == ShadowMode::Outer);
@@ -3891,6 +4113,1700 @@ static void test_style_layers_v2() {
     CHECK(std::fabs(caption.DebugAnimationProgress() - 0.48f) < 0.002f);
 }
 
+static void test_community_flyout() {
+    std::printf("Community Flyout：定位 / 输入路由 / 嵌套 / Pin / 生命周期 / 富提示\n");
+    RECT work{ -1200, 0, 0, 900 };
+    RECT anchor{ -100, 800, -40, 840 };
+    FlyoutPlacement side = FlyoutPlacement::Bottom;
+    RECT placed = detail::PlaceFlyout(
+        anchor, SIZE{ 320, 240 }, work, side, FlyoutAlignment::Center, 6);
+    CHECK(placed.left >= work.left && placed.top >= work.top &&
+        placed.right <= work.right && placed.bottom <= work.bottom);
+    CHECK(side == FlyoutPlacement::Top);
+    side = FlyoutPlacement::Right;
+    placed = detail::PlaceFlyout(
+        anchor, SIZE{ 1500, 1200 }, work, side, FlyoutAlignment::End, 0);
+    CHECK(EqualRect(&placed, &work));
+
+    Window owner;
+    CHECK(owner.Create(640, 400, L"Flyout test"));
+    owner.SetRootLayout(std::make_shared<ColumnBox>());
+    auto anchorButton = std::make_shared<Button>(L"Open");
+    anchorButton->SetWidth(120.0f);
+    anchorButton->SetHeight(36.0f);
+    owner.GetRootColumnBox()->AddChild(anchorButton);
+    owner.Show();
+    owner.RenderNowSync();
+    int ownerTicks = 0;
+    auto ownerTick = owner.HoverTick.connect([&] { ++ownerTicks; });
+    CHECK(PumpUntil([&] { return ownerTicks > 0; }, 1500));
+    ownerTick.disconnect();
+
+    auto clickAnchor = [&](bool right = false) {
+        const Rect r = anchorButton->GetArrangedRect();
+        const float scale = owner.GetDpiScale() / 96.0f;
+        const LPARAM point = MAKELPARAM(
+            lround((r.x + r.width * 0.5f) * scale),
+            lround((r.y + r.height * 0.5f) * scale));
+        SendMessageW(owner.GetHwnd(), WM_MOUSEMOVE,
+            right ? MK_RBUTTON : MK_LBUTTON, point);
+        SendMessageW(owner.GetHwnd(),
+            right ? WM_RBUTTONDOWN : WM_LBUTTONDOWN,
+            right ? MK_RBUTTON : MK_LBUTTON, point);
+        SendMessageW(owner.GetHwnd(),
+            right ? WM_RBUTTONUP : WM_LBUTTONUP, 0, point);
+    };
+    auto clickOwnerAt = [&](float x, float y) {
+        const float scale = owner.GetDpiScale() / 96.0f;
+        const LPARAM point = MAKELPARAM(lround(x * scale), lround(y * scale));
+        SendMessageW(owner.GetHwnd(), WM_MOUSEMOVE, 0, point);
+        SendMessageW(owner.GetHwnd(), WM_LBUTTONDOWN, MK_LBUTTON, point);
+        SendMessageW(owner.GetHwnd(), WM_LBUTTONUP, 0, point);
+    };
+
+    auto panel = std::make_shared<Flyout>();
+    auto inside = std::make_shared<TextBox>();
+    inside->SetText(L"value");
+    inside->SetWidth(180.0f);
+    panel->SetContent(inside);
+    panel->SetTrigger(FlyoutTrigger::Manual);
+    panel->SetAnimationDuration(0);
+    panel->SetPinnable(true);
+    anchorButton->SetFlyout(panel);
+    CHECK(anchorButton->GetFlyout() == panel);
+
+    CHECK(panel->Show());
+    CHECK(panel->IsOpen());
+    HWND first = panel->GetHwnd();
+    CHECK(first && IsWindowVisible(first));
+    CHECK(GetWindow(first, GW_OWNER) == owner.GetHwnd());
+    CHECK(inside->GetWindow() != nullptr);
+    CHECK(inside->GetWindow() && inside->GetWindow()->GetHwnd() == first);
+    CHECK(inside->GetArrangedRect().width > 0.0f);
+
+    panel->SetPinned(true);
+    CHECK(panel->IsPinned());
+    CHECK(GetWindow(first, GW_OWNER) == nullptr);
+    CHECK((GetWindowLongPtrW(first, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0);
+    panel->SetPinned(false);
+    CHECK(!panel->IsPinned());
+    CHECK(GetWindow(first, GW_OWNER) == owner.GetHwnd());
+    CHECK((GetWindowLongPtrW(first, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0);
+    panel->Hide();
+    CHECK(!panel->IsOpen());
+    CHECK(panel->Show());
+    CHECK(panel->IsOpen() && panel->GetHwnd() != nullptr);
+    CHECK(inside->GetWindow() != nullptr);
+    CHECK(inside->GetArrangedRect().width > 0.0f);
+    panel->Hide();
+    CHECK(PumpUntil([&] { return !IsWindow(first); }));
+
+    // 外部点击关闭必须真正经过 GlobalMouseDown；Pin 后外部点击不得误关。
+    CHECK(panel->Show());
+    clickOwnerAt(560.0f, 260.0f);
+    CHECK(PumpUntil([&] { return !panel->IsOpen(); }));
+    CHECK(panel->Show());
+    panel->SetPinned(true);
+    clickOwnerAt(560.0f, 260.0f);
+    PumpFor(40);
+    CHECK(panel->IsOpen() && panel->IsPinned());
+    // 标题栏关闭按钮即使已 Pin 也必须关闭面板。
+    if (HWND popupHwnd = panel->GetHwnd()) {
+        RECT client{};
+        CHECK(GetClientRect(popupHwnd, &client));
+        const float scale = owner.GetDpiScale() / 96.0f;
+        const LPARAM closePoint = MAKELPARAM(
+            client.right - lround(37.0f * scale), lround(35.0f * scale));
+        SendMessageW(popupHwnd, WM_MOUSEMOVE, 0, closePoint);
+        SendMessageW(popupHwnd, WM_LBUTTONDOWN, MK_LBUTTON, closePoint);
+        SendMessageW(popupHwnd, WM_LBUTTONUP, 0, closePoint);
+        CHECK(PumpUntil([&] { return !panel->IsOpen(); }));
+        CHECK(!panel->IsPinned());
+    }
+    panel->Hide();
+
+    // Click / RightClick 必须经过主窗口真实输入路由，而不是只测 Show()。
+    panel->SetTrigger(FlyoutTrigger::Click);
+    clickAnchor();
+    CHECK(PumpUntil([&] { return panel->IsOpen(); }));
+    clickAnchor();
+    CHECK(PumpUntil([&] { return !panel->IsOpen(); }));
+    panel->SetTrigger(FlyoutTrigger::RightClick);
+    clickAnchor(true);
+    CHECK(PumpUntil([&] { return panel->IsOpen(); }));
+    panel->Hide();
+
+    // Hover 延迟打开；鼠标移走后必须关闭；点击只确认预览，不应立刻反向关闭。
+    {
+        auto& probe = detail::GetInputTestProbe();
+        probe = { true, {}, owner.GetHwnd(), false };
+        const Rect r = anchorButton->GetArrangedRect();
+        const float scale = owner.GetDpiScale() / 96.0f;
+        POINT clientPoint{
+            lround((r.x + r.width * 0.5f) * scale),
+            lround((r.y + r.height * 0.5f) * scale) };
+        ClientToScreen(owner.GetHwnd(), &clientPoint);
+        probe.cursor = clientPoint;
+        panel->SetTrigger(FlyoutTrigger::Hover);
+        panel->SetOpenDelay(50);
+        panel->SetCloseDelay(40);
+        panel->SetOpenOnClick(false);
+        POINT local = clientPoint;
+        ScreenToClient(owner.GetHwnd(), &local);
+        UIElement* hoverHit = owner.HitTestElementDIP(
+            owner.ScreenPxToDipX(local.x), owner.ScreenPxToDipY(local.y));
+        while (hoverHit && hoverHit != anchorButton.get()) hoverHit = hoverHit->GetParent();
+        CHECK(hoverHit == anchorButton.get());
+        SendMessageW(owner.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(local.x, local.y));
+        CHECK(PumpUntil([&] { return panel->IsOpen(); }, 1200));
+
+        RECT ownerClient{};
+        GetClientRect(owner.GetHwnd(), &ownerClient);
+        POINT away{ ownerClient.right - 30, ownerClient.bottom - 30 };
+        ClientToScreen(owner.GetHwnd(), &away);
+        probe.cursor = away;
+        ScreenToClient(owner.GetHwnd(), &away);
+        SendMessageW(owner.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(away.x, away.y));
+        CHECK(PumpUntil([&] { return !panel->IsOpen(); }, 1200));
+
+        panel->SetOpenDelay(500);
+        panel->SetOpenOnClick(true);
+        clickAnchor();
+        CHECK(PumpUntil([&] { return panel->IsOpen(); }, 1200));
+        HWND preview = panel->GetHwnd();
+        clickAnchor();
+        PumpFor(40);
+        CHECK(panel->IsOpen() && panel->GetHwnd() == preview);
+        panel->Hide();
+        panel->SetOpenOnClick(false);
+        panel->SetOpenDelay(300);
+        panel->SetCloseDelay(400);
+        probe.enabled = false;
+    }
+
+    // 真实鼠标按下标题区：越过拖拽阈值后自动 Pin，并随鼠标移动窗口。
+    {
+        auto& probe = detail::GetInputTestProbe();
+        panel->SetTrigger(FlyoutTrigger::Manual);
+        panel->SetDraggable(true);
+        CHECK(panel->Show());
+        HWND dragHwnd = panel->GetHwnd();
+        RECT before{};
+        CHECK(dragHwnd && GetWindowRect(dragHwnd, &before));
+        const float scale = owner.GetDpiScale() / 96.0f;
+        POINT from{
+            before.left + lround(55.0f * scale),
+            before.top + lround(35.0f * scale) };
+        probe = { true, from, owner.GetHwnd(), false };
+        const int downX = lround(55.0f * scale), downY = lround(35.0f * scale);
+        SendMessageW(dragHwnd, WM_MOUSEMOVE, 0, MAKELPARAM(downX, downY));
+        SendMessageW(dragHwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(downX, downY));
+        probe.leftDown = true;
+        probe.cursor = { from.x + lround(18.0f * scale),
+            from.y + lround(14.0f * scale) };
+        // 拖动由鼠标消息直接驱动：不等待 16ms 定时器也必须立即移动。
+        SendMessageW(dragHwnd, WM_MOUSEMOVE, MK_LBUTTON,
+            MAKELPARAM(downX + lround(18.0f * scale), downY + lround(14.0f * scale)));
+        RECT immediate{};
+        CHECK(GetWindowRect(dragHwnd, &immediate));
+        CHECK(immediate.left != before.left || immediate.top != before.top);
+        PumpFor(45);
+        probe.cursor = { from.x + lround(48.0f * scale),
+            from.y + lround(32.0f * scale) };
+        PumpFor(55);
+        SendMessageW(dragHwnd, WM_LBUTTONUP, 0, MAKELPARAM(downX, downY));
+        probe.leftDown = false;
+        PumpFor(35);
+        RECT after{};
+        CHECK(GetWindowRect(dragHwnd, &after));
+        CHECK(panel->IsOpen() && panel->IsPinned());
+        CHECK(after.left != before.left || after.top != before.top);
+        if (panel->IsOpen()) panel->Hide();
+        probe.enabled = false;
+    }
+    panel->SetTrigger(FlyoutTrigger::Manual);
+
+    RichToolTip rich;
+    rich.title = L"Connection";
+    rich.description = L"Edit the address";
+    rich.shortcut = L"F4";
+    rich.openDelay = 60;
+    rich.closeDelay = 40;
+    rich.fadeDuration = 0;
+    anchorButton->SetToolTip(L"Fallback");
+    anchorButton->SetRichToolTip(rich);
+    CHECK(anchorButton->HasRichToolTip());
+    {
+        auto& probe = detail::GetInputTestProbe();
+        probe = { true, {}, owner.GetHwnd(), false };
+        const Rect r = anchorButton->GetArrangedRect();
+        const float scale = owner.GetDpiScale() / 96.0f;
+        POINT anchorPoint{
+            lround((r.x + r.width * 0.5f) * scale),
+            lround((r.y + r.height * 0.5f) * scale) };
+        ClientToScreen(owner.GetHwnd(), &anchorPoint);
+        probe.cursor = anchorPoint;
+        POINT local = anchorPoint;
+        ScreenToClient(owner.GetHwnd(), &local);
+        SendMessageW(owner.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(local.x, local.y));
+        CHECK(PumpUntil([&] { return !owner.GetOwnedWindows().empty(); }, 1200));
+        const auto owned = owner.GetOwnedWindows();
+        CHECK(owned.size() == 1);
+        if (owned.size() == 1) {
+            const HWND tip = owned[0]->GetHwnd();
+            CHECK(tip && IsWindowVisible(tip));
+            CHECK((GetWindowLongPtrW(tip, GWL_EXSTYLE) &
+                (WS_EX_NOACTIVATE | WS_EX_TRANSPARENT)) ==
+                (WS_EX_NOACTIVATE | WS_EX_TRANSPARENT));
+        }
+        RECT client{};
+        GetClientRect(owner.GetHwnd(), &client);
+        POINT away{ client.right - 30, client.bottom - 30 };
+        ClientToScreen(owner.GetHwnd(), &away);
+        probe.cursor = away;
+        ScreenToClient(owner.GetHwnd(), &away);
+        SendMessageW(owner.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(away.x, away.y));
+        CHECK(PumpUntil([&] { return owner.GetOwnedWindows().empty(); }, 1200));
+        probe.enabled = false;
+    }
+    anchorButton->ClearRichToolTip();
+    CHECK(!anchorButton->HasRichToolTip());
+    CHECK(anchorButton->GetToolTip() == L"Fallback");
+    anchorButton->SetFlyout(nullptr);
+    CHECK(anchorButton->GetFlyout() == nullptr);
+
+    // PathPicker 的常量透明度交互浮层连续开合：每次都是新的可见窗口，
+    // 关闭后不残留旧 HWND，也不存在第二次打开停在淡入态的状态。
+    {
+        auto picker = std::make_shared<PathPicker>(
+            L"flyout.pathpicker", PathPicker::Mode::OpenFile, L"选择文件");
+        owner.GetRootColumnBox()->AddChild(picker);
+        owner.RenderNowSync();
+        picker->ShowDropFlyout();
+        CHECK(picker->IsDropFlyoutOpen());
+        HWND firstPicker = picker->GetDropFlyout() ? picker->GetDropFlyout()->GetHwnd() : nullptr;
+        CHECK(firstPicker && IsWindowVisible(firstPicker));
+        picker->HideDropFlyout();
+        CHECK(PumpUntil([&] { return !picker->IsDropFlyoutOpen() && !IsWindow(firstPicker); }));
+        picker->ShowDropFlyout();
+        CHECK(picker->IsDropFlyoutOpen());
+        HWND secondPicker = picker->GetDropFlyout() ? picker->GetDropFlyout()->GetHwnd() : nullptr;
+        CHECK(secondPicker && secondPicker != firstPicker && IsWindowVisible(secondPicker));
+        picker->HideDropFlyout();
+        CHECK(PumpUntil([&] { return !picker->IsDropFlyoutOpen() && !IsWindow(secondPicker); }));
+        owner.GetRootColumnBox()->RemoveChild(picker);
+    }
+    owner.ForceClose();
+    PumpFor(20);
+
+    // 嵌套 Flyout：Esc 逐层关闭、关闭后恢复焦点、反复重开不残留旧窗口。
+    {
+        Window parent;
+        CHECK(parent.Create(640, 400, L"Flyout lifecycle"));
+        parent.SetRootLayout(std::make_shared<ColumnBox>());
+        auto trigger = std::make_shared<Button>(L"Open");
+        trigger->SetWidth(120.0f);
+        trigger->SetHeight(36.0f);
+        parent.GetRootColumnBox()->AddChild(trigger);
+        parent.Show();
+        parent.RenderNowSync();
+        parent.FocusElement(trigger.get());
+
+        auto outer = std::make_shared<Flyout>();
+        auto inner = std::make_shared<Flyout>();
+        auto next = std::make_shared<Button>(L"Next");
+        auto editor = std::make_shared<TextBox>();
+        outer->SetContent(next);
+        trigger->SetFlyout(outer);
+        next->SetFlyout(inner);
+        inner->SetContent(editor);
+        inner->SetPinnable(true);
+        outer->SetAnimationDuration(0);
+        inner->SetAnimationDuration(0);
+
+        CHECK(outer->Show());
+        if (auto popup = next->GetWindow()) popup->FocusElement(next.get());
+        CHECK(inner->Show());
+        HWND child = inner->GetHwnd();
+        CHECK(child && GetWindow(child, GW_OWNER) == outer->GetHwnd());
+        CHECK(editor->GetWindow() && editor->GetWindow()->GetHwnd() == child);
+        SendMessageW(child, WM_KEYDOWN, VK_ESCAPE, 0);
+        CHECK(PumpUntil([&] { return !inner->IsOpen(); }));
+        CHECK(outer->IsOpen());
+        CHECK(next->GetWindow() && next->GetWindow()->GetFocusedElement() == next.get());
+        SendMessageW(outer->GetHwnd(), WM_KEYDOWN, VK_ESCAPE, 0);
+        CHECK(PumpUntil([&] { return !outer->IsOpen(); }));
+        CHECK(parent.GetFocusedElement() == trigger.get());
+        PumpFor(20);
+        CHECK(!IsWindow(child));
+
+        int closedCount = 0;
+        auto closed = inner->Closed.connect([&] { ++closedCount; });
+        for (int round = 1; round <= 3; ++round) {
+            CHECK(outer->Show());
+            CHECK(inner->Show());
+            HWND h = inner->GetHwnd();
+            CHECK(h && GetWindow(h, GW_OWNER) == outer->GetHwnd());
+            inner->SetPinned(true);
+            CHECK(inner->IsPinned() && GetWindow(h, GW_OWNER) == nullptr);
+            CHECK((GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0);
+            inner->SetPinned(false);
+            CHECK(!inner->IsPinned() && GetWindow(h, GW_OWNER) == outer->GetHwnd());
+            CHECK((GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0);
+            outer->Hide();
+            inner->Hide();
+            PumpFor(20);
+            CHECK(closedCount == round && !IsWindow(h));
+            CHECK(!editor->GetWindow() && !editor->GetParent());
+        }
+
+        CHECK(outer->Show());
+        CHECK(inner->Show());
+        inner->SetPinned(true);
+        HWND pinned = inner->GetHwnd();
+        CHECK(inner->IsPinned() && GetWindow(pinned, GW_OWNER) == nullptr);
+        outer->Hide();
+        CHECK(inner->IsOpen());
+        parent.Minimize();
+        PumpFor(40);
+        CHECK(IsWindowVisible(pinned));
+        parent.ForceClose();
+        CHECK(PumpUntil([&] { return !inner->IsOpen() && !IsWindow(pinned); }));
+        CHECK(closedCount == 4 && !inner->IsPinned());
+        CHECK(!editor->GetWindow() && !editor->GetParent());
+        closed.disconnect();
+    }
+
+    // 锚点被移出树并销毁后，已打开面板必须自行失效，不得保留悬垂 anchor。
+    {
+        Window orphanOwner;
+        CHECK(orphanOwner.Create(480, 300, L"Flyout orphan"));
+        orphanOwner.SetRootLayout(std::make_shared<ColumnBox>());
+        auto trigger = std::make_shared<Button>(L"Temporary");
+        trigger->SetWidth(120.0f);
+        trigger->SetHeight(36.0f);
+        orphanOwner.GetRootColumnBox()->AddChild(trigger);
+        auto orphan = std::make_shared<Flyout>();
+        auto orphanContent = std::make_shared<Label>(L"Panel");
+        orphan->SetContent(orphanContent);
+        orphan->SetTrigger(FlyoutTrigger::Manual);
+        orphan->SetAnimationDuration(0);
+        trigger->SetFlyout(orphan);
+        orphanOwner.Show();
+        orphanOwner.RenderNowSync();
+        CHECK(orphan->Show());
+        int orphanTicks = 0;
+        auto orphanTick = orphanContent->GetWindow()
+            ? orphanContent->GetWindow()->HoverTick.connect([&] { ++orphanTicks; })
+            : Connection{};
+        PumpFor(50);
+        CHECK(orphanTicks > 0);
+        orphanOwner.GetRootColumnBox()->RemoveChild(trigger);
+        CHECK(trigger.use_count() == 1);
+        std::weak_ptr<Button> triggerWeak = trigger;
+        trigger.reset();
+        CHECK(triggerWeak.expired());
+        CHECK(PumpUntil([&] { return !orphan->IsOpen(); }));
+        orphanTick.disconnect();
+        orphanOwner.ForceClose();
+        PumpFor(20);
+    }
+}
+
+static void test_community_input_and_data_layers() {
+    std::printf("Community L4/L5：命中形状 / InputLayers / TextEdit 语法色 / ViewDataSource / DataGrid\n");
+
+    SystemTray tray;
+    CHECK(tray.Count() == 0 && tray.Find(0) == nullptr);
+    CHECK(!tray.AddResource(0, 1, L"bad"));
+    CHECK(!tray.AddResource(65536, 1, L"bad"));
+    CHECK(!tray.Remove(1));
+
+    auto rounded = HitShape::Rounded(20.0f);
+    CHECK(!rounded(1.0f, 1.0f, 100.0f, 100.0f));
+    CHECK(rounded(50.0f, 50.0f, 100.0f, 100.0f));
+    auto ellipse = HitShape::Ellipse();
+    CHECK(ellipse(50.0f, 50.0f, 100.0f, 60.0f));
+    CHECK(!ellipse(1.0f, 1.0f, 100.0f, 60.0f));
+    auto polygon = HitShape::Polygon({
+        D2D1::Point2F(0.0f, 0.0f), D2D1::Point2F(50.0f, 0.0f),
+        D2D1::Point2F(0.0f, 50.0f) });
+    CHECK(polygon(10.0f, 10.0f, 50.0f, 50.0f));
+    CHECK(!polygon(45.0f, 45.0f, 50.0f, 50.0f));
+    auto mask = HitShape::AlphaMask(2, 2, { 0, 255, 0, 0 }, 128);
+    CHECK(!mask(0.2f, 0.2f, 2.0f, 2.0f));
+    CHECK(mask(1.2f, 0.2f, 2.0f, 2.0f));
+
+    ComPtr<ID2D1Factory> factory;
+    CHECK(SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,
+        factory.GetAddressOf())));
+    ComPtr<ID2D1EllipseGeometry> ellipseGeometry;
+    if (factory) {
+        CHECK(SUCCEEDED(factory->CreateEllipseGeometry(
+            D2D1::Ellipse(D2D1::Point2F(50.0f, 50.0f), 50.0f, 50.0f),
+            ellipseGeometry.GetAddressOf())));
+    }
+    Button hitButton(L"shape");
+    hitButton.Arrange(Rect(0.0f, 0.0f, 100.0f, 100.0f));
+    hitButton.SetHitShape(HitShape::Rounded(20.0f));
+    CHECK(hitButton.HitTest(50.0f, 50.0f) == &hitButton);
+    CHECK(hitButton.HitTest(1.0f, 1.0f) == nullptr);
+    hitButton.SetHitShape(HitShape::Geometry(ellipseGeometry));
+    CHECK(hitButton.HitTest(50.0f, 50.0f) == &hitButton);
+    CHECK(hitButton.HitTest(1.0f, 1.0f) == nullptr);
+    hitButton.SetHitTestVisible(false);
+    CHECK(hitButton.HitTest(50.0f, 50.0f) == nullptr);
+    hitButton.SetHitTestVisible(true);
+    hitButton.SetHitShape({});
+
+    InputLayers layers;
+    InputLayers::Layer base;
+    base.id = 1;
+    base.policy = InputLayers::Policy::Shared;
+    base.regions.push_back({ 10, Rect(0.0f, 0.0f, 200.0f, 100.0f), HitShape::Rounded(8.0f) });
+    CHECK(layers.Push(base));
+    InputLayers::Layer modal;
+    modal.id = 2;
+    modal.policy = InputLayers::Policy::Modal;
+    modal.regions.push_back({ 20, Rect(20.0f, 20.0f, 80.0f, 40.0f), HitShape::Ellipse() });
+    CHECK(layers.Push(modal));
+    CHECK(!layers.Push(modal));
+    auto modalHit = layers.Down(60.0f, 40.0f);
+    CHECK(modalHit.target == (InputLayers::Key{ 2, 20 }));
+    CHECK(layers.Focused() == (InputLayers::Key{ 2, 20 }));
+    CHECK(layers.Captured() == (InputLayers::Key{ 2, 20 }));
+    CHECK(layers.Up(60.0f, 40.0f) == (InputLayers::Key{ 2, 20 }));
+    CHECK(layers.Route(InputLayers::Channel::Press, 1.0f, 1.0f).blocked);
+    CHECK(layers.Tab());
+    CHECK(layers.Pop(2));
+    CHECK(layers.Replace(1, { { 11, Rect(0.0f, 0.0f, 40.0f, 40.0f), {}, true } }));
+    CHECK(!layers.Replace(1, { { 0, Rect() }, { 0, Rect() } }));
+    CHECK(layers.Pop(1));
+    CHECK(!layers.Pop(1));
+
+    TextEdit syntax;
+    syntax.SetPlainText(L"int x = 42;\nreturn x;");
+    syntax.SetSyntaxSpans({
+        { -5, 3, Color(1.0f, 0.2f, 0.2f, 1.0f) },
+        { 0, 3, Color(1.0f, 0.2f, 0.2f, 1.0f) },
+        { 4, 1, Color(0.2f, 0.4f, 1.0f, 1.0f) },
+        { 100, 2, Color(1.0f, 1.0f, 1.0f, 1.0f) },
+        { 8, 0, Color(1.0f, 1.0f, 1.0f, 1.0f) } });
+    CHECK(syntax.GetSyntaxSpans().size() == 3);
+    CHECK(syntax.GetSyntaxSpans()[0].start == 0 && syntax.GetSyntaxSpans()[0].length == 3);
+    Window syntaxWindow;
+    CHECK(syntaxWindow.Create(420, 260, L"syntax paint"));
+    syntaxWindow.SetRootLayout(std::make_shared<ColumnBox>());
+    syntaxWindow.GetRootColumnBox()->AddChild(std::make_shared<TextEdit>());
+    auto paintedEditor = std::make_shared<TextEdit>();
+    paintedEditor->SetPlainText(L"void draw() { return; }");
+    paintedEditor->SetSyntaxSpans({
+        { 0, 4, Color(0.1f, 0.4f, 0.9f, 1.0f) },
+        { 5, 4, Color(0.8f, 0.2f, 0.5f, 1.0f) },
+        { 12, 6, Color(0.1f, 0.7f, 0.3f, 1.0f) } });
+    syntaxWindow.GetRootColumnBox()->AddChild(paintedEditor);
+    syntaxWindow.Show();
+    syntaxWindow.RenderNowSync();
+    CHECK(paintedEditor->GetWindow() == &syntaxWindow);
+    paintedEditor->ClearSyntaxSpans();
+    CHECK(paintedEditor->GetSyntaxSpans().empty());
+    syntax.ClearSyntaxSpans();
+    syntaxWindow.ForceClose();
+
+    auto backing = std::make_shared<std::vector<std::vector<std::wstring>>>();
+    *backing = { { L"alpha", L"2" }, { L"beta", L"1" } };
+    auto source = std::make_shared<ViewDataSource>();
+    source->rows = 2;
+    source->columns = 2;
+    source->header = [](int col) { return col == 0 ? L"Name" : L"Rank"; };
+    source->read = [backing](int row, int col) { return backing->at(row).at(col); };
+    source->write = [backing](int row, int col, const std::wstring& value) {
+        backing->at(row).at(col) = value;
+    };
+
+    ListView list;
+    TableView table;
+    TreeView tree;
+    BindSource(list, source);
+    BindSource(table, source);
+    BindSource(tree, source);
+    CHECK(list.GetItemCount() == 2 && list.GetItemText(1) == L"beta");
+    CHECK(table.GetRowCount() == 2 && table.GetColumnCount() == 2);
+    CHECK(tree.GetRootCount() == 2);
+    tree.SetColumnCount(2);
+    tree.SetButtonMode(true);
+    CHECK(tree.GetColumnCount() == 1 && !tree.IsHeaderVisible() &&
+        !tree.IsGridVisible() && tree.IsButtonMode() && !tree.IsMarqueeEnabled());
+    {
+        TreeView indicatorTree;
+        auto first = indicatorTree.AddRoot(L"First");
+        auto second = indicatorTree.AddRoot(L"Second");
+        first->expanded = true;
+        auto child = indicatorTree.AddChild(first, L"Child");
+        indicatorTree.SetSelectedNode(first);
+        indicatorTree.UpdateAnimation(1.0f);
+        indicatorTree.SetSelectedNode(second);                 // 同层级：只走 Y 轴缓动
+        CHECK(indicatorTree.HasActiveAnimation());
+        indicatorTree.UpdateAnimation(1.0f);
+        CHECK(!indicatorTree.HasActiveAnimation());
+        indicatorTree.SetSelectedNode(child);                  // 跨层级：Y 对齐，X 从左侧进入
+        CHECK(indicatorTree.HasActiveAnimation());
+        indicatorTree.UpdateAnimation(1.0f);
+        CHECK(!indicatorTree.HasActiveAnimation());
+    }
+    BindSource(list, nullptr);
+    CHECK(list.GetItemCount() == 0);
+
+    DataGrid grid;
+    grid.SetSource(source);
+    CHECK(grid.GetColumnWidth(0) >= 120.0f && grid.GetColumnWidth(1) >= 120.0f);
+    grid.SetEditor(1, GridEditor::Text);
+    CHECK(grid.GetRowCount() == 2);
+    CHECK(grid.GetHeaderLabel(0) == L"Name");
+    grid.MoveColumn(0, 1);
+    CHECK(grid.GetHeaderLabel(0) == L"Rank" && grid.GetHeaderLabel(1) == L"Name");
+    grid.SortColumn(0, true);
+    CHECK(grid.VisibleCount() == 2);
+    CHECK(grid.SourceOfVisible(0) == 1);
+    CHECK(grid.EditCell(0, 1, L"gamma"));
+    CHECK((*backing)[0][0] == L"gamma");
+    CHECK(grid.Undo() && (*backing)[0][0] == L"alpha");
+    CHECK(grid.Redo() && (*backing)[0][0] == L"gamma");
+    grid.ValidateCell = [](int, int, const std::wstring& value) { return value != L"bad"; };
+    CHECK(!grid.EditCell(0, 1, L"bad"));
+    CHECK((*backing)[0][0] == L"gamma");
+    CHECK(grid.SetColumnFilter(0, [](const std::wstring& value) { return value == L"1"; }));
+    CHECK(grid.VisibleCount() == 1 &&
+        grid.GetCellText(grid.SourceOfVisible(0), 1) == L"beta");
+    CHECK(grid.SetColumnFilter(0, {}));
+    std::wstring exported = grid.Export();
+    CHECK(exported.find(L"gamma") != std::wstring::npos);
+    CHECK(exported.find(L"beta") != std::wstring::npos);
+    grid.MoveColumn(1, 0);
+    CHECK(grid.Import(L"one,\"two,three\"\r\n"));
+    CHECK((*backing)[0][0] == L"one" && (*backing)[0][1] == L"two,three");
+    CHECK(grid.Undo());
+    CHECK((*backing)[0][1] == L"2");
+    CHECK(grid.Redo());
+    CHECK((*backing)[0][1] == L"two,three");
+
+    int pageLoaded = 0;
+    grid.PageLoaded.connect([&](int offset, int total) {
+        if (offset == 0 && total == 3) ++pageLoaded;
+    });
+    CHECK(grid.SetServerSource([](const GridQuery& query, AsyncCancelToken token) {
+        token.ThrowIfCancellationRequested();
+        GridPage page;
+        page.total = 3;
+        page.headers = { L"Key", L"Value" };
+        for (int row = 0; row < 3; ++row)
+            page.rows.push_back({ std::to_wstring(query.offset + row), L"v" });
+        return page;
+    }));
+    CHECK(PumpUntil([&] { return pageLoaded == 1 && !grid.Loading(); }));
+    CHECK(grid.TotalRows() == 3 && grid.GetRowCount() == 3);
+}
+
+static void test_community_modern_controls() {
+    std::printf("Community L6：日期/颜色/输入/通知/导航/表单控件\n");
+
+    InfoBar info;
+    CHECK(!info.IsVisible());
+    info.ShowMessage(L"ok", InfoLevel::Success);
+    CHECK(info.Level() == InfoLevel::Success && info.IsVisible());
+    CHECK(info.GetCloseButton() && info.GetCloseButton()->IsVisible());
+    info.SetClosable(false);
+    CHECK(!info.IsClosable() && !info.GetCloseButton()->IsVisible());
+    info.SetClosable(true);
+    CHECK(info.IsClosable() && info.GetCloseButton()->IsVisible());
+    info.GetCloseButton()->OnMouseEnter();
+    info.GetCloseButton()->UpdateAnimation(0.2f);
+    CHECK(info.GetCloseButton()->DebugAnimationProgress() > 0.9f);
+    info.Arrange(Rect(0.0f, 0.0f, 320.0f, 40.0f));
+    const Rect closeRect = info.GetCloseButton()->GetArrangedRect();
+    info.GetCloseButton()->OnMouseDown(closeRect.x + 1.0f, closeRect.y + 1.0f);
+    CHECK(!info.IsVisible() && !info.GetCloseButton()->IsVisible());
+
+    Notification notice;
+    notice.SetHistoryLimit(2);
+    notice.EnqueueKey(L"save", L"saved", InfoLevel::Success, 100);
+    notice.EnqueueKey(L"save", L"saved again", InfoLevel::Success, 100);
+    CHECK(notice.Count() == 1 && notice.History().empty());
+    notice.Next();
+    CHECK(notice.Count() == 0 && notice.History().size() == 1 &&
+        notice.History()[0].repeats == 2);
+    notice.SetDoNotDisturb(true);
+    notice.Enqueue(L"queued");
+    CHECK(notice.Count() == 0 && notice.History().size() == 2);
+
+    int navigated = -1;
+    std::wstring breadcrumbPath;
+    Breadcrumb crumbs;
+    crumbs.Navigate.connect([&](int index) { navigated = index; });
+    crumbs.SetEditable(true);
+    crumbs.SetPathValidator([](const std::wstring& value) { return !value.empty(); });
+    crumbs.SetPathString(L"C:\\project\\ZufyUI\\docs");
+    crumbs.NavigateTo(1);
+    CHECK(navigated == 1 && crumbs.GetPath() == L"C:\\project");
+    crumbs.BeginEdit();
+    CHECK(crumbs.IsEditing());
+    crumbs.GetEditor()->SetText(L"C:\\work\\demo");
+    crumbs.CommitEdit();
+    CHECK(!crumbs.IsEditing() && crumbs.GetPath() == L"C:\\work\\demo");
+    crumbs.SetPathValidator([](const std::wstring&) { return false; });
+    crumbs.BeginEdit();
+    crumbs.GetEditor()->SetText(L"invalid");
+    crumbs.CommitEdit();
+    CHECK(crumbs.IsEditing() && crumbs.IsError() && !crumbs.ValidatePath(L"still-invalid"));
+    crumbs.CancelEdit();
+    CHECK(!crumbs.IsEditing() && !crumbs.IsError() && crumbs.GetPath() == L"C:\\work\\demo");
+    Breadcrumb customCrumbs;
+    customCrumbs.SetPathCodec(
+        [](const std::wstring& text) {
+            std::vector<std::wstring> parts;
+            size_t start = 0;
+            while (start <= text.size()) {
+                const size_t next = text.find(L"::", start);
+                parts.push_back(text.substr(start, next == std::wstring::npos ? next : next - start));
+                if (next == std::wstring::npos) break;
+                start = next + 2;
+            }
+            return parts;
+        },
+        [](const std::vector<std::wstring>& parts) {
+            std::wstring text;
+            for (size_t i = 0; i < parts.size(); ++i) {
+                if (i) text += L"::";
+                text += parts[i];
+            }
+            return text;
+        });
+    customCrumbs.SetLeadingText(L"根");
+    customCrumbs.SetPathText(L"root::leaf::node");
+    CHECK(customCrumbs.GetPathText() == L"root::leaf::node");
+    customCrumbs.NavigateTo(1);
+    CHECK(customCrumbs.GetPathText() == L"root::leaf");
+    customCrumbs.SetLeadingIcon(Icon::Folder, 16.0f);
+    Breadcrumb sizedCrumbs;
+    sizedCrumbs.SetEditable(true);
+    sizedCrumbs.SetPathString(L"C:\\project\\ZufyUI\\docs");
+    sizedCrumbs.Measure(Size(320.0f, 32.0f));
+    sizedCrumbs.Arrange(Rect(0.0f, 0.0f, 320.0f, 32.0f));
+    sizedCrumbs.BeginEdit();
+    CHECK(sizedCrumbs.GetEditor()->GetText() == L"C:\\project\\ZufyUI\\docs");
+    CHECK(sizedCrumbs.GetEditor()->GetArrangedRect().width >= 319.0f);
+
+    Badge badge;
+    badge.SetCount(0);
+    CHECK(!badge.IsVisible());
+    badge.SetCount(120);
+    CHECK(badge.IsVisible() && badge.GetText() == L"99+");
+    badge.SetStatus(L"NEW", Color(0.2f, 0.5f, 1.0f, 1.0f));
+    CHECK(badge.GetText() == L"NEW");
+
+    Tag tag(L"beta");
+    int tagRemoved = 0;
+    tag.Removed.connect([&] { ++tagRemoved; });
+    tag.SetSelected(true);
+    CHECK(tag.IsSelected());
+    tag.RefreshChildren();
+    if (tag.GetChildren().size() == 2) {
+        auto remove = dynamic_cast<Button*>(tag.GetChildren()[1]);
+        if (remove) remove->Clicked.Fire();
+    }
+    CHECK(tagRemoved == 1 && !tag.IsVisible());
+
+    Pagination pager(5);
+    int page = 0;
+    pager.PageChanged.connect([&](int value) { page = value; });
+    pager.GoTo(3);
+    CHECK(pager.CurrentPage() == 3 && page == 3);
+    pager.GoTo(99);
+    CHECK(pager.CurrentPage() == 5 && page == 5);
+    pager.SetPageCount(2);
+    CHECK(pager.CurrentPage() == 2);
+
+    SegmentedControl segments;
+    int segment = -1;
+    segments.SelectionChanged.connect([&](int value) { segment = value; });
+    segments.SetItems({ L"A", L"B", L"C" });
+    segments.Select(2);
+    CHECK(segments.Selected() == 2 && segment == 2);
+
+    Rating rating(5);
+    int ratingValue = -1;
+    rating.ValueChanged.connect([&](int value) { ratingValue = value; });
+    rating.SetValue(3);
+    rating.SetValue(99);
+    CHECK(rating.GetValue() == 5 && ratingValue == 5);
+    Skeleton skeleton;
+    skeleton.UpdateAnimation(0.1f);
+    CHECK(skeleton.HasActiveAnimation());
+
+    DatePicker date;
+    int dateNotifications = 0;
+    date.DateChanged.connect([&](SYSTEMTIME) { ++dateNotifications; });
+    date.SetDate(2024, 2, 31);
+    CHECK(date.GetDate().wYear == 2024 && date.GetDate().wMonth == 2 &&
+        date.GetDate().wDay == 29 && dateNotifications == 1);
+    date.SetDate(2023, 2, 29);
+    CHECK(date.GetDate().wDay == 28 && dateNotifications == 2);
+    date.SetDate(2023, 2, 28);
+    CHECK(dateNotifications == 2);
+    date.SetDate(12020, 15, 99);
+    CHECK(date.GetDate().wYear == 9999 && date.GetDate().wMonth == 12);
+    DatePicker limitedDate;
+    limitedDate.SetSelectionPrecision(DatePicker::SelectionPrecision::Month);
+    limitedDate.SetDate(2024, 6, 18, false);
+    CHECK(limitedDate.GetDate().wDay == 1);
+    CHECK(limitedDate.SetDateLimits(2024, 3, 15, 2025, 9, 20));
+    CHECK(!limitedDate.SetMinDate(2026, 1, 1));
+    limitedDate.SetDate(2020, 1, 1, false);
+    CHECK(limitedDate.GetDate().wYear == 2024 && limitedDate.GetDate().wMonth == 3 &&
+        limitedDate.GetDate().wDay == 15);
+    limitedDate.SetDate(2030, 12, 31, false);
+    CHECK(limitedDate.GetDate().wYear == 2025 && limitedDate.GetDate().wMonth == 9 &&
+        limitedDate.GetDate().wDay == 20);
+    limitedDate.SetSelectionPrecision(DatePicker::SelectionPrecision::Year);
+    CHECK(limitedDate.GetDate().wYear == 2025);
+    limitedDate.ClearDateLimits();
+    CHECK(!limitedDate.HasDateLimits());
+
+    TimePicker time;
+    time.SetTime(23, 59, 59, false);
+    CHECK(time.GetTime().wHour == 23 && time.GetTime().wSecond == 59);
+    CHECK(time.GetPreviewText() == L"23:59:59");
+    time.SetTime(99, 99, 99, false);
+    CHECK(time.GetTime().wHour == 23 && time.GetTime().wMinute == 59);
+    TimePicker limitedTime;
+    limitedTime.SetSelectionPrecision(TimePicker::SelectionPrecision::Minute);
+    CHECK(limitedTime.SetTimeLimits(8, 30, 15, 18, 45, 30));
+    CHECK(!limitedTime.SetTimeLimits(20, 0, 0, 10, 0, 0));
+    limitedTime.SetTime(7, 0, 0, false);
+    CHECK(limitedTime.GetTime().wHour == 8 && limitedTime.GetTime().wMinute == 30 &&
+        limitedTime.GetTime().wSecond == 15);
+    CHECK(limitedTime.GetPreviewText() == L"08:30");
+    limitedTime.SetSelectionPrecision(TimePicker::SelectionPrecision::Hour);
+    limitedTime.SetTime(18, 59, 59, false);
+    CHECK(limitedTime.GetTime().wHour == 18);
+    CHECK(limitedTime.GetPreviewText() == L"18时");
+    limitedTime.ClearTimeLimits();
+    CHECK(!limitedTime.HasTimeLimits());
+
+    DateTimePicker dateTime;
+    SYSTEMTIME combo{};
+    combo.wYear = 2025; combo.wMonth = 4; combo.wDay = 5;
+    combo.wHour = 6; combo.wMinute = 7; combo.wSecond = 8;
+    dateTime.SetValue(combo);
+    CHECK(dateTime.GetValue().wDay == 5 && dateTime.GetValue().wHour == 6);
+
+    DateRangePicker range;
+    SYSTEMTIME start{};
+    start.wYear = 2025; start.wMonth = 6; start.wDay = 10;
+    SYSTEMTIME end = start;
+    end.wDay = 20;
+    int invalidRanges = 0, validRanges = 0;
+    range.InvalidRange.connect([&] { ++invalidRanges; });
+    range.RangeChanged.connect([&](SYSTEMTIME, SYSTEMTIME) { ++validRanges; });
+    CHECK(range.SetRange(start, end) && validRanges == 1);
+    CHECK(!range.SetRange(end, start) && invalidRanges == 1);
+    CHECK(range.GetRange().first.wDay == 10 && range.GetRange().second.wDay == 20);
+
+    Calendar calendar;
+    calendar.SetDate(2025, 1, 15);
+    CHECK(calendar.GetDate().wDay == 15);
+
+    ColorPicker picker;
+    const Size constrainedPicker = picker.Measure(Size(240.0f, FLT_MAX));
+    CHECK(constrainedPicker.width <= 240.5f);
+    CHECK(picker.SetHex(L"#112233CC"));
+    CHECK(picker.GetHex() == L"#112233CC");
+    CHECK(!picker.SetHex(L"#xyz"));
+    Color picked;
+    picker.ColorChanged.connect([&](Color value) { picked = value; });
+    picker.SetHSV(180.0f, 1.0f, 1.0f);
+    CHECK(std::fabs(picked.g - 1.0f) < 0.01f && std::fabs(picked.b - 1.0f) < 0.01f);
+
+    HotKeyBox hotkey;
+    hotkey.SetChord({ 'S', true, false, true });
+    CHECK(hotkey.GetChord().key == 'S' && hotkey.GetChord().ctrl && hotkey.GetChord().shift);
+    hotkey.BeginRecording();
+    CHECK(hotkey.Recording() && hotkey.GetText() == L"...");
+    hotkey.CancelRecording();
+    CHECK(!hotkey.Recording() && hotkey.GetText().find(L"S") != std::wstring::npos);
+    ShortcutRecorder recorder;
+    recorder.SetChord({ 'A', true, false, false });
+    recorder.BeginRecording();
+    CHECK(recorder.Recording());
+    recorder.CancelRecording();
+    CHECK(!recorder.Recording() && recorder.GetChord().key == 'A');
+    recorder.Accept = [](KeyChord chord) { return chord.key == 'B'; };
+    recorder.BeginRecording();
+    recorder.OnKeyDown('B', 0);
+    CHECK(!recorder.Recording() && recorder.GetChord().key == 'B');
+
+    AutoCompleteBox autoComplete;
+    autoComplete.SetEditText(L"typed");
+    autoComplete.SetSuggestions({ L"alpha", L"beta" });
+    CHECK(autoComplete.GetEditText() == L"typed");
+    SearchBox search;
+    int searches = 0;
+    search.Search.connect([&](const std::wstring&) { ++searches; });
+    search.SetQuery(L"needle");
+    search.Submit();
+    CHECK(searches == 1 && search.History().size() == 1);
+    search.SetQuery(L"needle");
+    search.Submit();
+    CHECK(searches == 2 && search.History().size() == 1);
+    search.Clear();
+    CHECK(search.GetQuery().empty());
+
+    ColorPalette palette;
+    palette.SetColors({ Color(1, 0, 0, 1), Color(0, 1, 0, 1) }, { L"red", L"green" });
+    int paletteSelected = -1;
+    palette.ColorChanged.connect([&](Color) { paletteSelected = palette.Selected(); });
+    palette.Select(1);
+    CHECK(palette.Selected() == 1 && paletteSelected == 1);
+
+    TagInput tags;
+    CHECK(tags.AddTag(L" one "));
+    CHECK(!tags.AddTag(L"one"));
+    CHECK(tags.SetMaxTags(3));
+    CHECK(tags.AddTag(L"two"));
+    CHECK(tags.GetTags().size() == 2);
+    CHECK(tags.RemoveTag(L"one") && tags.GetTags().size() == 1);
+    tags.GetEditor()->SetText(L"three");
+    tags.GetEditor()->ReturnPressed.Fire();
+    CHECK(tags.GetTags().size() == 2 && tags.GetTags()[1] == L"three");
+    CHECK(tags.SetTags({ L"x", L"y" }) && tags.GetTags().size() == 2);
+    CHECK(!tags.SetTags({ L"x", L"x" }));
+    const Size constrainedTags = tags.Measure(Size(240.0f, FLT_MAX));
+    CHECK(constrainedTags.width <= 240.5f && constrainedTags.height >= 72.0f);
+
+    EmptyState empty(L"No data", L"Try another filter", L"Retry", [] {});
+    empty.RefreshChildren();
+    CHECK(empty.GetChildren().size() == 3);
+    Stepper stepper({ L"One", L"Two", L"Three" });
+    CHECK(stepper.Current() == 0 && stepper.Next() && stepper.Current() == 1);
+    CHECK(stepper.Back() && stepper.Current() == 0);
+
+    ToastStack toasts;
+    toasts.Push(L"hello", InfoLevel::Info, 10000);
+    CHECK(toasts.Count() == 1);
+    toasts.ReportProgress(L"job", L"working", 0.5f);
+    CHECK(toasts.Count() == 2);
+    toasts.ReportProgress(L"job", L"done", 1.0f);
+    CHECK(toasts.Count() == 2);
+
+    auto pageA = std::make_shared<Label>(L"A");
+    auto pageB = std::make_shared<Label>(L"B");
+    auto pageC = std::make_shared<Label>(L"C");
+    NavigationView navigation;
+    int navChanged = -1;
+    navigation.Changed.connect([&](int index) { navChanged = index; });
+    navigation.AddPage(L"Home", pageA);
+    CHECK(navigation.AddChildPage(0, L"Child", pageB));
+    navigation.AddPage(L"Settings", pageC);
+    navigation.RefreshChildren();
+    CHECK(!navigation.GetChildren().empty());
+    if (!navigation.GetChildren().empty()) {
+        auto* rail = dynamic_cast<TreeView*>(navigation.GetChildren()[0]);
+        CHECK(rail && rail->IsButtonMode());
+        if (rail) {
+            CHECK(rail->GetVisibleNodeCount() == 2);
+            CHECK(rail->GetVisibleNodeAt(0) && rail->GetNodeText(rail->GetVisibleNodeAt(0), 0) == L"Home");
+            CHECK(rail->GetVisibleNodeAt(1) && rail->GetNodeText(rail->GetVisibleNodeAt(1), 0) == L"Settings");
+        }
+    }
+    navigation.SetExpanded(0, true);
+    navigation.RefreshChildren();
+    if (!navigation.GetChildren().empty()) {
+        auto* rail = dynamic_cast<TreeView*>(navigation.GetChildren()[0]);
+        if (rail) {
+            CHECK(rail->GetVisibleNodeCount() == 3);
+            CHECK(rail->GetVisibleNodeAt(0) && rail->GetNodeText(rail->GetVisibleNodeAt(0), 0) == L"Home");
+            CHECK(rail->GetVisibleNodeAt(1) && rail->GetNodeText(rail->GetVisibleNodeAt(1), 0) == L"Child");
+            CHECK(rail->GetVisibleNodeAt(2) && rail->GetNodeText(rail->GetVisibleNodeAt(2), 0) == L"Settings");
+            rail->ExpandNode(rail->GetRootAt(0), false);
+            CHECK(!navigation.IsPageVisible(1));
+            rail->ExpandNode(rail->GetRootAt(0), true);
+            CHECK(navigation.IsPageVisible(1));
+        }
+    }
+    navigation.Select(2);
+    CHECK(navigation.Selected() == 2 && navChanged == 2);
+    navigation.RefreshChildren();
+    if (!navigation.GetChildren().empty()) {
+        auto* rail = dynamic_cast<TreeView*>(navigation.GetChildren()[0]);
+        CHECK(rail && rail->HasActiveAnimation());
+    }
+    navigation.SetExpanded(0, false);
+    CHECK(!navigation.IsPageVisible(1));
+    navigation.Select(1);
+    CHECK(navigation.Selected() == 1 && navigation.IsPageVisible(1));
+    navigation.RemovePage(2);
+    CHECK(navigation.PageCount() == 2 && navigation.Selected() == 1);
+
+    Button tipAnchor(L"Anchor");
+    auto tip = TeachingTip(tipAnchor, L"Title", L"Message");
+    CHECK(tip && tipAnchor.GetFlyout() == tip);
+    tipAnchor.SetFlyout(nullptr);
+
+    TextBox validated;
+    validated.SetError(true);
+    CHECK(validated.IsError());
+    FormField form(L"form.name", L"Name", L"Required");
+    CHECK(!form.Validate());
+    CHECK(form.GetEditor()->IsError());
+    form.SetValidator([](const std::wstring& value) {
+        return value == L"ok" ? L"" : L"Must be ok";
+    });
+    form.GetEditor()->SetText(L"bad");
+    CHECK(!form.Validate() && form.GetEditor()->IsError());
+    form.GetEditor()->SetText(L"ok");
+    CHECK(form.Validate() && !form.GetEditor()->IsError());
+
+    PathPicker path(L"path", PathPicker::Mode::OpenFile, L"Path");
+    CHECK(path.GetValidationError() == PathPicker::ValidationError::Empty);
+    CHECK(path.GetValidationMessage() == L"路径不能为空");
+    CHECK(!path.IsValid() && path.GetEditor()->IsError());
+    path.SetAllowEmpty(true);
+    CHECK(path.AllowsEmpty() && path.IsValid() && !path.GetEditor()->IsError());
+    CHECK(path.GetValidationMessage().empty());
+    path.SetAllowEmpty(false);
+    CHECK(!path.IsValid() && path.GetValidationError() == PathPicker::ValidationError::Empty);
+    CHECK(path.ValidatePath(L"bad|name.txt") == PathPicker::ValidationError::InvalidCharacters);
+    CHECK(path.SetPath(L"bad|name.txt"));
+    CHECK(path.GetValidationError() == PathPicker::ValidationError::InvalidCharacters);
+    CHECK(path.GetValidationMessage() == L"路径包含非法字符" && path.GetEditor()->IsError());
+    CHECK(path.DescribeValidationError(PathPicker::ValidationError::InvalidCharacters) ==
+        L"路径包含非法字符");
+    CHECK(path.ValidatePath(L"\\\\?\\C:\\long\\name.txt") !=
+        PathPicker::ValidationError::InvalidCharacters);
+    path.SetFilesystemValidation(false);
+    int pathSignals = 0;
+    path.PathChanged.connect([&](const std::wstring&) { ++pathSignals; });
+    path.SetPicker([](HWND, const FileDialogOptions&) {
+        return std::optional<std::wstring>(L"C:\\demo.txt");
+    });
+    CHECK(path.Browse());
+    CHECK(path.GetPath() == L"C:\\demo.txt" && path.IsValid() && pathSignals == 1);
+    path.GetEditor()->SetReadOnly(true);
+    CHECK(!path.GetBrowseButton()->IsEffectivelyEnabled());
+
+    wchar_t tempDir[MAX_PATH]{};
+    wchar_t tempFile[MAX_PATH]{};
+    CHECK(GetTempPathW(MAX_PATH, tempDir) > 0);
+    CHECK(GetTempFileNameW(tempDir, L"zui", 0, tempFile) != 0);
+    const std::wstring missingPath = std::wstring(tempDir) + L"zufyui_missing_path_404.txt";
+    path.SetFilesystemValidation(true);
+    path.SetPath(missingPath);
+    CHECK(path.GetValidationError() == PathPicker::ValidationError::NotFound);
+    CHECK(path.GetValidationMessage() == L"路径不存在");
+    path.SetPath(tempDir);
+    CHECK(path.GetValidationError() == PathPicker::ValidationError::TypeMismatch);
+    CHECK(path.GetValidationMessage() == L"目标不是文件");
+    path.SetMode(PathPicker::Mode::Folder);
+    CHECK(path.IsValid() && path.GetValidationMessage().empty());
+    HANDLE file = CreateFileW(tempFile, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL, nullptr);
+    CHECK(file != INVALID_HANDLE_VALUE);
+    if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+    path.SetPath(tempFile);
+    CHECK(path.GetValidationError() == PathPicker::ValidationError::TypeMismatch);
+    CHECK(path.GetValidationMessage() == L"目标不是文件夹");
+    path.SetMode(PathPicker::Mode::OpenFile);
+    CHECK(path.IsValid() && path.GetPath() == tempFile);
+
+    // 消息处理期间释放窗口最后一份外部 shared_ptr：WndProc 必须保活到
+    // OnMouseUp 返回，不能在嵌套模态/按钮回调返回后访问已释放的 this。
+    {
+        auto victim = std::make_shared<Window>();
+        CHECK(victim->Create(360, 220, L"Message lifetime"));
+        victim->SetRootLayout(std::make_shared<ColumnBox>());
+        auto button = std::make_shared<Button>(L"Release");
+        button->SetWidth(120.0f);
+        button->SetHeight(36.0f);
+        victim->GetRootColumnBox()->AddChild(button);
+        victim->Show();
+        victim->RenderNowSync();
+        std::weak_ptr<Window> victimWeak = victim;
+        button->Clicked.connect([&] { victim.reset(); });
+        const Rect r = button->GetArrangedRect();
+        const float scale = victim->GetDpiScale() / 96.0f;
+        const LPARAM point = MAKELPARAM(
+            lround((r.x + r.width * 0.5f) * scale),
+            lround((r.y + r.height * 0.5f) * scale));
+        SendMessageW(victim->GetHwnd(), WM_MOUSEMOVE, 0, point);
+        SendMessageW(victim->GetHwnd(), WM_LBUTTONDOWN, MK_LBUTTON, point);
+        SendMessageW(victim->GetHwnd(), WM_LBUTTONUP, 0, point);
+        CHECK(victimWeak.expired());
+    }
+    FileDropZone zone(L"drop", L"Drop files");
+    CHECK(zone.SetExtensions({ L".txt", L".tmp" }));
+    CHECK(zone.SetFiles({ tempFile }));
+    CHECK(zone.GetFiles().size() == 1);
+    CHECK(!zone.SetFiles({ L"not-a-file" }));
+    CHECK(zone.SetMaxFiles(1));
+    CHECK(!zone.SetFiles({ tempFile, tempFile }));
+    DeleteFileW(tempFile);
+}
+
+static void test_community_professional_and_draw() {
+    std::printf("Community L7：专业控件 / 数据文档 / 图层绘制 / 矢量路径\n");
+
+    int commandRuns = 0;
+    auto command = std::make_shared<Command>(L"Run", [&] { ++commandRuns; });
+    CHECK(command->Run() && commandRuns == 1);
+    command->SetText(L"Run again");
+    CHECK(command->Text() == L"Run again");
+
+    LogViewer log;
+    log.SetRetention(2);
+    log.Append(L"info one", InfoLevel::Info);
+    log.Append(L"warning", InfoLevel::Warning);
+    log.Append(L"error", InfoLevel::Error);
+    CHECK(log.Count() == 2 && log.VisibleCount() == 2);
+    log.Filter(L"err", InfoLevel::Error);
+    CHECK(log.VisibleCount() == 1 && log.SourceOfVisible(0) == 1);
+    log.Filter({}, {});
+    log.SetFollowTail(false);
+    log.Clear();
+    CHECK(log.Count() == 0 && log.VisibleCount() == 0);
+
+    CodeEditor code;
+    code.SetPlainText(L"int value = 42; // answer\nreturn value;");
+    CHECK(code.GetSyntaxSpans().size() >= 4 && code.LinesScanned() >= 1);
+    code.Preview(0, 1);
+    CHECK(code.IsPreviewing() && code.GetText().find(L"...") != std::wstring::npos);
+    code.ResumeEditing();
+    CHECK(!code.IsPreviewing() && code.GetText().find(L"answer") != std::wstring::npos);
+    TerminalView terminal;
+    terminal.WriteLine(L"ready");
+    CHECK(terminal.GetText() == L"ready\n" && terminal.IsReadOnly());
+    HexView hex;
+    hex.SetBytes({ 0x41, 0x42, 0x00, 0x7f, 0x10, 0x20, 0x30 });
+    CHECK(hex.GetItemCount() == 1);
+    CHECK(hex.GetItemText(0).find(L"41 42 00 7F") != std::wstring::npos);
+    JsonViewer json;
+    CHECK(json.SetJson(L"{\"name\":\"z\",\"items\":[1,true,null]}"));
+    CHECK(json.GetRootCount() == 1);
+    CHECK(json.GetNodeText(json.GetRootAt(0), 0) == L"{}");
+    CHECK(!json.SetJson(L"{bad json"));
+    CHECK(json.GetRootCount() == 1);
+
+    MarkdownView markdown;
+    markdown.SetMarkdown(L"# Heading\n- item\n`code`");
+    CHECK(markdown.IsRich() && markdown.LineCount() == 3);
+    CHECK(markdown.ToPlainText().find(L"`code`") == std::wstring::npos);
+    CHECK(markdown.ToPlainText().find(L"code") != std::wstring::npos);
+    MarkdownView escapedMarkdown;
+    escapedMarkdown.SetMarkdown(L"`DrawSurface` and \\`literal\\`");
+    CHECK(escapedMarkdown.ToPlainText() == L"DrawSurface and `literal`");
+    MarkdownEditor editor;
+    editor.SetMarkdown(L"# Title");
+    CHECK(editor.GetMarkdown() == L"# Title" && editor.Preview()->IsRich());
+    ImageViewer viewer;
+    viewer.SetWidth(320.0f);
+    viewer.SetHeight(200.0f);
+    viewer.SetZoom(2.0f);
+    viewer.Rotate(15.0f);
+    CHECK(std::fabs(viewer.Zoom() - 2.0f) < 0.001f);
+    viewer.ResetView();
+    CHECK(std::fabs(viewer.Zoom() - 1.0f) < 0.001f);
+
+    CodeEditor coloredCode;
+    coloredCode.SetPlainText(
+        L"int value = 42; // comment\nconst char* text = \"hello\";");
+    std::unordered_set<uint32_t> tokenColors;
+    for (const auto& span : coloredCode.GetSyntaxSpans()) {
+        tokenColors.insert((uint32_t)lround(span.color.a * 255.0f) << 24 |
+            (uint32_t)lround(span.color.r * 255.0f) << 16 |
+            (uint32_t)lround(span.color.g * 255.0f) << 8 |
+            (uint32_t)lround(span.color.b * 255.0f));
+    }
+    CHECK(tokenColors.size() >= 4);
+    CHECK(coloredCode.GetCurrentLineColor().a <= 0.12f);
+    CHECK(coloredCode.GetSelectionColor().a >= 0.28f);
+    CHECK(coloredCode.GetSelectionColor().a > coloredCode.GetCurrentLineColor().a);
+
+    TextEdit bubbling;
+    std::wstring manyLines;
+    for (int i = 0; i < 40; ++i)
+        manyLines += L"line " + std::to_wstring(i) + L"\n";
+    bubbling.SetWidth(180.0f);
+    bubbling.SetHeight(60.0f);
+    bubbling.SetPlainText(manyLines);
+    bubbling.Measure(Size(180.0f, 60.0f));
+    bubbling.Arrange(Rect(0.0f, 0.0f, 180.0f, 60.0f));
+    bubbling.UpdateAnimation(0.016f);
+    CHECK(!bubbling.OnMouseWheel(0.0f, 1.0f));
+    CHECK(bubbling.OnMouseWheel(0.0f, -1000.0f));
+    CHECK(!bubbling.OnMouseWheel(0.0f, -1000.0f));
+
+    auto workspace = std::make_shared<Label>(L"Workspace");
+    auto sidePane = std::make_shared<Label>(L"Side");
+    DockingManager docking;
+    docking.SetWorkspace(workspace);
+    CHECK(docking.AddPane(L"side", DockSide::Left, 0.25f, sidePane));
+    CHECK(docking.PaneCount() == 1);
+    CHECK(docking.DockPane(L"side", DockSide::Right));
+    CHECK(docking.SetPaneVisible(L"side", false));
+    CHECK(docking.SetPaneVisible(L"side", true));
+    CHECK(docking.RemovePane(L"side") == sidePane && docking.PaneCount() == 0);
+
+    auto run = std::make_shared<Command>(L"Run", [&] { ++commandRuns; });
+    RibbonBar ribbon;
+    CHECK(ribbon.AddGroup(L"Home", { run }) == 0);
+    CHECK(run->Run() && commandRuns == 2);
+
+    DiagramCanvas diagram;
+    const int a = diagram.AddNode(L"A", 20.0f, 20.0f);
+    const int b = diagram.AddNode(L"B", 220.0f, 60.0f);
+    diagram.PreventCycles = true;
+    CHECK(diagram.Link(a, b));
+    CHECK(!diagram.Link(b, a));
+    CHECK(!diagram.Link(a, a));
+    diagram.Select(a);
+    CHECK(diagram.Selected(a) && diagram.NodeCount() == 2 && diagram.EdgeCount() == 1);
+    CHECK(diagram.GetNodeTextPadding() >= 8.0f &&
+        diagram.GetNodeTextAlignment() == Label::HAlign::Center);
+
+    DrawSurface surface;
+    surface.SetWidth(260.0f);
+    surface.SetHeight(150.0f);
+    uint64_t layerClicked = 0;
+    surface.LayerClicked.connect([&](uint64_t id) { layerClicked = id; });
+    const uint64_t background = surface.AddRoundedRectangle(
+        Rect(0.0f, 0.0f, 260.0f, 150.0f), 12.0f,
+        StyleFill::Linear(0.0f, 0.0f, 1.0f, 1.0f,
+            { { 0.0f, Color(0.1f, 0.35f, 0.8f, 1.0f) },
+              { 1.0f, Color(0.6f, 0.2f, 0.7f, 1.0f) } }));
+    const uint64_t buttonLayer = surface.AddRoundedRectangle(
+        Rect(30.0f, 34.0f, 110.0f, 38.0f), 8.0f,
+        StyleFill::Solid(Color(0.9f, 0.9f, 0.9f, 1.0f)));
+    surface.SetLayerFill(buttonLayer, VisualState::Hover,
+        StyleFill::Solid(Color(1.0f, 0.7f, 0.2f, 1.0f)));
+    surface.SetLayerStroke(buttonLayer, Color(0.15f, 0.15f, 0.15f, 1.0f), 1.5f);
+    surface.AddEllipse(Rect(170.0f, 26.0f, 50.0f, 50.0f),
+        StyleFill::Radial(0.5f, 0.5f, 0.5f, 0.5f,
+            { { 0.0f, Color(1, 1, 1, 1) }, { 1.0f, Color(0, 0, 0, 1) } }));
+    surface.AddPolygon(Rect(170.0f, 90.0f, 52.0f, 40.0f),
+        { { 26.0f, 0.0f }, { 52.0f, 40.0f }, { 0.0f, 40.0f } },
+        StyleFill::Solid(Color(0.2f, 0.8f, 0.45f, 1.0f)));
+    surface.AddLine({ 20.0f, 110.0f }, { 140.0f, 110.0f },
+        Color(1.0f, 1.0f, 1.0f, 1.0f), 2.0f);
+    surface.AddPath(Rect(20.0f, 122.0f, 80.0f, 20.0f),
+        [](ID2D1RenderTarget* rt) {
+            ComPtr<ID2D1Factory> factory;
+            rt->GetFactory(&factory);
+            ComPtr<ID2D1PathGeometry> path;
+            ComPtr<ID2D1GeometrySink> sink;
+            if (!factory || FAILED(factory->CreatePathGeometry(&path)) ||
+                FAILED(path->Open(&sink))) return path;
+            sink->BeginFigure(D2D1::Point2F(0.0f, 20.0f), D2D1_FIGURE_BEGIN_FILLED);
+            sink->AddLine(D2D1::Point2F(40.0f, 0.0f));
+            sink->AddLine(D2D1::Point2F(80.0f, 20.0f));
+            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+            sink->Close();
+            return path;
+        }, StyleFill::Solid(Color(0.9f, 0.25f, 0.3f, 1.0f)));
+    surface.AddText(Rect(30.0f, 76.0f, 180.0f, 30.0f), L"DrawSurface",
+        FontSpec{}, Color(1.0f, 1.0f, 1.0f, 1.0f));
+    surface.AddCustom(Rect(0.0f, 0.0f, 260.0f, 150.0f),
+        [](ID2D1RenderTarget*, const Rect&) {});
+    surface.Arrange(Rect(0.0f, 0.0f, 260.0f, 150.0f));
+    surface.OnMouseMove(60.0f, 50.0f);
+    CHECK(surface.HoveredLayer() == buttonLayer &&
+        surface.GetVisualState() == VisualState::Hover);
+    CHECK(surface.GetLayerVisualState(buttonLayer) == VisualState::Hover);
+    surface.OnMouseMove(10.0f, 10.0f);
+    CHECK(surface.GetLayerVisualState(buttonLayer) == VisualState::Normal);
+    surface.OnMouseMove(60.0f, 50.0f);
+    CHECK(surface.GetLayerVisualState(buttonLayer) == VisualState::Hover);
+    surface.OnMouseDown(60.0f, 50.0f);
+    CHECK(surface.PressedLayer() == buttonLayer);
+    surface.OnMouseUp(60.0f, 50.0f);
+    CHECK(layerClicked == buttonLayer && surface.SelectedLayer() == buttonLayer);
+    surface.UpdateAnimation(1.0f);
+    CHECK(!surface.HasActiveAnimation());
+    for (float dt : { 0.016f, 0.016f, 0.016f, 0.1f }) surface.UpdateAnimation(dt);
+    surface.SetVisualState(VisualState::Normal, 0.1f);
+    CHECK(surface.HasActiveAnimation());
+    surface.UpdateAnimation(0.2f);
+    CHECK(!surface.HasActiveAnimation());
+    CHECK(surface.LayerCount() == 8);
+    CHECK(surface.SetLayerVisible(background, true));
+    CHECK(surface.RemoveLayer(background));
+    CHECK(surface.LayerCount() == 7);
+    surface.ClearLayers();
+    CHECK(surface.LayerCount() == 0);
+
+    auto routedLayers = std::make_shared<InputLayers>();
+    InputLayers::Layer routedBase;
+    routedBase.id = 1;
+    routedBase.policy = InputLayers::Policy::Shared;
+    routedBase.regions.push_back({ 1, Rect(0.0f, 0.0f, 280.0f, 120.0f), HitShape::Rounded(18.0f) });
+    InputLayers::Layer routedModal;
+    routedModal.id = 2;
+    routedModal.policy = InputLayers::Policy::Modal;
+    routedModal.regions.push_back({ 2, Rect(70.0f, 14.0f, 140.0f, 92.0f), HitShape::Ellipse() });
+    CHECK(routedLayers->Push(routedBase) && routedLayers->Push(routedModal));
+    DrawSurface routed;
+    routed.SetWidth(280.0f);
+    routed.SetHeight(120.0f);
+    const uint64_t routedBaseLayer = routed.AddRoundedRectangle(
+        Rect(0.0f, 0.0f, 280.0f, 120.0f), 18.0f,
+        StyleFill::Solid(Color(0.3f, 0.5f, 0.8f, 1.0f)));
+    const uint64_t routedModalLayer = routed.AddEllipse(
+        Rect(70.0f, 14.0f, 140.0f, 92.0f),
+        StyleFill::Solid(Color(0.1f, 0.4f, 0.9f, 1.0f)));
+    routed.SetInputLayers(routedLayers);
+    bool sawBlocked = false;
+    InputLayers::Key routedHit{};
+    routed.InputRouted.connect([&](const InputLayers::Result& result) {
+        sawBlocked = result.blocked && !result.target;
+        routedHit = result.target;
+    });
+    routed.Arrange(Rect(100.0f, 50.0f, 280.0f, 120.0f));
+    routed.OnMouseDown(110.0f, 60.0f);
+    CHECK(sawBlocked && routed.PressedLayer() == 0 && routed.SelectedLayer() == 0);
+    routed.OnMouseUp(110.0f, 60.0f);
+    routed.OnMouseDown(240.0f, 110.0f);
+    CHECK(routedHit == (InputLayers::Key{ 2, 2 }) && routed.PressedLayer() == routedModalLayer);
+    routed.OnMouseUp(240.0f, 110.0f);
+    CHECK(routed.SelectedLayer() == routedModalLayer && routedBaseLayer != routedModalLayer);
+
+    Window drawWindow;
+    CHECK(drawWindow.Create(360, 240, L"DrawSurface paint"));
+    drawWindow.SetRootLayout(std::make_shared<ColumnBox>());
+    auto paint = std::make_shared<DrawSurface>();
+    paint->SetWidth(260.0f);
+    paint->SetHeight(150.0f);
+    paint->AddRoundedRectangle(Rect(0.0f, 0.0f, 260.0f, 150.0f), 12.0f,
+        StyleFill::Linear(0.0f, 0.0f, 1.0f, 1.0f,
+            { { 0.0f, Color(0.1f, 0.35f, 0.8f, 1.0f) },
+              { 1.0f, Color(0.6f, 0.2f, 0.7f, 1.0f) } }));
+    const uint64_t routedButton = paint->AddRoundedRectangle(
+        Rect(20.0f, 84.0f, 100.0f, 38.0f), 8.0f,
+        StyleFill::Solid(Color(1.0f, 1.0f, 1.0f, 1.0f)));
+    paint->SetLayerFill(routedButton, VisualState::Hover,
+        StyleFill::Solid(Color(1.0f, 0.7f, 0.2f, 1.0f)));
+    uint64_t routedClick = 0;
+    paint->LayerClicked.connect([&](uint64_t id) { routedClick = id; });
+    paint->AddEllipse(Rect(20.0f, 20.0f, 60.0f, 60.0f),
+        StyleFill::Solid(Color(1.0f, 0.7f, 0.2f, 1.0f)));
+    paint->AddText(Rect(100.0f, 30.0f, 140.0f, 36.0f), L"Custom",
+        FontSpec{}, Color(1.0f, 1.0f, 1.0f, 1.0f));
+    bool vectorPathBuilt = false;
+    paint->AddPath(Rect(188.0f, 24.0f, 48.0f, 48.0f),
+        [&](ID2D1RenderTarget* rt) {
+            vectorPathBuilt = true;
+            return SvgPathGeometry(rt, L"M 50 0 L 100 100 L 0 100 Z",
+                D2D1::RectF(0, 0, 100, 100), D2D1::RectF(0, 0, 48, 48));
+        }, StyleFill::Solid(Color(1.0f, 0.8f, 0.2f, 1.0f)));
+    drawWindow.GetRootColumnBox()->AddChild(paint);
+    drawWindow.Show();
+    drawWindow.RenderNowSync();
+    CHECK(paint->GetWindow() == &drawWindow);
+    CHECK(vectorPathBuilt);
+    const Rect paintRect = paint->GetArrangedRect();
+    CHECK(paintRect.width > 0.0f && paintRect.height > 0.0f);
+    CHECK(drawWindow.HitTestElementDIP(paintRect.x + 60.0f, paintRect.y + 100.0f) == paint.get());
+    const float scale = drawWindow.GetDpiScale() / 96.0f;
+    const LPARAM paintPoint = MAKELPARAM(
+        lround((paintRect.x + 60.0f) * scale),
+        lround((paintRect.y + 100.0f) * scale));
+    paint->OnMouseMove(paintRect.x + 60.0f, paintRect.y + 100.0f);
+    CHECK(paint->HoveredLayer() == routedButton &&
+        paint->GetVisualState() == VisualState::Hover);
+    paint->OnMouseLeave();
+    paint->SetVisualState(VisualState::Normal, 0.0f);
+    SendMessageW(drawWindow.GetHwnd(), WM_MOUSEMOVE, 0, paintPoint);
+    CHECK(drawWindow.GetHoveredElement() == paint.get());
+    CHECK(paint->HoveredLayer() == routedButton &&
+        paint->GetVisualState() == VisualState::Hover);
+    SendMessageW(drawWindow.GetHwnd(), WM_LBUTTONDOWN, MK_LBUTTON, paintPoint);
+    SendMessageW(drawWindow.GetHwnd(), WM_LBUTTONUP, 0, paintPoint);
+    CHECK(routedClick == routedButton &&
+        paint->GetVisualState() == VisualState::Selected);
+    drawWindow.ForceClose();
+
+    Window timeWindow;
+    CHECK(timeWindow.Create(340, 220, L"TimePicker preview"));
+    timeWindow.SetRootLayout(std::make_shared<ColumnBox>());
+    auto timePicker = std::make_shared<TimePicker>();
+    timePicker->SetTime(8, 30, 15, false);
+    timeWindow.GetRootColumnBox()->AddChild(timePicker);
+    timeWindow.Show();
+    timeWindow.RenderNowSync();
+    CHECK(timePicker->GetPreviewText() == L"08:30:15");
+    for (int round = 0; round < 5; ++round) {
+        CHECK(timePicker->ShowPopup() && timePicker->IsPopupOpen());
+        HWND previewHwnd = timePicker->GetPopup()->GetHwnd();
+        CHECK(previewHwnd && IsWindowVisible(previewHwnd));
+        CHECK(timePicker->GetPreviewText() == L"08:30:15");
+        if (round == 0) {
+            auto body = dynamic_cast<ColumnBox*>(
+                timePicker->GetPopup()->GetContent().get());
+            CHECK(body != nullptr && body->GetChildren().size() == 3);
+            auto fields = body ? dynamic_cast<GridLayout*>(body->GetChildren()[1]) : nullptr;
+            auto actions = body ? dynamic_cast<GridLayout*>(body->GetChildren()[2]) : nullptr;
+            CHECK(fields != nullptr && fields->GetChildren().size() == 3);
+            CHECK(actions != nullptr && actions->GetChildren().size() == 3);
+            if (fields && actions) {
+                const float fieldZero = fields->GetChildren()[0]->GetArrangedRect().width;
+                const float fieldOne = fields->GetChildren()[1]->GetArrangedRect().width;
+                const float fieldTwo = fields->GetChildren()[2]->GetArrangedRect().width;
+                CHECK(fieldZero > 40.0f && std::fabs(fieldZero - fieldOne) < 0.6f &&
+                    std::fabs(fieldOne - fieldTwo) < 0.6f);
+                const auto nowButton = dynamic_cast<Button*>(actions->GetChildren()[0]);
+                const auto cancelButton = dynamic_cast<Button*>(actions->GetChildren()[1]);
+                const auto applyButton = dynamic_cast<Button*>(actions->GetChildren()[2]);
+                CHECK(nowButton && cancelButton && applyButton);
+                if (nowButton && cancelButton && applyButton) {
+                    const float buttonZero = nowButton->GetArrangedRect().width;
+                    const float buttonOne = cancelButton->GetArrangedRect().width;
+                    const float buttonTwo = applyButton->GetArrangedRect().width;
+                    CHECK(buttonZero > 50.0f && std::fabs(buttonZero - buttonOne) < 0.6f &&
+                        std::fabs(buttonOne - buttonTwo) < 0.6f);
+                    CHECK(nowButton->GetText() == L"现在" &&
+                        cancelButton->GetText() == L"取消" &&
+                        applyButton->GetText() == L"应用");
+                    const Theme& theme = ThemeManager::AppTheme();
+                    CHECK(std::fabs(nowButton->GetNormalColor().a - 0.55f) < 0.02f);
+                    CHECK(std::fabs(cancelButton->GetNormalColor().a - 0.55f) < 0.02f);
+                    const Color accent = theme.Get(ThemeRole::Accent);
+                    const Color applied = applyButton->GetNormalColor();
+                    CHECK(std::fabs(applied.r - accent.r) < 0.02f &&
+                        std::fabs(applied.g - accent.g) < 0.02f &&
+                        std::fabs(applied.b - accent.b) < 0.02f);
+                }
+                auto hourColumn = dynamic_cast<ColumnBox*>(fields->GetChildren()[0]);
+                auto minuteColumn = dynamic_cast<ColumnBox*>(fields->GetChildren()[1]);
+                auto secondColumn = dynamic_cast<ColumnBox*>(fields->GetChildren()[2]);
+                auto hourBox = hourColumn && hourColumn->GetChildren().size() == 2
+                    ? dynamic_cast<NumberBox*>(hourColumn->GetChildren()[1]) : nullptr;
+                auto minuteBox = minuteColumn && minuteColumn->GetChildren().size() == 2
+                    ? dynamic_cast<NumberBox*>(minuteColumn->GetChildren()[1]) : nullptr;
+                auto secondBox = secondColumn && secondColumn->GetChildren().size() == 2
+                    ? dynamic_cast<NumberBox*>(secondColumn->GetChildren()[1]) : nullptr;
+                CHECK(hourBox && minuteBox && secondBox);
+                if (hourBox && minuteBox && secondBox) {
+                    hourBox->GetTextBox()->SetText(L"99");
+                    CHECK(hourBox->IsError() && !timePicker->IsDraftValid());
+                    CHECK(timePicker->GetPreviewText() == L"无效时间");
+                    CHECK(applyButton && !applyButton->IsEnabled());
+                    if (applyButton) applyButton->Clicked.Fire();
+                    CHECK(timePicker->IsPopupOpen() && timePicker->GetTime().wHour == 8);
+
+                    hourBox->GetTextBox()->SetText(L"23");
+                    CHECK(!hourBox->IsError() && timePicker->IsDraftValid());
+                    CHECK(timePicker->GetPreviewText() == L"23:30:15");
+
+                    minuteBox->GetTextBox()->SetText(L"60");
+                    CHECK(minuteBox->IsError() && !timePicker->IsDraftValid());
+                    minuteBox->GetTextBox()->SetText(L"30");
+                    CHECK(!minuteBox->IsError() && timePicker->IsDraftValid());
+
+                    secondBox->GetTextBox()->SetText(L"1.5");
+                    CHECK(secondBox->IsError() && !timePicker->IsDraftValid());
+                    secondBox->GetTextBox()->SetText(L"15");
+                    CHECK(!secondBox->IsError() && timePicker->IsDraftValid());
+                    CHECK(timePicker->GetPreviewText() == L"23:30:15");
+                }
+            }
+        }
+        timePicker->HidePopup();
+        CHECK(!timePicker->IsPopupOpen());
+        CHECK(PumpUntil([&] { return !IsWindow(previewHwnd); }));
+    }
+    timeWindow.ForceClose();
+
+    Window dateWindow;
+    CHECK(dateWindow.Create(380, 180, L"DatePicker views"));
+    dateWindow.SetRootLayout(std::make_shared<ColumnBox>());
+    auto datePicker = std::make_shared<DatePicker>();
+    datePicker->SetViewAnimationDuration(0.2f);
+    datePicker->SetDate(2025, 2, 14, false);
+    dateWindow.GetRootColumnBox()->AddChild(datePicker);
+    int selectedDates = 0;
+    datePicker->DateChanged.connect([&](SYSTEMTIME) { ++selectedDates; });
+    dateWindow.Show();
+    dateWindow.RenderNowSync();
+
+    auto getPopupBody = [&]() -> ColumnBox* {
+        return dynamic_cast<ColumnBox*>(datePicker->GetPopup()->GetContent().get());
+    };
+    auto getVisibleCalendarGrid = [&]() -> GridLayout* {
+        ColumnBox* body = getPopupBody();
+        if (!body) return nullptr;
+        const auto& children = body->GetChildren();
+        const size_t index = datePicker->GetViewMode() == DatePicker::ViewMode::Days
+            ? 1u : datePicker->GetViewMode() == DatePicker::ViewMode::Months ? 2u : 3u;
+        return index < children.size()
+            ? dynamic_cast<GridLayout*>(children[index]) : nullptr;
+    };
+    auto fireTextButton = [](GridLayout* grid, const std::wstring& text) {
+        if (!grid) return false;
+        for (UIElement* child : grid->GetChildren()) {
+            auto button = dynamic_cast<Button*>(child);
+            if (button && button->IsEnabled() && button->GetText() == text) {
+                button->Clicked.Fire();
+                return true;
+            }
+        }
+        return false;
+    };
+    auto gridButtonsFit = [](GridLayout* grid, int expected) {
+        if (!grid) return false;
+        const Rect bounds = grid->GetArrangedRect();
+        int count = 0;
+        for (UIElement* child : grid->GetChildren()) {
+            auto button = dynamic_cast<Button*>(child);
+            if (!button) continue;
+            const Rect cell = button->GetArrangedRect();
+            if (cell.width <= 20.0f ||
+                cell.x < bounds.x - 0.6f ||
+                cell.x + cell.width > bounds.x + bounds.width + 0.6f) return false;
+            ++count;
+        }
+        return count == expected;
+    };
+    // 日期选择器的转场测试显式推进生产 UpdateAnimation 时钟，避免
+    // 32 位 WOW64 下 WM_TIMER 调度抖动让断言偶发错过 200ms 动画。
+    // 实际 Flyout/WM_TIMER 驱动由上方 Community Flyout 用例覆盖。
+    auto finishPickerAnimation = [&] {
+        if (auto content = datePicker->GetPopup()->GetContent()) {
+            content->UpdateAnimation(1.0f);
+            if (Window* popupWindow = content->GetWindow())
+                popupWindow->RenderNowSync();
+        }
+    };
+
+    GridLayout* days = nullptr;
+    for (int round = 0; round < 5; ++round) {
+        CHECK(datePicker->ShowPopup() && datePicker->IsPopupOpen());
+        CHECK(datePicker->IsViewAnimating());
+        finishPickerAnimation();
+        CHECK(!datePicker->IsViewAnimating());
+        HWND popupHwnd = datePicker->GetPopup()->GetHwnd();
+        CHECK(popupHwnd && IsWindowVisible(popupHwnd));
+        UpdateWindow(popupHwnd);
+        CHECK(datePicker->GetViewMode() == DatePicker::ViewMode::Days);
+        CHECK(datePicker->GetHeaderText() == L"2025年2月 ▾");
+        days = getVisibleCalendarGrid();
+        CHECK(days && days->GetColumnCount() == 7 && days->GetRowCount() == 7);
+        CHECK(days && days->GetChildren().size() == 49);
+        CHECK(PumpUntil([&] { return gridButtonsFit(days, 42); }, 1000));
+        bool found14 = false;
+        if (days) {
+            for (UIElement* child : days->GetChildren()) {
+                auto button = dynamic_cast<Button*>(child);
+                if (button && button->IsEnabled() && button->GetText() == L"14")
+                    found14 = true;
+            }
+        }
+        CHECK(found14);
+        datePicker->HidePopup();
+        CHECK(!datePicker->IsPopupOpen());
+        CHECK(PumpUntil([&] { return !IsWindow(popupHwnd); }));
+    }
+
+    CHECK(datePicker->ShowPopup());
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    ColumnBox* body = getPopupBody();
+    CHECK(body != nullptr && body->GetChildren().size() == 5);
+    GridLayout* toolbar = body ? dynamic_cast<GridLayout*>(body->GetChildren()[0]) : nullptr;
+    CHECK(toolbar && toolbar->GetChildren().size() == 3);
+    GridLayout* openingGrid = body ? dynamic_cast<GridLayout*>(body->GetChildren()[1]) : nullptr;
+    UIElement* openingCell = openingGrid && openingGrid->GetChildren().size() > 7
+        ? openingGrid->GetChildren()[7] : nullptr;
+    CHECK(openingGrid && openingCell);
+    if (openingGrid && openingCell) {
+        const D2D1::Matrix3x2F transform = openingGrid->GetChildRenderTransform(openingCell);
+        CHECK(transform._11 > 0.90f && transform._11 < 0.94f);
+    }
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    if (openingGrid && openingCell) {
+        const D2D1::Matrix3x2F transform = openingGrid->GetChildRenderTransform(openingCell);
+        CHECK(fabs(transform._11 - 1.0f) < 0.001f && fabs(transform._31) < 0.001f);
+    }
+    CHECK(fireTextButton(toolbar, L"2025年2月 ▾"));
+    CHECK(datePicker->IsViewAnimating());
+    GridLayout* months = getVisibleCalendarGrid();
+    CHECK(months && !months->GetChildren().empty());
+    if (months && !months->GetChildren().empty()) {
+        const D2D1::Matrix3x2F transform =
+            months->GetChildRenderTransform(months->GetChildren()[0]);
+        CHECK(transform._11 > 1.13f && transform._11 < 1.19f);
+    }
+    PumpFor(16);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    CHECK(datePicker->GetViewMode() == DatePicker::ViewMode::Months);
+    CHECK(datePicker->GetHeaderText() == L"2025年 ▾");
+    PumpFor(40);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    months = getVisibleCalendarGrid();
+    CHECK(months && months->GetColumnCount() == 4 && months->GetRowCount() == 3);
+    CHECK(months && months->GetChildren().size() == 12);
+    CHECK(PumpUntil([&] { return gridButtonsFit(months, 12); }, 1000));
+
+    CHECK(fireTextButton(toolbar, L"2025年 ▾"));
+    CHECK(datePicker->IsViewAnimating());
+    PumpFor(16);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    CHECK(datePicker->GetViewMode() == DatePicker::ViewMode::Years);
+    CHECK(datePicker->GetHeaderText() == L"2016 - 2027");
+    PumpFor(40);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    GridLayout* years = getVisibleCalendarGrid();
+    CHECK(years && years->GetChildren().size() == 12);
+    CHECK(PumpUntil([&] { return gridButtonsFit(years, 12); }, 1000));
+    CHECK(fireTextButton(toolbar, L">"));
+    CHECK(datePicker->IsViewAnimating());
+    CHECK(datePicker->GetHeaderText() == L"2028 - 2039");
+    if (body) body->RefreshChildren();
+    CHECK(body && body->GetChildren().size() == 6);
+    if (body && body->GetChildren().size() == 6) {
+        auto oldYearPage = dynamic_cast<GridLayout*>(body->GetChildren().back());
+        auto newYearPage = getVisibleCalendarGrid();
+        CHECK(oldYearPage && newYearPage &&
+            !oldYearPage->GetChildren().empty() &&
+            !newYearPage->GetChildren().empty());
+        if (oldYearPage && newYearPage &&
+            !oldYearPage->GetChildren().empty() &&
+            !newYearPage->GetChildren().empty()) {
+            UIElement* oldCell = oldYearPage->GetChildren()[0];
+            UIElement* newCell = newYearPage->GetChildren()[0];
+            // 不依赖系统定时器恰好在中间帧被 PeekMessage 抓到：直接推进
+            // 同一生产 UpdateAnimation 路径到 0.2s 转场的正中点，验证
+            // 旧页向左滑、新页向右滑，二者并行且方向相反。
+            if (body) body->UpdateAnimation(0.1f);
+            const auto oldTransform = oldYearPage->GetChildRenderTransform(oldCell);
+            const auto newTransform = newYearPage->GetChildRenderTransform(newCell);
+            CHECK(oldTransform._31 < -120.0f && newTransform._31 > 120.0f);
+        }
+    }
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    if (body) body->RefreshChildren();
+    CHECK(body && body->GetChildren().size() == 5);
+    CHECK(fireTextButton(toolbar, L"<"));
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    CHECK(datePicker->GetHeaderText() == L"2016 - 2027");
+    years = getVisibleCalendarGrid();
+    CHECK(fireTextButton(years, L"2024"));
+    CHECK(datePicker->GetViewMode() == DatePicker::ViewMode::Months);
+    CHECK(datePicker->GetHeaderText() == L"2024年 ▾");
+    months = getVisibleCalendarGrid();
+    if (years && !years->GetChildren().empty()) {
+        auto outgoingYear = dynamic_cast<Button*>(years->GetChildren()[0]);
+        CHECK(outgoingYear && !outgoingYear->IsHitTestVisible());
+    }
+    if (months && !months->GetChildren().empty()) {
+        auto incomingMonth = dynamic_cast<Button*>(months->GetChildren()[0]);
+        CHECK(incomingMonth && incomingMonth->IsHitTestVisible());
+        const D2D1::Matrix3x2F transform =
+            months->GetChildRenderTransform(months->GetChildren()[0]);
+        CHECK(transform._11 > 0.80f && transform._11 < 0.84f);
+    }
+    PumpFor(16);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    PumpFor(40);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    months = getVisibleCalendarGrid();
+    CHECK(fireTextButton(months, L"2月"));
+    CHECK(datePicker->GetViewMode() == DatePicker::ViewMode::Days);
+    CHECK(datePicker->GetHeaderText() == L"2024年2月 ▾");
+    PumpFor(16);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    PumpFor(40);
+    UpdateWindow(datePicker->GetPopup()->GetHwnd());
+    days = getVisibleCalendarGrid();
+    CHECK(fireTextButton(days, L"29"));
+    CHECK(!datePicker->IsPopupOpen());
+    CHECK(datePicker->GetDate().wYear == 2024 &&
+        datePicker->GetDate().wMonth == 2 && datePicker->GetDate().wDay == 29);
+    CHECK(selectedDates == 1);
+
+    CHECK(datePicker->ShowPopup());
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    CHECK(fireTextButton(toolbar, L">"));
+    days = getVisibleCalendarGrid();
+    CHECK(days && days->GetChildren().size() > 7);
+    if (days && days->GetChildren().size() > 7) {
+        const D2D1::Matrix3x2F transform =
+            days->GetChildRenderTransform(days->GetChildren()[7]);
+        CHECK(transform._31 > 25.0f);
+    }
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    CHECK(datePicker->GetHeaderText() == L"2024年3月 ▾");
+    CHECK(fireTextButton(toolbar, L"<"));
+    CHECK(datePicker->GetHeaderText() == L"2024年2月 ▾");
+    days = getVisibleCalendarGrid();
+    CHECK(days && days->GetChildren().size() > 7);
+    if (days && days->GetChildren().size() > 7) {
+        const D2D1::Matrix3x2F transform =
+            days->GetChildRenderTransform(days->GetChildren()[7]);
+        CHECK(transform._31 < -25.0f);
+    }
+    finishPickerAnimation();
+    CHECK(!datePicker->IsViewAnimating());
+    datePicker->HidePopup();
+
+    datePicker->SetDate(9999, 12, 31, false);
+    datePicker->ShowYearView();
+    CHECK(datePicker->GetViewMode() == DatePicker::ViewMode::Years);
+    CHECK(datePicker->GetHeaderText() == L"9988 - 9999");
+    years = getVisibleCalendarGrid();
+    CHECK(years && years->GetChildren().back() &&
+        dynamic_cast<Button*>(years->GetChildren().back()) != nullptr &&
+        dynamic_cast<Button*>(years->GetChildren().back())->GetText() == L"9999");
+    dateWindow.ForceClose();
+
+    std::vector<BYTE> invalidVector{ 'Z', 'V', 'P', '1', 1 };
+    CHECK(!VectorGeometry(nullptr, invalidVector, D2D1::RectF(0.0f, 0.0f, 100.0f, 100.0f)));
+    ComPtr<ID2D1Factory> vectorFactory;
+    CHECK(SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,
+        vectorFactory.GetAddressOf())));
+    ComPtr<ID2D1DCRenderTarget> vectorTarget;
+    if (vectorFactory) {
+        const D2D1_RENDER_TARGET_PROPERTIES properties = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                D2D1_ALPHA_MODE_PREMULTIPLIED));
+        CHECK(SUCCEEDED(vectorFactory->CreateDCRenderTarget(
+            &properties, vectorTarget.GetAddressOf())));
+    }
+    if (vectorTarget) {
+        auto pathA = SvgPathGeometry(vectorTarget.Get(),
+            L"M 10 10 L 90 10 L 90 40 L 10 40 Z", D2D1::RectF(0, 0, 100, 100),
+            D2D1::RectF(0, 0, 100, 100));
+        auto pathB = SvgPathGeometry(vectorTarget.Get(),
+            L"M 30 20 Q 60 0 80 25 A 20 20 0 0 1 20 40 Z",
+            D2D1::RectF(0, 0, 100, 100), D2D1::RectF(0, 0, 100, 100));
+        CHECK(pathA && pathB && VectorGeometryLength(pathA.Get()) > 100.0f);
+        auto combined = CombineVectorGeometry(vectorTarget.Get(), pathA.Get(),
+            pathB.Get(), D2D1_COMBINE_MODE_UNION);
+        CHECK(combined && VectorGeometryLength(combined.Get()) > 0.0f);
+        CHECK(!SvgPathGeometry(vectorTarget.Get(), L"M 0 0 L", D2D1::RectF(0, 0, 10, 10),
+            D2D1::RectF(0, 0, 10, 10)));
+    }
+}
+
 int main() {
     SetConsoleOutputCP(CP_UTF8);   // 源码是 UTF-8：不改代码页的话中文断言输出在 cmd 里是乱码
     std::printf("=== ZufyUI 自检 ===\n");
@@ -3926,6 +5842,10 @@ int main() {
     test_window_platform_features();
     test_community_safety_layer();
     test_style_layers_v2();
+    test_community_flyout();
+    test_community_input_and_data_layers();
+    test_community_modern_controls();
+    test_community_professional_and_draw();
     test_signal_lifetime();
     test_signal_reentrancy_and_exception();
     test_signal_threading();

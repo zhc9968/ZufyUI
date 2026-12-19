@@ -1,70 +1,167 @@
 # AGENTS / 开发原则
 
-## 协作流程规则（必须遵守）
+本文件是后续人类开发者和 AI 代理必须遵守的仓库级硬规则。改库前先读完本文件和 `docs/pitfalls.md`。
 
-- **提交/推送前必须先经用户同意**：不要自动 `git commit` / `git push`（含 Gitee/GitHub/gh-pages），等到用户明确说“提交/推送”再执行。
-- **不要自动更新文档**：API 文档、README、更新日志等，只有用户明确指定时才更新；不要顺手自动改。
-- 每次提交信息要如实描述本次改动。
+## 协作与边界
+
+- **不要自动 `git commit` / `git push`**：含 Gitee、GitHub、gh-pages，必须等用户明确要求。
+- **不要顺手更新文档**：API、README、CHANGELOG 等只在用户明确指定时改。
+- **多事项请求先列待办**：用户一次提出多项问题时，先逐条列成清单；完成一项勾一项，不能只听前半句。复杂修复要把“代码、回归测试、文档、编译验证”分别列项。
+- **不要做未被要求的重构或视觉改造**：先理解现有代码与用户已经验收过的外观，最小化修改。发现旁支问题先记录并说明，不要借修 bug 顺手大改。
+- **不要中途停摆**：用户授权持续推进时，自己完成定位、实现、回归测试、编译和静态检查；只有缺产品决策、外部权限或需要用户实机操作时才暂停。
+- **工作区可能有很多用户改动**：保留所有无关改动，不重置、不覆盖、不清理。
+- **坚持纯指令式 API**：不引入声明式 UI、JSON UI、节点树 DSL、ViewModel、绑定表达式或响应式布局。Provider 只能改变视觉绘制，不能改变控件逻辑。
+- **不恢复已删除的私有组合控件**：`PropertyGrid`、`VirtualTreeGrid`、`Timeline`、`DiffViewer`、`CommandPalette`、`CommandBar` 不进入官方 API。`FileExplorer` 是独立扩展待办，不能塞回主头文件。
 
 ## Bug 处理原则（最高优先级）
 
-遇到任何 bug（无论轻重缓急），**先定位根源，再从根源修复**：
+遇到 bug 先找根源，再修根源：
 
-1. 绝不允许用“新机制”让 bug 无法触发，来掩盖问题（那是掩盖，不是修复）。
-2. 如果根源确实在外部（Windows API / 系统 / 第三方库），才考虑绕过它，并在文档中明确标注“这是对外部问题的规避”。
-3. 如果根源在本项目内部代码，必须**找到它并从根源修复**。
-4. 如果找不到根源：**如实说明“找不到，未定位”**，交由用户（或用户的其他分析）定位；找到后再修复。**绝不猜测、绝不用“最可疑”下结论、绝不靠引入机制来掩盖。**
+1. 不接受“换个机制让路径绕开”来掩盖内部 bug。
+2. 只有确认根因在 Windows API / 系统 / 第三方库时，才做显式规避；代码注释、API 文档和 CHANGELOG 要写明这是外部问题规避。
+3. 找不到根因就如实写“未定位”，不要猜“最可疑”，不要用延时、限幅、try/catch 或关闭功能掩盖。
+4. 修复要包含能复现同一根因的回归测试；不能只凭“看起来好了”。
 
-## 布局 / UIA / 动画事故教训（必须遵守）
+### 崩溃现场与符号
 
-- **显式尺寸是契约**：`GridLayout` 的 `width_/height_` 必须进入测量范围，不能“返回 260、内部按 274 排”。禁止用裁剪掩盖排布溢出；先修测量契约。
-- **UIA provider 是多线程边界**：UIA 方法可能从 COM/RPC 线程进入，`UiaContexts`、`elements`、provider 的 `elem_`/`ctx_` 不能无锁读写。缓存必须持有明确生命周期；context 不能在 UIA 仍可能持有 provider 时被 erase/析构；provider 内不要保存会失效的裸 context/元素指针。
-- **动画不要写用户尺寸属性**：不要在 `UpdateAnimation` 每帧 `SetHeight`/重复 `InvalidateLayout`。用独立动画状态驱动测量，每帧最多一次布局失效；内容显隐要同步 `childrenDirty_`。
-- **展开容器不能只看动画进度决定子元素是否入列**：`expanded_ == true` 时内容必须进入 `childrenView_`，不能只靠 `expandProg_ > 0`；否则首次展开后动画起点为 0，`childrenDirty_` 不再变化，折叠再展开会永久不显示内容。
-- **初始折叠也要测量一次内容**：否则内容子树从未 Measure，首次展开可能沿用未初始化/旧尺寸，出现文字偏右、下拉框被裁剪，直到窗口 resize 才恢复。
-- **崩溃码要读对**：`c0000409` 只是“安全检测失败”的总码；`Subcode 0xA = FAST_FAIL_GUARD_ICALL_CHECK_FAILURE`（CFG 间接调用校验失败），不是 Stack Cookie，也不是 TDR。必须用 minidump 的 `!analyze`/`k` 定位，不能凭 WER 主码猜。
-- **可访问性对象生命周期**：`Release`/`ForgetAccessibleElement`/窗口关闭必须与 UIA 回调串行化；不得留下仍可被 UIA 调用的已释放对象或悬垂 context。
-- **新增并发/动画/UIA 相关修复必须附回归测试或可复现验证**；没有证据时按“未定位”处理，不要用 try/catch、延时或限幅掩盖。
-- **自定义边框 / DWM frame**：Win10 不要设置 `DWMWA_WINDOW_CORNER_PREFERENCE`、不要用 `SetWindowRgn` 裁圆角；Win10/Win11 自定义边框都保留 `DwmExtendFrameIntoClientArea({1,1,1,1})`，并在 `WM_SIZE` / `WM_WINDOWPOSCHANGED` / 背景重载后重新挂 frame 状态，否则 Snap 会丢边框/阴影。圆角只由 Win11 DWM 处理。
-- **公开圆角 API 已删除**：`WindowCorner`/`SetWindowCorner`/`GetWindowCorner`/DSL `corner()` 不再提供；需要自定义圆角的用户自行调用 Win32 DWM API，并承担 Win10/Snap 边框阴影风险。
-- **渲染驱动是进程级开关**：`SetRenderDriver` 必须在第一次 `Window::Create`/D3D 设备创建之前调用；WARP 只改变应用自己的 D3D11/D2D 内容渲染，不保证 DWM/Compositor 不用 GPU，不能把“省内存”宣传成“零 GPU”。
+- 先看 `SystemDump` 中**时间最新的真实 dump**，不要拿旧 dump 的结论套新崩溃。
+- Release 项目默认 `/DebugSymbols=false /DebugType=None`；目录里遗留的旧 `ZufyUI.pdb` 可能和当前 exe 不匹配。**绝不信任无匹配 PDB 的函数名**。
+- 需要精确源码定位时，用当前源码单独构建一份带 `/DEBUG:FULL` 的临时二进制与 PDB，确认 PE 的 Debug Directory、PDB GUID/时间戳确实匹配，再映射地址；也可用字节序列把旧现场映射到当前同构函数。只读反汇编可以，不能为了看符号改发布产物。
+- 常用命令：`cdb -z dump -c ".ecxr; kn 40; !analyze -v; q"`；优先看 `.ecxr`、调用栈、寄存器和可疑内存，不盲目遍历所有线程导致长时间卡顿。
+- 区分异常码含义：`c0000409` 要读 FAST_FAIL subcode；`c0000005` 要判断是无效地址、UAF 还是对象成员被覆盖。曾出现“崩溃地址对应旧 PDB 的 CloseAllOpenMenus，实际真实热路径却是 `HitTestElement`”的教训。
+- **完整页堆只用于抓现场**：它会让程序明显变慢，抓到后要关闭；检查 IFEO `ZufyUI.exe` 不应残留 `GlobalFlag/PageHeapFlags`，空键无影响。
+- 开发阶段按用户要求可只编译测试源、不运行会弹窗的自测。不要反复自动拖拽尝试复现已知崩溃；用户会实机复现并提供最新 dump。只有用户要求运行自测或进入发布流程时才执行。
 
-## 依赖与约束（避免埋雷）
+## Window / Flyout 生命周期（最新事故教训）
 
-- `UIElement::GetChildren()` 返回的是**元素内部缓冲的引用**，其有效期为“该元素的子列表或可视状态发生变化 / 再次调用该元素的 `GetChildren()` 之前”。遍历期间**不得对同一个元素再次调用 `GetChildren()`**（容器递归自己子元素时用的是各自独立的缓冲，安全）。
-- 元素内部用**窗口 id**（不是裸指针）记录所属窗口；窗口销毁后 `GetWindow()` 返回 `nullptr`。
-- `UIElement` / `Window` 继承 `ConnectionOwner`，`Connect(signal, slot)` 返回 `Connection`；连接登记在接收者 `ConnectionGroup`，随接收者析构自动断开。成员函数指针用自由 `Connect(receiver, signal, &Class::Method)` 或 `ConnectWeak`，**不要**写 `elem->Connect(sig, &Class::Method)`。
-- 所有与窗口相关的全局信号（`UIZSignals::*`）都携带 `Window*`；订阅者必须用 `GetWindow()` 过滤，禁止跨窗口处理。
-- 数据视图（List/Table/Tree）的按项/按行元数据要么绑定到项目对象、要么在排序/增删时重映射，禁止用会失效的下标或裸指针悬挂。
+- **`Window::WndProc` 必须在整个消息处理栈持有 `shared_ptr<Window>`**（`enable_shared_from_this<Window>` + `messageKeepAlive`）。只在 `QueueToUIThread([keepAlive = popup]{})` 里保活不够：按钮回调打开 Shell / MessageBox 等嵌套模态循环时，队列任务会被提前抽干，旧 `Window` 可在 `OnMouseUp` 尚未返回时就析构，返回后访问悬垂 `this`。
+- 真实事故链：PathPicker Flyout 的“浏览”按钮 → 打开模态 Shell 文件框 → Flyout `Hide()` 异步关闭旧 popup → 嵌套消息循环执行 keepAlive 队列并释放旧窗口 → Shell 返回 → 旧 `OnMouseUp` 继续 `RefreshPointerCursor → HitTestElement` → 访问被环境字符串复用的堆内存崩溃。修复点必须是消息栈保活，不是禁用按钮或延时关闭。
+- **窗口登记表不能暴露半析构对象**：`~Window()` 开始和 `WM_DESTROY` 触发任何 `Closed` 回调前先 `UnregisterWindow` 并清 `id_`，避免重入 `CloseAllOpenMenus/ShowAt` 遍历已释放 `Window*`。
+- `Closed`、`OnMouseUp`、信号槽里都可能释放最后一份外部 `shared_ptr`；不要假定同步回调返回后 `this` 还由调用者外部持有。
+- **模态框首次点击穿透**：进入嵌套模态循环前释放父窗口的 Win32 鼠标捕获（`Window::RunModal` 已有修复）；不要靠额外遮罩或延迟激活掩盖。
+- **Shell 文件选择器**：只使用真实 `FileDialog` / Shell API，禁止假选择器。owner 必须是主窗口而非置顶 Flyout；打开前隐藏 Flyout、激活主窗口，返回后经 UI 队列恢复 Flyout 并按原设置 Pin。取消/应用关闭 Flyout 时必须把主窗口恢复到前台。
+- **Flyout 时钟**：`HoverTick` 必须在 `ShowNoActivate` 之前连接并配好回调；否则第二次创建窗口时首轮 `WM_WINDOWPOSCHANGED` 启动的定时器可能错过连接，淡入永远停在 65%。
+- **交互浮层不要无意义淡入**：PathPicker Flyout 明确 `SetAnimationDuration(0)`，第二次打开不能停半透明。不会用“慢一点过渡”掩盖状态机错误。
+- **Flyout 拖动要跟手**：空白区域拖动由 `WM_MOUSEMOVE` 直接驱动，不靠 16ms 轮询追赶鼠标；`WM_LBUTTONUP` 仍交回正常 `OnMouseUp` 来清 `pressedElement_` 并 `ReleaseMouseCapture`。输入框、按钮等交互区域不能当拖动把手。
+- Flyout / 弹窗外层空白命中必须尊重可见形状与模态层；关闭后不能留下仍能命中或挡焦点的底层窗口。
 
-## 链式构造 / API 约定（保持调用侧一致，别让用户猜）
+## 主题系统与 Provider
 
-- **`.with(&T::Method, args...)`**：只用于**无默认参数、无重载、非初始化列表**的成员函数。
-  - 带默认参数的成员函数，成员指针含全部形参 → `.with(&X::F, a)` 报“参数太少”。**不要**再往库里加这种函数；新函数若需要可选行为，拆成**两个无默认参数的重载**（如 `SetCheckable(bool)` + `SetCheckableShallow(bool)`）。
-  - 需要显式给非默认值时用拆分后的具名重载（如 `...Recursive` / `...Selected` / `...Radio` / `...Full` / `...Impl`）。
-- **`.apply([](T& x){ ... })`**：逃生舱 —— 仅用于初始化列表、重载歧义、或多步条件逻辑。不要当主写法。
-- **`->SetXxx(...)`**：在 DSL 链中尽量不用；需要时用 `.with`；确实不行才 `->`。
-- **DSL 短工厂统一 `Z` 前缀**：`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` / `ZMenu` …；因此同时 `using namespace ZufyUI; using namespace ZufyUI::dsl;` 也不会再和类名冲突。
-- **主题钩子**：`ThemeManager::RegisterHook/RegisterSubtreeApplier` 返回 RAII `HookHandle`（析构自动断开）；想长期有效就**持有**它；库内部固定钩子用 `RegisterHookPermanent`。
-- **整页滚动**：`page->SetScrollableContent(content)` 一行搞定（别再手写 `GridLayout + ScrollViewer` 样板）。
-- 更完整的易错点集中在 **`docs/pitfalls.md`**（改库前先扫一遍）。
+- **默认 Fluent Provider 必须 100% 复现原有 Fluent 外观**，包括列表悬停圆角、输入框、下拉、指示器、标题栏和动画节奏。内置 Fluent 只是 Provider 的一种实现，不是库行为本身。
+- **Provider 只决定“长什么样”**：边框、填充、文字、图标、渐变、图片、自定义 Brush、各状态颜色、动画视觉插值。控件逻辑、布局、命中测试、裁剪、拖拽、动画时钟、展开/收起、滚动、弹层行为属于库，不交给厂商重写。
+- 所有控件、所有状态、所有可视图层都必须能从 Provider 或元素 Style 覆盖；不能只有卡片/按钮支持。渐变、位图背景、自定义 Brush、三阶段 `PaintOverride` 和模板回调均已具备，新增控件也必须接同一套 Style。
+- **背景填充不要杀死亚克力**：大表面（Card、数据视图、Tab 内容、Expander、Drawer 等）默认使用可调半透明表面（`surfaceOpacity = 0.40`），在内容下方铺背景层，让窗口 Acrylic/Mica 透出来；不能改成不透明纯色或厚重底色压住边框层次。
+- **控件内部 Acrylic 合成**仍是明确延后的独立模块任务：以后要复用窗口 Acrylic 能力做成可直接设置的控件填充 API；当前先由半透明表面 + `StyleFill::Bitmap/Custom` 过渡，不能把 Custom Brush 冒充完整内部 Acrylic。
+- **圆角必须内缩**：所有列表项、下拉项、按钮、卡片等圆角矩形都必须在父容器/视口矩形内，不能卡边或外扩到 Flyout/Dropdown 本体之外。标题栏三件套是特殊例外，保持直角。
+- **指示器不要被乱改**：各类选中指示器的纵向高度比例全库统一，且与左边界对齐；只改用户指定的圆角/位置/动画问题，不擅自缩小或换样式。
+- **状态动画直接由当前值混合到目标值**：悬停、按下、选中一步从当前绘制值到目标颜色，禁止“先变亮再变暗”或两次过渡。标题栏按钮悬停按要求线性；其它控件使用既定缓动。
+- TreeView 指示器两套规则：层级不变时 X 固定、Y 用 ListView 同款缓动；跨层级时 Y 先到位，X 起始停留后匀速移动、末段减速。ListView 按钮模式不得新增圆角半径 API；圆角策略统一在主题/默认控件行为中。
+- **Dropdown / ComboBox**：悬停和选中是整行覆盖的圆角项，不画白色独立方块，不做一半透明一半实色的割裂效果，不出现独立大边框；本体悬停/按下必须仍有效。指示器不能越界。
+- **裁剪是绘制逻辑**：PageHost、日期选择、TreeView 展开、Flyout 转场等必须裁到内边界，不能因 Provider、缩放矩阵或状态切换把文字画到阴影上。Provider 不得改裁剪边界。
+- **阴影三模式必须保留 API 可选**：①重工业填充实心阴影、②仅外部边缘无中心填充、③外阴影+同参数内阴影；默认只画向外阴影。阴影必须严格对齐元素真实 arranged bounds，尤其 Y 轴不能偏；不要擅自给未缓存 Card 降低阴影层级、禁用阴影或改变质量，库不替用户做性能取舍。
+- **Card 默认缓存关闭**：不要为“优化”重新默认开启 Card 缓存；内存/CPU/GPU 选择权留给用户 API。
+- ThemeProvider 的 `ThemeManager::Map`、来源追踪、缓存 key 必须包含 Provider 版本/元素 revision/状态与 DPI 等会改变结果的维度；缓存失效后要标脏并正确排帧。
 
-## 双语文档规则（API.md / API.en.md）
+## 布局、命中、滚动与输入
 
-- 两版**同一章节的代码块必须逐行对齐**：**行数相同、顺序相同**（函数签名集合也自然一致）。叙述、注释、示例的**文字**可以各自不同，但**代码块的行数与顺序必须一致**——**行数不匹配 = 一定有一边漏了**。
-- 改动任一版后运行校验（退出码 0 = 一致）：
+- **显式尺寸是测量契约**：给定宽高必须真的在内部按该尺寸排。禁止“测 260、排 274、再裁剪掩盖溢出”。文本框、下拉文本、过滤框等单行控件要服从父容器边距和可用宽度，不能把横向滚动区撑大。
+- **动画不改用户尺寸属性**：不要在 `UpdateAnimation` 每帧 `SetHeight`/重复 `InvalidateLayout`；用独立动画状态参与 Measure，每帧最多一次布局失效。初始折叠也要测一次，展开容器内容要按目标展开状态进入 `childrenView_`，不能只看进度值。
+- **命中必须和绘制/裁剪一致**：HitShape、圆角、模态矩阵、不可见层、已禁用元素都要在命中前判断；转场退场层不能挡新层点击。外层透明区域不能命中底层基座造成穿透。
+- **滚动条归属**：鼠标在滚动条上时，滚轮强制滚动该滚动条所属滚动区域；到极限才向外层冒泡。悬停/滚动后即使鼠标不移动也要重新评估悬停，避免滚走仍保持旧 hover。滚动恢复用户认可的原模式、平滑且跟手；默认速度和参数通过 API 可调，不擅自加会改变手感的惯性机制。
+- **Switch / Toggle / ProgressRing 等几何不能受通用圆角 token 影响**：它们的椭圆、胶囊、环有自身几何契约。
+- 输入/按钮回调可能同步销毁控件：回调后继续访问元素前要检查 lifetime；`Window` 级保活见上文。
+- 缓存粒度和失效：缓存逐控件；尺寸变化/布局变化才使自身缓存失效；内容/颜色/状态改变要 `RequestRepaint`；子变化不要去作废父缓存（父缓存不包含子树）。
+
+## 路径、文件与通用控件
+
+- **PathPicker 校验不能只有一句“路径无效”**：必须返回结构化 `ValidationError::{None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError}`，并给具体文案：路径不能为空 / 路径包含非法字符 / 路径不存在 / 目标不是文件或文件夹 / 无法访问该路径。
+- **空值是否允许由调用方决定**：`SetAllowEmpty(bool)` 是公开且默认 false 的 API；允许为空时编辑器不报错、应用可用，业务可走自己的特殊分支。主 PathPicker 与独立 Flyout 必须同步该选项。
+- `ValidatePath`、`DescribeValidationError`、`GetValidationError`、`GetValidationMessage` 要区分候选值和当前值；文本输入 300ms 防抖，程序化设置/Shell 选择/拖入立即校验。Win32 `ERROR_FILE_NOT_FOUND/PATH_NOT_FOUND/INVALID_NAME` 要正确归类，不能都塞到 IoError。
+- **Breadcrumb 要忠实移植 ZExplorer 地址栏逻辑**：路径语言文本 ↔ 逻辑路径段通过用户注入 codec 转换，不绑定文件系统；可关闭/替换编辑；校验器、错误态、前导图标/文字都开放 API。当前段只导航，点击空白区域才进入编辑，首次编辑不能只显示一个字母。
+- 文件选择卡包含标题、路径输入、右侧原生 Shell 选择按钮、错误信息、取消/应用；文件/文件夹/类型/多选/过滤策略全部由调用方配置。常驻 Flyout 不加额外 Card 外壳，整块支持拖入，空白可拖动，输入和按钮优先交互。
+- InfoBar / Notification 关闭按钮无常态背景、悬停向提示色加深渐变、点击按下即关闭，不能只有按下无悬停；关闭图形按按钮矩形中心绘制，不能偏。
+- TreeView / ListView 按钮模式：单列、无表头/外边框/分割线，默认关闭框选，悬停/选中为内缩圆角整行，指示器有动画且与行比例统一。
+
+## 代码与对象契约
+
+- `UIElement::GetChildren()` 返回内部缓冲引用；同一次遍历期间不要对同一元素再次 `GetChildren()`。容器递归子节点各自缓冲安全。
+- 元素只保存窗口 id，不保存裸 `Window*`；窗口销毁后 `GetWindow()` 返回空。数据视图元数据避免使用会因排序/增删失效的下标或裸指针。
+- `UIElement` / `Window` 继承 `ConnectionOwner`，连接随接收者析构自动断开；成员函数槽用自由 `Connect(receiver, signal, &Class::Method)` 或 `ConnectWeak`，不要写 `elem->Connect(sig, &Class::Member)`。
+- 全局 `UIZSignals::*` 订阅者按 `GetWindow()` 或传入 `Window*` 过滤，禁止跨窗口误处理。
+- UIA 可在 COM/RPC 线程进入：context、元素 provider、映射表必须锁保护或持有稳定生命周期，窗口释放前 detach provider；不得留下可被 UIA 回调的悬垂对象。
+- 多线程渲染涉及的控件数据修改必须用 `RenderGuard()` / `LockRender()`，尤其 Tree/List/Table 的数据修改与渲染遍历。
+- `.with(&T::Method, args...)` 只用于无默认参数、无重载、非初始化列表的成员函数；可选行为拆成两个无默认参数的具名重载。`apply` 只作逃生舱；DSL 短工厂统一 `Z` 前缀。
+
+## 测试、文档与构建
+
+- **测试拒绝形式化**：新增修复必须有真实断言能命中根因。生命周期 bug 要构造嵌套消息/销毁场景；Flyout 要覆盖第二次打开、连续开合、真实输入路由与拖动；PathPicker 要覆盖每个 `ValidationError` 和 AllowEmpty；主题/裁剪要覆盖默认 Fluent 几何与各 Provider 状态。
+- **动画中间帧测试要控制时钟**：验证精确位移/缩放/中间态时，直接调用生产的 `UpdateAnimation(dt)` 并同步出帧，不能依赖 `PeekMessage + sleep` 恰好抓到某个 20–30ms 窗口；真实 `WM_TIMER/HoverTick` 续帧另设独立等待用例。复杂页动画切换后 `AddChild` 的 `childrenView_` 必须同步刷新，避免同一调用栈内立即遍历子项时读到旧空列表。
+- Demo 是可视化验收入口：控件要有意义、能真实操作、布局清楚，不能堆“新控件 A”或把页面撑爆。新增功能与回归测试要整理进已有分类页面，不无限追加杂乱卡片。
+- 开发期不要运行会弹窗打断用户的完整自测；用户要求“提交时再跑测试”就只编译测试源。报告要如实区分“已编译”与“已运行通过”，不能把编译成功说成运行通过。
+- 文档编码：`.md/.tex` UTF-8 无 BOM；含中文的 `.h/.cpp` UTF-8 带 BOM；`tools/*.ps1` 纯 ASCII 无 BOM。运行：
   ```powershell
   python tools/check_api_parity.py
+  powershell -ExecutionPolicy Bypass -File tools/ensure_bom.ps1 -Root . -Check
+  git diff --check
   ```
-  脚本校验“每章代码块的方法名集合 + 非空行数”；任一项不一致即报错。
-- 文档（`.md` / `.tex`）保存为 **UTF-8 无 BOM**；C++ 源文件（`.h`/`.cpp`）保存为 **UTF-8 带 BOM**（中文宽字面量需要）。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `dist/ascii`（不提交）。
+- 中英文 API 同一章代码块必须行数与顺序完全一致。用户没让构建文档站点时不要跑 `tools/build_docs.py`。
+- **社区参考必须明确署名**：更新 README、API 文档、CHANGELOG 或第三方声明时，只要最近一次改动参考、吸收、适配或对照了社区版的设计、API、代码，就必须写出：
+  - 参考自：`whrct22（gitee）` 维护的 ZufyUI 社区分支；
+  - 地址：<https://gitee.com/whrct22/ZufyUI>；
+  - 感谢贡献，并说明是参考/手工适配而非整包照搬；
+  - 明确列出参考范围（例如最近一次 v2.1.0 八层指令式同步，或早期弹窗行为）。
+  不能只含糊写“社区版”。README 的“第三方代码与致谢”、API 对应章节开头和 `THIRD_PARTY_NOTICES.md` 要同步更新；没有涉及社区参考的后续改动无需强行添加，也不得删除既有署名。
+- 开发期推荐只编译不弹窗：
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests
+  ```
+  注意 build 脚本会停止正在运行的 `ZufyUI`/调试器进程。完整发布才跑默认 build（含 debugger 与完整自测），并在用户明确要求后推送。
+- **待办维护**：`TODO.md` 是本地唯一权威待办（不入库发布）。只保留当前真实未完成项和用户明确要求延后的项目；已完成或被用户明确拒绝的条目直接删除，拒绝理由沉淀到本文件。当前用户指定保留：FileExplorer 独立扩展、属性编辑抽象到所有视图；另记录延后的控件内部 Acrylic 与 Markdown 行内代码真实嵌入控件。
 
-## 构建
+## 正式发布流程（用户明确要求发布后执行）
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/build.ps1
-```
-- 脚本通过 `vswhere` 自动探测 Visual Studio / MSBuild，**不写死安装路径**；构建前会杀掉占用进程。
-- 可选：`-Configuration Debug`、`-Platform x86`、`-SkipDebugger`、`-SkipTests`、`-VsRoot <path>`。
-- 纯 ASCII 分发副本：`python tools/export_ascii.py`（输出到 `dist/ascii`，见生成目录的 `README.md`）。
-- 文档站点：`python tools/build_docs.py`（ZufyUI 包装；通用转换器在 `../md2html`，**不要把库专用逻辑写进它**）。
+完整发布按以下顺序执行，不能跳步，也不能把“只编译”说成“测试通过”：
+
+1. **冻结范围与版本**
+   - 必须先获得用户明确的发布授权；保留工作区内无关的用户改动，不覆盖、不重置。
+   - 检查 `ZufyUI.h` 的 `ZUFYUI_VERSION` / `ZUFYUI_VERSION_STRING` 为单一版本来源。
+   - 同步 `CHANGELOG.md` / `CHANGELOG.en.md`、`README.md` / `README.en.md`、`docs/src/API.md` / `docs/src/API.en.md` 的版本、摘要、API 变动与最近修复。
+   - 最近改动若参考社区版，按上文规则在双语 README、双语 API 对应章节、CHANGELOG 与 `THIRD_PARTY_NOTICES.md` 写出 **whrct22（gitee）**、社区地址、参考范围和感谢贡献。
+
+2. **发布前静态检查**
+   ```powershell
+   python tools/check_api_parity.py
+   powershell -ExecutionPolicy Bypass -File tools/ensure_bom.ps1 -Root . -Check
+   git diff --check
+   ```
+   中英文 API 代码块不一致时必须先补齐；同时确认 `SystemDump`、临时输出和构建产物没有被误加入待提交内容。
+
+3. **四配置完整构建 + Debugger + 完整自测**
+   依次执行以下命令，不要并行（脚本会停止占用输出的进程）：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
+   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Debug   -Platform x64
+   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x86
+   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Debug   -Platform x86
+   ```
+   每个配置都必须完成：BOM 校验 → Demo 构建 → `ZufyUIDebugger` 构建 → 编译并实际运行完整 `tests/zufyui_tests.cpp`。记录每个配置的真实通过/失败数；任何配置失败都停止发布并定位，不能只跑 Release x64 就宣布通过。运行时间较长时分段向用户汇报。
+
+   如果测试或 Demo 崩溃，先看 `SystemDump` 中本次最新的 dump，按本文件崩溃规则定位，禁止无证据归因于环境。
+
+4. **API 文档站点（仅用户要求更新 gh-pages 时）**
+   - `tools/build_docs.py` 从 `ZufyUI.h` 读取版本，默认生成中英文 API；专用逻辑只放这个包装脚本，不写进通用 `../md2html`。
+   - 通用转换器生成中英文 README HTML；按当前章数与版本更新 gh-pages 的 `index.html` 目录和 badge。
+   - 检查生成文件与链接后再提交；gh-pages 是独立工作副本，不并入主工作树。
+
+5. **本地提交与标签（仅在用户明确要求时）**
+   - 检查 `git status` / `git diff --stat`，排除构建产物、dump、临时目录。
+   - `git add -A` 后 commit，提交信息如实概括本版本；创建指向本次 release commit 的版本 tag。
+
+6. **推送（仅在用户明确要求时）**
+   - `origin` = Gitee `zhc9968/ZufyUI`，`github` = GitHub `zhc9968/ZufyUI`。
+   - 先推 `origin` 的当前分支与 tag，再推 `github`；GitHub 网络失败时按用户要求启用或使用系统代理重试并检查实际 exit code。不能把“执行过推送”当作远端成功，需核对远端分支/tag。
+   - 更新 gh-pages 时在临时目录独立提交并同时推送两个远端，确认在线页面版本不是旧页面。
+
+7. **发布报告**
+   - 汇总四个配置的构建与自测结果、静态检查结果、commit hash、tag、两个远端推送状态及 gh-pages 状态。
+   - 任一项失败或未执行都要明确写出，不能用“完成”掩盖。

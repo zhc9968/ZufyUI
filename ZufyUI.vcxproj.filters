@@ -36,6 +36,18 @@
     <ClInclude Include="ZufyUIWindowTool.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="ZufyUIInput.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="ZufyUIProfessional.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="ZufyUIDraw.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="ZufyUIVector.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ZufyUI.cpp">

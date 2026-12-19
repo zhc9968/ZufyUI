@@ -156,6 +156,10 @@
     <ClInclude Include="ZufyUIImages.h" />
     <ClInclude Include="ZufyUIWindowTool.h" />
     <ClInclude Include="ZufyUIWidgets.h" />
+    <ClInclude Include="ZufyUIInput.h" />
+    <ClInclude Include="ZufyUIProfessional.h" />
+    <ClInclude Include="ZufyUIDraw.h" />
+    <ClInclude Include="ZufyUIVector.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="ZufyUI.rc" />

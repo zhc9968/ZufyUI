@@ -54,12 +54,17 @@ struct StyleGradientStop {
 };
 
 struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient };
+    enum class Kind { Inherit, None, Solid, LinearGradient, RadialGradient, Bitmap, Custom };
     Kind kind = Kind::Inherit;
     Color color{};
     float startX = 0.0f, startY = 0.0f;
     float endX = 1.0f, endY = 1.0f;
+    float centerX = 0.5f, centerY = 0.5f;
+    float radiusX = 0.5f, radiusY = 0.5f;
+    bool tile = false;
     std::vector<StyleGradientStop> stops;
+    std::function<ComPtr<ID2D1Bitmap>(ID2D1RenderTarget*)> bitmapFactory;
+    std::function<ComPtr<ID2D1Brush>(ID2D1RenderTarget*, const Rect&)> brushFactory;
 
     static StyleFill Inherit() { return StyleFill{}; }
     static StyleFill None() {
@@ -82,6 +87,31 @@ struct StyleFill {
         fill.endX = x2;
         fill.endY = y2;
         fill.stops = std::move(value);
+        return fill;
+    }
+    static StyleFill Radial(float cx, float cy, float rx, float ry,
+                            std::vector<StyleGradientStop> value) {
+        StyleFill fill;
+        fill.kind = Kind::RadialGradient;
+        fill.centerX = cx;
+        fill.centerY = cy;
+        fill.radiusX = rx;
+        fill.radiusY = ry;
+        fill.stops = std::move(value);
+        return fill;
+    }
+    static StyleFill Bitmap(std::function<ComPtr<ID2D1Bitmap>(ID2D1RenderTarget*)> value,
+                            bool tileMode = false) {
+        StyleFill fill;
+        fill.kind = Kind::Bitmap;
+        fill.bitmapFactory = std::move(value);
+        fill.tile = tileMode;
+        return fill;
+    }
+    static StyleFill Custom(std::function<ComPtr<ID2D1Brush>(ID2D1RenderTarget*, const Rect&)> value) {
+        StyleFill fill;
+        fill.kind = Kind::Custom;
+        fill.brushFactory = std::move(value);
         return fill;
     }
 };
@@ -185,28 +215,73 @@ inline bool PaintStyleFill(ID2D1RenderTarget* rt, const Rect& bounds,
         if (FAILED(rt->CreateSolidColorBrush(color.ToD2D(), &solid)) || !solid) return false;
         brush = solid;
     }
-    else if (fill.kind == StyleFill::Kind::LinearGradient && fill.stops.size() >= 2) {
+    else if ((fill.kind == StyleFill::Kind::LinearGradient ||
+              fill.kind == StyleFill::Kind::RadialGradient) && fill.stops.size() >= 2) {
         std::vector<D2D1_GRADIENT_STOP> stops;
         stops.reserve(fill.stops.size());
         for (const auto& stop : fill.stops) {
             Color color = stop.color;
             color.a *= opacity;
-            stops.push_back({ stop.offset, color.ToD2D() });
+            stops.push_back({ clamp(stop.offset, 0.0f, 1.0f), color.ToD2D() });
         }
+        std::stable_sort(stops.begin(), stops.end(),
+            [](const D2D1_GRADIENT_STOP& a, const D2D1_GRADIENT_STOP& b) {
+                return a.position < b.position;
+            });
         ComPtr<ID2D1GradientStopCollection> collection;
         if (FAILED(rt->CreateGradientStopCollection(
             stops.data(), static_cast<UINT32>(stops.size()), &collection)) || !collection) return false;
-        D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES properties{};
-        properties.startPoint = D2D1::Point2F(
-            paintedBounds.x + paintedBounds.width * fill.startX,
-            paintedBounds.y + paintedBounds.height * fill.startY);
-        properties.endPoint = D2D1::Point2F(
-            paintedBounds.x + paintedBounds.width * fill.endX,
-            paintedBounds.y + paintedBounds.height * fill.endY);
-        ComPtr<ID2D1LinearGradientBrush> gradient;
-        if (FAILED(rt->CreateLinearGradientBrush(properties, collection.Get(), &gradient)) || !gradient)
-            return false;
-        brush = gradient;
+        if (fill.kind == StyleFill::Kind::LinearGradient) {
+            const D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES properties = D2D1::LinearGradientBrushProperties(
+                D2D1::Point2F(
+                    paintedBounds.x + paintedBounds.width * fill.startX,
+                    paintedBounds.y + paintedBounds.height * fill.startY),
+                D2D1::Point2F(
+                    paintedBounds.x + paintedBounds.width * fill.endX,
+                    paintedBounds.y + paintedBounds.height * fill.endY));
+            ComPtr<ID2D1LinearGradientBrush> gradient;
+            if (FAILED(rt->CreateLinearGradientBrush(properties, collection.Get(), &gradient)) || !gradient)
+                return false;
+            brush = gradient;
+        }
+        else {
+            const float radiusX = max(0.001f, paintedBounds.width * max(0.0f, fill.radiusX));
+            const float radiusY = max(0.001f, paintedBounds.height * max(0.0f, fill.radiusY));
+            const D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES properties = D2D1::RadialGradientBrushProperties(
+                D2D1::Point2F(
+                    paintedBounds.x + paintedBounds.width * fill.centerX,
+                    paintedBounds.y + paintedBounds.height * fill.centerY),
+                D2D1::Point2F(0.0f, 0.0f), radiusX, radiusY);
+            ComPtr<ID2D1RadialGradientBrush> gradient;
+            if (FAILED(rt->CreateRadialGradientBrush(properties, collection.Get(), &gradient)) || !gradient)
+                return false;
+            brush = gradient;
+        }
+    }
+    else if (fill.kind == StyleFill::Kind::Bitmap && fill.bitmapFactory) {
+        ComPtr<ID2D1Bitmap> bitmap = fill.bitmapFactory(rt);
+        if (!bitmap) return false;
+        const D2D1_SIZE_F size = bitmap->GetSize();
+        if (size.width <= 0.0f || size.height <= 0.0f) return false;
+        ComPtr<ID2D1BitmapBrush> bitmapBrush;
+        if (FAILED(rt->CreateBitmapBrush(bitmap.Get(), &bitmapBrush)) || !bitmapBrush) return false;
+        bitmapBrush->SetExtendModeX(fill.tile ? D2D1_EXTEND_MODE_WRAP : D2D1_EXTEND_MODE_CLAMP);
+        bitmapBrush->SetExtendModeY(fill.tile ? D2D1_EXTEND_MODE_WRAP : D2D1_EXTEND_MODE_CLAMP);
+        bitmapBrush->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+        bitmapBrush->SetOpacity(opacity);
+        if (fill.tile) {
+            bitmapBrush->SetTransform(D2D1::Matrix3x2F::Translation(paintedBounds.x, paintedBounds.y));
+        }
+        else {
+            bitmapBrush->SetTransform(
+                D2D1::Matrix3x2F::Scale(paintedBounds.width / size.width,
+                                        paintedBounds.height / size.height) *
+                D2D1::Matrix3x2F::Translation(paintedBounds.x, paintedBounds.y));
+        }
+        brush = bitmapBrush;
+    }
+    else if (fill.kind == StyleFill::Kind::Custom && fill.brushFactory) {
+        brush = fill.brushFactory(rt, paintedBounds);
     }
     if (!brush) return false;
 
@@ -291,13 +366,22 @@ inline StyleFill BlendStyleFill(const StyleFill& begin, const StyleFill& end, fl
     }
     if (begin.kind == StyleFill::Kind::Solid && end.kind == StyleFill::Kind::Solid)
         return StyleFill::Solid(BlendStyleColor(begin.color, end.color, progress));
+    if (begin.kind == StyleFill::Kind::Bitmap || end.kind == StyleFill::Kind::Bitmap ||
+        begin.kind == StyleFill::Kind::Custom || end.kind == StyleFill::Kind::Custom) {
+        // Device resources and user painters are discrete style values. A state
+        // change swaps them at the midpoint instead of trying to interpolate
+        // callbacks or GPU handles.
+        return progress < 0.5f ? begin : end;
+    }
 
     // Gradients are sampled at the union of stop positions. This keeps state
     // transitions smooth even when the two providers use different stop lists.
     std::vector<float> offsets;
-    if (begin.kind == StyleFill::Kind::LinearGradient)
+    if (begin.kind == StyleFill::Kind::LinearGradient ||
+        begin.kind == StyleFill::Kind::RadialGradient)
         for (const auto& stop : begin.stops) offsets.push_back(stop.offset);
-    if (end.kind == StyleFill::Kind::LinearGradient)
+    if (end.kind == StyleFill::Kind::LinearGradient ||
+        end.kind == StyleFill::Kind::RadialGradient)
         for (const auto& stop : end.stops) offsets.push_back(stop.offset);
     if (offsets.empty()) offsets = { 0.0f, 1.0f };
     std::sort(offsets.begin(), offsets.end());
@@ -325,13 +409,23 @@ inline StyleFill BlendStyleFill(const StyleFill& begin, const StyleFill& end, fl
     };
 
     StyleFill result;
-    result.kind = StyleFill::Kind::LinearGradient;
-    const bool beginGradient = begin.kind == StyleFill::Kind::LinearGradient;
-    const bool endGradient = end.kind == StyleFill::Kind::LinearGradient;
-    result.startX = beginGradient && endGradient ? begin.startX + (end.startX - begin.startX) * progress : 0.0f;
-    result.startY = beginGradient && endGradient ? begin.startY + (end.startY - begin.startY) * progress : 0.0f;
-    result.endX = beginGradient && endGradient ? begin.endX + (end.endX - begin.endX) * progress : 1.0f;
-    result.endY = beginGradient && endGradient ? begin.endY + (end.endY - begin.endY) * progress : 0.0f;
+    const bool bothRadial = begin.kind == StyleFill::Kind::RadialGradient &&
+        end.kind == StyleFill::Kind::RadialGradient;
+    result.kind = bothRadial ? StyleFill::Kind::RadialGradient : StyleFill::Kind::LinearGradient;
+    if (bothRadial) {
+        result.centerX = begin.centerX + (end.centerX - begin.centerX) * progress;
+        result.centerY = begin.centerY + (end.centerY - begin.centerY) * progress;
+        result.radiusX = begin.radiusX + (end.radiusX - begin.radiusX) * progress;
+        result.radiusY = begin.radiusY + (end.radiusY - begin.radiusY) * progress;
+    }
+    else {
+        const bool beginLinear = begin.kind == StyleFill::Kind::LinearGradient;
+        const bool endLinear = end.kind == StyleFill::Kind::LinearGradient;
+        result.startX = beginLinear && endLinear ? begin.startX + (end.startX - begin.startX) * progress : 0.0f;
+        result.startY = beginLinear && endLinear ? begin.startY + (end.startY - begin.startY) * progress : 0.0f;
+        result.endX = beginLinear && endLinear ? begin.endX + (end.endX - begin.endX) * progress : 1.0f;
+        result.endY = beginLinear && endLinear ? begin.endY + (end.endY - begin.endY) * progress : 0.0f;
+    }
     result.stops.reserve(offsets.size());
     for (float offset : offsets) {
         result.stops.push_back({
@@ -415,15 +509,36 @@ namespace StyleTokens {
     inline constexpr uint64_t ExpandDuration = StyleKey("Animation.Expand.Duration");
 }
 
+enum class StyleValueOrigin : uint8_t {
+    Default,
+    Provider,
+    Element,
+    Part
+};
+
 struct StyleSnapshot {
     std::unordered_map<uint64_t, StyleValue> values;
+    std::unordered_map<uint64_t, StyleValueOrigin> origins;
     std::wstring name;
     uint64_t revision = 0;
 
-    void Merge(const StyleSnapshot& other) {
-        for (const auto& [key, value] : other.values) values[key] = value;
+    void Set(uint64_t key, StyleValue value, StyleValueOrigin origin = StyleValueOrigin::Provider) {
+        values[key] = std::move(value);
+        origins[key] = origin;
+    }
+    void Merge(const StyleSnapshot& other,
+               StyleValueOrigin defaultOrigin = StyleValueOrigin::Provider) {
+        for (const auto& [key, value] : other.values) {
+            values[key] = value;
+            auto origin = other.origins.find(key);
+            origins[key] = origin == other.origins.end() ? defaultOrigin : origin->second;
+        }
         if (!other.name.empty()) name = other.name;
         revision = max(revision, other.revision);
+    }
+    StyleValueOrigin GetOrigin(uint64_t key) const {
+        auto it = origins.find(key);
+        return it == origins.end() ? StyleValueOrigin::Default : it->second;
     }
 
     template<typename T>
@@ -486,6 +601,37 @@ struct StyleQuery {
     const StyleSnapshot* parent = nullptr;
 };
 
+enum class StylePaintLayer {
+    Background,
+    Content,
+    Overlay
+};
+
+struct StylePaintContext {
+    const StyleQuery& query;
+    ID2D1RenderTarget* renderTarget = nullptr;
+    Rect bounds{};
+    StyleCorners corners{};
+};
+
+struct TemplateNode;
+
+struct TemplateMeasureContext {
+    const Window* window = nullptr;
+    const UIElement* element = nullptr;
+    const TemplateNode* node = nullptr;
+    Size available{};
+    Size proposed{};
+};
+
+struct TemplateArrangeContext {
+    const Window* window = nullptr;
+    const UIElement* element = nullptr;
+    const TemplateNode* node = nullptr;
+    Size desired{};
+    Rect proposed{};
+};
+
 enum class TemplateNodeKind {
     Panel,
     Text,
@@ -511,6 +657,9 @@ struct TemplateNode {
     float width = 0.0f;
     float height = 0.0f;
     float weight = 0.0f;
+    std::function<Size(const TemplateMeasureContext&)> measure;
+    std::function<Rect(const TemplateArrangeContext&)> arrange;
+    std::function<bool(const StylePaintContext&)> paint;
     std::vector<TemplateNode> children;
 
     const TemplateNode* Find(std::wstring_view wantedId) const {
@@ -569,6 +718,14 @@ public:
     // the next template in the cascade.
     virtual std::shared_ptr<const ControlTemplate> ResolveTemplate(const TemplateQuery&) const {
         return nullptr;
+    }
+
+    // Imperative paint hook. Background runs before the control's default Draw
+    // and may return true to suppress it. Content runs after default Draw but
+    // before children; Overlay runs after children. Providers are invoked in
+    // cascade order (application, then window), and every callback is optional.
+    virtual bool PaintOverride(const StylePaintContext&, StylePaintLayer) const {
+        return false;
     }
 
     virtual std::wstring Name() const { return L"CustomStyleProvider"; }
@@ -747,6 +904,134 @@ private:
     static std::atomic<uint64_t>& RevisionValue() {
         static std::atomic<uint64_t> value{ 1 };
         return value;
+    }
+};
+
+inline uint64_t HashStyleCombine(uint64_t seed, uint64_t value) {
+    seed ^= value + 0x9E3779B97F4A7C15ull + (seed << 6) + (seed >> 2);
+    return seed;
+}
+
+inline uint64_t HashStyleFloat(float value) {
+    uint32_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+inline uint64_t HashStyleString(std::wstring_view value) {
+    uint64_t hash = 1469598103934665603ull;
+    for (wchar_t ch : value) {
+        hash ^= static_cast<uint16_t>(ch);
+        hash *= 1099511628211ull;
+    }
+    return hash;
+}
+
+inline uint64_t HashStyleValue(const StyleValue& value) {
+    uint64_t hash = static_cast<uint64_t>(value.index());
+    if (const auto* color = std::get_if<Color>(&value)) {
+        hash = HashStyleCombine(hash, HashStyleFloat(color->r));
+        hash = HashStyleCombine(hash, HashStyleFloat(color->g));
+        hash = HashStyleCombine(hash, HashStyleFloat(color->b));
+        hash = HashStyleCombine(hash, HashStyleFloat(color->a));
+    }
+    else if (const auto* number = std::get_if<float>(&value)) {
+        hash = HashStyleCombine(hash, HashStyleFloat(*number));
+    }
+    else if (const auto* flag = std::get_if<bool>(&value)) {
+        hash = HashStyleCombine(hash, *flag ? 1u : 0u);
+    }
+    else if (const auto* thickness = std::get_if<Thickness>(&value)) {
+        for (float item : { thickness->left, thickness->top, thickness->right, thickness->bottom })
+            hash = HashStyleCombine(hash, HashStyleFloat(item));
+    }
+    else if (const auto* font = std::get_if<FontSpec>(&value)) {
+        hash = HashStyleCombine(hash, HashStyleString(font->familyName));
+        hash = HashStyleCombine(hash, HashStyleFloat(font->size));
+        hash = HashStyleCombine(hash, static_cast<uint64_t>(font->weight));
+        hash = HashStyleCombine(hash, static_cast<uint64_t>(font->style));
+        hash = HashStyleCombine(hash, static_cast<uint64_t>(font->stretch));
+        hash = HashStyleCombine(hash, HashStyleString(font->locale));
+    }
+    else if (const auto* fill = std::get_if<StyleFill>(&value)) {
+        hash = HashStyleCombine(hash, static_cast<uint64_t>(fill->kind));
+        for (float item : { fill->color.r, fill->color.g, fill->color.b, fill->color.a,
+                            fill->startX, fill->startY, fill->endX, fill->endY,
+                            fill->centerX, fill->centerY, fill->radiusX, fill->radiusY,
+                            fill->tile ? 1.0f : 0.0f })
+            hash = HashStyleCombine(hash, HashStyleFloat(item));
+        for (const auto& stop : fill->stops) {
+            hash = HashStyleCombine(hash, HashStyleFloat(stop.offset));
+            hash = HashStyleCombine(hash, HashStyleFloat(stop.color.r));
+            hash = HashStyleCombine(hash, HashStyleFloat(stop.color.g));
+            hash = HashStyleCombine(hash, HashStyleFloat(stop.color.b));
+            hash = HashStyleCombine(hash, HashStyleFloat(stop.color.a));
+        }
+        hash = HashStyleCombine(hash, fill->bitmapFactory ? 1u : 0u);
+        hash = HashStyleCombine(hash, fill->brushFactory ? 1u : 0u);
+    }
+    else if (const auto* corners = std::get_if<StyleCorners>(&value)) {
+        hash = HashStyleCombine(hash, HashStyleFloat(corners->topLeft));
+        hash = HashStyleCombine(hash, HashStyleFloat(corners->topRight));
+        hash = HashStyleCombine(hash, HashStyleFloat(corners->bottomRight));
+        hash = HashStyleCombine(hash, HashStyleFloat(corners->bottomLeft));
+    }
+    return hash;
+}
+
+inline uint64_t HashStyleSnapshot(const StyleSnapshot& snapshot) {
+    std::vector<uint64_t> keys;
+    keys.reserve(snapshot.values.size());
+    for (const auto& [key, value] : snapshot.values) keys.push_back(key);
+    std::sort(keys.begin(), keys.end());
+    uint64_t hash = 1469598103934665603ull;
+    for (uint64_t key : keys) {
+        hash = HashStyleCombine(hash, key);
+        hash = HashStyleCombine(hash, HashStyleValue(snapshot.values.at(key)));
+    }
+    return hash;
+}
+
+struct StyleCacheKey {
+    uint64_t elementId = 0;
+    uint64_t appRevision = 0;
+    uint64_t windowRevision = 0;
+    uint64_t elementRevision = 0;
+    uint64_t epoch = 0;
+    uint64_t defaultsHash = 0;
+    std::wstring controlType;
+    std::wstring part;
+    uint32_t state = 0;
+    int itemIndex = -1;
+    int subItemIndex = -1;
+    bool dark = false;
+
+    bool operator==(const StyleCacheKey& other) const {
+        return elementId == other.elementId && appRevision == other.appRevision &&
+            windowRevision == other.windowRevision &&
+            elementRevision == other.elementRevision && epoch == other.epoch &&
+            defaultsHash == other.defaultsHash && controlType == other.controlType &&
+            part == other.part && state == other.state &&
+            itemIndex == other.itemIndex && subItemIndex == other.subItemIndex &&
+            dark == other.dark;
+    }
+};
+
+struct StyleCacheKeyHash {
+    size_t operator()(const StyleCacheKey& key) const {
+        uint64_t hash = key.elementId;
+        hash = HashStyleCombine(hash, key.appRevision);
+        hash = HashStyleCombine(hash, key.windowRevision);
+        hash = HashStyleCombine(hash, key.elementRevision);
+        hash = HashStyleCombine(hash, key.epoch);
+        hash = HashStyleCombine(hash, key.defaultsHash);
+        hash = HashStyleCombine(hash, HashStyleString(key.controlType));
+        hash = HashStyleCombine(hash, HashStyleString(key.part));
+        hash = HashStyleCombine(hash, key.state);
+        hash = HashStyleCombine(hash, static_cast<uint64_t>(key.itemIndex + 1));
+        hash = HashStyleCombine(hash, static_cast<uint64_t>(key.subItemIndex + 1));
+        hash = HashStyleCombine(hash, key.dark ? 1u : 0u);
+        return static_cast<size_t>(hash);
     }
 };
 

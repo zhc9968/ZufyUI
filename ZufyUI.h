@@ -92,9 +92,9 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 
 // ---------- ZufyUI 版本 ----------
 #define ZufyUI_VERSION_MAJOR 2
-#define ZufyUI_VERSION_MINOR 0
-#define ZufyUI_VERSION_PATCH 1
-#define ZufyUI_VERSION_STRING L"2.0.1"
+#define ZufyUI_VERSION_MINOR 1
+#define ZufyUI_VERSION_PATCH 0
+#define ZufyUI_VERSION_STRING L"2.1.0"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入
@@ -533,8 +533,21 @@ namespace ZufyUI {
     class Image;
     enum class Icon : unsigned short;
     class Menu;
+    class ListView;
+    class TreeView;
+    struct TreeNode;
     class MenuWindow;
 class MenuWindowBase;
+    class Flyout;
+    struct RichToolTip;
+    enum class FlyoutTrigger { Hover, Click, RightClick, Manual };
+    enum class FlyoutPlacement { Bottom, Top, Left, Right };
+    enum class FlyoutAlignment { Start, Center, End };
+    struct KeyChord {
+        int key = 0;
+        bool ctrl = false, alt = false, shift = false;
+        bool operator==(const KeyChord&) const = default;
+    };
     class ComboBox;
 class Window;
 class DragDataBuilder;
@@ -562,6 +575,33 @@ namespace detail { inline bool DebugEnabled(); }                          // 前
         inline MenuWindowBase* g_activeMenu = nullptr;   // 当前打开的菜单（根）；窗口把键盘转发给它
         inline bool ForwardKeyToActiveMenu(int vk);      // 定义在 MenuWindow 之后（需要完整类型）
         inline bool IsPointInActiveMenuPopup(POINT ptScreen);   // 同上
+        // 内部输入探针：生产路径始终调用 Win32；自检可注入稳定光标/按键状态，
+        // 避免桌面锁屏、前台抢焦点或其它程序占用鼠标导致行为测试失真。
+        struct InputTestProbe {
+            bool enabled = false;
+            POINT cursor{};
+            HWND window = nullptr;
+            bool leftDown = false;
+        };
+        inline InputTestProbe& GetInputTestProbe() {
+            static InputTestProbe probe;
+            return probe;
+        }
+        inline bool QueryCursorPosition(POINT& pt) {
+            const auto& probe = GetInputTestProbe();
+            if (!probe.enabled) return GetCursorPos(&pt) != FALSE;
+            pt = probe.cursor;
+            return true;
+        }
+        inline HWND QueryWindowAtPoint(POINT pt) {
+            const auto& probe = GetInputTestProbe();
+            return probe.enabled ? probe.window : WindowFromPoint(pt);
+        }
+        inline bool QueryPointerButtonDown() {
+            const auto& probe = GetInputTestProbe();
+            if (probe.enabled) return probe.leftDown;
+            return ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)) & 0x8000) != 0;
+        }
 
         inline void InitializeUIThread() {
             g_uiThreadId = std::this_thread::get_id();
@@ -1788,6 +1828,11 @@ StyleSnapshot ResolveElementStyle(
     int itemIndex = -1, int subItemIndex = -1,
     std::wstring_view controlType = {});
 
+Size ApplyStyleTemplateMeasure(const Window* window, const UIElement* element,
+    const Size& available, const Size& proposed);
+Rect ApplyStyleTemplateArrange(const Window* window, const UIElement* element,
+    const Size& desired, const Rect& proposed);
+
     // 主题管理器：应用级主题 + 硬编码色的“色差重映射” + 变更广播/钩子
     class ThemeManager {
     public:
@@ -2039,6 +2084,62 @@ StyleSnapshot ResolveElementStyle(
         DWORD keyState = 0;                                                      // MK_*
     };
 
+    // 命中形状谓词统一使用元素局部 DIP 坐标。可把透明空洞交还给下层，
+    // 也可让圆角、椭圆、多边形、Direct2D 几何或透明位图蒙版成为真实点击区域。
+    struct HitShape {
+        using Test = std::function<bool(float, float, float, float)>;
+        static Test Rounded(float radius) {
+            return [radius](float x, float y, float w, float h) {
+                const float r = clamp(radius, 0.0f, min(w, h) * 0.5f);
+                const float dx = x - clamp(x, r, w - r);
+                const float dy = y - clamp(y, r, h - r);
+                return dx * dx + dy * dy <= r * r;
+            };
+        }
+        static Test Ellipse(bool circle = false) {
+            return [circle](float x, float y, float w, float h) {
+                const float dx = (2.0f * x - w) / max(1.0f, circle ? min(w, h) : w);
+                const float dy = (2.0f * y - h) / max(1.0f, circle ? min(w, h) : h);
+                return dx * dx + dy * dy <= 1.0f;
+            };
+        }
+        static Test Polygon(std::vector<D2D1_POINT_2F> points) {
+            return [p = std::move(points)](float x, float y, float, float) {
+                if (p.size() < 3) return false;
+                bool inside = false;
+                for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) {
+                    const auto& a = p[i];
+                    const auto& b = p[j];
+                    if ((a.y > y) != (b.y > y) &&
+                        x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+                        inside = !inside;
+                }
+                return inside;
+            };
+        }
+        static Test Geometry(ComPtr<ID2D1Geometry> path) {
+            return [path = std::move(path)](float x, float y, float, float) {
+                BOOL hit = FALSE;
+                return path && SUCCEEDED(path->FillContainsPoint(
+                    D2D1::Point2F(x, y), nullptr, 0.25f, &hit)) && hit;
+            };
+        }
+        static Test AlphaMask(UINT width, UINT height, std::vector<BYTE> alpha,
+                              BYTE threshold = 1) {
+            return [=, pixels = std::move(alpha)](float x, float y, float w, float h) {
+                if (!width || !height ||
+                    (uint64_t)width * height != pixels.size() ||
+                    !(x >= 0.0f && y >= 0.0f && x < w && y < h))
+                    return false;
+                const size_t ix = min((size_t)(width - 1),
+                    (size_t)((double)x * width / max(1.0f, w)));
+                const size_t iy = min((size_t)(height - 1),
+                    (size_t)((double)y * height / max(1.0f, h)));
+                return pixels[iy * width + ix] >= threshold;
+            };
+        }
+    };
+
     // ---------- 基础元素 ----------
     class UIElement : public ConnectionOwner {
     public:
@@ -2114,7 +2215,7 @@ StyleSnapshot ResolveElementStyle(
             if (!measureDirty_ && avail.width == previousAvailableSize_.width
                 && avail.height == previousAvailableSize_.height) return desiredSize_;
             const double _t0 = detail::DebugEnabled() ? detail::NowMs() : 0.0;
-            Size newSize = MeasureOverride(avail);
+            Size newSize = ApplyStyleTemplateMeasure(GetWindow(), this, avail, MeasureOverride(avail));
             if (_t0 > 0.0) { dbgMeasureMs_ = detail::NowMs() - _t0; dbgMeasureCount_.fetch_add(1, std::memory_order_relaxed); }
             // 自身自然尺寸真的变了才作废缓存（祖先虽因冒泡也重测，但尺寸没变→不动缓存，避免"子变脏拖累祖先"）
             if (newSize.width != desiredSize_.width || newSize.height != desiredSize_.height)
@@ -2136,17 +2237,19 @@ StyleSnapshot ResolveElementStyle(
         //   subtreeDirty_     : 我的子树里有脏节点（要跑 ArrangeOverride 才能到达）
         // 二者都不为真且矩形没变 → 整棵子树跳过；缓存只由"尺寸变化/重测"驱动，位置变化不清缓存。
         void Arrange(const Rect& finalRect) {
-            bool rectChanged = !(finalRect.x == arrangedRect_.x && finalRect.y == arrangedRect_.y
-                && finalRect.width == arrangedRect_.width && finalRect.height == arrangedRect_.height);
-            bool sizeChanged = (finalRect.width != arrangedRect_.width || finalRect.height != arrangedRect_.height);
+            const Rect styledRect = ApplyStyleTemplateArrange(
+                GetWindow(), this, desiredSize_, finalRect);
+            bool rectChanged = !(styledRect.x == arrangedRect_.x && styledRect.y == arrangedRect_.y
+                && styledRect.width == arrangedRect_.width && styledRect.height == arrangedRect_.height);
+            bool sizeChanged = (styledRect.width != arrangedRect_.width || styledRect.height != arrangedRect_.height);
             if (!selfArrangeDirty_ && !subtreeDirty_ && !rectChanged) return;
             // 只有父级把最终矩形压到比 desiredSize 更小时才重测（换行/压缩）。
             // 对齐产生的“小于可用空间但等于 desiredSize”的矩形不应触发重测，
             // 否则 Center/End/CrossAlign 会冲掉 Measure 缓存并导致每帧重复测量子树。
-            if (finalRect.width < desiredSize_.width || finalRect.height < desiredSize_.height)
-                Measure(Size(finalRect.width, finalRect.height));
+            if (styledRect.width < desiredSize_.width || styledRect.height < desiredSize_.height)
+                Measure(Size(styledRect.width, styledRect.height));
             const double _a0 = detail::DebugEnabled() ? detail::NowMs() : 0.0;
-            ArrangeOverride(finalRect);   // arrangedRect_ 由 ArrangeOverride（或其基类默认实现）设置，包装器不再覆盖
+            ArrangeOverride(styledRect);   // arrangedRect_ 由 ArrangeOverride（或其基类默认实现）设置，包装器不再覆盖
             if (_a0 > 0.0) { dbgArrangeMs_ = detail::NowMs() - _a0; dbgArrangeCount_.fetch_add(1, std::memory_order_relaxed); }
             selfArrangeDirty_ = false;
             subtreeDirty_ = false;
@@ -2197,8 +2300,29 @@ StyleSnapshot ResolveElementStyle(
         Size cacheSize_;
 
         // ---------- 事件 ----------
+        void SetHitTestVisible(bool visible) {
+            if (hitTestVisible_ == visible) return;
+            hitTestVisible_ = visible;
+            RequestRepaint();
+        }
+        bool IsHitTestVisible() const { return hitTestVisible_; }
+        void SetHitShape(HitShape::Test test) {
+            hitShape_ = test ? std::make_unique<HitShape::Test>(std::move(test)) : nullptr;
+            RequestRepaint();
+        }
+        bool HasHitShape() const { return hitShape_ != nullptr; }
+        bool HitShapeAccepts(float x, float y) const {
+            if (!hitShape_) return true;
+            const Rect& r = arrangedRect_;
+            return r.width > 0.0f && r.height > 0.0f && r.Contains(x, y) &&
+                (*hitShape_)(x - r.x, y - r.y, r.width, r.height);
+        }
+        bool HitTestAccepts(float x, float y) const {
+            if (!visible_ || !hitTestVisible_ || !arrangedRect_.Contains(x, y)) return false;
+            return HitShapeAccepts(x, y);
+        }
         virtual UIElement* HitTest(float x, float y) {
-            if (visible_ && arrangedRect_.Contains(x, y)) return this;
+            if (HitTestAccepts(x, y)) return this;
             return nullptr;
         }
         virtual UIElement* HitTestOverlay(float, float) { return nullptr; }
@@ -2292,6 +2416,12 @@ StyleSnapshot ResolveElementStyle(
         ZSignal<> Blurred;
 
         virtual bool IsFocusable() const { return false; }
+        void SetTabStop(bool stop) { tabStop_ = stop; }
+        bool IsTabStop() const { return tabStop_; }
+        void SetTabIndex(int index) { tabIndex_ = index; }
+        int GetTabIndex() const { return tabIndex_; }
+        void SetFocusScope(uint64_t scope) { focusScope_ = scope; }
+        uint64_t GetFocusScope() const { return focusScope_; }
 
         // 窗口标题变化时通知（自定义标题栏元素可重写以同步显示；默认无操作）
         virtual void SetWindowTitle(const std::wstring&) {}
@@ -2416,6 +2546,19 @@ StyleSnapshot ResolveElementStyle(
         // ---------- 悬停提示 ----------
         void SetToolTip(const std::wstring& text) { tooltip_ = text; }
         virtual std::wstring GetToolTip() const { return tooltip_; }
+        void SetRichToolTip(const std::wstring& title, const std::wstring& description) {
+            tooltip_ = title;
+            tooltipDescription_ = description;
+        }
+        void SetToolTipDescription(const std::wstring& description) {
+            tooltipDescription_ = description;
+        }
+        const std::wstring& GetToolTipDescription() const { return tooltipDescription_; }
+        void SetFlyout(std::shared_ptr<Flyout> value);
+        std::shared_ptr<Flyout> GetFlyout() const { return flyout_; }
+        void SetRichToolTip(const RichToolTip& options);
+        void ClearRichToolTip();
+        bool HasRichToolTip() const { return richTip_ != nullptr; }
 
         // ---------- 光标 ----------
         // 控件在 OnMouseMove 里调 SetCursor 时记录"期望光标"（成员函数吞掉 Win32 ::SetCursor），
@@ -2577,6 +2720,16 @@ StyleSnapshot ResolveElementStyle(
                 InvalidateStyle();
             }
         }
+        void ResetStyle() { ClearStyleValues(); ClearStyleClasses(); }
+        StyleValueOrigin GetStyleValueOrigin(uint64_t key) const {
+            return styleValues_.find(key) == styleValues_.end()
+                ? StyleValueOrigin::Default : StyleValueOrigin::Element;
+        }
+        StyleValueOrigin GetStyleValueOriginForPart(const std::wstring& part, uint64_t key) const {
+            auto it = stylePartValues_.find(part);
+            return it != stylePartValues_.end() && it->second.find(key) != it->second.end()
+                ? StyleValueOrigin::Part : StyleValueOrigin::Default;
+        }
         const std::unordered_map<uint64_t, StyleValue>& GetStyleValues() const { return styleValues_; }
         const std::unordered_map<uint64_t, StyleValue>* GetStyleValuesForPart(
             const std::wstring& part) const {
@@ -2584,10 +2737,15 @@ StyleSnapshot ResolveElementStyle(
             return it == stylePartValues_.end() ? nullptr : &it->second;
         }
         void InvalidateStyle() {
+            styleElementRevision_.fetch_add(1, std::memory_order_acq_rel);
             cacheValid_ = false;
             InvalidateLayout();
             RequestRepaint();
         }
+        uint64_t GetStyleRevision() const {
+            return styleElementRevision_.load(std::memory_order_acquire);
+        }
+        uint64_t GetStyleIdentity() const { return styleIdentity_; }
 
         bool HasShadow() const { return shadowEnabled_; }
         // 阴影色同样由主题管理（ThemeRole::Shadow）；应用显式设过色则不再被主题覆盖
@@ -2606,7 +2764,16 @@ StyleSnapshot ResolveElementStyle(
             return shadowEnabled_ ? (shadowBlur_ * 2.0f + max(fabs(shadowOffsetX_), fabs(shadowOffsetY_))) : 0.0f;
         }
         bool enabled_ = true;
+        bool hitTestVisible_ = true;
+        std::unique_ptr<HitShape::Test> hitShape_;
         std::wstring tooltip_;
+        std::wstring tooltipDescription_;
+        std::shared_ptr<Flyout> flyout_;
+        std::shared_ptr<Flyout> richTip_;
+        std::function<bool(FlyoutTrigger)> flyoutInput_;
+        std::function<bool(FlyoutTrigger)> richTipInput_;
+        friend class Flyout;
+        friend class Window;
         HCURSOR desiredCursor_ = nullptr;   // 控件最近一次请求的光标（见 SetCursor / WM_SETCURSOR）
         HCURSOR normalPointer_ = nullptr, pressedPointer_ = nullptr, disabledPointer_ = nullptr;
         std::wstring accessibleName_, accessibleDesc_, automationId_;   // 无障碍属性
@@ -2719,6 +2886,9 @@ StyleSnapshot ResolveElementStyle(
         float bleed_ = 4.0f;  // 离屏缓存出血尺寸（四周额外空间）
         UIElement* parent_;
         bool visible_;
+        bool tabStop_ = true;
+        int tabIndex_ = 0;
+        uint64_t focusScope_ = 0;
         Thickness margin_;
         float width_;
         float height_;
@@ -2756,6 +2926,12 @@ StyleSnapshot ResolveElementStyle(
         std::vector<std::wstring> styleClasses_;
         std::unordered_map<uint64_t, StyleValue> styleValues_;
         std::unordered_map<std::wstring, std::unordered_map<uint64_t, StyleValue>> stylePartValues_;
+        std::atomic<uint64_t> styleElementRevision_{ 1 };
+        static uint64_t NextStyleIdentity() {
+            static std::atomic<uint64_t> next{ 1 };
+            return next.fetch_add(1, std::memory_order_relaxed);
+        }
+        uint64_t styleIdentity_ = NextStyleIdentity();
     };
 
     // ---------- 布局通用对齐 ----------
@@ -3240,6 +3416,15 @@ StyleSnapshot ResolveElementStyle(
             rowCount_ = max(rowCount_, item.row + item.rowSpan);
             columnCount_ = max(columnCount_, item.col + item.colSpan);
             child->SetParent(this);
+            InvalidateLayout();
+        }
+
+        void ClearChildren() {
+            for (auto& item : items_)
+                if (item.element && item.element->GetParent() == this) item.element->SetParent(nullptr);
+            items_.clear();
+            childrenView_.clear();
+            MarkChildrenDirty();
             InvalidateLayout();
         }
 
@@ -5162,7 +5347,7 @@ StyleSnapshot ResolveElementStyle(
     }
 
     // ---------- 窗口 ----------
-    class Window : public ConnectionOwner {
+    class Window : public ConnectionOwner, public std::enable_shared_from_this<Window> {
     public:
         // Popup behavior adapted from whrct22's ZufyUI fork (MIT):
         // https://gitee.com/whrct22/ZufyUI  commit 33c9d7e8c1608f850b6bb31da1692084a71a5721
@@ -5254,6 +5439,16 @@ StyleSnapshot ResolveElementStyle(
         }
 
         virtual ~Window() {
+            // 先退出窗口登记表，再执行任何可能回调用户代码的析构步骤。
+            // 销毁窗口会同步投递 WM_DESTROY，而用户可能在 Closed 槽里重入
+            // CloseAllOpenMenus()/ShowAt()；若此时登记表仍保留半析构的 this，
+            // 遍历窗口表就会解引用已释放（甚至已被字符串复用）的 Window。
+            // id_ 清零后 WM_DESTROY 不会重复注销。
+            if (core_ && id_) {
+                const int id = id_;
+                id_ = 0;
+                core_->UnregisterWindow(id, this);
+            }
             StopPresentationTimer();
             displayClock_.Stop();
             if (connectionGroup_) connectionGroup_->disconnectAll();
@@ -5760,7 +5955,14 @@ StyleSnapshot ResolveElementStyle(
             if (!hwnd_ || presentationState_ == PresentationState::Closing) return;
             PrepareWindowShow();
             if (!hwnd_) return;
-            ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
+            // 首显时 ShowWindow 可能服从 STARTUPINFO 的激活策略；显式 SWP 更稳定，
+            // 并由 WM_WINDOWPOSCHANGED 补启动无激活弹出层的刷新定时器。
+            if (IsIconic(hwnd_))
+                ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
+            else
+                SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0,
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOZORDER |
+                    SWP_NOSIZE | SWP_NOMOVE);
         }
         void Hide() { if (hwnd_) ShowWindow(hwnd_, SW_HIDE); }
         void Raise() { if (hwnd_) SetWindowPos(hwnd_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
@@ -6057,14 +6259,17 @@ StyleSnapshot ResolveElementStyle(
             if (!appProvider && !providerState.first) {
                 StyleSnapshot result = fluentDefaults;
                 result.name = L"ZufyUI.Fluent";
+                result.origins.clear();
+                for (const auto& [key, value] : fluentDefaults.values)
+                    result.origins[key] = StyleValueOrigin::Default;
                 result.revision = StyleManager::Revision() ^
                     (providerState.second * 0x9E3779B97F4A7C15ull);
                 if (element) {
                     for (const auto& [key, value] : element->GetStyleValues())
-                        result.values[key] = value;
+                        result.Set(key, value, StyleValueOrigin::Element);
                     if (partOverrides) {
                         for (const auto& [key, value] : *partOverrides)
-                            result.values[key] = value;
+                            result.Set(key, value, StyleValueOrigin::Part);
                     }
                 }
                 return result;
@@ -6090,17 +6295,41 @@ StyleSnapshot ResolveElementStyle(
             query.backdrop = backdrop_;
             query.dpi = static_cast<float>(dpi_);
 
+            StyleCacheKey cacheKey;
+            cacheKey.elementId = element ? element->GetStyleIdentity() : 0;
+            cacheKey.appRevision = StyleManager::Revision();
+            cacheKey.windowRevision = providerState.second;
+            cacheKey.elementRevision = element ? element->GetStyleRevision() : 0;
+            cacheKey.epoch = styleEpoch_.load(std::memory_order_acquire);
+            cacheKey.defaultsHash = HashStyleSnapshot(fluentDefaults);
+            cacheKey.controlType.assign(query.controlType);
+            cacheKey.part.assign(part);
+            cacheKey.state = static_cast<uint32_t>(state);
+            cacheKey.itemIndex = itemIndex;
+            cacheKey.subItemIndex = subItemIndex;
+            cacheKey.dark = query.dark;
+            {
+                std::lock_guard<std::mutex> lock(styleCacheMutex_);
+                auto cached = styleCache_.find(cacheKey);
+                if (cached != styleCache_.end()) return cached->second;
+            }
+
             StyleSnapshot result = BuiltinFluentStyleProvider()->ResolveBase(query, fluentDefaults);
             result.name = L"ZufyUI.Fluent";
             result.revision = StyleManager::Revision() ^
                 (providerState.second * 0x9E3779B97F4A7C15ull);
+            result.origins.clear();
+            for (const auto& [key, value] : result.values)
+                result.origins[key] = StyleValueOrigin::Default;
 
             const auto applyProvider = [&](const std::shared_ptr<const StyleProvider>& provider) {
                 if (!provider) return;
                 query.parent = &result;
-                result.Merge(provider->ResolveResources(query));
+                StyleSnapshot resources = provider->ResolveResources(query);
+                result.Merge(resources, StyleValueOrigin::Provider);
                 query.parent = &result;
-                result.Merge(provider->ResolveState(query));
+                StyleSnapshot stateValues = provider->ResolveState(query);
+                result.Merge(stateValues, StyleValueOrigin::Provider);
             };
 
             applyProvider(appProvider);
@@ -6108,11 +6337,16 @@ StyleSnapshot ResolveElementStyle(
 
             if (element) {
                 for (const auto& [key, value] : element->GetStyleValues())
-                    result.values[key] = value;
+                    result.Set(key, value, StyleValueOrigin::Element);
                 if (partOverrides) {
                     for (const auto& [key, value] : *partOverrides)
-                        result.values[key] = value;
+                        result.Set(key, value, StyleValueOrigin::Part);
                 }
+            }
+            {
+                std::lock_guard<std::mutex> lock(styleCacheMutex_);
+                if (styleCache_.size() >= 512) styleCache_.clear();
+                styleCache_[std::move(cacheKey)] = result;
             }
             return result;
         }
@@ -6123,6 +6357,10 @@ StyleSnapshot ResolveElementStyle(
             std::shared_ptr<const ControlTemplate> fluentDefault = nullptr,
             int itemIndex = -1, int subItemIndex = -1,
             std::wstring_view controlType = {}) const {
+            std::shared_ptr<const StyleProvider> local = GetStyleProvider();
+            auto app = IsUsingAppStyleProvider() ? StyleManager::AppProvider() : nullptr;
+            if (!local && !app) return fluentDefault;
+
             TemplateQuery query;
             query.window = this;
             query.element = element;
@@ -6139,12 +6377,9 @@ StyleSnapshot ResolveElementStyle(
             query.itemIndex = itemIndex;
             query.subItemIndex = subItemIndex;
 
-            std::shared_ptr<const StyleProvider> local = GetStyleProvider();
             auto result = std::move(fluentDefault);
-            if (IsUsingAppStyleProvider()) {
-                if (auto provider = StyleManager::AppProvider()) {
-                    if (auto candidate = provider->ResolveTemplate(query)) result = std::move(candidate);
-                }
+            if (app) {
+                if (auto candidate = app->ResolveTemplate(query)) result = std::move(candidate);
             }
             if (local) {
                 if (auto candidate = local->ResolveTemplate(query)) result = std::move(candidate);
@@ -6164,6 +6399,11 @@ StyleSnapshot ResolveElementStyle(
         }
         // 主题变化：失效缓存 + 背景跟随 + 标记“下一帧布局后重套主题” + 重绘
         void OnThemeChanged() {
+            styleEpoch_.fetch_add(1, std::memory_order_acq_rel);
+            {
+                std::lock_guard<std::mutex> lock(styleCacheMutex_);
+                styleCache_.clear();
+            }
             if (rootElement_) rootElement_->ReleaseDeviceResourcesRecursive();
             if (customTitleBar_) customTitleBar_->ReleaseDeviceResourcesRecursive();
             if (menuBar_) menuBar_->ReleaseDeviceResourcesRecursive();
@@ -6174,6 +6414,11 @@ StyleSnapshot ResolveElementStyle(
             if (hwnd_) { InvalidateRect(hwnd_, nullptr, FALSE); RedrawWindow(hwnd_, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN); }
         }
         void OnStyleChanged() {
+            styleEpoch_.fetch_add(1, std::memory_order_acq_rel);
+            {
+                std::lock_guard<std::mutex> lock(styleCacheMutex_);
+                styleCache_.clear();
+            }
             ClearAllCaches();
             if (rootElement_) rootElement_->ReleaseDeviceResourcesRecursive();
             if (customTitleBar_) customTitleBar_->ReleaseDeviceResourcesRecursive();
@@ -6706,13 +6951,20 @@ StyleSnapshot ResolveElementStyle(
             }
             return hit;
         }
+        UIElement* AcceptHitShape(UIElement* hit, float x, float y) const {
+            if (!hit || !hit->IsHitTestVisible()) return nullptr;
+            for (UIElement* e = hit; e; e = e->GetParent())
+                if (e->HasHitShape()) return e->HitShapeAccepts(x, y) ? e : nullptr;
+            return hit;
+        }
         UIElement* HitTestElement(float x, float y) {
-            if (menuBar_) { if (UIElement* h = menuBar_->HitTest(x, y)) return h; }
-            if (statusBar_) { if (UIElement* h = statusBar_->HitTest(x, y)) return h; }
-            if (customTitleBar_) { if (UIElement* h = customTitleBar_->HitTest(x, y)) return h; }
+            if (menuBar_) { if (UIElement* h = AcceptHitShape(menuBar_->HitTest(x, y), x, y)) return h; }
+            if (statusBar_) { if (UIElement* h = AcceptHitShape(statusBar_->HitTest(x, y), x, y)) return h; }
+            if (customTitleBar_) { if (UIElement* h = AcceptHitShape(customTitleBar_->HitTest(x, y), x, y)) return h; }
             if (!rootElement_) return nullptr;
-            if (UIElement* overlay = HitTestOverlayElement(rootElement_.get(), x, y)) return overlay;
-            return rootElement_->HitTest(x, y);
+            if (UIElement* overlay = AcceptHitShape(
+                    HitTestOverlayElement(rootElement_.get(), x, y), x, y)) return overlay;
+            return AcceptHitShape(rootElement_->HitTest(x, y), x, y);
         }
         // 自定义边框下的非客户区命中测试（缩放边 + 拖动区）
         LRESULT HitTestNonClient(POINT clientPtPx) {
@@ -6821,6 +7073,7 @@ StyleSnapshot ResolveElementStyle(
         // 用于“关闭前询问保存”等。
         ZSignal<bool*> Closing;
         ZSignal<> Closed;
+        ZSignal<> HoverTick;
         ZSignal<float, float> SizeChanged;   // client size in DIP
         ZSignal<float> DpiChanged;           // 1.0 / 1.25 / 1.5 ... (96 DPI = 1.0)
 
@@ -6839,6 +7092,12 @@ StyleSnapshot ResolveElementStyle(
                 self = reinterpret_cast<Window*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
             }
             if (self) {
+                // 一个消息处理栈执行期间必须保活 Window：按钮回调可能打开
+                // Shell/MessageBox 等嵌套模态循环，并在此期间关闭所属临时窗口。
+                // 若最后一个 shared_ptr 在嵌套循环里释放，返回后 OnMouseUp
+                // 仍会继续使用 this（此前表现为 HitTestElement 访问已复用的堆）。
+                // 持有到本帧 WndProc 返回后再允许析构；HWND 仍按原顺序销毁。
+                std::shared_ptr<Window> messageKeepAlive = self->weak_from_this().lock();
                 LRESULT r = self->HandleMessage(message, wParam, lParam);
                 // 自毁保护：HandleMessage 期间 self 可能已被析构（如菜单在嵌套消息循环里被销毁）。
                 // 判据完全不碰 self：窗口已销毁（IsWindow 假），或 GWLP_USERDATA 已不再等于 self
@@ -7102,6 +7361,17 @@ StyleSnapshot ResolveElementStyle(
                 break;
             case WM_WINDOWPOSCHANGED:
                 SyncFollowingWindows();
+                // SetWindowPos(SWP_SHOWWINDOW/SWP_HIDEWINDOW) 在无激活弹出层上可能
+                // 不投递 WM_SHOWWINDOW；这里补同步显示状态与 16ms 窗口定时器。
+                // Flyout 的悬停复核、淡入和失焦收尾都依赖该定时器。
+                if (lParam) {
+                    const auto* pos = reinterpret_cast<const WINDOWPOS*>(lParam);
+                    if (pos->flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)) {
+                        OnPresentationShown(IsWindowVisible(hwnd_) != FALSE);
+                        if (!hwnd_) return 0;
+                        UpdateTimerState();
+                    }
+                }
                 // 最大化/还原/全屏切换有时先于 WM_SIZE 改变状态；这里补一次，保证按钮字形不滞后。
                 SyncMaximizeState();
                 // Snap 完成后 DWM 可能在此消息之后重算 frame；再补一次 margin/圆角。
@@ -7266,6 +7536,7 @@ StyleSnapshot ResolveElementStyle(
                     // ---- 调试输出结束 ----
 #endif
                     UpdateTooltip();
+                    if (!IsIconic(hwnd_)) HoverTick.Fire();
                     // 兜底：轮询真实窗口标题，变化就同步给自定义标题栏并重绘
                     // （不依赖 WM_SETTEXT 是否到达——外部 SetWindowText/系统改标题都能覆盖）
                     if (customTitleBar_) {
@@ -7313,6 +7584,10 @@ StyleSnapshot ResolveElementStyle(
                 OnMouseUp(PixelToDipX(GET_X_LPARAM(lParam)), PixelToDipY(GET_Y_LPARAM(lParam)));
                 return 0;
             case WM_RBUTTONUP:
+                if (TriggerFlyout(HitTestElement(
+                        PixelToDipX(GET_X_LPARAM(lParam)),
+                        PixelToDipY(GET_Y_LPARAM(lParam))), FlyoutTrigger::RightClick))
+                    return 0;
                 OnContextMenu(PixelToDipX(GET_X_LPARAM(lParam)), PixelToDipY(GET_Y_LPARAM(lParam)));
                 return 0;
             case WM_SETFOCUS:
@@ -7495,6 +7770,13 @@ StyleSnapshot ResolveElementStyle(
                 StopPresentationTimer();
                 presentationState_ = PresentationState::Closed;
                 displayClock_.Stop();
+                // 回调 Closed 前注销：Closed 槽可能释放最后一个 shared_ptr，
+                // 也可能重入全局菜单清理。窗口登记表绝不能暴露半销毁对象。
+                if (core_ && id_) {
+                    const int id = id_;
+                    id_ = 0;
+                    core_->UnregisterWindow(id, this);
+                }
                 if (taskbarList_) {   // 清理任务栏进度/覆盖徽章，避免窗口关闭后残留
                     taskbarList_->SetProgressState(hwnd_, TBPF_NOPROGRESS);
                     taskbarList_->SetOverlayIcon(hwnd_, nullptr, L"");
@@ -7521,7 +7803,6 @@ StyleSnapshot ResolveElementStyle(
                 if (customTitleBar_) customTitleBar_->AttachWindowRecursive(nullptr); if (menuBar_) menuBar_->AttachWindowRecursive(nullptr); if (statusBar_) statusBar_->AttachWindowRecursive(nullptr);  // 标题栏同样清归属
                 hwnd_ = nullptr;
                 Closed();
-                if (core_ && id_) { core_->UnregisterWindow(id_, this); id_ = 0; }
                 return 0;
             }
             return DefWindowProc(hwnd_, message, wParam, lParam);
@@ -7530,17 +7811,25 @@ StyleSnapshot ResolveElementStyle(
         // 沿父链找第一个带 tooltip 的元素（子控件没设时用父控件的，如 Button 里的 Label）
         UIElement* ResolveTooltipOwner() const {
             for (UIElement* e = currentHovered_; e; e = e->GetParent()) {
+                if (e->HasRichToolTip()) return nullptr;
                 if (e->IsEffectivelyEnabled() && e->IsVisible() && !e->GetToolTip().empty()) return e;
             }
             return nullptr;
         }
 
+        void ClearTooltipTarget() {
+            if (tooltipTarget_) MarkRepaint(tooltipTarget_);
+            tooltipTarget_ = nullptr;
+            tooltipProgress_ = 0.0f;
+        }
+
         void UpdateTooltip() {
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // tooltip 状态跨线程（render 读）
-            UIElement* owner = ResolveTooltipOwner();
+            UIElement* owner = (detail::g_activeMenu || inputBlocked_ ||
+                pressedElement_ || mouseCaptureElement_) ? nullptr : ResolveTooltipOwner();
             bool candidate = (owner != nullptr);
             if (!candidate) {
-                if (tooltipTarget_) { tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f; }
+                if (tooltipTarget_ || tooltipProgress_ > 0.0f) ClearTooltipTarget();
                 return;
             }
             if (!tooltipTarget_) {
@@ -7552,13 +7841,13 @@ StyleSnapshot ResolveElementStyle(
                 return;
             }
             if (tooltipTarget_ != owner) {
-                tooltipTarget_ = nullptr;
-                tooltipProgress_ = 0.0f;
+                ClearTooltipTarget();
                 return;
             }
             if (tooltipProgress_ < 1.0f) {
                 tooltipProgress_ += 0.12f;
                 if (tooltipProgress_ > 1.0f) tooltipProgress_ = 1.0f;
+                MarkRepaint(tooltipTarget_);
             }
         }
         bool HasRenderWork() const {
@@ -7594,6 +7883,40 @@ StyleSnapshot ResolveElementStyle(
             ComposeImpl(elem, rt);
         }
         // 带裁剪剔除的合成：clip 为累计裁剪矩形（DIP 绝对坐标），完全在裁剪外的子树直接跳过
+        bool PaintStyleOverrides(UIElement* elem, ID2D1RenderTarget* rt,
+                                 StylePaintLayer layer) {
+            if (!elem || !rt) return false;
+            const StyleState state = elem->GetStyleState();
+            StyleQuery query;
+            query.window = this;
+            query.element = elem;
+            query.controlType = elem->GetStyleControlType();
+            query.part = L"root";
+            for (const auto& cls : elem->GetStyleClasses()) query.classes.emplace_back(cls);
+            query.state = state;
+            query.stateProgress = elem->DebugAnimationProgress();
+            query.dark = GetTheme().isDark;
+            query.backdrop = backdrop_;
+            query.dpi = static_cast<float>(dpi_);
+
+            StylePaintContext context{
+                query, rt, elem->GetArrangedRect(), StyleCorners{}
+            };
+            bool handled = false;
+            if (IsUsingAppStyleProvider()) {
+                if (auto provider = StyleManager::AppProvider()) {
+                    if (provider->PaintOverride(context, layer)) handled = true;
+                }
+            }
+            if (auto provider = GetStyleProvider()) {
+                if (provider->PaintOverride(context, layer)) handled = true;
+            }
+            if (auto tmpl = ResolveTemplate(elem, L"root", state)) {
+                if (tmpl->root.paint && tmpl->root.paint(context)) handled = true;
+            }
+            return handled;
+        }
+
         void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt,
                          const D2D1_RECT_F& clip = D2D1::RectF(-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX),
                          bool hasClip = false) {
@@ -7653,7 +7976,14 @@ StyleSnapshot ResolveElementStyle(
             else {
                 // 无缓存元素，直接绘制
                 if (elem->HasShadow() && !elem->DrawsOwnShadow()) DrawShadow(rt, elem);
-                { const double _d0 = detail::DebugEnabled() ? detail::NowMs() : 0.0; elem->Draw(rt); if (_d0 > 0.0) elem->DebugRecordDrawTime(detail::NowMs() - _d0); }
+                const bool backgroundHandled = PaintStyleOverrides(
+                    elem, rt, StylePaintLayer::Background);
+                if (!backgroundHandled) {
+                    const double _d0 = detail::DebugEnabled() ? detail::NowMs() : 0.0;
+                    elem->Draw(rt);
+                    if (_d0 > 0.0) elem->DebugRecordDrawTime(detail::NowMs() - _d0);
+                }
+                PaintStyleOverrides(elem, rt, StylePaintLayer::Content);
                 // 从待重绘集合中移除
                 pendingRepaint_.erase(elem);
             }
@@ -7677,6 +8007,8 @@ StyleSnapshot ResolveElementStyle(
                     ComposeImpl(child, rt, effClip, effHasClip);
                 }
             }
+
+            PaintStyleOverrides(elem, rt, StylePaintLayer::Overlay);
 
             if (clipPushed) {
                 rt->PopAxisAlignedClip();
@@ -7707,12 +8039,14 @@ StyleSnapshot ResolveElementStyle(
             if (tooltipTarget_ && tooltipProgress_ > 0.001f) {
                 std::wstring tip = tooltipTarget_->GetToolTip();
                 if (!tip.empty())
-                    DrawToolTip(rt, tooltipTarget_, tip, tooltipAnchorPt_,
+                    DrawToolTip(rt, tooltipTarget_, tip,
+                        tooltipTarget_->GetToolTipDescription(), tooltipAnchorPt_,
                         tooltipProgress_);
             }
         }
         void DrawToolTip(ID2D1RenderTarget* rt, const UIElement* styleTarget,
                          const std::wstring& text,
+                         const std::wstring& description,
                          const D2D1_POINT_2F& anchorPt, float alpha) {
             FontSpec tooltipFont = FontManager::Instance().GetGlobalFont();
             tooltipFont.size = clamp(tooltipFont.size, 11.0f, 13.0f);
@@ -7764,8 +8098,10 @@ StyleSnapshot ResolveElementStyle(
             float maxTextHeight = sz.height - margin * 2.0f - padTop - padBottom;
             if (maxTextHeight < 20.0f) maxTextHeight = 20.0f;
 
+            const std::wstring composed = description.empty()
+                ? text : (text + L"\n" + description);
             ComPtr<IDWriteTextLayout> layout;
-            factory->CreateTextLayout(text.c_str(), (UINT32)text.length(), fmt,
+            factory->CreateTextLayout(composed.c_str(), (UINT32)composed.length(), fmt,
                                       maxTextWidth, maxTextHeight, &layout);
             if (layout) {
                 // 布局高度先按整窗上限创建用于测量；这里必须用 NEAR。
@@ -7848,7 +8184,7 @@ StyleSnapshot ResolveElementStyle(
         }
         void CollectFocusable(UIElement* elem, std::vector<UIElement*>& out) {
             if (!elem || !elem->IsVisible() || !elem->IsEffectivelyEnabled()) return;
-            if (elem->IsFocusable()) out.push_back(elem);
+            if (elem->IsFocusable() && elem->IsTabStop()) out.push_back(elem);
             elem->RefreshChildren();
             for (auto* c : elem->GetChildren()) CollectFocusable(c, out);
         }
@@ -7884,6 +8220,11 @@ StyleSnapshot ResolveElementStyle(
             std::vector<UIElement*> list;
             CollectFocusable(rootElement_.get(), list);
             if (list.empty()) return;
+            std::stable_sort(list.begin(), list.end(), [](const UIElement* a, const UIElement* b) {
+                if (a->GetFocusScope() != b->GetFocusScope())
+                    return a->GetFocusScope() < b->GetFocusScope();
+                return a->GetTabIndex() < b->GetTabIndex();
+            });
             int cur = -1;
             for (int i = 0; i < (int)list.size(); ++i) if (list[i] == focusedElement_) { cur = i; break; }
             int n = (int)list.size();
@@ -7908,7 +8249,14 @@ StyleSnapshot ResolveElementStyle(
                         Snap(elem->cacheOriginX_ - elem->GetArrangedRect().x),
                         Snap(elem->cacheOriginY_ - elem->GetArrangedRect().y)));
                     if (elem->HasShadow() && !elem->DrawsOwnShadow()) DrawShadow(cacheContext_, elem);
-                    { const double _d1 = detail::DebugEnabled() ? detail::NowMs() : 0.0; elem->Draw(cacheContext_); if (_d1 > 0.0) elem->DebugRecordDrawTime(detail::NowMs() - _d1); }
+                    const bool backgroundHandled = PaintStyleOverrides(
+                        elem, cacheContext_, StylePaintLayer::Background);
+                    if (!backgroundHandled) {
+                        const double _d1 = detail::DebugEnabled() ? detail::NowMs() : 0.0;
+                        elem->Draw(cacheContext_);
+                        if (_d1 > 0.0) elem->DebugRecordDrawTime(detail::NowMs() - _d1);
+                    }
+                    PaintStyleOverrides(elem, cacheContext_, StylePaintLayer::Content);
                     cacheContext_->SetTransform(D2D1::Matrix3x2F::Identity());
                     // EndDraw 失败（设备丢失 / 显存不足 / 驱动重置）时**不能**标记缓存有效，
                     //   否则后续帧会直接 blit 一张未完成/损坏的位图；失败就保持 cacheValid_=false 让下帧重试。
@@ -8086,6 +8434,9 @@ StyleSnapshot ResolveElementStyle(
         // 单帧渲染：合成 → 交换链后备缓冲 → Present；返回 EndDraw/Present 的 HRESULT。
         // 由 render 线程调用（见 RenderOnThread）或单线程路径（OnPaint）调用。
         HRESULT RenderFrame(bool present = true) {
+            // OLE DoDragDrop 会分发本线程的 WM_PAINT。此时继续在嵌套消息循环里
+            // EndDraw 会让部分显卡驱动的资源回收路径触发堆损坏；拖拽影像由系统负责，
+            // 源窗口保持上一帧，松开后下一帧统一补绘即可。
             const bool _dbg = detail::DebugEnabled(); const double _t0 = _dbg ? detail::NowMs() : 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
@@ -8332,7 +8683,6 @@ StyleSnapshot ResolveElementStyle(
             PAINTSTRUCT ps;
             BeginPaint(hwnd_, &ps);
             if (IsIconic(hwnd_)) { EndPaint(hwnd_, &ps); return; }
-
             // 4. 合成绘制 —— 已抽成 RenderFrame()。
             if (!renderTarget_) {
                 if (FAILED(CreateDeviceResources())) { EndPaint(hwnd_, &ps); return; }
@@ -8407,6 +8757,15 @@ StyleSnapshot ResolveElementStyle(
         }
 
         // 以下为原有事件处理函数，保留不变
+        static bool TriggerFlyout(UIElement* hit, FlyoutTrigger event) {
+            for (UIElement* e = hit; e; e = e->GetParent()) {
+                if (!e->IsEffectivelyEnabled()) continue;
+                if (e->flyoutInput_ && e->flyoutInput_(event)) return true;
+                if (e->richTipInput_ && e->richTipInput_(event)) return true;
+            }
+            return false;
+        }
+
         void OnMouseMove(float x, float y) {
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // mouse/tooltip 状态跨线程（render 读）
             // 只有真实位移才重置悬停计时并关闭提示；重复的 WM_MOUSEMOVE（坐标未变）忽略
@@ -8415,7 +8774,7 @@ StyleSnapshot ResolveElementStyle(
             mouseInside_ = true;
             if (realMove) {
                 hoverStartTick_ = GetTickCount();
-                if (tooltipTarget_ || tooltipProgress_ > 0.0f) { tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f; }
+                if (tooltipTarget_ || tooltipProgress_ > 0.0f) ClearTooltipTarget();
             }
             if (!rootElement_ && !customTitleBar_ && !menuBar_ && !statusBar_) return;
             if (mouseCaptureElement_) {
@@ -8436,11 +8795,11 @@ StyleSnapshot ResolveElementStyle(
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与 render 线程读 mouse/tooltip 状态串行
             if (currentHovered_) { currentHovered_->OnMouseLeave(); currentHovered_ = nullptr; }
             mouseInside_ = false;
-            tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f;
+            ClearTooltipTarget();
         }
 
         void OnMouseDown(float x, float y) {
-            tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f;
+            ClearTooltipTarget();
             if (mouseCaptureElement_) {
                 if (pressedElement_) {
                     pressedElement_ = nullptr;
@@ -8481,6 +8840,7 @@ StyleSnapshot ResolveElementStyle(
             // 否则整个线程的鼠标都会被本窗口截走，其他窗口无法交互。
             UIElement* a = pressedElement_;
             UIElement* b = mouseCaptureElement_;
+            if (a && HitTestElement(x, y) == a) TriggerFlyout(a, FlyoutTrigger::Click);
             if (a) a->OnMouseUp(x, y);
             if (b && b != a) b->OnMouseUp(x, y);
             pressedElement_ = nullptr;
@@ -8513,7 +8873,7 @@ StyleSnapshot ResolveElementStyle(
             // 有菜单打开 / 输入被模态屏蔽时：本窗口元素不再悬停（防"悬停穿透"到菜单/模态之下）
             if (detail::g_activeMenu || inputBlocked_) {
                 if (currentHovered_) { currentHovered_->OnMouseLeave(); currentHovered_ = nullptr; }
-                tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f;
+                ClearTooltipTarget();
                 return;
             }
             UIElement* hit = HitTestElement(x, y);
@@ -8524,13 +8884,16 @@ StyleSnapshot ResolveElementStyle(
                 currentHovered_ = hit;
                 hoverStartTick_ = GetTickCount();
             }
-            if (hit) hit->OnMouseMove(x, y);
+            if (hit) {
+                TriggerFlyout(hit, FlyoutTrigger::Hover);
+                hit->OnMouseMove(x, y);
+            }
         }
 
         void CloseActiveMenuWindow();   // 定义在文件后部（需要 MenuWindow 完整类型）
 
         void OnMouseWheel(float x, float y, float deltaX, float deltaY) {
-            tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f;
+            ClearTooltipTarget();
             if (!rootElement_ && !customTitleBar_ && !menuBar_ && !statusBar_) return;
             UIElement* elem = currentHovered_;
             if (!elem) elem = HitTestElement(x, y);
@@ -9225,9 +9588,12 @@ StyleSnapshot ResolveElementStyle(
                 }
                 return;
             }
-            if (presentationState_ == PresentationState::Closing || presentationState_ == PresentationState::Open) return;
+            if (presentationState_ == PresentationState::Closing ||
+                presentationState_ == PresentationState::Open ||
+                presentationState_ == PresentationState::Opening)
+                return;
             presentationState_ = PresentationState::Opening; Opening.Fire();
-            if (!hwnd_) return;
+            if (!hwnd_ || presentationState_ != PresentationState::Opening) return;
             if (!WantDwmChrome()) {
                 presentationState_ = PresentationState::Open;
                 Opened.Fire();
@@ -9409,6 +9775,9 @@ StyleSnapshot ResolveElementStyle(
         std::shared_ptr<const StyleProvider> styleProvider_;
         std::atomic<bool> useAppStyleProvider_{ true };
         uint64_t styleRevision_ = 0;
+        std::atomic<uint64_t> styleEpoch_{ 1 };
+        mutable std::mutex styleCacheMutex_;
+        mutable std::unordered_map<StyleCacheKey, StyleSnapshot, StyleCacheKeyHash> styleCache_;
         bool  backdropUserTinted_ = false;   // 应用显式设过背景 tint → 主题不覆盖
         bool  backdropAlphaExplicit_ = false; // 是否显式设过叠加色 alpha（SetBackdrop 两参数 / SetDefaultBackdrop）
         DWORD backdropFollowAlpha_ = (DefaultBackdropColor >> 24) & 0xFF;   // "跟随主题"时使用的 alpha
@@ -10951,6 +11320,32 @@ StyleSnapshot ResolveElementStyle(
             activeMenuRoot_->CloseAll();
             activeMenuRoot_.reset();
         }
+    }
+
+    inline Size ApplyStyleTemplateMeasure(
+        const Window* window, const UIElement* element,
+        const Size& available, const Size& proposed) {
+        if (!window || !element) return proposed;
+        auto tmpl = window->ResolveTemplate(
+            element, L"root", element->GetStyleState());
+        if (!tmpl || !tmpl->root.measure) return proposed;
+        const TemplateMeasureContext context{
+            window, element, &tmpl->root, available, proposed
+        };
+        return tmpl->root.measure(context);
+    }
+
+    inline Rect ApplyStyleTemplateArrange(
+        const Window* window, const UIElement* element,
+        const Size& desired, const Rect& proposed) {
+        if (!window || !element) return proposed;
+        auto tmpl = window->ResolveTemplate(
+            element, L"root", element->GetStyleState());
+        if (!tmpl || !tmpl->root.arrange) return proposed;
+        const TemplateArrangeContext context{
+            window, element, &tmpl->root, desired, proposed
+        };
+        return tmpl->root.arrange(context);
     }
 
     // ---------- 应用（Qt 风格：app.CreateWindow(...) -> app.Run()） ----------

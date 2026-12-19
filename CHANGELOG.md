@@ -2,7 +2,20 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.0.1**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.1.0**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-19 — 社区八层指令式同步完成（v2.1.0）
+- **社区参考与致谢**：本版本最近一次社区能力同步参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）的八层指令式规划、API 形状与交互，包括 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等。没有整包照搬，均按官方主线的纯指令式结构和 StyleProvider 重新审核实现。感谢 whrct22（gitee）的贡献；详见 `THIRD_PARTY_NOTICES.md`。
+- **合并边界**：继续保留 v2.0.1 主线、唯一 `StyleProvider`、指令式 C++ API 和聚合头结构；未引入社区版 `StyleManager`、声明式 JSON UI、ViewModel、绑定表达式、设计器、响应式布局或 Win7/Win8/Win11 渲染回退。
+- **第 4 层收尾**：新增纯 C++ `SystemTray` 多图标控制器、`HitShape`（圆角/椭圆/多边形/几何/alpha 蒙版）、`InputLayers` 输入栈、TextEdit 可编辑语法色和结构化 `KeyChord`；TextBox 提供验证与只读回调基础。
+- **第 5 层数据**：新增 `ViewDataSource`、同步/异步分页 `DataGrid`、列映射、排序筛选、编辑历史、CSV 导入导出和 Flyout 单元格编辑；ListView/TableView/TreeView 可直接用 `BindSource`。
+- **第 6 层控件**：新增 InfoBar/Notification、Badge/Tag/TagInput、Breadcrumb/Pagination/SegmentedControl/Rating/Skeleton、Date/Time/DateTime/DateRange/Calendar、ColorPicker/ColorPalette、HotKeyBox/ShortcutRecorder、AutoCompleteBox/SearchBox、NavigationView/EmptyState/Stepper/ToastStack/TeachingTip、FormField/PathPicker/FileDropZone；InfoBar/Notification 关闭能力与悬停态收敛，Breadcrumb 抽象为可校验地址栏，PathPicker 右侧按钮直接打开 Shell 选择器并提供独立常驻拖放 Flyout，NavigationView 使用 TreeView 单列圆角按钮模式。
+- **第 7 层专业与绘制**：新增 LogViewer、CodeEditor、TerminalView、HexView、JsonViewer、MarkdownView/Editor、ImageViewer、DockingManager、RibbonBar、DiagramCanvas、WebView 宿主适配；新增纯 C++ 多图层 `DrawSurface` / `VisualState`、SVG path data 与 `VectorGeometry`。PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 已从官方库移除，FileExplorer 转为 ZExplorer 风格独立扩展 TODO，不在 Demo 保留已删除控件卡片。
+- **实点验收修复**：DataGrid 默认列宽改为可读等宽，避免 40 DIP 最小列把文字挤成省略号；DrawSurface 命中坐标改为元素局部坐标，SVG path 几何按图层偏移绘制；交互状态改为逐图层独立过渡，移出后旧 Hover 立即回到 Normal/Selected；ColorPicker/ColorPalette 色块清除默认按钮文字；SearchBox 在有限父宽度内收束编辑区，分页与评分分行避免 Demo 横向溢出。
+- **表单与文本视觉复核**：表单页改为双卡片布局并放入独立纵向 ScrollViewer，右侧评分/分段/分页/颜色/搜索/标签各占自然行，不再重叠；DatePicker 改为完整三层选择器（6×7 日期、4×3 月份、12 年分页），修正 Grid 行列坐标与格子宽度，年月标题、左右翻页和选日提交均可实际操作，三层由 DatePicker 自己维护，年视图左右切 12 年页时仿照 PageHost 用旧页快照与新页并行整页滑入滑出，年标题再次点击进入数字年份输入页（标题在顶、输入框整行且垂直居中、取消/应用在底部右侧，中性取消/强调应用），其余层级切换使用新旧双层缩放交叉转场，所有转场裁剪到层内边界，Label/Button 背景与文字共享真实透明度，退场层禁用命中且由 Flyout 自身时钟驱动；日期新增 Year/Month/Day 选择精度与年月日最小/最大范围，越界项留空、边界翻页禁用、输入与 SetDate 自动钳制；TreeView 展开/收起使用可反向中断的子树高度、裁剪揭示和箭头旋转动画；TimePicker 使用紧凑按钮 + Flyout 大号实时预览，时/分/秒与底部三按钮等宽，“应用”是强调色，“现在/取消”是普通半透明中性色，新增 Hour/Minute/Second 精度与完整时分秒上下限，草稿整数与范围错误都会进入错误态并禁用应用；Demo 新增独立“日期时间选择”页集中展示日/月/年精度和时/分/秒精度、范围限位与输入交互，并新增“扩展控件验收”页，将 Notification、Breadcrumb、Skeleton、DateTime/DateRange、ColorPalette、HotKeyBox、AutoCompleteBox、CommandBar、NavigationView、EmptyState、Stepper、TeachingTip、PathPicker、FileDropZone、SystemTray、HitShape、InputLayers、PropertyGrid、VirtualTreeGrid、TerminalView、FileExplorer、HexView、Timeline、DiffViewer、CommandPalette、MarkdownView、ImageViewer、DockingManager、RibbonBar 与 WebView 回退集中到三个可操作页签；ColorPicker 与 TagInput 服从有限父宽，避免表单横向溢出；TextEdit 滚轮到边界时向外层 ScrollViewer 冒泡；DiagramCanvas 节点文字增加内边距并支持水平/垂直居中；MarkdownView 正确解析行内代码、反引号转义、强调、链接和代码围栏；CodeEditor 对关键字/字符串/数字/注释分色，并将当前行与选区亮度正确区分。
+- **绘制修复**：无激活弹出层在 `WM_WINDOWPOSCHANGED` 同步定时器；Tooltip 关闭后立即标脏；Flyout 表面使用主题 Backdrop；状态动画从当前绘制值直接混合到目标值。
+- **PathPicker 与浮层稳定性**：PathPicker 校验细分为空值/非法字符/不存在/文件类型不匹配/无法访问，新增 `SetAllowEmpty`、`ValidationError` 与候选值校验 API，并在构造完成时立即应用初始错误态与按钮启用状态；PathPicker Flyout 取消淡入并改为鼠标消息直接拖动，避免第二次打开停在半透明。Window 消息处理栈现在持有自身生命周期，修复按钮打开 Shell 模态框期间旧浮层在嵌套消息循环中被释放、返回后 `OnMouseUp` 访问悬垂 `this` 的崩溃；窗口在析构回调前退出全局登记表。DatePicker 年份分页在创建转场快照后立即同步 `childrenView_`，确保快照按钮的透明度与命中状态在首帧前生效；完整自测改用确定性动画时钟验证中间帧，消除 WOW64 下固定等待的偶发超时。
+- **Demo 与测试**：现有“主题与样式”页加入四页签社区扩展区；自检覆盖 Flyout 输入路由/嵌套/Pin/拖动、命中与输入层、DataGrid 同步/异步、全部新增控件、专业控件和 DrawSurface 实际 Direct2D 绘制，并新增日期月/年预览切换、弹层时钟驱动的滑动/缩放过渡完成、TreeView 展开/收起中间态与反向接续、选中提交、反复开合、时间按钮等宽/主次色、数值错误态与拒绝提交及有限宽度表单测量回归。Release/Debug × x64/x86 四配置构建与自检均须通过。
 
 ### 2026-12-11 — 窗口隐私与无边框全屏（v2.0.1）
 - **截屏保护**：新增 `Window::DisplayAffinity::{Allow, ExcludeFromCapture, MonitorOnly}`；`SetDisplayAffinity()` 控制当前窗口，`SetApplicationDisplayAffinity()` 覆盖现有全部窗口并成为后续窗口默认值。
