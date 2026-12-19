@@ -1,7 +1,7 @@
 ﻿#pragma once
 // ZufyUI 拖放 —— 阶段 1：接收拖入（OLE IDropTarget 实现 + DragData 读取 + Window 注册）。
-// 由 ZufyUI.h 在末尾 #include（此时 ZufyUI 的类型已全部定义）。
-#include "ZufyUI.h"
+// 由 ZufyUI.h 聚合头在末尾 #include；核心类型通过 Application.h 引入以避免循环包含。
+#include "ZufyUI/core/Application.h"
 #include <shlobj.h>    // SHCreateStdEnumFMTETC / CFSTR_PREFERREDDROPEFFECT
 #include <cwchar>
 
