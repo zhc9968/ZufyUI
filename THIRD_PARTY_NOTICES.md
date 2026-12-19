@@ -2,6 +2,16 @@
 
 ## whrct22（gitee）/ ZufyUI 社区分支
 
+### v2.1.1 拖放所有权边界修复
+
+v2.1.1 的 `IDataObject::SetData` 边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`：
+
+- Source: https://gitee.com/whrct22/ZufyUI
+- Author: whrct22（gitee）
+- License: MIT
+
+该修复确保在 `fRelease=TRUE` 且格式不支持、`tymed` 不匹配、句柄/缓冲区无效或锁定失败等错误路径仍通过 RAII 释放 `STGMEDIUM`。官方版手工整理为函数作用域 RAII 并新增边界回归断言，没有整包导入社区代码。**感谢 whrct22（gitee）的及时修复与贡献。**
+
 ### v2.1.0 最近一次社区能力同步
 
 本项目 v2.1.0 的八层指令式能力规划，以及 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等功能的 API 形状、交互与实现思路，参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：
@@ -28,4 +38,4 @@ records their source and author.
 
 ## 中文说明
 
-上述代码均为手工适配而非整包合入。v1.27.3 的弹窗行为对应所列历史 commit；v2.1.0 的最近一次社区能力同步请以 <https://gitee.com/whrct22/ZufyUI> 社区仓库及其审查时的主线为准。若需追溯完整来源，请查看上述仓库与历史提交。
+上述代码均为手工适配而非整包合入。v1.27.3 的弹窗行为对应所列历史 commit；v2.1.1 的 `SetData` 边界修复对应社区 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`；v2.1.0 的社区能力同步请以 <https://gitee.com/whrct22/ZufyUI> 社区仓库及其审查时的主线为准。若需追溯完整来源，请查看上述仓库与历史提交。

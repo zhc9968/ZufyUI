@@ -6,7 +6,7 @@ This is a proposal, not the final brand asset. Run from the repository root:
     python tools/make_icon.py
 
 Outputs docs/icon.png, docs/icon.ico, docs/icon.svg and the application icons
-ZufyUI.ico / small.ico.
+Demo assets: ZufyUI.ico / small.ico.
 """
 
 import os
@@ -138,12 +138,12 @@ def main():
     img.save(os.path.join(OUT, "icon.ico"), sizes=[
         (16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)
     ])
-    # Application icons embedded by ZufyUI.rc (ZufyUI.ico) and listed in the
+    # Application icons embedded by src/demo/ZufyUI.rc (ZufyUI.ico) and listed in the
     # project (small.ico).
-    img.save(os.path.join(ROOT, "ZufyUI.ico"), sizes=[
+    img.save(os.path.join(ROOT, "src", "demo", "ZufyUI.ico"), sizes=[
         (16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)
     ])
-    img.save(os.path.join(ROOT, "small.ico"), sizes=[
+    img.save(os.path.join(ROOT, "src", "demo", "small.ico"), sizes=[
         (16, 16), (24, 24), (32, 32), (48, 48)
     ])
 
@@ -172,8 +172,8 @@ def main():
     print("wrote", os.path.join(OUT, "icon.png"))
     print("wrote", os.path.join(OUT, "icon.ico"))
     print("wrote", os.path.join(OUT, "icon.svg"))
-    print("wrote", os.path.join(ROOT, "ZufyUI.ico"))
-    print("wrote", os.path.join(ROOT, "small.ico"))
+    print("wrote", os.path.join(ROOT, "src", "demo", "ZufyUI.ico"))
+    print("wrote", os.path.join(ROOT, "src", "demo", "small.ico"))
 
 
 if __name__ == "__main__":

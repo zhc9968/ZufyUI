@@ -101,7 +101,7 @@ def main():
             print(f"  {hexs(rep)}  x{cnt}   {', '.join(locs)}")
         print()
 
-    print("提示：把高频簇映射到 ThemeRole（见 ZufyUI.h 的 ThemeRole），其余可用 ThemeManager::SetColorMap 做色差重映射。")
+    print("提示：把高频簇映射到 ThemeRole（见 src/include/ZufyUI.h 的 ThemeRole），其余可用 ThemeManager::SetColorMap 做色差重映射。")
 
 
 if __name__ == "__main__":

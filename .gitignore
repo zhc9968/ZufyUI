@@ -1,6 +1,7 @@
-# ---- 构建输出 ----
+# ---- 构建输出（build/ 只保存分门别类的构建与测试产物）----
 x64/
 build/
+temp/
 SystemDump/
 Debug/
 Release/
@@ -31,7 +32,7 @@ ZufyUI_beforePixelSnap/
 ZufyUI_Release_1.4_beforeFontUpdate/
 ZufyUI_Release_1.5_fontUpdate1/
 
-# 旧版临时站点输出（正式站点固定生成并提交到 /docs-site）
+# 旧版临时站点输出（正式站点固定生成并提交到 docs/site/）
 /README.html
 /README.en.html
 /docs/API*.html
@@ -57,7 +58,7 @@ ZufyUI_Release_1.5_fontUpdate1/
 # gh-pages 站点工作副本（内嵌 git 仓库，仅在本机维护，不纳入主仓库）
 /ghpages/
 
-# ASCII 导出（tools/export_ascii.py 生成，不纳入仓库）
+# ASCII 导出（tools/export_ascii.py 默认写入 temp/ascii，不纳入仓库）
 /dist/
 /dist/ascii/
 

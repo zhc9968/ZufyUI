@@ -54,7 +54,7 @@ param(
     [string[]]$AlwaysBom = @('*.vcxproj', '*.vcxproj.filters'),
 
     # Directory names to skip entirely (build output, editor caches, site copy).
-    [string[]]$ExcludeDir = @('x64', '.vs', '.git', 'ghpages', 'Debug', 'Release')
+    [string[]]$ExcludeDir = @('build', 'temp', 'x64', '.vs', '.git', 'ghpages', 'Debug', 'Release')
 )
 
 $ErrorActionPreference = 'Stop'

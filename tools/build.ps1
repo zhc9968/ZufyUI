@@ -12,6 +12,7 @@
 #   ... -VsRoot "C:\path\to\VS"     override Visual Studio auto-detection
 #   ... -SkipDebugger               do not build the in-repo ZufyUIDebugger
 #   ... -SkipTests                  do not run the ZufyUI self-test
+#   ... -ForceTestRebuild           ignore the self-test executable cache
 #   ... -SkipBomFix                 skip the BOM step
 #   ... -CheckBomOnly               only verify BOMs (no writes); exit 1 if missing
 #
@@ -39,24 +40,28 @@ param(
     [switch]$CheckBomOnly,
     [switch]$SkipDebugger,
     [switch]$SkipTests,
+    [switch]$ForceTestRebuild,
 
     # Processes killed before building (open file handles break the link step)
     [string[]]$KillProcesses = @('ZufyUI', 'ZufyUIDebugger')
 )
 
 $ErrorActionPreference = 'Stop'
+$buildWatch = [System.Diagnostics.Stopwatch]::StartNew()
 
 # The ZufyUI test writes UTF-8; PowerShell 5.1 would otherwise decode its output as ANSI.
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $DebuggerProject) { $DebuggerProject = Join-Path $root 'ZufyUIDebugger\ZufyUIDebugger.vcxproj' }
-$project = Join-Path $root 'ZufyUI.vcxproj'
+$sourceRoot = Join-Path $root 'src'
+if (-not $DebuggerProject) { $DebuggerProject = Join-Path $sourceRoot 'ZufyUIDebugger\ZufyUIDebugger.vcxproj' }
+$project = Join-Path $sourceRoot 'ZufyUI.vcxproj'
 
 # The .vcxproj configurations are Win32/x64; the solution calls Win32 "x86".
 $msbuildPlatform = if ($Platform -eq 'x86' -or $Platform -eq 'Win32') { 'Win32' } else { $Platform }
-# MSBuild's default Win32 output has no platform subdirectory.
-$outSubdir = if ($msbuildPlatform -eq 'Win32') { $Configuration } else { "$msbuildPlatform\$Configuration" }
+$artifactPlatform = if ($Platform -eq 'Win32') { 'x86' } else { $Platform }
+$demoDir = Join-Path $root "build\demo\$artifactPlatform\$Configuration"
+$debuggerDir = Join-Path $root "build\debugger\$artifactPlatform\$Configuration"
 
 . (Join-Path $PSScriptRoot 'vs_tools.ps1')
 try { $msbuild = Resolve-MSBuild $VsRoot }
@@ -91,24 +96,27 @@ foreach ($name in $KillProcesses) {
 }
 Write-Host '  done (silent when nothing was running)'
 
+$symbolArgs = if ($Configuration -eq 'Release') {
+    @('/p:DebugSymbols=false', '/p:DebugType=None', '/p:GenerateDebugInformation=false')
+} else {
+    @('/p:DebugSymbols=true', '/p:DebugType=ProgramDatabase', '/p:GenerateDebugInformation=true')
+}
 $msbArgs = @(
-    "/p:Configuration=$Configuration", "/p:Platform=$msbuildPlatform",
-    '/p:DebugSymbols=false', '/p:DebugType=None',
-    '/m', '/nologo', '/v:minimal'
-)
+    "/p:Configuration=$Configuration", "/p:Platform=$msbuildPlatform"
+) + $symbolArgs + @('/m', '/nologo', '/v:minimal')
 
 # ---------- 3. build ----------
 Step "3/4 build ZufyUI ($Configuration|$Platform)"
 & $msbuild $project @msbArgs
 if ($LASTEXITCODE -ne 0) { Bad "ZufyUI build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
-Ok "  -> $(Join-Path $root "$outSubdir\ZufyUI.exe")"
+Ok "  -> $(Join-Path $demoDir 'ZufyUI.exe')"
 
 if (-not $SkipDebugger) {
     if (Test-Path -LiteralPath $DebuggerProject) {
         Step "3b/4 build ZufyUIDebugger ($Configuration|$Platform) -- verify library changes here too"
         & $msbuild $DebuggerProject @msbArgs
         if ($LASTEXITCODE -ne 0) { Bad "ZufyUIDebugger build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
-        $dbgExe = Join-Path (Split-Path -Parent $DebuggerProject) "$outSubdir\ZufyUIDebugger.exe"
+        $dbgExe = Join-Path $debuggerDir 'ZufyUIDebugger.exe'
         Ok "  -> $dbgExe"
     }
     else {
@@ -120,7 +128,8 @@ if (-not $SkipDebugger) {
 $testExit = 0
 if (-not $SkipTests) {
     Step '4/4 ZufyUI self-test'
-    & (Join-Path $PSScriptRoot 'run_tests.ps1') -VsRoot $VsRoot -Platform $Platform
+    & (Join-Path $PSScriptRoot 'run_tests.ps1') -VsRoot $VsRoot -Platform $Platform `
+        -Configuration $Configuration -ForceRebuild:$ForceTestRebuild
     $testExit = $LASTEXITCODE
     if ($testExit -ne 0) { Bad "ZufyUI self-test failed (exit $testExit)." }
 }
@@ -129,5 +138,6 @@ else {
 }
 
 if ($testExit -ne 0) { exit $testExit }
-Ok "`nAll steps passed: build + self-test."
+$buildWatch.Stop()
+Ok "`nAll steps passed: build + self-test. ($([int]$buildWatch.Elapsed.TotalSeconds) s)"
 exit 0

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, "integration/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    timeout-minutes: 15
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Repository quality checks
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_repo.ps1
+      - name: Check committed patch whitespace
+        shell: powershell
+        run: |
+          $base = '${{ github.event.pull_request.base.sha }}'
+          if (-not $base) { $base = '${{ github.event.before }}' }
+          if ($base -and $base -notmatch '^0+$') {
+            git diff --check "$base...HEAD"
+          } else {
+            git diff --check HEAD~1 HEAD
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  build-and-test:
+    needs: quality
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, x86]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache compiled self-test
+        uses: actions/cache@v4
+        with:
+          path: temp\test-cache
+          key: zufyui-test-${{ runner.os }}-${{ matrix.platform }}-${{ hashFiles('src/include/**/*.h', 'src/include/**/*.hpp', 'src/include/**/*.hh', 'src/include/**/*.inl', 'src/include/**/*.ixx', 'src/tests/**/*.h', 'src/tests/**/*.cpp', 'tools/run_tests.ps1', 'tools/vs_tools.ps1') }}
+      - name: Build Release demo, debugger and run full self-test
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform ${{ matrix.platform }}

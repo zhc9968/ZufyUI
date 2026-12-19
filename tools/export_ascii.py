@@ -6,7 +6,7 @@ or non-ASCII comments. The exported tree is plain ASCII, has no BOM, and still
 keeps the runtime text by escaping non-ASCII string/char literals.
 
 Usage (from the repository root):
-    python tools/export_ascii.py                 # write dist/ascii
+    python tools/export_ascii.py                 # write temp/ascii
     python tools/export_ascii.py --force         # replace an existing export
     python tools/export_ascii.py --out <dir>
     python tools/export_ascii.py --strings ascii # unmapped text -> '?'
@@ -24,7 +24,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_OUT = os.path.join(ROOT, "dist", "ascii")
+DEFAULT_OUT = os.path.join(ROOT, "temp", "ascii")
 MARKER = ".ascii_export"
 
 # Typographic / symbol folding used in comments and Markdown.
@@ -48,26 +48,36 @@ PUNCT = {
 }
 
 SRC_CODE = [
-    "ZufyUI.h", "ZufyUIWidgets.h", "ZDataViewer.h", "ZufyUICharts.h",
-    "ZufyUIAcrylic.h", "ZufyUIImages.h", "ZufyUIIcons.h",
-    "ZufyUIWindowTool.h", "ZufyUIDragDrop.h", "ZufyUIDsl.h",
-    "ZufyUIHwndView.h", "ZufyUI.cpp", "pch.h", "pch.cpp", "resource.h",
+    "src/include/ZufyUI.h", "src/include/ZufyUIWidgets.h", "src/include/ZDataViewer.h",
+    "src/include/ZufyUICharts.h", "src/include/ZufyUIAcrylic.h", "src/include/ZufyUIFrameClock.h",
+    "src/include/ZufyUIStyle.h", "src/include/ZufyUIImages.h", "src/include/ZufyUIIcons.h",
+    "src/include/ZufyUIInput.h", "src/include/ZufyUIWindowTool.h", "src/include/ZufyUIHwndView.h",
+    "src/include/ZufyUIDragDrop.h", "src/include/ZufyUIDsl.h", "src/include/ZufyUIProfessional.h",
+    "src/include/ZufyUIDraw.h", "src/include/ZufyUIVector.h",
+    "src/demo/ZufyUI.cpp", "src/demo/pch.h", "src/demo/pch.cpp", "src/demo/resource.h",
 ]
 SRC_PROJECT = [
-    "ZufyUI.slnx", "ZufyUI.vcxproj", "ZufyUI.rc",
+    "src/ZufyUI.slnx", "src/ZufyUI.vcxproj", "src/demo/ZufyUI.rc",
 ]
-SRC_XML = ["ZufyUI.vcxproj.filters"]
+SRC_XML = ["src/ZufyUI.vcxproj.filters"]
 SRC_TOOLS = [
-    "tools/build.ps1", "tools/ensure_bom.ps1", "tools/run_tests.ps1",
+    "tools/build.ps1", "tools/check_repo.ps1", "tools/clean_build.ps1",
+    "tools/ensure_bom.ps1", "tools/configure_dumps.ps1", "tools/run_tests.ps1",
     "tools/vs_tools.ps1",
 ]
-SRC_TESTS = ["tests/zufyui_tests.cpp"]
+SRC_TESTS = [
+    "src/tests/test_pch.h", "src/tests/test_pch.cpp", "src/tests/test_harness.h",
+    "src/tests/modules/test_async.cpp", "src/tests/modules/test_controls.cpp",
+    "src/tests/modules/test_core_layout.cpp", "src/tests/modules/test_flyout.cpp",
+    "src/tests/modules/test_input_controls.cpp", "src/tests/modules/test_professional.cpp",
+    "src/tests/modules/test_signals.cpp", "src/tests/modules/test_style_safety.cpp",
+]
 SRC_DEBUGGER = [
-    "ZufyUIDebugger/pch.h", "ZufyUIDebugger/pch.cpp",
-    "ZufyUIDebugger/ZufyUIDebugger.cpp", "ZufyUIDebugger/ZufyUIDebugger.vcxproj",
+    "src/ZufyUIDebugger/pch.h", "src/ZufyUIDebugger/pch.cpp",
+    "src/ZufyUIDebugger/ZufyUIDebugger.cpp", "src/ZufyUIDebugger/ZufyUIDebugger.vcxproj",
 ]
 SRC_TEXT = ["LICENSE", ".gitattributes", ".gitignore"]
-SRC_BIN = ["small.ico", "ZufyUI.ico"]
+SRC_BIN = ["src/demo/small.ico", "src/demo/ZufyUI.ico"]
 DOC_EN = [
     ("CHANGELOG.en.md", "CHANGELOG.md"),
     ("docs/src/API.en.md", "docs/API.md"),
@@ -105,8 +115,8 @@ Same layout as the main repository:
 powershell -ExecutionPolicy Bypass -File tools/build.ps1
 ```
 
-Or open `ZufyUI.slnx` in Visual Studio. The export includes the in-repo
-`ZufyUIDebugger` project.
+Or open `src/ZufyUI.slnx` in Visual Studio. The export includes the in-repo
+`src/ZufyUIDebugger` project.
 
 ## Regenerate
 
@@ -261,6 +271,11 @@ def fold_plain(text, stats):
     return "".join(out)
 
 
+RAW_STRING_RE = re.compile(r'(u8|L|u|U)?R"')
+STRING_RE = re.compile(r'(u8|L|u|U)?"')
+CHAR_RE = re.compile(r"(L|u|U)'")
+
+
 def process_source(text, mapping, strings_mode, stats):
     out = []
     i = 0
@@ -288,7 +303,7 @@ def process_source(text, mapping, strings_mode, stats):
             continue
 
         # Raw string literal
-        m = re.match(r'(u8|L|u|U)?R"', text[i:])
+        m = RAW_STRING_RE.match(text, i)
         if m:
             prefix = m.group(1) or ""
             after = i + len(m.group(0))
@@ -314,7 +329,7 @@ def process_source(text, mapping, strings_mode, stats):
             continue
 
         # Normal string literal
-        m = re.match(r'(u8|L|u|U)?"', text[i:])
+        m = STRING_RE.match(text, i)
         if m:
             prefix = m.group(1) or ""
             head = m.group(0)
@@ -339,7 +354,7 @@ def process_source(text, mapping, strings_mode, stats):
             continue
 
         # Wide char literal (L'x', u'x', U'x'); digit separators are untouched.
-        m = re.match(r"(L|u|U)'", text[i:])
+        m = CHAR_RE.match(text, i)
         if m:
             prefix = m.group(1)
             head = m.group(0)
@@ -374,7 +389,7 @@ def process_source(text, mapping, strings_mode, stats):
 
 
 def read_version():
-    path = os.path.join(ROOT, "ZufyUI.h")
+    path = os.path.join(ROOT, "src", "include", "ZufyUI.h")
     try:
         with open(path, "r", encoding="utf-8-sig") as f:
             m = re.search(r'ZufyUI_VERSION_STRING\s+L"([^"]+)"', f.read())

@@ -24,7 +24,7 @@
 
 ### 崩溃现场与符号
 
-- 先看 `SystemDump` 中**时间最新的真实 dump**，不要拿旧 dump 的结论套新崩溃。
+- 先看当前可执行文件同目录下的 `SystemDump/`（即 `build/demo/<平台>/<配置>/SystemDump/`）中**时间最新的真实 dump**，不要拿旧 dump 的结论套新崩溃。Demo 自带本地 minidump 处理；在管理员 PowerShell 运行 `tools/configure_dumps.ps1` 可把 HKLM 的 WER LocalDumps 也指到同一目录，避免在仓库根目录生成重复转储。
 - Release 项目默认 `/DebugSymbols=false /DebugType=None`；目录里遗留的旧 `ZufyUI.pdb` 可能和当前 exe 不匹配。**绝不信任无匹配 PDB 的函数名**。
 - 需要精确源码定位时，用当前源码单独构建一份带 `/DEBUG:FULL` 的临时二进制与 PDB，确认 PE 的 Debug Directory、PDB GUID/时间戳确实匹配，再映射地址；也可用字节序列把旧现场映射到当前同构函数。只读反汇编可以，不能为了看符号改发布产物。
 - 常用命令：`cdb -z dump -c ".ecxr; kn 40; !analyze -v; q"`；优先看 `.ecxr`、调用栈、寄存器和可疑内存，不盲目遍历所有线程导致长时间卡顿。
@@ -116,8 +116,16 @@
   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests
   ```
   注意 build 脚本会停止正在运行的 `ZufyUI`/调试器进程。完整发布才跑默认 build（含 debugger 与完整自测），并在用户明确要求后推送。
+- **快速自测与工程门禁**：
+  - `tools/run_tests.ps1` 支持 `-Platform x64|x86`、`-Configuration Release|Debug`、`-Suite <名称或子串>`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`（并行运行测试）、`-BuildParallel`（并行编译模块，默认 `min(4, CPU)`）；只改某个领域时可先跑定向 suite，最终发布仍必须跑完整自测。
+  - 自测采用 `src/tests/test_pch.h` 共享 PCH + `src/tests/modules/test_*.cpp` 多模块独立 EXE：库/PCH 变更才重建共享 PCH，模块 `.cpp` 或 `test_harness.h` 变更只重建对应模块。编译缓存（PCH/OBJ/哈希）位于根目录 `temp\test-cache\<platform>\<configuration>`（已 gitignore）；测试 EXE 在 `build\tests\bin\<platform>\<configuration>`，Debug PDB 在 `build\tests\symbols\<platform>\<configuration>`，每次运行的逐模块 stdout/stderr 与编译日志在 `build\tests\logs\<platform>\<configuration>\<run-id>`，`summary.txt` 与 `latest.txt` 在 `build\tests\results\<platform>\<configuration>`，测试辅助程序预留 `build\tests\helpers`，不得覆盖旧日志；不要绕过哈希手工复用旧 EXE。`-BuildOnly` 只能报告“已编译”，不能报告“测试通过”。
+  - `tools/check_repo.ps1` 聚合 API 双语 parity、BOM、目录布局、PowerShell 纯 ASCII/语法解析、Python 工具语法、工作区 diff 检查和 `docs/site` 内部链接扫描（`-SkipDocs` 可临时跳过较慢的链接扫描）。
+  - `.github/workflows/ci.yml` 跑质量门禁及 x64/x86 Release 的 Demo、Debugger、完整自测；本地发布仍按四配置顺序跑完，CI 不能替代本地全矩阵验收。
+  - `tools/*.ps1` 必须保持纯 ASCII 且可被 Windows PowerShell 5.1 解析；`tools/check_repo.ps1` 会拦截非 ASCII 字符和语法错误。
+  - 需要彻底清理本机构建/缓存时使用 `powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp`；脚本只清空并重建仓库内 `build/` 与 `temp/`，会先确认 ZufyUI/调试器未运行并校验每个删除目标都在目标目录内。
+- **源码目录边界**：仓库根目录只保留标准元数据、`src/`、`build/`、`docs/` 以及独立的 `tools/` 脚本目录和 gitignore 的 `temp/` 缓存/临时目录。`src/include/` 保存真实公共头（外部包含路径统一加入 `src/include`）；`src/demo/` 保存 Gallery 的 `ZufyUI.cpp`、`pch.h`、`pch.cpp`、`resource.h`、`ZufyUI.rc` 与应用图标；`src/tests/`、`src/ZufyUIDebugger/` 以及 `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj` 全部位于 `src/`。`build/` 只允许分类目录：`demo/`（Demo EXE/PDB/SystemDump）、`debugger/`（Debugger EXE/PDB）、`obj/`（MSBuild 中间文件）、`tests/`（`bin/symbols/logs/results/helpers`）；不得把源码、旧实验目录、`final*`、`provider-test*` 或缓存塞进 `build/`。所有站点源、文档资产、`site.json` 与正式生成站 `docs/site/` 统一位于 `docs/`。脚本只放根目录 `tools/`，必须通过 `$PSScriptRoot` / 相对路径定位仓库，不写死工作区绝对路径。新增控件不得放仓库根目录；v2.2 模块实现放入 `src/include/ZufyUI/<模块>/`，公共聚合头保留在 `src/include/`。
 - **待办维护**：`TODO.md` 是官方权威待办，随主仓库跟踪和推送，不再放入 `.gitignore`。只保留当前真实未完成项和用户明确要求延后的项目；已完成或被用户明确拒绝的条目直接删除，拒绝理由沉淀到本文件。当前用户指定保留：FileExplorer 独立扩展、属性编辑抽象到所有视图；另记录延后的控件内部 Acrylic 与 Markdown 行内代码真实嵌入控件。
-- **正式静态站点产物**：`docs-site/` 是仓库内唯一权威站点生成目录，必须随文档改动一起提交、推送并纳入发布；以后所有站点构建结果都直接输出到这里，不再只保存在临时目录。gh-pages 从已提交的 `docs-site/` 同步，保证主分支与在线站点一致。
+- **正式静态站点产物**：`docs/site/` 是仓库内唯一权威站点生成目录，必须随文档改动一起提交、推送并纳入发布；以后所有站点构建结果都直接输出到这里，不再只保存在临时目录。gh-pages 从已提交的 `docs/site/` 同步，保证主分支与在线站点一致。
 
 ## 正式发布流程（用户明确要求发布后执行）
 
@@ -125,17 +133,18 @@
 
 1. **冻结范围与版本**
    - 必须先获得用户明确的发布授权；保留工作区内无关的用户改动，不覆盖、不重置。
-   - 检查 `ZufyUI.h` 的 `ZUFYUI_VERSION` / `ZUFYUI_VERSION_STRING` 为单一版本来源。
+   - 检查 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_MAJOR/MINOR/PATCH` 与 `ZufyUI_VERSION_STRING` 为单一版本来源。
    - 同步 `CHANGELOG.md` / `CHANGELOG.en.md`、`README.md` / `README.en.md`、`docs/src/API.md` / `docs/src/API.en.md` 的版本、摘要、API 变动与最近修复。
    - 最近改动若参考社区版，按上文规则在双语 README、文档站点独立“第三方贡献”一级大章节、双语 CHANGELOG 与 `THIRD_PARTY_NOTICES.md` 写出 **whrct22（gitee）**、社区地址、参考范围和感谢贡献。
 
 2. **发布前静态检查**
    ```powershell
+   powershell -ExecutionPolicy Bypass -File tools/check_repo.ps1
    python tools/check_api_parity.py
    powershell -ExecutionPolicy Bypass -File tools/ensure_bom.ps1 -Root . -Check
    git diff --check
    ```
-   中英文 API 代码块不一致时必须先补齐；同时确认 `SystemDump`、临时输出和构建产物没有被误加入待提交内容。
+   中英文 API 代码块不一致时必须先补齐；同时确认 `build/` 与 `temp/` 全部保持 ignored，且 `build/` 顶层仅有 `demo/debugger/obj/tests` 这些分类目录。
 
 3. **四配置完整构建 + Debugger + 完整自测**
    依次执行以下命令，不要并行（脚本会停止占用输出的进程）：
@@ -145,17 +154,17 @@
    powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x86
    powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Debug   -Platform x86
    ```
-   每个配置都必须完成：BOM 校验 → Demo 构建 → `ZufyUIDebugger` 构建 → 编译并实际运行完整 `tests/zufyui_tests.cpp`。记录每个配置的真实通过/失败数；任何配置失败都停止发布并定位，不能只跑 Release x64 就宣布通过。运行时间较长时分段向用户汇报。
+   每个配置都必须完成：BOM 校验 → Demo 构建 → `ZufyUIDebugger` 构建 → 编译并实际运行 `src/tests/modules/test_*.cpp` 全部模块测试。Demo 产物在 `build/demo/<平台>/<配置>/`，Debugger 在 `build/debugger/<平台>/<配置>/`，中间文件在 `build/obj/`；测试编译缓存在 `temp/test-cache/`，EXE/PDB/日志/结果/辅助程序分别位于 `build/tests/{bin,symbols,logs,results,helpers}/`。记录每个配置的真实通过/失败数；任何配置失败都停止发布并定位，不能只跑 Release x64 就宣布通过。运行时间较长时分段向用户汇报。
 
-   如果测试或 Demo 崩溃，先看 `SystemDump` 中本次最新的 dump，按本文件崩溃规则定位，禁止无证据归因于环境。
+   如果测试或 Demo 崩溃，先看 `build/demo/<平台>/<配置>/SystemDump/` 中本次最新的 dump，按本文件崩溃规则定位，禁止无证据归因于环境。
 
-4. **API 文档站点（固定输出到仓库内 `docs-site/`）**
-   - `tools/build_docs.py` 从 `ZufyUI.h` 读取版本，固定输出到仓库根目录的 `docs-site/`：
+4. **API 文档站点（固定输出到仓库内 `docs/site/`）**
+   - `tools/build_docs.py` 从 `src/include/ZufyUI.h` 读取版本，固定输出到 `docs/site/`：
      ```powershell
-     python tools/build_docs.py --out-dir docs-site --md2html C:\project\md2html\zufydocs.py
+     python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
      ```
-   - `docs-site/` 是权威站点产物，随文档源一起提交到主仓库并推送；不要只把最新站点留在临时目录。检查生成文件、导航分组与内部链接后再提交。
-   - gh-pages 只是 `docs-site/` 的远程部署副本：在临时 gh-pages 工作副本中同步已提交的 `docs-site/` 以及必要的 README/许可证说明，再提交并推送两个远端，确保在线页面与主仓库产物一致。
+   - `docs/site/` 是权威站点产物，随文档源一起提交到主仓库并推送；不要只把最新站点留在临时目录。检查生成文件、导航分组与内部链接后再提交。
+   - gh-pages 只是 `docs/site/` 的远程部署副本：在临时 gh-pages 工作副本中同步已提交的 `docs/site/` 以及必要的 README/许可证说明，再提交并推送两个远端，确保在线页面与主仓库产物一致。
 
 5. **本地提交与标签（仅在用户明确要求时）**
    - 检查 `git status` / `git diff --stat`，排除构建产物、dump、临时目录。

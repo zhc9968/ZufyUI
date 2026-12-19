@@ -75,7 +75,7 @@
       "items": [
         {
           "title": "README",
-          "description": "快速开始、功能总览、构建与项目结构。",
+          "description": "快速开始、功能总览、构建、工程目录与每个脚本的作用。",
           "source": "../README.md",
           "route": "readme/"
         },
@@ -185,7 +185,7 @@
           "items": [
             {
               "title": "README",
-              "description": "Quick start, feature overview, build steps, and project layout.",
+              "description": "Quick start, feature overview, build, engineering folders and every script's role.",
               "source": "../README.en.md",
               "route": "readme/"
             },

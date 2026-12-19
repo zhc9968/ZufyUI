@@ -1,0 +1,969 @@
+﻿// ============================================================================
+// src/tests/modules/test_controls.cpp -- control regressions, animation, layout hosts and platform behavior
+// Shares test_pch.h and test_harness.h with the other module test executables.
+// ============================================================================
+#include "test_pch.h"
+#include "test_harness.h"
+
+static void test_button_and_listview_regressions() {
+    Button b(L"x");
+    b.RefreshChildren();
+    CHECK(b.GetChildren().size() == 1);
+    CHECK(b.GetChildren()[0] == b.GetLabel().get());
+
+    auto inlineChild = std::make_shared<Label>(L"inline");
+    b.GetLabel()->AddChild(inlineChild);
+    b.GetLabel()->RefreshChildren();
+    CHECK(b.GetLabel()->GetChildren().size() == 1);
+    CHECK(b.GetLabel()->GetChildren()[0] == inlineChild.get());
+
+    auto content = std::make_shared<Label>(L"content");
+    b.SetContent(content);
+    b.RefreshChildren();
+    CHECK(b.GetChildren().size() == 1);
+    CHECK(b.GetChildren()[0] == content.get());
+
+    b.ClearContent();
+    b.RefreshChildren();
+    CHECK(b.GetChildren().size() == 1);
+    CHECK(b.GetChildren()[0] == b.GetLabel().get());
+
+    b.SetDropWriteBack(true);
+    CHECK(b.GetDropWriteBack());
+    b.SetDropOpenOnClick(true);
+    CHECK(b.GetDropOpenOnClick());
+    b.SetDropItems({ L"one", L"two" }, 1);
+    CHECK(b.GetDropSelectedIndex() == 1);
+    CHECK(b.GetText() == L"two");
+    CHECK(b.GetDropSelectedText() == L"two");
+
+    b.SetDropWriteBack(false);
+    b.SetDropOpenOnClick(false);
+    CHECK(!b.GetDropWriteBack());
+    CHECK(!b.GetDropOpenOnClick());
+    b.SetDropItems({ L"alpha", L"beta" }, 0);
+    CHECK(b.GetDropSelectedIndex() == 0);
+    CHECK(b.GetText() == L"two");   // no write-back
+    CHECK(b.GetDropSelectedText() == L"alpha");
+    b.SetDropWriteBack(true);
+    CHECK(b.GetText() == L"alpha");
+
+    Button split;
+    split.Arrange(Rect(0, 0, 120, 36));
+    split.SetDropItems({ L"A", L"B" });
+    int clicks = 0;
+    split.Clicked.connect([&clicks]() { ++clicks; });
+    split.OnMouseDown(10, 18);
+    split.OnMouseUp(10, 18);
+    CHECK(clicks == 1);                       // main button -> Clicked
+    split.OnMouseDown(110, 18);
+    split.OnMouseUp(110, 18);
+    CHECK(clicks == 1);                       // expand arrow -> no Clicked
+    split.SetDropOpenOnClick(false);
+    split.OnMouseDown(10, 18);
+    split.OnMouseUp(10, 18);
+    CHECK(clicks == 2);                       // main button still Clicked
+    split.OnMouseDown(110, 18);
+    split.OnMouseUp(110, 18);
+    CHECK(clicks == 2);                       // arrow never Clicked
+
+    ListView lv;
+    lv.SetItemHeight(0.0f);
+    CHECK(lv.GetItemHeight() >= 1.0f);
+    lv.SetItemHeight(-5.0f);
+    CHECK(lv.GetItemHeight() >= 1.0f);
+
+    SettingsList settings;
+    CHECK(settings.Measure(Size(FLT_MAX, FLT_MAX)).width >= SettingsList::DefaultWidth);
+}
+
+static void test_quick_patches() {
+    std::printf("Quick patches: selection / HBITMAP alpha\n");
+
+    {
+        ListView lv;
+        lv.AddItem(L"A");
+        lv.AddItem(L"B");
+        lv.AddItem(L"C");
+        lv.SetSelectionMode(ListView::SelectionMode::Multi);
+        lv.ToggleIndexSelection(0);
+        lv.ToggleIndexSelection(2);
+        auto sel = lv.GetSelectedIndices();
+        CHECK(sel.size() == 2);
+        CHECK(sel[0] == 0 && sel[1] == 2);
+        lv.SelectAll();
+        CHECK(lv.GetSelectedIndices().size() == 3);
+        lv.ClearMultiSelection();
+        CHECK(lv.GetSelectedIndices().empty());
+        CHECK(lv.IsMarqueeEnabled());
+        lv.SetMarqueeEnabled(false);
+        CHECK(!lv.IsMarqueeEnabled());
+    {
+        ListView lv;
+        lv.AddItem(L"A"); lv.AddItem(L"B"); lv.AddItem(L"C");
+        lv.SetSelectionMode(ListView::SelectionMode::Extended);
+        lv.SetSelectedIndex(1);
+        auto selected = lv.GetSelectedIndices();
+        CHECK(selected.size() == 1 && selected[0] == 1);
+        int multiSignals = 0;
+        lv.SelectionChangedMulti.connect([&](const std::vector<int>&) { ++multiSignals; });
+        lv.ToggleIndexSelection(2);
+        CHECK(multiSignals > 0);
+        lv.ClearSelection();
+        CHECK(lv.GetSelectedIndices().empty());
+    }
+
+    {
+        TableView tv;
+        tv.SetRowCount(2);
+        tv.SetColumnCount(2);
+        int cellSignals = 0;
+        tv.SelectionChangedCells.connect([&](const std::vector<std::pair<int, int>>&) { ++cellSignals; });
+        tv.SetSelectionMode(TableView::SelectionMode::Cell);
+        tv.SetCurrentCell(1, 1);
+        auto cells = tv.GetSelectedCells();
+        CHECK(cells.size() == 1 && cells[0].first == 1 && cells[0].second == 1);
+        tv.SelectAll();
+        CHECK(tv.GetSelectedCells().size() == 4);
+        CHECK(cellSignals > 0);
+        tv.ClearSelection();
+        CHECK(tv.GetSelectedCells().empty());
+        CHECK(cellSignals > 1);
+        tv.SelectRow(0);
+        auto rows = tv.GetSelectedRows();
+        CHECK(rows.size() == 1 && rows[0] == 0);
+    }
+
+    {
+        TreeView tv;
+        auto a = tv.AddRoot(L"A");
+        auto b = tv.AddRoot(L"B");
+        tv.SetSelectionMode(TreeView::SelectionMode::Multi);
+        tv.SetSelectedNode(a);
+        tv.SetSelectedNode(b);
+        auto nodes = tv.GetSelectedNodes();
+        CHECK(nodes.size() == 1);
+        CHECK(nodes[0] == b);
+    }
+
+    {
+        ListView lv;
+        lv.SetItemLabelProvider(1000, [](int i, Label& lb) {
+            lb.SetText(L"row " + std::to_wstring(i));
+            lb.SetIcon(Icon::Close);
+        });
+        lv.Measure(Size(300.0f, 120.0f));
+        lv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        lv.RefreshChildren();
+        bool listRich = false;
+        for (UIElement* e : lv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText().rfind(L"row ", 0) == 0) {
+                listRich = lb->GetIcon() == Icon::Close;
+                break;
+            }
+        }
+        CHECK(listRich);
+    }
+
+    {
+        TableView tv;
+        tv.SetCellLabelProvider(1000, 2, [](int r, int c, Label& lb) {
+            lb.SetText(L"cell " + std::to_wstring(r) + L"," + std::to_wstring(c));
+            lb.SetIcon(Icon::Close);
+        });
+        tv.Measure(Size(300.0f, 120.0f));
+        tv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        tv.RefreshChildren();
+        bool tableRich = false;
+        for (UIElement* e : tv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText().rfind(L"cell ", 0) == 0) {
+                tableRich = lb->GetIcon() == Icon::Close;
+                break;
+            }
+        }
+        CHECK(tableRich);
+    }
+
+    {
+        TreeView tv;
+        tv.SetColumnCount(1);
+        tv.AddRoot(L"raw");
+        tv.SetNodeLabelProvider([](const std::shared_ptr<TreeNode>&, int, Label& lb) {
+            lb.SetText(L"rich node");
+            lb.SetIcon(Icon::Close);
+        });
+        tv.Measure(Size(300.0f, 120.0f));
+        tv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        tv.RefreshChildren();
+        bool treeRich = false;
+        for (UIElement* e : tv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"rich node") {
+                treeRich = lb->GetIcon() == Icon::Close;
+                break;
+            }
+        }
+        CHECK(treeRich);
+    }
+
+    {
+        ListView lv;
+        int mode = 0;
+        lv.SetItemLabelProvider(100, [&mode](int i, Label& lb) {
+            lb.SetText(L"row " + std::to_wstring(i));
+            if (mode == 0) lb.SetIcon(Icon::Close);
+        });
+        lv.Measure(Size(300.0f, 120.0f));
+        lv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        lv.RefreshChildren();
+        bool icon0 = false;
+        for (UIElement* e : lv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"row 0") icon0 = lb->GetIcon() == Icon::Close;
+        }
+        CHECK(icon0);
+        mode = 1;
+        lv.NotifyChanged(0, 1);
+        lv.RefreshChildren();
+        bool iconCleared = false;
+        for (UIElement* e : lv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"row 0") iconCleared = lb->GetIcon() == Icon::None;
+        }
+        CHECK(iconCleared);
+    }
+
+    {
+        TableView tv;
+        int mode = 0;
+        tv.SetCellLabelProvider(20, 2, [&mode](int r, int c, Label& lb) {
+            lb.SetText(L"cell " + std::to_wstring(r) + L"," + std::to_wstring(c));
+            if (mode == 0) lb.SetIcon(Icon::Close);
+        });
+        tv.Measure(Size(300.0f, 120.0f));
+        tv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        tv.RefreshChildren();
+        bool icon0 = false;
+        for (UIElement* e : tv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"cell 0,0") icon0 = lb->GetIcon() == Icon::Close;
+        }
+        CHECK(icon0);
+        mode = 1;
+        tv.SetRowCount(20);
+        tv.RefreshChildren();
+        bool iconCleared = false;
+        for (UIElement* e : tv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"cell 0,0") iconCleared = lb->GetIcon() == Icon::None;
+        }
+        CHECK(iconCleared);
+    }
+
+    {
+        TreeView tv;
+        tv.SetColumnCount(1);
+        tv.AddRoot(L"raw");
+        int mode = 0;
+        tv.SetNodeLabelProvider([&mode](const std::shared_ptr<TreeNode>&, int, Label& lb) {
+            if (mode == 0) lb.SetIcon(Icon::Close);
+        });
+        tv.Measure(Size(300.0f, 120.0f));
+        tv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        tv.RefreshChildren();
+        bool icon0 = false;
+        for (UIElement* e : tv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"raw") icon0 = lb->GetIcon() == Icon::Close;
+        }
+        CHECK(icon0);
+        mode = 1;
+        tv.RefreshNodeLabels();
+        tv.RefreshChildren();
+        bool iconCleared = false;
+        for (UIElement* e : tv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->GetText() == L"raw") iconCleared = lb->GetIcon() == Icon::None;
+        }
+        CHECK(iconCleared);
+    }
+
+    {
+        TreeView tv;
+        auto root = tv.AddRoot(L"lazy-root");
+        int loads = 0;
+        tv.SetLazyLoader([&](std::shared_ptr<TreeNode> node) {
+            if (++loads == 1) tv.AddChild(node, L"lazy-child");
+        });
+        tv.ExpandNode(root, true);
+        CHECK(loads == 1);
+        CHECK(tv.GetVisibleNodes().size() == 2);
+    }
+
+    {
+        TreeView tv;
+        tv.SetExpandAnimationDuration(0.2f);
+        auto root = tv.AddRoot(L"animated-root");
+        auto first = tv.AddChild(root, L"first-child");
+        tv.AddChild(root, L"second-child");
+        tv.Measure(Size(300.0f, 200.0f));
+        tv.Arrange(Rect(0.0f, 0.0f, 300.0f, 200.0f));
+        tv.RefreshChildren();
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetVisibleNodeCount() == 1);
+
+        tv.ExpandNode(root, true);
+        CHECK(tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 0.0f);
+        CHECK(tv.GetVisibleNodeCount() == 3);
+        CHECK(tv.GetNodeAtY(0.0f + TreeView::DefaultHeaderHeight + 2.0f) == root);
+        tv.UpdateAnimation(0.1f);
+        const float opening = tv.GetNodeExpandProgress(root);
+        CHECK(opening > 0.2f && opening < 0.8f);
+        CHECK(tv.GetNodeAtY(TreeView::DefaultHeaderHeight + 26.0f) == first);
+        tv.RefreshChildren();
+        tv.UpdateAnimation(0.2f);
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 1.0f);
+        CHECK(tv.GetVisibleNodeCount() == 3);
+
+        tv.ExpandNode(root, false);
+        CHECK(tv.HasActiveExpandAnimation() && tv.GetVisibleNodeCount() == 3);
+        tv.UpdateAnimation(0.1f);
+        const float closing = tv.GetNodeExpandProgress(root);
+        CHECK(closing > 0.2f && closing < 0.8f);
+        CHECK(tv.GetNodeAtY(TreeView::DefaultHeaderHeight + 26.0f) == first);
+        tv.UpdateAnimation(0.2f);
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 0.0f);
+        CHECK(tv.GetVisibleNodeCount() == 1);
+
+        tv.SetExpandAnimationDuration(0.0f);
+        tv.ExpandNode(root, true);
+        CHECK(!tv.HasActiveExpandAnimation() && tv.GetNodeExpandProgress(root) == 1.0f);
+        CHECK(tv.GetVisibleNodeCount() == 3);
+    }
+
+    {
+        Label lb(L"0123456789");
+        const Size natural = lb.Measure(Size(FLT_MAX, FLT_MAX));
+        lb.SetWidth(natural.width - 0.2f);
+        lb.Measure(Size(natural.width, natural.height));
+        lb.Arrange(Rect(0.0f, 0.0f, natural.width - 0.2f, natural.height));
+        CHECK(lb.GetToolTip().empty());
+    }
+
+    {
+        Label lb;
+        LabelRun r1; r1.text = L"red"; r1.color = Color::FromArgb(255, 255, 0, 0);
+        LabelRun r2; r2.text = L"blue"; r2.color = Color::FromArgb(255, 0, 0, 255);
+        lb.SetRichText({ r1, r2 });
+        CHECK(lb.HasRichText());
+        CHECK(lb.GetText() == L"redblue");
+        CHECK(lb.GetRichTextClip() == Label::RichTextClip::Clip);
+        lb.SetRichTextClip(Label::RichTextClip::Ellipsis);
+        CHECK(lb.GetRichTextClip() == Label::RichTextClip::Ellipsis);
+        lb.SetRichTextClip(Label::RichTextClip::None);
+        CHECK(lb.GetRichTextClip() == Label::RichTextClip::None);
+        CHECK(lb.Measure(Size(500.0f, 100.0f)).width > 0.0f);
+        lb.SetText(L"plain");
+        CHECK(!lb.HasRichText());
+        CHECK(lb.GetText() == L"plain");
+    }
+
+    {
+        ListView lv;
+        lv.SetItemLabelProvider(10, [](int i, Label& lb) {
+            LabelRun a; a.text = L"row "; a.color = Color::FromArgb(255, 255, 0, 0);
+            LabelRun b; b.text = std::to_wstring(i); b.color = Color::FromArgb(255, 0, 0, 255);
+            lb.SetRichText({ a, b });
+            lb.SetIcon(Icon::Close);
+        });
+        lv.Measure(Size(300.0f, 120.0f));
+        lv.Arrange(Rect(0, 0, 300.0f, 120.0f));
+        lv.RefreshChildren();
+        bool rich = false;
+        for (UIElement* e : lv.GetChildren()) {
+            auto* lb = dynamic_cast<Label*>(e);
+            if (lb && lb->HasRichText() && lb->GetText() == L"row 0") rich = lb->GetIcon() == Icon::Close;
+        }
+        CHECK(rich);
+    }
+
+    }
+
+    {
+        BITMAPINFO bi = {};
+        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bi.bmiHeader.biWidth = 2;
+        bi.bmiHeader.biHeight = -1;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HDC dc = GetDC(nullptr);
+        HBITMAP hbmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (dc) ReleaseDC(nullptr, dc);
+        CHECK(hbmp != nullptr && bits != nullptr);
+        if (hbmp && bits) {
+            BYTE* px = static_cast<BYTE*>(bits);
+            px[0] = 50; px[1] = 100; px[2] = 200; px[3] = 128;
+            px[4] = 10; px[5] = 20;  px[6] = 30;  px[7] = 255;
+            auto img = Image::FromHBITMAP(hbmp, false);
+            CHECK(img && !img->IsNull());
+            std::vector<BYTE> out;
+            int w = 0, h = 0;
+            CHECK(img && img->CopyPixelsBgra(out, w, h));
+            CHECK(w == 2 && h == 1);
+            if (out.size() >= 8) {
+                CHECK(out[3] == 128);
+                CHECK(out[7] == 255);
+                CHECK(abs((int)out[0] - 50) <= 1);
+                CHECK(abs((int)out[1] - 100) <= 1);
+                CHECK(abs((int)out[2] - 200) <= 1);
+            }
+            DeleteObject(hbmp);
+        }
+    }
+}
+
+
+
+
+static void test_overlay_and_card_hover() {
+    {
+        Window w;
+        auto combo = std::make_shared<ComboBox>();
+        combo->SetItems({ L"one", L"two", L"three" });
+        auto card = std::make_shared<Card>();
+        card->SetHeight(100.0f);
+        auto col = std::make_shared<ColumnBox>();
+        col->AddChild(combo);
+        col->AddChild(card);
+        w.SetRootLayout(col);
+        col->Measure(Size(240.0f, 240.0f));
+        col->Arrange(Rect(0.0f, 0.0f, 240.0f, 240.0f));
+        col->RefreshChildren();
+        combo->Expand();
+        combo->UpdateAnimation(1.0f);
+        CHECK(combo->IsExpanded());
+        CHECK(combo->HitTestOverlay(10.0f, 40.0f) == combo.get());
+        CHECK(w.HitTestElementDIP(10.0f, 40.0f) == combo.get());
+    }
+    {
+        Card card;
+        card.OnMouseEnter();
+        card.UpdateAnimation(0.1f);
+        CHECK(!card.HasActiveAnimation());
+        ApplyThemeToWidgetTree(&card, Theme::Dark());
+        CHECK(!card.IsHoverAnimationEnabled());
+        card.OnMouseEnter();
+        card.UpdateAnimation(0.1f);
+        CHECK(!card.HasActiveAnimation());
+        card.SetHoverAnimationEnabled(true);
+        card.UpdateAnimation(0.1f);
+        CHECK(card.HasActiveAnimation());
+    }
+}
+
+static void test_tableview_column_resize() {
+    TableView tv;
+    tv.SetColumnCount(3);
+    tv.SetRowCount(2);
+    tv.SetColumnWidth(0, 100.0f);
+    tv.SetColumnWidth(1, 80.0f);
+    tv.SetColumnWidth(2, 120.0f);
+    tv.Measure(Size(400.0f, 200.0f));
+    tv.Arrange(Rect(0.0f, 0.0f, 400.0f, 200.0f));
+    tv.OnMouseDown(100.0f, 10.0f);
+    tv.OnMouseMove(160.0f, 10.0f);
+    CHECK(tv.GetColumnWidth(0) == 160.0f);
+    tv.OnMouseUp(160.0f, 10.0f);
+    tv.Measure(Size(400.0f, 200.0f));
+    tv.Arrange(Rect(0.0f, 0.0f, 400.0f, 200.0f));
+    CHECK(tv.GetColumnWidth(0) == 160.0f);
+}
+
+static void test_file_lock_dialog_layout() {
+    auto makeRoot = [] {
+        auto root = std::make_shared<ColumnBox>();
+        root->SetMargin(Thickness(18, 16, 18, 16));
+        root->SetSpacing(10.0f);
+        auto path = std::make_shared<Label>(L"C:\\temp\\locked.bin");
+        path->SetTextOverflow(Label::TextOverflow::Ellipsis);
+        root->AddChild(path);
+        auto status = std::make_shared<Label>(L"full-system handle scan: 2 processes / 3 handles / Restart Manager checked / delete probe: sharing violation");
+        status->SetTextOverflow(Label::TextOverflow::Wrap);
+        status->SetMaxLines(3);
+        root->AddChild(status);
+        auto list = std::make_shared<ListView>();
+        list->SetFillHeight(true);
+        list->SetItemHeight(28.0f);
+        root->AddChild(list);
+        auto selection = std::make_shared<Label>(L"selected: explorer.exe PID 1234, 2 handles");
+        root->AddChild(selection);
+        auto actions = std::make_shared<RowBox>();
+        actions->SetHeight(30.0f);
+        root->AddChild(actions);
+        return root;
+    };
+    for (float width : { 620.0f, 760.0f, 1200.0f, 1400.0f, 2000.0f }) {
+        auto root = makeRoot();
+        root->Measure(Size(width, 520.0f));
+        root->Arrange(Rect(18.0f, 16.0f, width, 488.0f));
+        root->RefreshChildren();
+        const auto& kids = root->GetChildren();
+        std::printf("lock status width=%g h=%g\n", width, kids[1]->GetArrangedRect().height);
+    }
+    {
+        // Wrapped labels must get the height for the final Arrange width, not a stale
+        // Measure width from the previous window size.
+        auto root = makeRoot();
+        root->Measure(Size(1200.0f, 520.0f));
+        root->Arrange(Rect(18.0f, 16.0f, 620.0f, 488.0f));
+        root->RefreshChildren();
+        const auto& kids = root->GetChildren();
+        CHECK(kids[1]->GetArrangedRect().height > 30.0f);
+        CHECK(kids[3]->GetArrangedRect().y >=
+              kids[2]->GetArrangedRect().y + kids[2]->GetArrangedRect().height);
+    }
+    for (float height : { 300.0f, 400.0f, 520.0f, 1000.0f }) {
+        auto root = makeRoot();
+        root->Measure(Size(760.0f, height));
+        root->Arrange(Rect(18.0f, 16.0f, 760.0f, height - 32.0f));
+        root->RefreshChildren();
+        const auto& kids = root->GetChildren();
+        std::printf("lock dialog h=%g path=%g..%g status=%g..%g list=%g..%g sel=%g..%g act=%g..%g\n",
+            height,
+            kids[0]->GetArrangedRect().y, kids[0]->GetArrangedRect().y + kids[0]->GetArrangedRect().height,
+            kids[1]->GetArrangedRect().y, kids[1]->GetArrangedRect().y + kids[1]->GetArrangedRect().height,
+            kids[2]->GetArrangedRect().y, kids[2]->GetArrangedRect().y + kids[2]->GetArrangedRect().height,
+            kids[3]->GetArrangedRect().y, kids[3]->GetArrangedRect().y + kids[3]->GetArrangedRect().height,
+            kids[4]->GetArrangedRect().y, kids[4]->GetArrangedRect().y + kids[4]->GetArrangedRect().height);
+        CHECK(kids[1]->GetArrangedRect().height > 0.0f);
+        CHECK(kids[3]->GetArrangedRect().y >=
+              kids[2]->GetArrangedRect().y + kids[2]->GetArrangedRect().height);
+    }
+}
+
+static void test_menu_rows_api() {
+    Menu menu;
+    auto a = Menu::MakeItem(L"A", []() {});
+    a->SetGlyphIcon(Icon::Add, 18.0f);
+    auto b = Menu::MakeItem(L"B", []() {});
+    b->danger = true;
+    b->enabled = false;
+    MenuRowOptions options;
+    options.columns = 2;
+    options.layout = MenuRowLayout::IconTop;
+    options.width = MenuRowWidth::ContentFit;
+    menu.AddRow({ a, b }, options);
+    menu.AddRow({}, options);
+    CHECK(menu.items.size() == 1);
+    CHECK(menu.items[0]->type == MenuItem::Type::Row);
+    CHECK(menu.items[0]->children.size() == 2);
+    CHECK(menu.items[0]->children[0] == a);
+    CHECK(menu.items[0]->children[0]->icon != nullptr);
+    CHECK(menu.items[0]->rowOptions.columns == 2);
+    CHECK(menu.items[0]->rowOptions.layout == MenuRowLayout::IconTop);
+    CHECK(menu.items[0]->rowOptions.width == MenuRowWidth::ContentFit);
+    CHECK(menu.items[0]->children[1]->danger);
+    CHECK(!menu.items[0]->children[1]->enabled);
+}
+
+static void test_combo_dropdown_geometry() {
+    ComboBox longCombo;
+    longCombo.SetWidth(180.0f);
+    longCombo.SetMaxPopupWidth(240.0f);
+    longCombo.SetItems({
+        L"这是一个非常非常长的下拉文本，用于验证收起态不会把整个控件和页面一起撑出视口",
+        L"第二项" });
+    const Size longSize = longCombo.Measure(Size(200.0f, 32.0f));
+    CHECK(longSize.width <= 200.0f + 0.001f);
+    longCombo.InvalidateLayout();
+    CHECK(std::fabs(longCombo.Measure(Size(FLT_MAX, 32.0f)).width - 180.0f) < 0.001f);
+    longCombo.SetAutoSizeToContent(true);
+    CHECK(longCombo.Measure(Size(FLT_MAX, 32.0f)).width > 180.0f);
+    CHECK(longCombo.ListWidth() <= 240.0f + 0.001f);
+
+    ComboBox combo;
+    combo.SetItems({ L"0", L"1", L"2", L"3", L"4", L"5", L"6", L"7" });
+    combo.SetListItemHeight(20.0f);
+    combo.SetMaxVisibleItems(5);
+    combo.Measure(Size(160.0f, 32.0f));
+    combo.Arrange(Rect(10.0f, 20.0f, 160.0f, 32.0f));
+    combo.SetSelectedIndex(-1);
+
+    combo.OnKeyDown(VK_F4, 0);   // programmatic open without the click-to-open guard
+    CHECK(combo.IsExpanded());
+    CHECK(!combo.IsPointInExpandedList(12.0f, 54.0f));   // animation has not opened a hit area yet
+    combo.UpdateAnimation(0.05f);
+    CHECK(combo.IsPointInExpandedList(12.0f, 54.0f));    // hit area follows the drawn height
+    CHECK(!combo.IsPointInExpandedList(12.0f, 90.0f));   // not the full target height yet
+
+    combo.UpdateAnimation(1.0f);
+    CHECK(combo.IsPointInExpandedList(12.0f, 150.0f));
+    CHECK(!combo.IsPointInExpandedList(12.0f, 153.0f));
+    combo.OnMouseDown(12.0f, 54.0f);
+    combo.OnMouseUp(12.0f, 54.0f);
+    CHECK(combo.GetSelectedIndex() == 0);
+
+    combo.Expand();
+    combo.UpdateAnimation(1.0f);
+    combo.SetMaxVisibleItems(3);
+    CHECK(combo.IsPointInExpandedList(12.0f, 110.0f));
+    CHECK(!combo.IsPointInExpandedList(12.0f, 113.0f));
+
+    combo.SetEnabled(false);
+    CHECK(!combo.IsPointInExpandedList(12.0f, 54.0f));
+    combo.SetEnabled(true);
+    combo.SetVisible(false);
+    CHECK(!combo.IsExpanded());
+    combo.SetVisible(true);
+    combo.Expand();
+    combo.UpdateAnimation(1.0f);
+    combo.ClearItems();
+    CHECK(!combo.IsExpanded());
+    CHECK(!combo.IsPointInExpandedList(12.0f, 54.0f));
+}
+
+static void test_pagehost_animation() {
+    PageHost host;
+    auto a = std::make_shared<Page>();
+    auto b = std::make_shared<Page>();
+    host.AddPage(a);
+    host.AddPage(b);
+    host.SetAnimationDuration(1.0f);
+    host.SetTransitionDirection(PageHost::TransitionDirection::Left);
+    host.SetTransitionEasing(PageHost::TransitionEasing::EaseOut);
+    host.Measure(Size(400.0f, 300.0f));
+    host.Arrange(Rect(0.0f, 0.0f, 400.0f, 300.0f));
+    host.SetCurrentIndexInstant(0);
+    host.NavigateTo(1);
+    host.UpdateAnimation(0.5f);
+    // At EaseOut 0.5s the incoming page is visually at x=50; x=10 must
+    // still hit the outgoing page, not the incoming page's original rect.
+    CHECK(host.HitTest(10.0f, 10.0f) == a.get());
+    host.NavigateTo(0);
+    host.UpdateAnimation(0.1f);
+    CHECK(host.GetPageCount() == 2);
+    host.RemovePage(0);
+    CHECK(host.GetPageCount() == 1);
+    CHECK(host.GetCurrentIndex() == 0);
+    host.UpdateAnimation(0.2f);
+    CHECK(host.GetCurrentIndex() == 0);
+}
+
+static void test_animation_primitives() {
+    FloatAnimation to;
+    to.Snap(0.0f);
+    CHECK(to.To(10.0f, 1.0f, Easing::EaseOut));
+    CHECK(to.Active());
+    CHECK(to.Update(0.5f));
+    CHECK(to.Value() > 0.0f && to.Value() < 10.0f);
+    CHECK(to.Update(0.5f));                  // final frame still reports moved
+    CHECK(to.Value() == 10.0f);
+    CHECK(!to.Active());
+    CHECK(!to.Update(0.016f));
+
+    FloatAnimation same;
+    same.Snap(0.0f);
+    same.To(1.0f, 1.0f);
+    same.Update(0.2f);
+    CHECK(!same.To(1.0f, 1.0f));             // same target while active -> no restart
+
+    FloatAnimation spring;
+    spring.Snap(0.0f);
+    spring.Spring(1.0f, 12.0f, 0.001f);
+    float prev = 0.0f;
+    bool monotonic = true;
+    for (int i = 0; i < 300 && spring.Active(); ++i) {
+        spring.Update(1.0f / 60.0f);
+        if (spring.Value() < prev) monotonic = false;
+        prev = spring.Value();
+    }
+    CHECK(!spring.Active());
+    CHECK(spring.Value() == 1.0f);
+    CHECK(monotonic);
+
+    FloatAnimation retarget;
+    retarget.Snap(0.0f);
+    retarget.Spring(1.0f, 12.0f, 0.001f);
+    for (int i = 0; i < 5; ++i) retarget.Update(1.0f / 60.0f);
+    float before = retarget.Value();
+    retarget.Spring(0.0f, 12.0f, 0.001f);
+    retarget.Update(1.0f / 60.0f);
+    CHECK(retarget.Value() <= before + 1e-5f);
+    CHECK(retarget.Value() >= 0.0f);
+
+    ColorAnimation color;
+    color.Snap(Color(0, 0, 0, 1));
+    CHECK(color.To(Color(1, 1, 1, 1), 0.1f, Easing::Linear));
+    color.Update(0.05f);
+    CHECK(color.Value().r > 0.4f && color.Value().r < 0.6f);
+    color.Update(0.05f);
+    CHECK(color.Value().r == 1.0f);
+
+    AnimationGroup group;
+    FloatAnimation a, b;
+    group.Add(&a); group.Add(&b); group.Add(&a);
+    CHECK(group.Size() == 2);
+    a.To(1.0f, 1.0f);
+    b.Spring(1.0f);
+    CHECK(group.Active());
+    CHECK(group.Update(0.5f));
+    group.Update(2.0f);
+    CHECK(!group.Active());
+}
+
+static void test_drawer() {
+    std::printf("Drawer 抽屉\n");
+
+    {
+        Drawer d;
+        auto content = std::make_shared<Label>(L"content");
+        auto panel = std::make_shared<Label>(L"panel");
+        d.SetContent(content);
+        d.SetPanel(panel);
+        d.SetPanelSize(200.0f);
+        d.Arrange(Rect(0, 0, 800, 600));
+        CHECK(content->GetArrangedRect().width == 800.0f);
+
+        int opened = 0, closed = 0, changes = 0;
+        d.Opened.connect([&]() { ++opened; });
+        d.Closed.connect([&]() { ++closed; });
+        d.OpenChanged.connect([&](bool) { ++changes; });
+
+        d.Open();
+        CHECK(d.IsOpen());
+        CHECK(d.IsAnimating());
+        CHECK(changes == 1);
+        CHECK(opened == 0);
+        d.UpdateAnimation(1.0f);
+        CHECK(d.GetOpenProgress() == 1.0f);
+        CHECK(!d.IsAnimating());
+        CHECK(opened == 1);
+        CHECK(content->GetArrangedRect().width == 800.0f);   // Overlay keeps content full
+        CHECK(panel->GetArrangedRect().width == 168.0f);     // default 16px panel padding
+        CHECK(panel->GetArrangedRect().x == 16.0f);
+
+        d.Close();
+        CHECK(!d.IsOpen());
+        d.UpdateAnimation(1.0f);
+        CHECK(closed == 1);
+        CHECK(content->GetArrangedRect().width == 800.0f);
+        CHECK(changes == 2);
+    }
+
+    {
+        Drawer d;
+        auto content = std::make_shared<Label>(L"content");
+        auto panel = std::make_shared<Label>(L"panel");
+        d.SetContent(content);
+        d.SetPanel(panel);
+        d.SetMode(DrawerMode::Push);
+        d.SetPanelSize(200.0f);
+        d.Arrange(Rect(0, 0, 800, 600));
+        d.SetOpen(true, false);
+        CHECK(content->GetArrangedRect().x == 200.0f);        // left Push shifts content right
+        CHECK(content->GetArrangedRect().width == 600.0f);
+        CHECK(panel->GetArrangedRect().width == 168.0f);
+
+        d.SetSide(DrawerSide::Right);
+        CHECK(content->GetArrangedRect().x == 0.0f);
+        CHECK(panel->GetArrangedRect().x == 616.0f);
+        d.SetSide(DrawerSide::Top);
+        CHECK(content->GetArrangedRect().y == 200.0f);        // top Push shifts content down
+        CHECK(content->GetArrangedRect().height == 400.0f);
+        CHECK(panel->GetArrangedRect().height == 168.0f);
+        d.SetSide(DrawerSide::Bottom);
+        CHECK(content->GetArrangedRect().y == 0.0f);
+        CHECK(content->GetArrangedRect().height == 400.0f);
+        CHECK(panel->GetArrangedRect().height == 168.0f);
+    }
+
+    {
+        Drawer d;
+        auto content = std::make_shared<ColumnBox>();
+        auto child = std::make_shared<Label>(L"child");
+        content->AddChild(child);
+        d.SetContent(content);
+        d.SetMode(DrawerMode::Push);
+        d.SetPanelSize(200.0f);
+        d.Measure(Size(800, 600));
+        d.Arrange(Rect(0, 0, 800, 600));
+        d.SetOpen(true, false);
+        d.Measure(Size(800, 600));
+        d.Arrange(Rect(0, 0, 800, 600));
+
+        d.Close();
+        d.UpdateAnimation(1.0f);
+        CHECK(content->NeedsLayout());
+        CHECK(child->NeedsLayout());
+        d.Measure(Size(800, 600));
+        d.Arrange(Rect(0, 0, 800, 600));
+        CHECK(child->GetArrangedRect().width == 800.0f);
+    }
+
+    {
+        Drawer d;
+        auto content = std::make_shared<Label>(L"content");
+        d.SetContent(content);
+        d.SetMode(DrawerMode::Permanent);
+        d.SetPanelSize(200.0f);
+        d.Arrange(Rect(0, 0, 800, 600));
+        CHECK(d.IsOpen());
+        CHECK(d.GetOpenProgress() == 1.0f);
+        CHECK(content->GetArrangedRect().x == 200.0f);
+        CHECK(content->GetArrangedRect().width == 600.0f);    // permanent reserves panel width
+        d.SetSide(DrawerSide::Left);
+        d.SetPanel(std::make_shared<Label>(L"side"));
+        d.Arrange(Rect(0, 0, 800, 600));
+        CHECK(content->GetArrangedRect().width == 600.0f);
+        d.Close();
+        CHECK(d.IsOpen());
+    }
+
+    {
+        Drawer d;
+        auto content = std::make_shared<Label>(L"content");
+        auto panel = std::make_shared<Label>(L"panel");
+        d.SetContent(content);
+        d.SetPanel(panel);
+        d.SetPanelSize(200.0f);
+        d.Arrange(Rect(0, 0, 800, 600));
+        d.Open();
+        d.UpdateAnimation(1.0f);
+        UIElement* scrim = d.HitTest(500.0f, 100.0f);
+        CHECK(scrim != nullptr);
+        CHECK(scrim != content.get());
+        scrim->OnMouseDown(500.0f, 100.0f);
+        CHECK(!d.IsOpen());
+        d.UpdateAnimation(1.0f);
+
+        d.SetModal(false);
+        d.Open();
+        d.UpdateAnimation(1.0f);
+        CHECK(d.HitTest(500.0f, 100.0f) == content.get());
+    }
+
+    {
+        auto drawer = d::ZDrawer(d::ZLbl(L"content"), d::ZLbl(L"panel"));
+        CHECK(drawer->GetContent() != nullptr);
+        CHECK(drawer->GetPanel() != nullptr);
+    }
+}
+
+static void test_button_animations() {
+    Button b;
+    b.OnMouseEnter();
+    b.UpdateAnimation(0.2f);
+    CHECK(b.DebugAnimationProgress() == 1.0f);
+    b.OnMouseLeave();
+    b.UpdateAnimation(0.2f);
+    CHECK(b.DebugAnimationProgress() == 0.0f);
+    CHECK(!b.HasActiveAnimation());
+}
+
+static void test_backdrop_defaults() {
+    Window w;
+    CHECK(w.GetDisplayAffinity() == Window::DisplayAffinity::Allow);
+    CHECK(w.SetDisplayAffinity(Window::DisplayAffinity::ExcludeFromCapture));
+    CHECK(w.GetDisplayAffinity() == Window::DisplayAffinity::ExcludeFromCapture);
+    CHECK(!w.IsDisplayAffinityApplied());   // no HWND yet: cached for Create
+    CHECK(!w.SetFullscreen(true));          // fullscreen requires a created HWND
+    CHECK(!w.IsFullscreen());
+    w.SetBackdrop(Backdrop::Acrylic);
+    CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0);
+    w.SetBackdrop(Backdrop::Mica);
+    CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0);
+    w.SetBackdrop(Backdrop::None);
+    CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0xFF);
+    w.SetBackdrop(Backdrop::Acrylic, 0x80FFFFFF);
+    CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0x80);
+    w.SetBackdrop(Backdrop::Mica);
+    CHECK(((w.GetBackdropColor() >> 24) & 0xFF) == 0x80);
+}
+
+static void test_window_platform_features() {
+    Window w;
+    if (!w.Create(320, 200, L"window-platform-test")) {
+        std::printf("窗口平台功能：当前桌面不支持隐藏 HWND，跳过\n");
+        return;
+    }
+    auto titleBar = std::make_shared<Label>(L"test-title");
+    w.SetCustomTitleBar(titleBar);
+    CHECK(w.IsTitleBarVisible());
+    CHECK(w.SetDisplayAffinity(Window::DisplayAffinity::Allow));
+    CHECK(w.IsDisplayAffinityApplied());
+    if (w.SetDisplayAffinity(Window::DisplayAffinity::ExcludeFromCapture))
+        CHECK(w.IsDisplayAffinityApplied());
+    else
+        std::printf("窗口截屏保护：当前系统/后端不支持 WDA_EXCLUDEFROMCAPTURE\n");
+    CHECK(w.SetDisplayAffinity(Window::DisplayAffinity::Allow));
+
+    const LONG_PTR originalStyle = (LONG_PTR)w.GetStyle();
+    CHECK(w.EnterFullscreen());
+    CHECK(w.IsFullscreen());
+    CHECK((w.GetStyle() & WS_POPUP) != 0);
+    CHECK(!w.IsTitleBarVisible());
+    CHECK(w.ExitFullscreen());
+    CHECK(!w.IsFullscreen());
+    CHECK((LONG_PTR)w.GetStyle() == originalStyle);
+    CHECK(w.IsTitleBarVisible());
+
+    auto root = std::make_shared<ColumnBox>();
+    auto focusButton = std::make_shared<Button>(L"focus");
+    root->AddChild(focusButton);
+    w.SetRootLayout(root);
+    w.FocusElement(focusButton.get());
+    CHECK(w.GetFocusedElement() == focusButton.get());
+    focusButton->SetVisible(false);
+    CHECK(w.GetFocusedElement() == nullptr);
+    focusButton->SetVisible(true);
+    focusButton->SetEnabled(false);
+    w.FocusElement(focusButton.get());
+    CHECK(w.GetFocusedElement() == nullptr);
+
+    auto pageHost = std::make_shared<PageHost>();
+    auto firstPage = std::make_shared<Page>();
+    auto secondPage = std::make_shared<Page>();
+    auto firstColumn = std::make_shared<ColumnBox>();
+    auto secondColumn = std::make_shared<ColumnBox>();
+    auto firstFocus = std::make_shared<Button>(L"first");
+    auto secondFocus = std::make_shared<Button>(L"second");
+    firstColumn->AddChild(firstFocus);
+    secondColumn->AddChild(secondFocus);
+    firstPage->SetContent(firstColumn);
+    secondPage->SetContent(secondColumn);
+    pageHost->AddPage(firstPage);
+    pageHost->AddPage(secondPage);
+    auto pageRoot = std::make_shared<ColumnBox>();
+    pageRoot->AddChild(pageHost);
+    w.SetRootLayout(pageRoot);
+    w.FocusElement(firstFocus.get());
+    CHECK(w.GetFocusedElement() == firstFocus.get());
+    pageHost->SetCurrentIndexInstant(1);
+    CHECK(w.GetFocusedElement() == nullptr);
+    w.FocusElement(secondFocus.get());
+    CHECK(w.GetFocusedElement() == secondFocus.get());
+    pageHost->NavigateTo(0);
+    CHECK(w.GetFocusedElement() == nullptr);
+}
+
+int main(int argc, char** argv) {
+    static const ztest::TestSuite suites[] = {
+        { "button-listview", test_button_and_listview_regressions },
+        { "quick-patches", test_quick_patches },
+        { "overlay-card", test_overlay_and_card_hover },
+        { "table-resize", test_tableview_column_resize },
+        { "file-lock-dialog", test_file_lock_dialog_layout },
+        { "menu-rows", test_menu_rows_api },
+        { "combo-geometry", test_combo_dropdown_geometry },
+        { "pagehost", test_pagehost_animation },
+        { "animation-primitives", test_animation_primitives },
+        { "button-animations", test_button_animations },
+        { "drawer", test_drawer },
+        { "backdrop", test_backdrop_defaults },
+        { "platform", test_window_platform_features },
+    };
+    return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "controls");
+}

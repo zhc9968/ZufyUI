@@ -19,10 +19,10 @@
 > Goal: **get your first window on screen within 10 minutes** and know which chapter to read next. Follow the steps below.
 
 **Step 0: setup (header-only, zero build config)**
-- Add the directory containing `ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, `ZufyUICharts.h`, `ZufyUIWindowTool.h`, `ZufyUIDragDrop.h` to your **include path**; **nothing to compile**, no third-party deps.
+- Add `src/include` to your **include path** (all public headers such as `ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, `ZufyUICharts.h`, `ZufyUIWindowTool.h`, `ZufyUIDragDrop.h` live there); **nothing to compile**, no third-party deps.
 - All required system libs are auto-linked via `#pragma comment(lib, ...)` (complete list under Requirements).
 - GUI entry point: **`wWinMain` + `/SUBSYSTEM:WINDOWS`**.
-- If your environment dislikes BOM / non-ASCII sources, run the [ASCII-only export](#ascii-only-export) and use the headers in `dist/ascii`.
+- If your environment dislikes BOM / non-ASCII sources, run the [ASCII-only export](#ascii-only-export) and use the headers in `temp/ascii`.
 - **⚠ Entry point pitfall**: if you insist on `int main()`, set `/SUBSYSTEM:CONSOLE`, or add `#pragma comment(linker, "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")`, otherwise the linker won't find an entry point.
 
 **Step 1: minimal window + a button + a toggle**
@@ -235,14 +235,14 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - `Ref<T>`: `with / on / add / apply`; `Make / Wrap / Col / Row / Grid`; `Cell(row,col,...)`.
 - All short factories use a `Z` prefix (`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` ...), so they no longer collide with class names; SFINAE-gated sugar for size/weights/colours/spacing/alignment/data views/menus.
 - `dsl::ZApp()` / `WindowApp`: fluent configuration, `hidden`, window signals, automatic `Show()`, `run()`.
-- `tests/zufyui_tests.cpp`: about 680 assertion sites; animation, asynchronous loops and hidden-HWND platform integration execute 7,631 checks in x64 Release and 7,593 in x86 Release; no windows are shown (UIThread and window-platform tests use hidden windows).
+- `src/tests/modules/`: eight independent test executables split by core layout, async, controls, style/safety, signals, Flyout, input controls and professional drawing. They share `test_pch.h`, compile only their own `.cpp` after the PCH is cached, run in parallel and keep separate logs. The current x64/x86 Release/Debug matrix executes 16,468 checks per configuration; no visible windows are shown (UIThread and window-platform tests use hidden windows).
 
 ### Engineering, tools & demo
 
 - Visual Studio solution/project; any toolset, C++20; x64 / x86.
-- `tools/build.ps1` (BOM → build demo + Debugger → run self-tests), `ensure_bom.ps1`, `run_tests.ps1`, `check_api_parity.py`, `colorscan.py`.
-- `ZufyUIDebugger`: out-of-process debugger (UIA + debug channel).
-- `ZufyUI.cpp`: 28-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
+- `tools/build.ps1` (BOM → build demo + Debugger → run self-tests), `run_tests.ps1`, `check_repo.ps1`, `clean_build.ps1`, `check_api_parity.py`, `colorscan.py`.
+- `src/ZufyUIDebugger`: out-of-process debugger (UIA + debug channel).
+- `src/demo/ZufyUI.cpp`: 28-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
 - Bilingual documentation with 126 short API chapters (per-control/theme chapters with Recommended / Warning / Error guides), independent Appendix and Third-party contributions sections, plus the full CHANGELOG.
 
 </details>
@@ -268,18 +268,18 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 ## Build
 
-1. Open the solution `ZufyUI.slnx` with Visual Studio;
+1. Open the solution `src/ZufyUI.slnx` with Visual Studio;
 2. Select the **Release | x64** configuration;
 3. Build the solution (Build Solution);
-4. The output is located at `x64\Release\ZufyUI.exe`; run it directly.
+4. The output is located at `build\demo\x64\Release\ZufyUI.exe`; run it directly.
 
 Command-line build (requires MSBuild on PATH):
 
 ```bash
-msbuild ZufyUI.slnx /p:Configuration=Release /p:Platform=x64
+msbuild src/ZufyUI.slnx /p:Configuration=Release /p:Platform=x64
 ```
 
-> `ZufyUI.cpp` is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own `WinMain`.
+> `src/demo/ZufyUI.cpp` is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own `WinMain`.
 
 ### ASCII-only export
 
@@ -289,59 +289,95 @@ If your environment dislikes UTF-8 BOMs or non-ASCII sources (CI, older toolchai
 python tools/export_ascii.py --force
 ```
 
-- Output goes to `dist/ascii/` (already excluded by `.gitignore`, never committed).
+- Output goes to `temp/ascii/` (the whole `temp/` tree is excluded by `.gitignore`, never committed).
 - Every source file is plain ASCII with no BOM; non-ASCII comments become spaces.
 - Non-ASCII string/font text is preserved with `\uXXXX` (wide) or UTF-8 octal escapes (narrow), so runtime text is unchanged.
 - Add translations in `tools/ascii_map.json`; `--strings ascii` replaces unmapped text with `?`.
 - See the generated `README.md` and `EXPORT_REPORT.txt` for details.
 
-## Project structure
+## Engineering, scripts and project layout
 
-```text
-ZufyUI/
-├── ZufyUI.h              # Core: types / signals & slots / fonts / elements / layout / menus / window / theme
-├── ZufyUIWidgets.h       # Basic controls: Label / Button / TextBox / TextEdit / ComboBox / ToggleSwitch / ScrollViewer / ProgressBar / Slider / MenuBar / StatusBar …
-├── ZDataViewer.h         # Data views: ListView / TableView / TreeView
-├── ZufyUICharts.h        # Charts: ChartBase / BarChart / LineChart / PieChart
-├── ZufyUIAcrylic.h       # DComp composition effects + acrylic / mica recipes (included by ZufyUI.h)
-├── ZufyUIImages.h        # Image / ImageManager (image loading and device cache)
-├── ZufyUIIcons.h         # FontIcon glyph control
-├── ZufyUIWindowTool.h    # Tray / custom title bar / accessibility (UIA) / system dialogs / debug channel
-├── ZufyUIHwndView.h      # Native HWND host (HwndView) for WebView2 / camera / third-party windows
-├── ZufyUIDragDrop.h      # Drag & drop: DragData / DragDataBuilder / Window::BeginDrag / element hooks
-├── ZufyUIDsl.h           # Optional: fluent construction DSL (Ref / ZCol / ZRow / ZGrid / Z-prefixed factories / dsl::ZApp)
-├── ZufyUI.cpp            # Demo program entry point (wWinMain)
-├── ZufyUIDebugger/       # Out-of-process debugger (UIA + debug channel)
-├── ZufyUI.slnx           # Solution
-├── ZufyUI.vcxproj        # Project file
-├── AGENTS.md             # Development principles (incl. "find the root cause before fixing any bug")
-├── HANDOFF.md            # Handoff notes (hard rules / architecture / pitfalls / release flow)
-├── docs/
-│   ├── README.md         # Docs entry (online links + source location)
-│   ├── src/
-│   │   ├── API.md        # Full API documentation (Chinese)
-│   │   └── API.en.md     # Full API documentation (English)
-│   └── pitfalls.md       # Pitfall index
-├── tests/
-│   └── zufyui_tests.cpp     # ZufyUI self-test (compile-time + runtime assertions, no window)
-└── tools/
-    ├── build.ps1         # One-shot build: fix BOM → build demo + Debugger → run self-tests
-    ├── ensure_bom.ps1    # BOM guard (restores UTF-8 BOM before building)
-    ├── run_tests.ps1 # Compile and run the ZufyUI self-test
-    ├── check_api_parity.py # zh/en API code-block parity check
-    ├── build_docs.py     # Build API HTML (version + icon; calls generic md2html)
-    ├── make_icon.py      # Generate docs/icon.{png,ico,svg} (draft icon)
-    ├── export_ascii.py   # Generate an ASCII-only distribution (dist/ascii)
-    ├── ascii_map.json    # ASCII export string/font translation map
-    ├── vs_tools.ps1      # Auto-detect VS / MSBuild (no hard-coded paths)
-    └── colorscan.py      # Hard-coded colour audit
+> Goal: after opening the repository, you should immediately know where sources live, where outputs go, what is safe to delete and which script to run. `src/` and `docs/` are authoritative sources; `build/` and `temp/` are reproducible generated trees and are not committed.
+
+### Folder responsibilities
+
+| Path | Purpose | Committed |
+|---|---|---|
+| `src/include/` | All public headers (`ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, …). Add this directory to your include path. | Yes |
+| `src/demo/` | Gallery demo `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
+| `src/tests/` | Shared test infrastructure: `test_pch.h/cpp` and `test_harness.h` (CHECK, PumpUntil, standalone runner). | Yes |
+| `src/tests/modules/` | Eight split test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls and professional. | Yes |
+| `src/ZufyUIDebugger/` | Out-of-process debugger project and source (UIA + debug channel). | Yes |
+| `src/ZufyUI.slnx`, `src/ZufyUI.vcxproj` | Solution and demo project entry points. | Yes |
+| `tools/` | Build, test, diagnostics, documentation and release helper scripts; scripts locate the repo through `$PSScriptRoot`/relative paths. | Yes |
+| `docs/src/` | Markdown sources for `API*.md`, `APPENDIX*.md` and `CONTRIBUTORS*.md`. | Yes |
+| `docs/site/` | Generated static documentation site, copied as a whole to gh-pages on release. | Yes |
+| `docs/snippets/` | Documentation code samples (including `minimal.cpp`). | Yes |
+| `docs/images/` | README/documentation screenshots. | Yes |
+| `docs/diagrams/` | Screenshot/diagram source program and notes. | Yes |
+| `docs/dev/` | Historical handoff notes (`HANDOFF.md`; current engineering rules live in AGENTS). | Yes |
+| `docs/` root files | `site.json`, documentation entry `README.md`, `pitfalls.md`, `community-feedback.md` and site icons. | Yes |
+| `build/demo/<platform>/<config>/` | Demo output: `ZufyUI.exe`, Debug PDB and `SystemDump/`. | No |
+| `build/debugger/<platform>/<config>/` | `ZufyUIDebugger.exe` and its Debug PDB. | No |
+| `build/obj/<project>/<platform>/<config>/` | MSBuild intermediates (`.obj`, `.tlog`, `.pch`, …). | No |
+| `build/tests/bin/<platform>/<config>/` | Eight independent module test EXEs (32 files across four configurations). | No |
+| `build/tests/symbols/<platform>/<config>/` | Debug PDBs for test modules, separated from executables. | No |
+| `build/tests/logs/<platform>/<config>/<run-id>/` | Per-run, per-module stdout/stderr and `compile/` compiler logs. | No |
+| `build/tests/results/<platform>/<config>/` | Per-run `summary.txt`, `latest.txt` and `latest-log.txt`. | No |
+| `build/tests/helpers/` | Reserved for test helper programs, isolated from test EXEs/logs/symbols. | No |
+| `temp/test-cache/<platform>/<config>/` | Shared test PCH, module `.obj` and hash stamps for incremental builds. | No |
+| `temp/ascii/` | Default output of `export_ascii.py` for ASCII-only temporary distribution. | No |
+| `.github/`, `.gitee/` | Issue/PR templates and GitHub Actions CI. | Yes |
+| Repository root files | `AGENTS.md`, `TODO.md`, `CHANGELOG*.md`, `README*.md`, `THIRD_PARTY_NOTICES.md` and `LICENSE`. | Yes |
+
+The only allowed top-level directories in `build/` are `demo/`, `debugger/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
+
+### Every script and tool
+
+| File | Purpose |
+|---|---|
+| `tools/build.ps1` | One-shot entry point: BOM guard → build Demo → build ZufyUIDebugger → run tests. Supports `-Configuration Release/Debug`, `-Platform x64/x86`, `-SkipDebugger`, `-SkipTests` and `-ForceTestRebuild`. |
+| `tools/run_tests.ps1` | Multi-module test builder/runner: shared PCH cache, per-module incremental builds, parallel execution, failure isolation and preserved logs/results. Supports `-Suite`, `-ListSuites`, `-BuildOnly`, `-ForceRebuild`, `-MaxParallel` and `-BuildParallel`. |
+| `tools/check_repo.ps1` | Pre-commit/release quality gate: API zh/en code-block parity, BOM, folder layout, `build/` hygiene, pure-ASCII/PowerShell syntax, Python syntax, diff whitespace and `docs/site` internal links. Use `-SkipDocs` for a fast pass. |
+| `tools/clean_build.ps1` | Safely clears `build/` (and `temp/` with `-IncludeTemp`): verifies no process holds outputs and every removal stays within the target directory. |
+| `tools/ensure_bom.ps1` | Adds a UTF-8 BOM to C++/PowerShell sources that contain non-ASCII and lack one; `-Check` is read-only and `-Root` overrides the repository root. |
+| `tools/configure_dumps.ps1` | From an elevated PowerShell, points WER `LocalDumps\ZufyUI.exe` at `build/demo/<platform>/<config>/SystemDump/` while preserving DumpCount/DumpType; non-elevated runs print the target and exit 2. |
+| `tools/vs_tools.ps1` | Dot-sourced VS toolchain resolver: finds Visual Studio, MSBuild and `vcvars*.bat` via vswhere/`VSINSTALLDIR` without hard-coded paths. |
+| `tools/build_docs.py` | Documentation site wrapper: reads the version from `src/include/ZufyUI.h`, selects `docs/site.json`, invokes generic md2html and writes to `docs/site/`; supports `--lang zh/en/both`. |
+| `tools/check_api_parity.py` | Verifies that method sets and code-block line counts match chapter by chapter between `docs/src/API.md` and `API.en.md`. |
+| `tools/export_ascii.py` | Produces a plain-ASCII, BOM-free temporary export under `temp/ascii/`, preserving runtime text via escapes and writing `EXPORT_REPORT.txt`. |
+| `tools/make_icon.py` | Generates `docs/icon.{png,ico,svg}` and `src/demo/{ZufyUI.ico,small.ico}` draft icons. |
+| `tools/colorscan.py` | Scans hard-coded colour literal distribution to audit theme-token coverage. |
+| `tools/ascii_map.json` | String/font translation map used by `export_ascii.py`. |
+| `tools/color_inventory.md` | Historical read-only colour audit snapshot, not part of runtime. |
+
+### Common engineering commands
+
+```powershell
+# Build + debugger + full tests (Release x64)
+powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
+
+# Run one suite; only matching modules launch
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+
+# List all 39 suites / compile without running
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -BuildOnly
+
+# Fast pre-commit gate / full local cleanup
+powershell -ExecutionPolicy Bypass -File tools/check_repo.ps1 -SkipDocs
+powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp
+
+# Rebuild documentation site in place
+python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 ```
 
 ## Version history
 
-> Current version: **2.1.0** (source of truth: `ZUFYUI_VERSION_STRING` in `ZufyUI.h`).
+> Current version: **2.1.1** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.1.1**: engineering and stability release. Public headers moved to `src/include/`; the repository is organized around `src/`, `build/`, `docs/`, `tools/` and the ignored `temp/` cache; demo/debugger/objects/test EXEs/PDBs/logs/results have separate folders; 39 suites split into eight module test EXEs with a shared PCH, incremental cache, parallel execution and per-module logs; fixed `SetData` ownership boundaries (referencing commit `dbd351c` from the **whrct22（gitee）** community fork), executable-local dumps, the repository quality gate and CI.
 - **2.1.0**: the latest community capability sync was adapted from the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>) and completes its imperative eight-layer plan: three-stage `PaintOverride`, radial/bitmap/custom brushes, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common controls, professional data/document controls, DrawSurface/VectorGeometry, SystemTray and standalone file controls. Thank you, whrct22（gitee）, for the contribution. The official mainline introduces no declarative UI, bindings, responsive layout or legacy rendering fallback.
 - **2.0.1**: adds app-wide/per-window capture protection (`DisplayAffinity`) and restore-aware borderless fullscreen; the demo includes three-state privacy selectors, a fullscreen button, F11 and Esc.
 - **2.0.0**: adds the three-layer resource/template/state `StyleProvider` with Fluent/Gallery/vendor-gradient examples; Card supports whole-card interaction, no default cache, and `Filled/Outer/OuterInner` shadows; large surfaces default to 40% opacity; Row/ComboBox/ScrollViewer width constraints, scrollbar routing, post-wheel Hover refresh and legacy exponential scrolling are unified.
@@ -395,6 +431,7 @@ If you need something (a control, platform integration, performance/compatibilit
 
 ## Third-party code and acknowledgements
 
+- **v2.1.1 drag-and-drop ownership boundary fix**: handling `IDataObject::SetData` so a failing path still releases `STGMEDIUM` when `fRelease=TRUE` was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official adaptation uses function-scoped RAII and adds independent regression assertions for null `FORMATETC`, `tymed` mismatch, undersized buffer and `fRelease=TRUE/FALSE`. **Thank you, whrct22（gitee）, for the contribution!**
 - **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: <https://gitee.com/whrct22/ZufyUI> (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
 - The window popup behavior (`Placement` / `MoveBounds` / `CloseReason`, owner following and move bounds, close veto, `DefaultTitleBar` button sync, popup first frame) was adapted from **whrct22（gitee）**'s ZufyUI fork (MIT, earlier commit `33c9d7e`, <https://gitee.com/whrct22/ZufyUI>).
 - See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) for the source, author, and license details.
