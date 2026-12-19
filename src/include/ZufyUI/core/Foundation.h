@@ -60,8 +60,8 @@
 #include <array>
 #include <variant>
 #include <cstdio>
-#include "ZufyUIFrameClock.h"
-#include "ZufyUIAcrylic.h"   // 手写 DComp 效果类 + 官方亚克力/云母配方（需放在 namespace ZufyUI 之前）
+#include "ZufyUI/platform/FrameClock.h"
+#include "ZufyUI/platform/Acrylic.h"   // 手写 DComp 效果类 + 官方亚克力/云母配方（需放在 namespace ZufyUI 之前）
 
 // 调试输出宏：默认关闭，定义 ZufyUI_DEBUG 后启用（不删除调试代码）
 //   启用后除 OutputDebugStringW 外，还会把调试日志并入「库日志缓冲」，可从调试通道（cmd 13）取回。
@@ -92,9 +92,9 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 
 // ---------- ZufyUI 版本 ----------
 #define ZufyUI_VERSION_MAJOR 2
-#define ZufyUI_VERSION_MINOR 1
-#define ZufyUI_VERSION_PATCH 2
-#define ZufyUI_VERSION_STRING L"2.1.2"
+#define ZufyUI_VERSION_MINOR 2
+#define ZufyUI_VERSION_PATCH 0
+#define ZufyUI_VERSION_STRING L"2.2.0"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入
@@ -556,7 +556,7 @@ class Window;
 class DragDataBuilder;
     namespace detail { class RenderHost; }   // 独立渲染线程（架构 B）
     namespace detail { class WindowDropTarget; }
-namespace detail { LRESULT HandleDebugCopyData(HWND, WPARAM, LPARAM); }   // 调试/自动化通道（定义在 ZufyUIWindowTool.h）
+namespace detail { LRESULT HandleDebugCopyData(HWND, WPARAM, LPARAM); }   // 调试/自动化通道（定义在 core/WindowAccessibility.inl）
 namespace detail { inline bool DebugEnabled(); }                          // 前向声明（定义在本文件后部，供调度窗口使用）
     class Timer;   // 基于信号的框架定时器
 

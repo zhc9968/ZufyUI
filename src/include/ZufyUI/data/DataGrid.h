@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ZufyUI/data/TreeView.h"
+#include "ZufyUI/controls/ExtraFormControls.h"
 
 namespace ZufyUI {
 

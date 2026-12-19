@@ -9,7 +9,7 @@
 > **Upstream relationship**: the community fork evolved from the official mainline; both share official v1.29.1 (`d41ed868`) as a common ancestor.
 > **Difference-report baseline**: at the 2026-12-18 audit, the official repository was v2.0.1 (`127e8a90`) and the community repository self-reported 2.115.8 (`a014ac39`), roughly 628 commits beyond the common ancestor.
 
-The deepest contribution is not one individual control. The author continuously decomposed real desktop UI scenarios into discussable API shapes and boundary cases: popups, input routing, paged data, form validation, complex controls, drawing surfaces, vector resources and Windows 7 fallback. The official edition selected the parts compatible with its imperative C++, single StyleProvider and compact aggregate-header architecture, then reviewed and rebuilt them.
+The deepest contribution is not one individual control. The author continuously decomposed real desktop UI scenarios into discussable API shapes and boundary cases: popups, input routing, paged data, form validation, complex controls, drawing surfaces, vector resources and Windows 7 fallback. The official edition selected the parts compatible with its imperative C++, single StyleProvider, stable compatibility entry points and clear module layering, then reviewed and rebuilt them.
 
 ###chapter: Early contribution: window popup behaviour (v1.27.3)
 
@@ -26,6 +26,14 @@ The deepest contribution is not one individual control. The author continuously 
 **How the official edition used it**: the community eight-layer plan became an official imperative checklist: three-stage `PaintOverride` and brushes/bitmaps, Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, common/form controls, professional controls, DrawSurface, VectorGeometry and SystemTray.
 
 **Key boundary**: the planning method was adopted, not the whole community architecture. Every item had to satisfy the official imperative API, reuse the existing `StyleProvider`, preserve default Fluent visuals and avoid implicit bindings or declarative semantics.
+
+###chapter: Modular engineering direction (v2.2.0)
+
+**Idea provided by the community**: a large UI library should decompose implementations into responsibility modules, expose clear compile boundaries and evaluate optional modern-standard build routes so one edit does not force every consumer to recompile a monolith.
+
+**How the official edition used it**: starting from the official aggregate headers as the only source baseline, v2.2.0 splits them into 43 responsibility headers plus `WindowAccessibility.inl`, arranges six one-way layers, and adds CMake `ZufyUI::*` targets, a five-TU link acceptance test and four optional C++20 named modules. Legacy aggregates remain usable and header-only stays the default.
+
+**What was not copied**: declarative UI, StyleManager, ViewModel and other private composite controls from the community modules do not enter the main library. The official edition also copied no community implementation blocks; it re-established Core ownership of UIA/debug code, minimal includes, module caching and Windows SDK header-unit bridges. Thank you to the community for the modular engineering direction.
 
 ###chapter: Flyout / RichToolTip: ideas and lifecycle improvements
 

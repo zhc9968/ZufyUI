@@ -1,8 +1,5 @@
-These were not forgotten; they conflict with official constraints or carry too much maintenance cost:
+**Idea provided by the community**: real desktop apps need logs, code, terminal, hex, JSON, Markdown, image viewing, docking, Ribbon, diagrams and a WebView host, with APIs as independent from one application as possible.
 
-- **Declarative JSON UI, watched hot reload and a designer**: the official library remains imperative C++; providers change visuals and never parse a UI tree.
-- **ViewModel, Observable and binding expressions**: signals already cover the use cases; the MVVM abstraction tax is rejected.
-- **The whole responsive-layout family**: explicitly deferred for this round so the mainline does not grow a second layout paradigm.
-- **Windows 7/8/11 multi-backend fallback**: explicitly deferred; ordinary Direct2D, software DC and GDI/DIB routes are not mixed into the current modern composition mainline.
-- **Community StyleManager / Design scopes**: the official edition keeps one three-layer StyleProvider rather than maintaining two style systems.
-- **The full IDE/MCP/code-generation toolchain**: not merged as runtime library API.
+**Retained by the official edition**: `LogViewer`, `CodeEditor`, `TerminalView`, `HexView`, `JsonViewer`, Markdown/Editor, `ImageViewer`, `DockingManager`, `RibbonBar`, `DiagramCanvas` and the WebView2 host adapter.
+
+**Removed or deferred**: PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are private/highly composite strategies and are not official mainline API. FileExplorer became a separately planned ZExplorer-style extension. The official edition also fixed inline code, DiagramCanvas text padding/alignment, and CodeEditor current-line versus selection colours.

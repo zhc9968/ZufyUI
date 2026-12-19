@@ -617,7 +617,7 @@ namespace ZufyUI {
                 });
             }
             dying_.store(true);   // 先置"将亡"：render 线程此后不再处理本窗口（避免用已释放的 this）
-            detail::ReleaseAccessibility(this);   // 释放 UIA 根 provider / 元素缓存（定义在 ZufyUIWindowTool.h）
+            detail::ReleaseAccessibility(this);   // 释放 UIA 根 provider / 元素缓存（定义在 core/WindowAccessibility.inl）
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与"正在出的一帧"串行
             ClearFrameworkTimers();   // 通知框架定时器：窗口将亡（让 Timer 与窗口解绑）
             if (rootElement_) rootElement_->AttachWindowRecursive(nullptr);
@@ -876,7 +876,7 @@ namespace ZufyUI {
         void FocusElement(UIElement* e) { SetFocusElement(e, false); }   // 供无障碍 SetFocus
         const detail::FrameStats& DebugStats() const { return debugStats_; }   // 调试：当前帧统计
         UIElement* HitTestElementDIP(float x, float y) { return HitTestElement(x, y); }   // 供无障碍按点命中（DIP）
-        void ForgetAccessibleElement(UIElement* e);   // 定义在 ZufyUIWindowTool.h：元素析构时清 provider 缓存
+        void ForgetAccessibleElement(UIElement* e);   // 定义在 core/WindowAccessibility.inl：元素析构时清 provider 缓存
         bool IsInputBlocked() const { return inputBlocked_; }
 
         // 背景效果：Backdrop=要什么（亚克力/云母/普通/毛玻璃…），tint=ARGB 着色（不需要就调这个单参重载）
@@ -5241,3 +5241,6 @@ namespace ZufyUI {
     }
 
 } // namespace ZufyUI
+
+// Core-owned accessibility/debug implementations referenced by inline Window paths.
+#include "ZufyUI/core/WindowAccessibility.inl"

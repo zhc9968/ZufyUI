@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "ZufyUI/core/GlobalSignals.h"
-#include "ZufyUIStyle.h"
+#include "ZufyUI/style/Style.h"
 
 namespace ZufyUI {
 
@@ -203,9 +203,9 @@ Rect ApplyStyleTemplateArrange(const Window* window, const UIElement* element,
             Log('E', L"Error", msg);
             UIZSignals::Error.Fire(msg);
         }
-        // UIA：处理 WM_GETOBJECT（定义在 ZufyUIWindowTool.h，需完整 Window/UIElement 类型）
+        // UIA：处理 WM_GETOBJECT（定义在 core/WindowAccessibility.inl，需完整 Window/UIElement 类型）
         LRESULT HandleGetObject(Window* w, HWND hwnd, WPARAM wParam, LPARAM lParam);
-        // UIA：窗口销毁时释放根 provider / 缓存（定义在 ZufyUIWindowTool.h）
+        // UIA：窗口销毁时释放根 provider / 缓存（定义在 core/WindowAccessibility.inl）
         void ReleaseAccessibility(Window* w);
         void NotifyUiaWindowDestroyed(HWND hwnd);
 
@@ -219,7 +219,7 @@ Rect ApplyStyleTemplateArrange(const Window* window, const UIElement* element,
         inline bool DebugEnabled() { return DebugEnabledFlag().load(std::memory_order_relaxed); }
         inline std::atomic<UIElement*> g_debugHighlight{ nullptr };   // 调试：目标内高亮的元素（render 帧画框）
         inline std::atomic<unsigned int> g_highlightColorArgb{ 0xFF2ECC71u };   // 高亮框颜色（ARGB，默认绿）
-        // 以下定义在 ZufyUIWindowTool.h
+        // 以下定义在 core/WindowAccessibility.inl
         LRESULT HandleDebugCopyData(HWND hwnd, WPARAM wParam, LPARAM lParam);
         int  CountElements(UIElement* e, int* visibleOut);
         std::wstring DumpWindowTree(Window* w);

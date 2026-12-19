@@ -107,7 +107,7 @@ $linkFlags = if ($Configuration -eq 'Debug') { @('/link', '/DEBUG', '/INCREMENTA
 # Shared PCH key: every library header, the PCH source/header, toolchain and
 # compile flags. Runner-only edits and module test edits do not invalidate it.
 $pchInputs = @()
-foreach ($pattern in @('*.h', '*.hpp', '*.hh', '*.inl', '*.ixx')) {
+foreach ($pattern in @('*.h', '*.hpp', '*.hh', '*.inl')) {
     $pchInputs += Get-ChildItem -LiteralPath $includeDir -Recurse -File -Filter $pattern -ErrorAction SilentlyContinue
 }
 $pchInputs += Get-Item -LiteralPath $pchHeader, $pchSource

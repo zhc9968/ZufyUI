@@ -21,16 +21,17 @@
 ###chapter: 命名空间与头文件
 
 - 所有内容位于 `namespace ZufyUI`。
-- 公共头文件统一位于 `src/include/`：把该目录加入包含路径即可；完整目录职责、每个 `tools/` 脚本用途以及常用工程命令见 README「工程、脚本与项目结构」章节。
-- 头文件**按使用分层**：
+- 公共兼容头统一位于 `src/include/`：把该目录加入包含路径即可；完整目录职责、每个 `tools/` 脚本用途以及常用工程命令见独立“工程”文档。
+- v2.2.0 起真实实现按层位于 `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`；旧的聚合头只按依赖顺序转发，全部既有 `#include` 保持兼容，默认仍是纯 header-only。`WindowAccessibility.inl` 由 `src/include/ZufyUI/core/Window.h` 自行包含，不是独立入口。
+- 兼容头职责：
   - `ZufyUI.h`：核心——类型 / 信号槽 / 字体 / 元素基类 / 布局 / 菜单 / 窗口。
-  - `ZufyUIAcrylic.h`：手写 DComp 合成效果 + 官方亚克力/云母配方（由 `ZufyUI.h` 包含）。
-  - `ZufyUIWidgets.h`：基础控件（Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/图标…），内部 `#include "ZufyUI.h"`。
-  - `ZDataViewer.h`：数据视图（ListView/TableView/TreeView），依赖前两者。
-  - `ZufyUICharts.h`：**图表（BarChart/LineChart/PieChart）**，依赖 `ZufyUI.h`。
+  - `ZufyUIAcrylic.h`：手写 DComp 合成效果 + 官方亚克力/云母配方（由核心启动层包含）。
+  - `ZufyUIWidgets.h`：控件族聚合入口（Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/图标…）。
+  - `ZDataViewer.h`：数据视图（ListView/TableView/TreeView/DataGrid）。
+  - `ZufyUICharts.h`：**图表（BarChart/LineChart/PieChart）**。
   - `ZufyUIImages.h`：`Image` / `ImageManager`（图片加载与设备缓存）。
   - `ZufyUIIcons.h`：`FontIcon` 字形控件（`Icon` 枚举本身在 `ZufyUIWidgets.h`）。
-  - `ZufyUIWindowTool.h`：窗口周边（标题栏 / MessageBox / 托盘 / 系统对话框 / 无障碍提供程序 / 调试通道）；**自 v1.20.0 起自身包含 `ZufyUIWidgets.h`**，可单独包含；末尾包含 `ZufyUIHwndView.h`。
+  - `ZufyUIWindowTool.h`：窗口周边（标题栏 / MessageBox / 托盘 / 系统对话框 / 主题桥）；UIA 与调试通道实现自 v2.2.0 归回核心 `WindowAccessibility.inl`，不再要求 Core 反向依赖此高层头。
   - `ZufyUIHwndView.h`：原生 HWND 宿主 `HwndView`（WebView2 / 摄像头 / 第三方 / 进程外窗口）。
   - `ZufyUIDragDrop.h`：拖放（由 `ZufyUI.h` 末尾包含）。
   - `ZufyUIInput.h`：`HitShape` 几何/透明位图命中和 `InputLayers` 输入层路由。
@@ -38,6 +39,7 @@
   - `ZufyUIDraw.h`：纯 C++ 指令式多图层 `DrawSurface`；`ZufyUIVector.h`：紧凑归一化矢量路径 `VectorGeometry`。
   - `ZufyUIDsl.h`：可选**链式构造 DSL**（纯附加，不修改任何现有控件）。
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
+- CMake 目标为 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`；`Drawing` 只含低层图片/矢量，`Draw.h` 随依赖放入 `Controls`。可选 C++20 named modules 导出 `ZufyUI.Core / Widgets / Data / Professional`，用 `tools/build_modules.ps1` 启用，不改变默认 header-only 构建。
 - **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交；详见 README「纯 ASCII 导出」）。
 
 ###chapter: 单位

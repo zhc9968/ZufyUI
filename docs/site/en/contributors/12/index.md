@@ -1,5 +1,5 @@
-**Idea provided by the community**: self-drawn UI should not make every app repeat background/content/overlay layers, state transitions and hit testing; vector support also should not imply declarative UI.
+**Idea provided by the community**: dates and times need dedicated year/month/day and hour/minute/second editing, ranges, precision and accessible display rather than concatenating TextBox strings.
 
-**Official implementation**: `DrawSurface` offers imperative C++ layers, five `VisualState` fills, direct current-to-target blending, rectangle/rounded/ellipse/line/polyline/polygon/path/text/image/custom layers and shared hit geometry through `InputLayers`. `VectorGeometry` provides SVG path-data parsing, normalized paths, Boolean operations and length queries.
+**Official implementation**: DatePicker provides 6×7 days, 4×3 month previews, 12-year pages and numeric year input. TimePicker provides a large preview, equal-width time fields and a Now/Cancel/Apply row.
 
-**Improvement and boundary**: the official edition did not import the complete community timeline, designer, SVG hot compiler or declarative node tree. It kept only the imperative drawing-surface and vector-resource core, while ensuring providers cannot change clipping, hit testing or state interpolation.
+**Official improvements**: Year/Month/Day precision plus full date bounds; Hour/Minute/Second precision plus full time bounds; unavailable cells are blank, navigation disables at limits, invalid submits are rejected; layer switches clip, scale and slide with outgoing layers excluded from hit testing. The year snapshot later had to refresh `childrenView_` immediately for first-frame state, and deterministic animation-clock regressions were added.

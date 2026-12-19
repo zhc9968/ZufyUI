@@ -445,7 +445,7 @@ namespace ZufyUI {
         }
         void RefreshPointerCursor();
 
-        // ---------- 无障碍（UIA，默认开启；映射见 ZufyUIWindowTool.h）----------
+        // ---------- 无障碍（UIA，默认开启；映射见 core/WindowAccessibility.inl）----------
         void SetAccessibleName(const std::wstring& n) { accessibleName_ = n; AccessibilityNotifyPropertyChanged(); }
         std::wstring GetAccessibleName() const { return accessibleName_.empty() ? DefaultAccessibleName() : accessibleName_; }
         void SetAccessibleDescription(const std::wstring& d) { accessibleDesc_ = d; }
@@ -482,7 +482,7 @@ namespace ZufyUI {
         virtual double GetAccessibleRangeMax() const { return 0.0; }
         virtual double GetAccessibleRangeStep() const { return 0.0; }
 
-        void AccessibilityNotifyFocus();             // 定义在 ZufyUIWindowTool.h（需 UIA）
+        void AccessibilityNotifyFocus();             // 定义在 core/WindowAccessibility.inl（需 UIA）
         void AccessibilityNotifyPropertyChanged();
         void AccessibilityNotifyStructureChanged();
 

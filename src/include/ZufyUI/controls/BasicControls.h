@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ZufyUI/controls/WidgetBase.h"
+#include "ZufyUI/platform/DragDrop.h"
 
 namespace ZufyUI {
 

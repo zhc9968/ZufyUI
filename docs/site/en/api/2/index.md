@@ -1,14 +1,15 @@
 - Everything is in `namespace ZufyUI`.
-- All public headers live under `src/include/`: add that directory to the include path. For every folder responsibility, every `tools/` script and common engineering commands, see the README chapter "Engineering, scripts and project layout".
-- Headers are **layered by usage**:
+- Public compatibility headers live under `src/include/`: add that directory to the include path. See the standalone Engineering document for every folder responsibility, every `tools/` script and common commands.
+- Since v2.2.0, real implementations live in `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`. Legacy aggregate headers only forward in dependency order; every existing `#include` remains compatible and the default is still header-only. `WindowAccessibility.inl` is included by `src/include/ZufyUI/core/Window.h` and is not a separate entry point.
+- Compatibility header roles:
   - `ZufyUI.h`: core — types / signals / fonts / element base / layout / menus / window.
-  - `ZufyUIAcrylic.h`: hand-written DComp composition effects + the official acrylic/mica recipes (included by `ZufyUI.h`).
-  - `ZufyUIWidgets.h`: basic controls (Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/icons), includes `ZufyUI.h`.
-  - `ZDataViewer.h`: data views (ListView/TableView/TreeView), depends on the two above.
-  - `ZufyUICharts.h`: **charts (BarChart/LineChart/PieChart)**, depends on `ZufyUI.h`.
+  - `ZufyUIAcrylic.h`: hand-written DComp composition effects + official acrylic/mica recipes (included by the core bootstrap layer).
+  - `ZufyUIWidgets.h`: aggregate control-family entry (Label/Button/TextBox/TextEdit/ComboBox/…/ScrollViewer/TabView/icons).
+  - `ZDataViewer.h`: data views (ListView/TableView/TreeView/DataGrid).
+  - `ZufyUICharts.h`: **charts (BarChart/LineChart/PieChart)**.
   - `ZufyUIImages.h`: `Image` / `ImageManager` (image loading and device cache).
   - `ZufyUIIcons.h`: the `FontIcon` glyph control (the `Icon` enum itself lives in `ZufyUIWidgets.h`).
-  - `ZufyUIWindowTool.h`: window extras (title bar / MessageBox / tray / system dialogs / accessibility provider / debug channel); **since v1.20.0 it includes `ZufyUIWidgets.h` itself**, so it can be included on its own; it includes `ZufyUIHwndView.h` at the end.
+  - `ZufyUIWindowTool.h`: window extras (title bar / MessageBox / tray / system dialogs / theme bridge). Since v2.2.0 the UIA and debug-channel implementation belongs to core `WindowAccessibility.inl`, so Core no longer depends upward on this high-level header.
   - `ZufyUIHwndView.h`: native HWND host `HwndView` (WebView2 / camera / third-party / out-of-process windows).
   - `ZufyUIDragDrop.h`: drag & drop (included at the end of `ZufyUI.h`).
   - `ZufyUIInput.h`: `HitShape` geometry/alpha-mask hit testing and `InputLayers` routing.
@@ -16,4 +17,5 @@
   - `ZufyUIDraw.h`: imperative multi-layer `DrawSurface`; `ZufyUIVector.h`: compact normalized vector path `VectorGeometry`.
   - `ZufyUIDsl.h`: optional **fluent construction DSL** (purely additive; changes no existing control).
 - All are **header-only**; `#pragma comment(lib, ...)` auto-links `d2d1 / dwrite / dwmapi / imm32 / winmm`.
+- CMake targets are `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`; `Drawing` holds only low-level images/vectors while `Draw.h` belongs to `Controls` because of its dependencies. Optional C++20 named modules export `ZufyUI.Core / Widgets / Data / Professional` and are enabled through `tools/build_modules.ps1`, without changing the default header-only build.
 - **Source encoding**: `.h` / `.cpp` files containing non-ASCII (e.g. Chinese) must be saved as **UTF-8 with BOM** (otherwise MSVC decodes them with the local code page and reports `C2143/C2259/C2888/C4819`); `.md` / `.tex` are saved as **UTF-8 without BOM**. For a BOM-free / ASCII-only copy, use `tools/export_ascii.py` (output `temp/ascii`, not committed; see the README's "ASCII-only export").

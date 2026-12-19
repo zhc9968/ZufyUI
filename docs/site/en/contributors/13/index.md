@@ -1,5 +1,5 @@
-**Idea provided by the community**: real desktop apps need logs, code, terminal, hex, JSON, Markdown, image viewing, docking, Ribbon, diagrams and a WebView host, with APIs as independent from one application as possible.
+**Idea provided by the community**: self-drawn UI should not make every app repeat background/content/overlay layers, state transitions and hit testing; vector support also should not imply declarative UI.
 
-**Retained by the official edition**: `LogViewer`, `CodeEditor`, `TerminalView`, `HexView`, `JsonViewer`, Markdown/Editor, `ImageViewer`, `DockingManager`, `RibbonBar`, `DiagramCanvas` and the WebView2 host adapter.
+**Official implementation**: `DrawSurface` offers imperative C++ layers, five `VisualState` fills, direct current-to-target blending, rectangle/rounded/ellipse/line/polyline/polygon/path/text/image/custom layers and shared hit geometry through `InputLayers`. `VectorGeometry` provides SVG path-data parsing, normalized paths, Boolean operations and length queries.
 
-**Removed or deferred**: PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are private/highly composite strategies and are not official mainline API. FileExplorer became a separately planned ZExplorer-style extension. The official edition also fixed inline code, DiagramCanvas text padding/alignment, and CodeEditor current-line versus selection colours.
+**Improvement and boundary**: the official edition did not import the complete community timeline, designer, SVG hot compiler or declarative node tree. It kept only the imperative drawing-surface and vector-resource core, while ensuring providers cannot change clipping, hit testing or state interpolation.

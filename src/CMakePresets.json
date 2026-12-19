@@ -1,0 +1,44 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "vs18-x64",
+      "displayName": "Visual Studio 18 x64",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/../build/cmake/vs18-x64"
+    },
+    {
+      "name": "vs18-x64-modules",
+      "displayName": "Visual Studio 18 x64 + C++20 named modules",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/../build/cmake/vs18-x64-modules",
+      "cacheVariables": {
+        "ZUFYUI_BUILD_CPP20_MODULES": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "release",
+      "configurePreset": "vs18-x64",
+      "configuration": "Release"
+    },
+    {
+      "name": "debug",
+      "configurePreset": "vs18-x64",
+      "configuration": "Debug"
+    },
+    {
+      "name": "modules-release",
+      "configurePreset": "vs18-x64-modules",
+      "configuration": "Release"
+    }
+  ]
+}

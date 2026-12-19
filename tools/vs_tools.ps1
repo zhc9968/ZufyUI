@@ -44,6 +44,19 @@ function Resolve-MSBuild {
     return $msbuild
 }
 
+function Resolve-CMake {
+    param([string]$VsRoot)
+    $root = Resolve-VsRoot $VsRoot
+    $candidates = @(
+        (Join-Path $root 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'),
+        (Get-Command cmake.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+    )
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path -LiteralPath $candidate)) { return $candidate }
+    }
+    throw 'CMake was not found under Visual Studio or in PATH.'
+}
+
 function Resolve-VcVars {
     param([string]$VsRoot, [string]$Platform = 'x64')
     $root = Resolve-VsRoot $VsRoot

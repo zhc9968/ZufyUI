@@ -19,6 +19,7 @@ The tool is intentionally ASCII-only itself, mirroring tools/*.ps1.
 import argparse
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
@@ -58,12 +59,15 @@ SRC_CODE = [
 ]
 SRC_PROJECT = [
     "src/ZufyUI.slnx", "src/ZufyUI.vcxproj", "src/demo/ZufyUI.rc",
+    "src/CMakeLists.txt", "src/CMakePresets.json",
 ]
 SRC_XML = ["src/ZufyUI.vcxproj.filters"]
 SRC_TOOLS = [
     "tools/build.ps1", "tools/check_repo.ps1", "tools/clean_build.ps1",
-    "tools/ensure_bom.ps1", "tools/configure_dumps.ps1", "tools/run_tests.ps1",
-    "tools/vs_tools.ps1",
+    "tools/check_modules.py", "tools/ensure_bom.ps1", "tools/configure_dumps.ps1",
+    "tools/run_tests.ps1", "tools/vs_tools.ps1",
+    "tools/benchmark_build.ps1", "tools/build_modules.ps1",
+    "tools/run_multi_tu_test.ps1",
 ]
 SRC_TESTS = [
     "src/tests/test_pch.h", "src/tests/test_pch.cpp", "src/tests/test_harness.h",
@@ -389,7 +393,7 @@ def process_source(text, mapping, strings_mode, stats):
 
 
 def read_version():
-    path = os.path.join(ROOT, "src", "include", "ZufyUI.h")
+    path = os.path.join(ROOT, "src", "include", "ZufyUI", "core", "Foundation.h")
     try:
         with open(path, "r", encoding="utf-8-sig") as f:
             m = re.search(r'ZufyUI_VERSION_STRING\s+L"([^"]+)"', f.read())
@@ -470,7 +474,18 @@ def main(argv=None):
     stats = Stats()
     prepare_out(out, args.force)
 
-    for rel in SRC_CODE + SRC_PROJECT + SRC_TOOLS + SRC_TESTS + SRC_DEBUGGER:
+    code_files = list(SRC_CODE)
+    root_path = Path(ROOT)
+    for base, patterns in (
+        (root_path / "src" / "include", ("*.h", "*.inl", "*.ixx")),
+        (root_path / "src" / "tests", ("*.h", "*.cpp")),
+    ):
+        for pattern in patterns:
+            for source in sorted(base.rglob(pattern)):
+                rel = source.relative_to(root_path).as_posix()
+                if rel not in code_files:
+                    code_files.append(rel)
+    for rel in code_files + SRC_PROJECT + SRC_TOOLS + SRC_DEBUGGER:
         copy_source(rel, out, mapping, args.strings, stats)
 
     for rel in SRC_XML:

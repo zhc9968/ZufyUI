@@ -119,11 +119,12 @@
 - **快速自测与工程门禁**：
   - `tools/run_tests.ps1` 支持 `-Platform x64|x86`、`-Configuration Release|Debug`、`-Suite <名称或子串>`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`（并行运行测试）、`-BuildParallel`（并行编译模块，默认 `min(4, CPU)`）；只改某个领域时可先跑定向 suite，最终发布仍必须跑完整自测。
   - 自测采用 `src/tests/test_pch.h` 共享 PCH + `src/tests/modules/test_*.cpp` 多模块独立 EXE：库/PCH 变更才重建共享 PCH，模块 `.cpp` 或 `test_harness.h` 变更只重建对应模块。编译缓存（PCH/OBJ/哈希）位于根目录 `temp\test-cache\<platform>\<configuration>`（已 gitignore）；测试 EXE 在 `build\tests\bin\<platform>\<configuration>`，Debug PDB 在 `build\tests\symbols\<platform>\<configuration>`，每次运行的逐模块 stdout/stderr 与编译日志在 `build\tests\logs\<platform>\<configuration>\<run-id>`，`summary.txt` 与 `latest.txt` 在 `build\tests\results\<platform>\<configuration>`，测试辅助程序预留 `build\tests\helpers`，不得覆盖旧日志；不要绕过哈希手工复用旧 EXE。`-BuildOnly` 只能报告“已编译”，不能报告“测试通过”。
-  - `tools/check_repo.ps1` 聚合 API 双语 parity、BOM、目录布局、PowerShell 纯 ASCII/语法解析、Python 工具语法、工作区 diff 检查和 `docs/site` 内部链接扫描（`-SkipDocs` 可临时跳过较慢的链接扫描）。
-  - `.github/workflows/ci.yml` 跑质量门禁及 x64/x86 Release 的 Demo、Debugger、完整自测；本地发布仍按四配置顺序跑完，CI 不能替代本地全矩阵验收。
+  - `tools/check_repo.ps1` 聚合 API 双语 parity、BOM、目录布局、模块依赖图（`check_modules.py`）、PowerShell 纯 ASCII/语法解析、Python 工具语法、工作区 diff 检查和 `docs/site` 内部链接扫描（`-SkipDocs` 可临时跳过较慢的链接扫描）。
+  - 模块化专项验收：`tools/run_multi_tu_test.ps1` 用 5 个无共享 PCH 的独立 TU 验证 core/controls/data/professional 具体模块头与链接；`src/CMakeLists.txt` 提供 `ZufyUI::Core/Platform/Drawing/Controls/Data/Charts/Services/Professional/Dsl/All` 与 Core/Data/All 三个 smoke；`tools/build_modules.ps1` 是可选的 MSVC C++20 `ZufyUI.Core/Widgets/Data/Professional` 四模块验收。任何内部头改动后至少跑 x64 Release 三项专项，涉及头单元/ODR/平台宏时补 x64 Debug。
+  - `.github/workflows/ci.yml` 跑质量门禁、x64/x86 Release 的 Demo/Debugger/完整自测，以及 x64 CMake smokes、multi-TU 与可选 named modules；本地发布仍按四配置顺序跑完，CI 不能替代本地全矩阵验收。
   - `tools/*.ps1` 必须保持纯 ASCII 且可被 Windows PowerShell 5.1 解析；`tools/check_repo.ps1` 会拦截非 ASCII 字符和语法错误。
   - 需要彻底清理本机构建/缓存时使用 `powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp`；脚本只清空并重建仓库内 `build/` 与 `temp/`，会先确认 ZufyUI/调试器未运行并校验每个删除目标都在目标目录内。
-- **源码目录边界**：仓库根目录只保留标准元数据、`src/`、`build/`、`docs/` 以及独立的 `tools/` 脚本目录和 gitignore 的 `temp/` 缓存/临时目录。`src/include/` 保存真实公共头（外部包含路径统一加入 `src/include`）；`src/demo/` 保存 Gallery 的 `ZufyUI.cpp`、`pch.h`、`pch.cpp`、`resource.h`、`ZufyUI.rc` 与应用图标；`src/tests/`、`src/ZufyUIDebugger/` 以及 `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj` 全部位于 `src/`。`build/` 只允许分类目录：`demo/`（Demo EXE/PDB/SystemDump）、`debugger/`（Debugger EXE/PDB）、`obj/`（MSBuild 中间文件）、`tests/`（`bin/symbols/logs/results/helpers`）；不得把源码、旧实验目录、`final*`、`provider-test*` 或缓存塞进 `build/`。所有站点源、文档资产、`site.json` 与正式生成站 `docs/site/` 统一位于 `docs/`。脚本只放根目录 `tools/`，必须通过 `$PSScriptRoot` / 相对路径定位仓库，不写死工作区绝对路径。新增控件不得放仓库根目录；v2.2 模块实现放入 `src/include/ZufyUI/<模块>/`，公共聚合头保留在 `src/include/`。
+- **源码目录边界**：仓库根目录只保留标准元数据、`src/`、`build/`、`docs/` 以及独立的 `tools/` 脚本目录和 gitignore 的 `temp/` 缓存/临时目录。`src/include/` 保存公共兼容聚合头（外部包含路径统一加入 `src/include`）；真实实现位于 `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`，模块依赖只能用 `ZufyUI/<模块>/<头>` 直接包含，不得让内部头反向包含聚合 facade。`core/WindowAccessibility.inl` 是 `Window.h` 的续篇，UIA/调试实现属于 Core，不能重新移回 `WindowTool.h`。`src/include/ZufyUI/modules/` 只放可选 C++20 named-module 接口，默认 header-only 构建不得依赖它。`src/demo/` 保存 Gallery 的 `ZufyUI.cpp`、`pch.h`、`pch.cpp`、`resource.h`、`ZufyUI.rc` 与应用图标；`src/tests/`（含 `modules/`、`multi_tu/`、`benchmarks/` 与 smoke 源）、`src/ZufyUIDebugger/` 以及 `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj`、`src/CMakeLists.txt`、`src/CMakePresets.json` 全部位于 `src/`。`build/` 只允许分类目录：`cmake/`（CMake/MSVC 模块构建、smoke EXE、benchmark JSON）、`demo/`（Demo EXE/PDB/SystemDump）、`debugger/`（Debugger EXE/PDB）、`obj/`（MSBuild 中间文件）、`tests/`（`bin/symbols/logs/results/helpers`）；不得把源码、旧实验目录、`final*`、`provider-test*` 或缓存塞进 `build/`。所有站点源、文档资产、`site.json` 与正式生成站 `docs/site/` 统一位于 `docs/`。脚本只放根目录 `tools/`，必须通过 `$PSScriptRoot` / 相对路径定位仓库，不写死工作区绝对路径。新增控件不得放仓库根目录，按领域加入既有模块目录并更新 `check_modules.py` 的层规则。
 - **待办维护**：`TODO.md` 是官方权威待办，随主仓库跟踪和推送，不再放入 `.gitignore`。只保留当前真实未完成项和用户明确要求延后的项目；已完成或被用户明确拒绝的条目直接删除，拒绝理由沉淀到本文件。当前用户指定保留：FileExplorer 独立扩展、属性编辑抽象到所有视图；另记录延后的控件内部 Acrylic 与 Markdown 行内代码真实嵌入控件。
 - **正式静态站点产物**：`docs/site/` 是仓库内唯一权威站点生成目录，必须随文档改动一起提交、推送并纳入发布；以后所有站点构建结果都直接输出到这里，不再只保存在临时目录。gh-pages 从已提交的 `docs/site/` 同步，保证主分支与在线站点一致。
 
@@ -133,7 +134,7 @@
 
 1. **冻结范围与版本**
    - 必须先获得用户明确的发布授权；保留工作区内无关的用户改动，不覆盖、不重置。
-   - 检查 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_MAJOR/MINOR/PATCH` 与 `ZufyUI_VERSION_STRING` 为单一版本来源。
+   - 检查 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_MAJOR/MINOR/PATCH` 与 `ZufyUI_VERSION_STRING` 为单一版本来源（聚合头 `ZufyUI.h` 不再重复定义宏）。
    - 同步 `CHANGELOG.md` / `CHANGELOG.en.md`、`README.md` / `README.en.md`、`docs/src/API.md` / `docs/src/API.en.md` 的版本、摘要、API 变动与最近修复。
    - 最近改动若参考社区版，按上文规则在双语 README、文档站点独立“第三方贡献”一级大章节、双语 CHANGELOG 与 `THIRD_PARTY_NOTICES.md` 写出 **whrct22（gitee）**、社区地址、参考范围和感谢贡献。
 
@@ -144,7 +145,7 @@
    powershell -ExecutionPolicy Bypass -File tools/ensure_bom.ps1 -Root . -Check
    git diff --check
    ```
-   中英文 API 代码块不一致时必须先补齐；同时确认 `build/` 与 `temp/` 全部保持 ignored，且 `build/` 顶层仅有 `demo/debugger/obj/tests` 这些分类目录。
+   中英文 API 代码块不一致时必须先补齐；同时确认 `build/` 与 `temp/` 全部保持 ignored，且 `build/` 顶层仅有 `cmake/demo/debugger/obj/tests` 这些分类目录。
 
 3. **四配置完整构建 + Debugger + 完整自测**
    依次执行以下命令，不要并行（脚本会停止占用输出的进程）：
@@ -158,23 +159,37 @@
 
    如果测试或 Demo 崩溃，先看 `build/demo/<平台>/<配置>/SystemDump/` 中本次最新的 dump，按本文件崩溃规则定位，禁止无证据归因于环境。
 
-4. **API 文档站点（固定输出到仓库内 `docs/site/`）**
-   - `tools/build_docs.py` 从 `src/include/ZufyUI.h` 读取版本，固定输出到 `docs/site/`：
+4. **模块化专项验收**
+   - 依次执行 CMake 目标 smoke、multi-TU 链接与 x64 Release 可选 C++20 named modules：
+     ```powershell
+     cmake -S src -B build/cmake/release-x64 -A x64
+     cmake --build build/cmake/release-x64 --config Release --parallel
+     .\build\cmake\bin\Release\zufyui_cmake_core_smoke.exe
+     .\build\cmake\bin\Release\zufyui_cmake_data_smoke.exe
+     .\build\cmake\bin\Release\zufyui_cmake_smoke.exe
+     powershell -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release
+     powershell -ExecutionPolicy Bypass -File tools/build_modules.ps1 -Platform x64 -Configuration Release
+     ```
+   - 运行 `tools/benchmark_build.ps1` 记录本次实际编译数据到 `build/cmake/benchmarks/latest.json`；该文件是 ignored 报告，不提交。若 header units/模块接口/内联状态改动较大，再补 x64 Debug multi-TU/modules 与 x86 Release multi-TU。
+   - CMake 目标边界改动的验收必须覆盖 Core、Data、All 三个 smoke；新增模块目录要同步 CMake target、模块检查层图和工程文档。
+
+5. **API 文档站点（固定输出到仓库内 `docs/site/`）**
+   - `tools/build_docs.py` 从 `src/include/ZufyUI/core/Foundation.h` 读取版本，固定输出到 `docs/site/`：
      ```powershell
      python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
      ```
    - `docs/site/` 是权威站点产物，随文档源一起提交到主仓库并推送；不要只把最新站点留在临时目录。检查生成文件、导航分组与内部链接后再提交。
    - gh-pages 只是 `docs/site/` 的远程部署副本：在临时 gh-pages 工作副本中同步已提交的 `docs/site/` 以及必要的 README/许可证说明，再提交并推送两个远端，确保在线页面与主仓库产物一致。
 
-5. **本地提交与标签（仅在用户明确要求时）**
+6. **本地提交与标签（仅在用户明确要求时）**
    - 检查 `git status` / `git diff --stat`，排除构建产物、dump、临时目录。
    - `git add -A` 后 commit，提交信息如实概括本版本；创建指向本次 release commit 的版本 tag。
 
-6. **推送（仅在用户明确要求时）**
+7. **推送（仅在用户明确要求时）**
    - `origin` = Gitee `zhc9968/ZufyUI`，`github` = GitHub `zhc9968/ZufyUI`。
    - 先推 `origin` 的当前分支与 tag，再推 `github`；GitHub 网络失败时按用户要求启用或使用系统代理重试并检查实际 exit code。不能把“执行过推送”当作远端成功，需核对远端分支/tag。
    - 更新 gh-pages 时在临时目录独立提交并同时推送两个远端，确认在线页面版本不是旧页面。
 
-7. **发布报告**
-   - 汇总四个配置的构建与自测结果、静态检查结果、commit hash、tag、两个远端推送状态及 gh-pages 状态。
+8. **发布报告**
+   - 汇总四个配置的构建与自测结果、静态检查结果、CMake/multi-TU/named-module 专项与 benchmark 实测、commit hash、tag、两个远端推送状态及 gh-pages 状态。
    - 任一项失败或未执行都要明确写出，不能用“完成”掩盖。

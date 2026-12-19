@@ -2,7 +2,7 @@
 """Build the bilingual ZufyUI documentation site.
 
 This is the ZufyUI-specific wrapper around the generic md2html site builder:
-- reads the version from src/include/ZufyUI.h and passes it as --var ZUFYUI_VERSION=...
+- reads the version from src/include/ZufyUI/core/Foundation.h and passes it as --var ZUFYUI_VERSION=...
 - selects docs/site.json for the bilingual API site
 - maps --lang zh/en to a one-language build rooted at the output directory
 - preserves the old API.html / API.en.html entry URLs with redirect pages
@@ -41,11 +41,11 @@ LEGACY_OUTPUT_PATTERNS = (
 
 
 def read_version():
-    path = os.path.join(ROOT, "src", "include", "ZufyUI.h")
+    path = os.path.join(ROOT, "src", "include", "ZufyUI", "core", "Foundation.h")
     with open(path, "r", encoding="utf-8-sig") as f:
         m = re.search(r'ZufyUI_VERSION_STRING\s+L"([^"]+)"', f.read())
     if not m:
-        raise SystemExit("ZufyUI_VERSION_STRING not found in src/include/ZufyUI.h")
+        raise SystemExit("ZufyUI_VERSION_STRING not found in src/include/ZufyUI/core/Foundation.h")
     return m.group(1)
 
 

@@ -1,5 +1,5 @@
-**Idea provided by the community**: a theme is not a colour table. It needs resources, rules, templates, visual states, scopes and state mapping so applications can define their own visual language.
+**Idea provided by the community**: tables need synchronous/asynchronous fetch, pages, sorting/filtering, writable cells, edit history and export, and those policies should not be welded into one concrete control.
 
-**What the official edition did not copy**: v2 already has a unique three-layer `StyleProvider` with resource/template/state resolution at app, window, element and part scope. Community `StyleManager` is a second parallel rule/scope model, so adopting it would create two theme systems. It was intentionally not merged.
+**Official implementation**: pure C++ `ViewDataSource` / `DataGrid`, with synchronous rows, async pages, source column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing. ListView/TableView/TreeView connect through explicit providers or binding methods.
 
-**What the official edition absorbed**: the principle that every visual layer must be replaceable. The existing provider gained radial gradients, bitmaps, custom brushes, template measure/arrange/paint callbacks, three-stage Background/Content/Overlay `PaintOverride`, value-origin tracking and stricter cache keys. Controls still own drawing, animation, hit testing, scrolling and clipping; providers change visual values only.
+**Improvement and boundary**: the official edition adopted only the imperative data-source interface, not ViewModel, property binding or declarative row definitions. Async batches use revision/lifetime checks so stale work cannot overwrite newer data; mutations still follow the existing `RenderGuard` serialization rules.

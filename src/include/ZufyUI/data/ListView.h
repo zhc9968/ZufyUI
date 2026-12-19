@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ZufyUI/data/ViewCore.h"
+#include "ZufyUI/controls/InputScrollingControls.h"
 
 namespace ZufyUI {
 

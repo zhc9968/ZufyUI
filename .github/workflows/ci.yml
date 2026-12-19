@@ -57,3 +57,23 @@ jobs:
       - name: Build Release demo, debugger and run full self-test
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform ${{ matrix.platform }}
+      - name: CMake target smokes
+        if: matrix.platform == 'x64'
+        shell: powershell
+        run: |
+          cmake -S src -B build/cmake/ci-x64 -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/cmake/ci-x64 --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($name in @('zufyui_cmake_core_smoke', 'zufyui_cmake_data_smoke', 'zufyui_cmake_smoke')) {
+            & ".\build\cmake\bin\Release\$name.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Multi-TU link test
+        if: matrix.platform == 'x64'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release
+      - name: Optional C++20 named modules smoke
+        if: matrix.platform == 'x64'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_modules.ps1 -Platform x64 -Configuration Release

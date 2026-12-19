@@ -2,6 +2,16 @@
 
 ## whrct22（gitee）/ ZufyUI 社区分支
 
+### v2.2.0 模块化工程方向
+
+v2.2.0 将单体公共头按 `core / style / platform / drawing / controls / data / charts / services / professional / dsl` 六层拆分，并评估可选 C++20 named modules 的工程方向，参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支的模块化整理思路：
+
+- Source: https://gitee.com/whrct22/ZufyUI
+- Author: whrct22（gitee）
+- License: MIT
+
+官方版未复制社区源码，未引入其声明式 UI、StyleManager、ViewModel 或响应式路线；拆分、依赖归位、CMake 目标、多 TU 与 named modules 均基于官方聚合头源码重新审核实现。**感谢 whrct22（gitee）提供模块化工程思路与持续贡献。**
+
 ### v2.1.1 拖放所有权边界修复
 
 v2.1.1 的 `IDataObject::SetData` 边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`：
@@ -38,4 +48,4 @@ records their source and author.
 
 ## 中文说明
 
-上述代码均为手工适配而非整包合入。v1.27.3 的弹窗行为对应所列历史 commit；v2.1.1 的 `SetData` 边界修复对应社区 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`；v2.1.0 的社区能力同步请以 <https://gitee.com/whrct22/ZufyUI> 社区仓库及其审查时的主线为准。若需追溯完整来源，请查看上述仓库与历史提交。
+上述代码均为手工适配而非整包合入。v2.2.0 仅参考模块化工程方向；v1.27.3 的弹窗行为对应所列历史 commit；v2.1.1 的 `SetData` 边界修复对应社区 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`；v2.1.0 的社区能力同步请以 <https://gitee.com/whrct22/ZufyUI> 社区仓库及其审查时的主线为准。若需追溯完整来源，请查看上述仓库与历史提交。

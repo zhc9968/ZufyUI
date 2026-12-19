@@ -18,15 +18,15 @@ $sourceRoot = Join-Path $root 'src'
 $watch = [System.Diagnostics.Stopwatch]::StartNew()
 Push-Location -LiteralPath $root
 try {
-    Write-Host '[1/6] API bilingual parity' -ForegroundColor Cyan
+    Write-Host '[1/7] API bilingual parity' -ForegroundColor Cyan
     & python (Join-Path $PSScriptRoot 'check_api_parity.py')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host '[2/6] UTF-8 BOM check' -ForegroundColor Cyan
+    Write-Host '[2/7] UTF-8 BOM check' -ForegroundColor Cyan
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'ensure_bom.ps1') -Root $root -Check
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host '[3/6] source layout' -ForegroundColor Cyan
+    Write-Host '[3/7] source layout' -ForegroundColor Cyan
     $includeDir = Join-Path $sourceRoot 'include'
     $implHeaders = @(Get-ChildItem -LiteralPath $includeDir -File -Filter '*.h')
     if ($implHeaders.Count -eq 0) {
@@ -54,7 +54,7 @@ try {
     if ($testModules.Count -lt 2) { throw 'Tests must stay split across multiple module source files' }
     $buildDir = Join-Path $root 'build'
     if (Test-Path -LiteralPath $buildDir) {
-        $allowedBuild = @('demo', 'debugger', 'obj', 'tests')
+        $allowedBuild = @('cmake', 'demo', 'debugger', 'obj', 'tests')
         $unexpectedBuild = @(Get-ChildItem -LiteralPath $buildDir -Force |
             Where-Object { $_.Name -notin $allowedBuild })
         if ($unexpectedBuild.Count -gt 0) {
@@ -64,7 +64,11 @@ try {
     }
     Write-Host "  $($implHeaders.Count) headers in src/include; root source tree is clear." -ForegroundColor Green
 
-    Write-Host '[4/6] tool script syntax and ASCII' -ForegroundColor Cyan
+    Write-Host '[4/7] module dependency graph' -ForegroundColor Cyan
+    & python (Join-Path $PSScriptRoot 'check_modules.py')
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    Write-Host '[5/7] tool script syntax and ASCII' -ForegroundColor Cyan
     $psFiles = @(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter '*.ps1')
     foreach ($scriptFile in $psFiles) {
         $bytes = [System.IO.File]::ReadAllBytes($scriptFile.FullName)
@@ -91,12 +95,12 @@ for source in pathlib.Path("tools").glob("*.py"):
     }
     Write-Host "  $($psFiles.Count) PowerShell script(s) and Python tools parsed." -ForegroundColor Green
 
-    Write-Host '[5/6] tracked diff whitespace check' -ForegroundColor Cyan
+    Write-Host '[6/7] tracked diff whitespace check' -ForegroundColor Cyan
     & git diff --check
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     if (-not $SkipDocs) {
-        Write-Host '[6/6] committed docs/site internal links' -ForegroundColor Cyan
+        Write-Host '[7/7] committed docs/site internal links' -ForegroundColor Cyan
         $site = Join-Path $root 'docs\site'
         if (-not (Test-Path -LiteralPath (Join-Path $site 'index.html'))) {
             throw "docs/site/index.html is missing"
@@ -132,7 +136,7 @@ for source in pathlib.Path("tools").glob("*.py"):
         }
         Write-Host "  $($pages.Count) HTML pages checked, 0 missing links." -ForegroundColor Green
     } else {
-        Write-Host '[6/6] docs/site link scan skipped (-SkipDocs)' -ForegroundColor Yellow
+        Write-Host '[7/7] docs/site link scan skipped (-SkipDocs)' -ForegroundColor Yellow
     }
 } finally {
     Pop-Location

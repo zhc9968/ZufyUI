@@ -1,44 +1,7 @@
 # ZufyUI 待办清单（TODO）
 
-> 单一权威待办，随主仓库跟踪、评审和发布。基线：`v2.1.0` 社区八层指令式同步与当前工程化整理之后。
+> 单一权威待办，随主仓库跟踪、评审和发布。基线：`v2.2.0` 模块化与编译工程收口之后。
 > 规则：完成一项删一项；用户明确拒绝的条目也删除，并把约束写进 `AGENTS.md`。不为“看起来丰富”保留已过时审计项。
-
-## v2.2.0（下一版本，最高优先级）：模块化与编译效率
-
-> 用户明确要求：下一版本先不扩功能，优先把当前大型聚合头整理成可独立编译、可缓存、依赖清晰的模块体系；吸收社区版“按职责拆到 detail/模块”的方向，但不引入声明式 UI、ViewModel 或行为回归。模块化完成并验收后，下面的 v2.3.0+ 功能项才进入开发。
-
-> 当前目录基线：根目录内容收口为 `src/`、`build/`、`docs/` 以及 `tools/` 脚本目录，缓存/临时导出放在 gitignore 的 `temp/`。`src/include/` 保存真实公共头，`src/demo/` 保存 Gallery 的源码、PCH、资源与图标，`src/tests/` 使用共享 `test_pch.h` + `modules/test_*.cpp` 多 EXE 测试，`src/ZufyUIDebugger/` 以及解决方案/工程文件全部位于 `src/`；`build/` 只保存分类产物：`build/demo/`、`build/debugger/`、`build/obj/`、`build/tests/{bin,symbols,logs,results,helpers}/`，崩溃转储在 `build/demo/<平台>/<配置>/SystemDump/`，测试缓存位于 `temp/test-cache/`；文档源、资产和生成站统一位于 `docs/`，正式站点为 `docs/site/`。公共头包含路径统一为 `src/include`，后续 v2.2 模块实现落到 `src/include/ZufyUI/<模块>/`，不再向仓库根目录新增源码。
-
-### 目标依赖方向（第 1 步先消除现有反向包含与循环）
-
-```text
-core（基础类型 / 信号 / 布局 / 样式与绘制接口 / 平台窗口）
-  -> input / images / acrylic / dragdrop / draw / vector
-  -> widgets
-  -> data / charts / windowtool
-  -> professional
-  -> 兼容聚合头 + dsl（只转发和提供语法糖，不新增领域逻辑）
-```
-
-当前 `ZufyUI.h <-> ZufyUIDragDrop.h` 等循环包含、以及“只改一个控件却迫使包含整个 `ZufyUIWidgets.h` 的调用方全部重编”必须在源码拆分阶段消除；上图为目标方向，不是对现状的描述。默认继续支持 header-only，C++20 named modules 只作为可选加速路线。
-
-| 级别 | 工作项 | 设计与验收 | 落点 |
-|---|---|---|---|
-| 🔴 | **源码模块边界拆分** | 将 `ZufyUI.h`、`ZufyUIWidgets.h`、`ZDataViewer.h` 等单体拆成职责明确的模块：基础类型/信号、平台与窗口、布局、样式与绘制、输入路由、基础控件、数据视图、图表、专业控件、拖放。保持现有聚合头作为兼容入口，外部 `#include` 与行为不变。 | `src/include/ZufyUI/core/`、`src/include/ZufyUI/widgets/`、`src/include/ZufyUI/detail/`（命名在设计中确定） |
-| 🔴 | **C++20 模块接口（可选启用）** | 在源码拆分稳定后提供可选 C++20 named module / module partition 边界：`ZufyUI.Core`、`ZufyUI.Widgets`、`ZufyUI.Data`、`ZufyUI.Professional` 等；默认仍保留 header-only 兼容路线。处理 Windows SDK、宏、全局信号、模板/内联函数与 ODR，不能为了 modules 强迫用户改现有构建。 | `.ixx` 接口 + CMake/MSBuild 模块目标 |
-| 🔴 | **依赖方向与最小包含** | 每个模块只依赖必要下层；禁止 widgets 反向包含 professional、core 反向依赖 widgets。提供 include dependency 检查，确保改一个控件不会让所有源文件重新编译全部库。 | CI 静态检查 + `tools/` 依赖报告 |
-| 🔴 | **编译单元/多 TU 链接测试** | 增加“core/widgets/data/professional 分别编译再链接”的测试工程，覆盖 inline 变量、信号/主题静态状态、窗口注册、模板实例化，防止拆模块后 ODR 或缺失符号。 | `src/tests/module_*` |
-| 🟡 | **MSBuild / CMake 双构建图** | 保持现有 MSBuild 一键构建，同时新增 CMake Presets 与按模块目标；支持只构建 core、core+widgets、全部模块。评估 CMake + Ninja 增量速度，不替换现有发布脚本。 | `src/CMakeLists.txt`、`src/CMakePresets.json`、`src/ZufyUI.vcxproj` |
-| 🟡 | **编译缓存与计时基准** | 记录干净构建、单控件修改、单模块修改三种场景的耗时与产物大小；固定一组 benchmark 样例，优化 PCH/头文件单位/模块 BMI 或 `.inl` 粒度，禁止以破坏 header-only 兼容为代价换速度。 | `tools/benchmark_build.ps1`、CI 基线 |
-| 🟡 | **API/行为兼容验收** | v2.2 不新增业务控件、不改默认 Fluent 外观；保留全部现有公开签名与信号语义。完整四配置测试、代码示例编译和 demo 验收必须通过；更新迁移/模块使用文档。 | 发布门禁 |
-
-### v2.2.0 实施顺序（不可跳步）
-
-1. 先画模块依赖图并锁定公开头兼容层；只移动实现，不改行为。
-2. 拆 core/input/style/widgets/data/professional，让每个模块可独立通过编译与多 TU 链接测试。
-3. 接入 CMake Presets 与编译 benchmark，量化单模块修改的增量收益。
-4. 在稳定的源码模块上增加可选 C++20 named modules；header-only 路线继续完整支持。
-5. 四配置与模块化专项验收通过后，才开启 v2.3.0 功能开发。
 
 ## 模块化之后的版本（v2.3.0 起）：用户明确保留 / 延后的项目
 
@@ -51,6 +14,7 @@ core（基础类型 / 信号 / 布局 / 样式与绘制接口 / 平台窗口）
 
 ### 已落地，不再列为待办
 
+- v2.2.0 模块化已完成：43 个职责模块头 + `core/WindowAccessibility.inl` 续篇 + 可选 `.ixx`，六层单向依赖、CMake 模块目标/smoke、5-TU 链接测试、依赖门禁与编译基准均落地；旧聚合头、API 与默认 Fluent 行为保持兼容。
 - 控件渐变、纯色、透明度、圆角、边框、背景位图与自定义 Brush 已统一进入 `StyleProvider` / `StyleFill`；控件背景图片已有 `StyleFill::Bitmap`。
 - `Command` 命令对象及 Ribbon 绑定、SystemTray、Flyout/RichToolTip、Breadcrumb 抽象、PathPicker/FileDropZone、Date/Time/DateTime/DateRange、Skeleton、InfoBar/Notification 等已在 v2.1.0 落地。
 - PathPicker 的结构化校验、`SetAllowEmpty`、Flyout 无淡入、直接拖动、窗口消息栈保活均已实现并有回归断言；不要再把已完成修复重新加回待办。
@@ -65,7 +29,7 @@ core（基础类型 / 信号 / 布局 / 样式与绘制接口 / 平台窗口）
 | 🟡 | **Settings / LayoutStore** | 可选的持久化助手：窗口位置尺寸、SplitView 比例、列宽/列可见性、页面选中项与应用设置。必须由调用方显式选择存储路径/格式，不自动隐式绑定。 |
 | 🟢 | **统一动画助手** | 评估以 RAII/回调式助手统一时长驱动动画；不能每帧写用户尺寸属性，不能破坏当前各控件既有手势与线性/缓动契约。 |
 | 🟢 | **数据视图空状态任意元素** | 数据视图目前有 `SetEmptyText`；可选增加 `SetEmptyContent(shared_ptr<UIElement>)`，仍保持控件拥有子元素生命周期与缓存规则。 |
-| 🟡 | **项目模板工程** | 在 v2.2 的 CMake/MSBuild 双构建图上提供最小指令式应用模板（header-only 与可选 modules 两种），不复制或替代现有发布脚本。 |
+| 🟡 | **项目模板工程** | 基于现有 v2.2 CMake/MSBuild 双构建图提供最小指令式应用模板（header-only 与可选 modules 两种），不复制或替代现有发布脚本。 |
 
 ## 性能、并发与长尾
 

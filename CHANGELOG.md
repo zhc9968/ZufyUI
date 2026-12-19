@@ -2,7 +2,18 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.1.2**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.2.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-20 — 模块化源码分层、CMake 与可选 C++20 模块（v2.2.0）
+- **社区参考与致谢**：v2.2.0 的“按职责把单体实现拆入模块目录、保留公共聚合入口并评估可选 C++20 modules”的方向参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）及其整合分支的模块化思路。官方版没有复制社区代码或引入其声明式 UI、StyleManager、ViewModel 与响应式路线，而是以官方聚合头源码为唯一基线手工拆分、审核和验证；感谢 whrct22（gitee）持续提供工程思路。
+- **源码分层**：原 11,488 行 `ZufyUI.h`、15,520 行 `ZufyUIWidgets.h`、7,276 行 `ZDataViewer.h` 等单体拆入 `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`，形成 43 个职责模块头 + `core/WindowAccessibility.inl` 续篇；所有旧公共头保留为兼容聚合入口，位置、包含路径、公开签名、信号和默认 Fluent 行为不变。
+- **最小依赖与根因修正**：`ViewCore.h` 不再为 `Label` 整包拉入扩展表单；`ListView.h` 按实际使用包含 `InputScrollingControls.h`（`CheckBox`），`DataGrid.h` 包含 `ExtraFormControls.h`（`NavigationView`）；`WidgetBase.h` 只保留图片基础，`BasicControls.h` 自己包含拖放实现。UIA/调试通道原本只在高层 `WindowTool.h` 定义，导致真实分模块链接缺符号；现下沉为 Core 自己的 `WindowAccessibility.inl`，由 `Window.h` 收口，彻底闭合 Core 依赖。
+- **CMake 双构建图**：新增 `src/CMakeLists.txt`、`src/CMakePresets.json` 与 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` INTERFACE 目标；新增 Core、Data、All 三个可执行 smoke。`Drawing` 只承载低层 Images/Vector；依赖输入与控件的 `Draw.h` 归 `Controls` 目标，避免目标循环。MSBuild 发布脚本保持原入口。
+- **多 TU 与依赖门禁**：`src/tests/multi_tu/` 改为五个独立编译单元，分别只包含 `core/Application.h`、`controls/BasicControls.h`、`data/ListView.h`、`professional/Professional.h` 与 `core/StyleBridge.h`，不经过聚合头、无共享 PCH，验证 inline 主题状态与跨模块链接。新增 `tools/check_modules.py` 校验 44 个模块头/续篇的层归属、向上依赖、兼容头反向包含、循环和 `.ixx` 声明，并接入 `check_repo.ps1`。
+- **可选 C++20 named modules**：`modules/` 提供 `ZufyUI.Core / Widgets / Data / Professional` 与 `ModuleData.h` 头单元聚合器；`tools/build_modules.ps1` 编译并缓存 header units 与模块 IFC，按内容哈希增量失效，处理 Windows SDK WRL inline static 的独立 bridge TU，并分别导入四个模块运行 `module_smoke.exe`。默认 header-only 路线完全不依赖此功能。
+- **编译基准与工具链**：新增 `tools/benchmark_build.ps1` 与干净编译探针，记录热测试缓存准备、共享 PCH 下单测试模块、聚焦 Core 与聚合 Widgets 的耗时，结果写入 ignore 的 `build/cmake/benchmarks/latest.json`；`vs_tools.ps1` 增加 `Resolve-CMake`，CI 增加 CMake smoke、multi-TU 与 x64 named-module 验证。
+- **文档与版本**：工程、脚本、目录页面同步模块六层图、CMake/module 命令与 `build/cmake`/`temp/benchmarks` 布局；README、API 头文件章节、APPENDIX、AGENTS、TODO 同步。版本唯一来源随实现迁至 `src/include/ZufyUI/core/Foundation.h`，`build_docs.py`/`export_ascii.py` 同步读取该路径；ASCII 导出递归收录 `.h/.inl/.ixx`、新测试、CMake 与脚本。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 8 个模块的 16468 项自测（每配置 0 失败，四配置合计 65,872 项）；静态门禁确认 17 个公共 facade、44 个模块头/续篇、六层无环且 API 双语代码块一致。CMake 的 Core/Data/All 三个 smoke、multi-TU 的 x64 Release/Debug 与 x86 Release、x64 Release/Debug 的四个 C++20 named modules 均通过；Release 模块缓存复跑全部 header-unit/interface cache hit。基准实测 x64 Release：热测试缓存准备 615 ms、共享 PCH 下单模块 6.77 s、干净 Core 探针 10.32 s、聚合 Widgets 探针 14.63 s（聚焦包含耗时降低 29.5%，对应同一机器同轮测试）。
 
 ### 2026-12-19 — 工程说明独立成章（v2.1.2）
 - **文档导航**：将工程目录、全部 `tools/` 脚本说明、构建/测试产物与缓存布局、常用命令从 README 正文拆为独立文档 [`docs/ENGINEERING.md`](docs/ENGINEERING.md) / [`docs/ENGINEERING.en.md`](docs/ENGINEERING.en.md)，在文档站“项目文档”下新增与 README、更新日志同级的“工程 / Engineering”入口；README 保留简短入口链接。
