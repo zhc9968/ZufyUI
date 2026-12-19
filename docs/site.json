@@ -99,6 +99,32 @@
           "split_chapters": true
         }
       ]
+    },
+    {
+      "title": "附加信息",
+      "description": "版本变化、易错点、常见默认值与内置信号速查。",
+      "items": [
+        {
+          "title": "完整速查手册",
+          "description": "四个独立短章节：版本摘录、易错点总表、默认值与信号索引。",
+          "source": "src/APPENDIX.md",
+          "route": "appendix/",
+          "split_chapters": true
+        }
+      ]
+    },
+    {
+      "title": "第三方贡献",
+      "description": "社区参考、作者致谢、MIT 许可与手工适配范围。",
+      "items": [
+        {
+          "title": "社区参考与致谢",
+          "description": "逐项记录 whrct22（gitee）社区分支提供的思路、手工适配范围、官方改进与未吸收边界。",
+          "source": "src/CONTRIBUTORS.md",
+          "route": "contributors/",
+          "split_chapters": true
+        }
+      ]
     }
   ],
   "variants": [
@@ -180,6 +206,32 @@
               "description": "From core types and layout through controls, StyleProvider themes, charts, and window extensions.",
               "source": "src/API.en.md",
               "route": "api/",
+              "split_chapters": true
+            }
+          ]
+        },
+        {
+          "title": "Appendix",
+          "description": "Version history, pitfalls, common defaults and built-in signals.",
+          "items": [
+            {
+              "title": "Quick-reference manual",
+              "description": "Four independent chapters: version digest, pitfalls, defaults and signal index.",
+              "source": "src/APPENDIX.en.md",
+              "route": "appendix/",
+              "split_chapters": true
+            }
+          ]
+        },
+        {
+          "title": "Third-party contributions",
+          "description": "Community reference, author acknowledgement, MIT licence and adaptation scope.",
+          "items": [
+            {
+              "title": "Community reference and thanks",
+              "description": "Itemised record of ideas, manual adaptation, official improvements and boundaries from the whrct22（gitee） community fork.",
+              "source": "src/CONTRIBUTORS.en.md",
+              "route": "contributors/",
               "split_chapters": true
             }
           ]

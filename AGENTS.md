@@ -110,13 +110,14 @@
   - 地址：<https://gitee.com/whrct22/ZufyUI>；
   - 感谢贡献，并说明是参考/手工适配而非整包照搬；
   - 明确列出参考范围（例如最近一次 v2.1.0 八层指令式同步，或早期弹窗行为）。
-  不能只含糊写“社区版”。README 的“第三方代码与致谢”、API 对应章节开头和 `THIRD_PARTY_NOTICES.md` 要同步更新；没有涉及社区参考的后续改动无需强行添加，也不得删除既有署名。
+  不能只含糊写“社区版”。README 的“第三方代码与致谢”、文档站点独立的“第三方贡献”一级大章节和 `THIRD_PARTY_NOTICES.md` 要同步更新；第三方贡献是站点一级导航，不是塞在 API 手册末尾的普通小节。没有涉及社区参考的后续改动无需强行添加，也不得删除既有署名。
 - 开发期推荐只编译不弹窗：
   ```powershell
   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests
   ```
   注意 build 脚本会停止正在运行的 `ZufyUI`/调试器进程。完整发布才跑默认 build（含 debugger 与完整自测），并在用户明确要求后推送。
-- **待办维护**：`TODO.md` 是本地唯一权威待办（不入库发布）。只保留当前真实未完成项和用户明确要求延后的项目；已完成或被用户明确拒绝的条目直接删除，拒绝理由沉淀到本文件。当前用户指定保留：FileExplorer 独立扩展、属性编辑抽象到所有视图；另记录延后的控件内部 Acrylic 与 Markdown 行内代码真实嵌入控件。
+- **待办维护**：`TODO.md` 是官方权威待办，随主仓库跟踪和推送，不再放入 `.gitignore`。只保留当前真实未完成项和用户明确要求延后的项目；已完成或被用户明确拒绝的条目直接删除，拒绝理由沉淀到本文件。当前用户指定保留：FileExplorer 独立扩展、属性编辑抽象到所有视图；另记录延后的控件内部 Acrylic 与 Markdown 行内代码真实嵌入控件。
+- **正式静态站点产物**：`docs-site/` 是仓库内唯一权威站点生成目录，必须随文档改动一起提交、推送并纳入发布；以后所有站点构建结果都直接输出到这里，不再只保存在临时目录。gh-pages 从已提交的 `docs-site/` 同步，保证主分支与在线站点一致。
 
 ## 正式发布流程（用户明确要求发布后执行）
 
@@ -126,7 +127,7 @@
    - 必须先获得用户明确的发布授权；保留工作区内无关的用户改动，不覆盖、不重置。
    - 检查 `ZufyUI.h` 的 `ZUFYUI_VERSION` / `ZUFYUI_VERSION_STRING` 为单一版本来源。
    - 同步 `CHANGELOG.md` / `CHANGELOG.en.md`、`README.md` / `README.en.md`、`docs/src/API.md` / `docs/src/API.en.md` 的版本、摘要、API 变动与最近修复。
-   - 最近改动若参考社区版，按上文规则在双语 README、双语 API 对应章节、CHANGELOG 与 `THIRD_PARTY_NOTICES.md` 写出 **whrct22（gitee）**、社区地址、参考范围和感谢贡献。
+   - 最近改动若参考社区版，按上文规则在双语 README、文档站点独立“第三方贡献”一级大章节、双语 CHANGELOG 与 `THIRD_PARTY_NOTICES.md` 写出 **whrct22（gitee）**、社区地址、参考范围和感谢贡献。
 
 2. **发布前静态检查**
    ```powershell
@@ -148,10 +149,13 @@
 
    如果测试或 Demo 崩溃，先看 `SystemDump` 中本次最新的 dump，按本文件崩溃规则定位，禁止无证据归因于环境。
 
-4. **API 文档站点（仅用户要求更新 gh-pages 时）**
-   - `tools/build_docs.py` 从 `ZufyUI.h` 读取版本，默认生成中英文 API；专用逻辑只放这个包装脚本，不写进通用 `../md2html`。
-   - 通用转换器生成中英文 README HTML；按当前章数与版本更新 gh-pages 的 `index.html` 目录和 badge。
-   - 检查生成文件与链接后再提交；gh-pages 是独立工作副本，不并入主工作树。
+4. **API 文档站点（固定输出到仓库内 `docs-site/`）**
+   - `tools/build_docs.py` 从 `ZufyUI.h` 读取版本，固定输出到仓库根目录的 `docs-site/`：
+     ```powershell
+     python tools/build_docs.py --out-dir docs-site --md2html C:\project\md2html\zufydocs.py
+     ```
+   - `docs-site/` 是权威站点产物，随文档源一起提交到主仓库并推送；不要只把最新站点留在临时目录。检查生成文件、导航分组与内部链接后再提交。
+   - gh-pages 只是 `docs-site/` 的远程部署副本：在临时 gh-pages 工作副本中同步已提交的 `docs-site/` 以及必要的 README/许可证说明，再提交并推送两个远端，确保在线页面与主仓库产物一致。
 
 5. **本地提交与标签（仅在用户明确要求时）**
    - 检查 `git status` / `git diff --stat`，排除构建产物、dump、临时目录。

@@ -31,7 +31,7 @@ ZufyUI_beforePixelSnap/
 ZufyUI_Release_1.4_beforeFontUpdate/
 ZufyUI_Release_1.5_fontUpdate1/
 
-# 生成的文档（部署到 GitHub Pages，不纳入仓库）
+# 旧版临时站点输出（正式站点固定生成并提交到 /docs-site）
 /README.html
 /README.en.html
 /docs/API*.html
@@ -61,8 +61,7 @@ ZufyUI_Release_1.5_fontUpdate1/
 /dist/
 /dist/ascii/
 
-# 内部待办（不发布到 GitHub）
-/TODO.md
+# TODO.md 是官方权威待办，随主仓库跟踪和发布
 
 # Python cache
 __pycache__/

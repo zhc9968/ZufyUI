@@ -1,0 +1,5 @@
+**Idea provided by the community**: tables need synchronous/asynchronous fetch, pages, sorting/filtering, writable cells, edit history and export, and those policies should not be welded into one concrete control.
+
+**Official implementation**: pure C++ `ViewDataSource` / `DataGrid`, with synchronous rows, async pages, source column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing. ListView/TableView/TreeView connect through explicit providers or binding methods.
+
+**Improvement and boundary**: the official edition adopted only the imperative data-source interface, not ViewModel, property binding or declarative row definitions. Async batches use revision/lifetime checks so stale work cannot overwrite newer data; mutations still follow the existing `RenderGuard` serialization rules.

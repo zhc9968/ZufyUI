@@ -243,7 +243,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - `tools/build.ps1` (BOM → build demo + Debugger → run self-tests), `ensure_bom.ps1`, `run_tests.ps1`, `check_api_parity.py`, `colorscan.py`.
 - `ZufyUIDebugger`: out-of-process debugger (UIA + debug channel).
 - `ZufyUI.cpp`: 28-page demo (layout/controls/data views/charts/theme/multi-window/native HWND/out-of-process producer/DSL/all-controls overview…), also serving as a smoke test.
-- Bilingual 24-chapter docs + pitfall index + full CHANGELOG.
+- Bilingual documentation with 126 short API chapters (per-control/theme chapters with Recommended / Warning / Error guides), independent Appendix and Third-party contributions sections, plus the full CHANGELOG.
 
 </details>
 
@@ -389,7 +389,7 @@ If you need something (a control, platform integration, performance/compatibilit
 
 - Repository: GitHub <https://github.com/zhc9968/ZufyUI> · Gitee <https://gitee.com/zhc9968/ZufyUI>
 - Online documentation: <https://zhc9968.github.io/ZufyUI/>
-- API Reference (English, 24 chapters): <https://zhc9968.github.io/ZufyUI/docs/en/api/>
+- API Reference (English, 126 short chapters): <https://zhc9968.github.io/ZufyUI/docs/en/api/>
 - API 参考（中文）: <https://zhc9968.github.io/ZufyUI/docs/api/>
 - Sources: [docs/src/API.en.md](docs/src/API.en.md) / [docs/src/API.md](docs/src/API.md) (site entry: <https://zhc9968.github.io/ZufyUI/docs/en/>)
 

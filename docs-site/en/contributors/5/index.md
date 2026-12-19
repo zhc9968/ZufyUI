@@ -1,0 +1,5 @@
+**Idea provided by the community**: hit testing is not just rectangles. Transparent pixels, rounded shapes, ellipses, polygons and stacked layers all participate; modal, observer and pass-through layers should not be guessed by callers.
+
+**Official implementation**: `HitShape` supports rounded rectangles, ellipses, polygons, Direct2D geometry and alpha masks. `InputLayers` manages `Modal/NonModal/PassThrough/Observe/Custom` routing on the UI thread and feeds `DrawSurface` Hover/Down/Up/Cancel handling.
+
+**Official improvements**: paint, clipping and hit testing share one local-DIP geometry; a modal layer remains blocked outside regions; invisible, disabled and outgoing transition layers do not participate. This turns the idea into one unified drawing/clipping/routing/lifetime contract instead of one extra shape class.

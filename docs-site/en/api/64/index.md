@@ -1,0 +1,3 @@
+> Several of these emit a "live" signal during the drag and a separate "commit" signal. The static `DrawBox` is shared with data views, so changing its look changes list/table/tree check rows too.
+
+- State/value signals on `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, and `ProgressBar` are synchronous. Their state setters and mouse-down/drag/mouse-up paths check whether a callback destroyed the control and stop further access if so; callers must not assume the control still exists after a synchronous callback.

@@ -9,16 +9,15 @@
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
 > - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v{{ZUFYUI_VERSION}}**.
 
-###chapter: Conventions | Namespaces, units, lifetime, version & pitfall notation
+###chapter: Colours and markers
 
-## Colours and markers
+- **Plain text** explains what the control/API is, its defaults and ordinary semantics. Read it first to build the mental model.
+- **Green block · Recommended**: start here when you do not know how to write the first call; it gives the shortest correct setup, ownership model and configuration order.
+- **Orange block · Warning**: check here when something does not apply, stalls, happens in the wrong order or breaks at a boundary; these are threading, lifetime, layout, clipping and animation contracts.
+- **Red block · Error / Pitfall**: read before changing low-level paint or a provider; these cause crashes, UAF, races, out-of-bounds paint or broken interaction, not mere style preferences.
+- **`Version`** only records significant API or semantic changes (added/changed/deprecated), not risk level.
 
-- **Red block**: `Pitfall` — real traps, counter-intuitive behaviour, and usage that can crash/UAF/race. Read these first.
-- **Orange block**: `Note` — contracts such as threading, lifetime and paint order. Not necessarily an error, but violating them usually leads to one.
-- **Green block**: `Recommended` — preferred usage, ownership models and best practices.
-- Plain bullets are ordinary semantics, defaults or version changes; they are not automatically risk-free.
-
-## Namespaces and headers
+###chapter: Namespaces and headers
 
 - Everything is in `namespace ZufyUI`.
 - Headers are **layered by usage**:
@@ -39,7 +38,7 @@
 - All are **header-only**; `#pragma comment(lib, ...)` auto-links `d2d1 / dwrite / dwmapi / imm32 / winmm`.
 - **Source encoding**: `.h` / `.cpp` files containing non-ASCII (e.g. Chinese) must be saved as **UTF-8 with BOM** (otherwise MSVC decodes them with the local code page and reports `C2143/C2259/C2888/C4819`); `.md` / `.tex` are saved as **UTF-8 without BOM**. For a BOM-free / ASCII-only copy, use `tools/export_ascii.py` (output `dist/ascii`, not committed; see the README's "ASCII-only export").
 
-## Units
+###chapter: Units
 
 - All coordinates and sizes are **DIP** (device-independent pixels), not physical pixels.
 - The framework snaps to the physical pixel grid via `Snap()` before drawing; you do **not** do DPI math yourself.
@@ -50,7 +49,7 @@
 
 ###block_red_end
 
-## Object model & lifetime
+###chapter: Object model & lifetime
 
 - Controls are owned by `std::shared_ptr<T>`, created with `std::make_shared<T>()`.
 - Mount to a parent via the container's `AddChild()`; the parent holds the child's `shared_ptr` — **the child survives as long as the parent**.
@@ -70,7 +69,7 @@ Controls are owned by `std::shared_ptr`; the parent container holds children via
 - `UIElement::SetParent` stores a **raw** (non-owning) pointer; ownership always lives in the container/`Application` `shared_ptr`. An element records its window only as a **window id**, to avoid UAF if the window is destroyed first.
 ###block_red_end
 
-## Signals & events
+###chapter: Signals & events
 
 - Bind with `Connect(signal, slot)`, returns a `Connection`, auto-disconnected when the host element is destroyed.
 - The slot may be any callable (lambda / function pointer / `std::function`).
@@ -81,7 +80,7 @@ Controls are owned by `std::shared_ptr`; the parent container holds children via
 - do not connect a lambda that captures the host's own `shared_ptr` by value to the host's own signal — reference cycle, the whole subtree leaks. See the "Events & Signals" chapter.
 ###block_red_end
 
-## Defaults
+###chapter: Defaults
 
 - Every control has `inline static` `Default*` fields (e.g. `Button::DefaultSize`).
 - `static SetDefault*()` affects **only instances created afterwards**; instance setters affect only that instance.
@@ -92,15 +91,13 @@ Controls are owned by `std::shared_ptr`; the parent container holds children via
 - static defaults are **process-global**; for different looks across windows, set before creating, or use per-instance setters.
 ###block_red_end
 
-## Three cross-cutting concepts (all controls)
+###chapter: Three cross-cutting concepts (all controls)
 
 - **Enabled/disabled**: `UIElement::SetEnabled(false)` makes the element and subtree non-interactive (mouse/keyboard blocked); controls decide graying via `IsEffectivelyEnabled()`. **Disabled does not change layout** (still occupies space). `SetEnabled(false)` ≠ `SetVisible(false)`.
 - **Focus**: an element can take keyboard focus only when it is mounted, its whole ancestor chain is visible, `IsEffectivelyEnabled()` is true, and `IsFocusable()` is true. Tab traversal moves focus; the focus ring shows only when focus comes from Tab, not mouse. Hiding or disabling a subtree immediately releases focus inside it, and focus requests for unavailable elements are rejected.
 - **Offscreen cache**: see the "Element base" chapter. On by default; turn it off with `SetUseCache(false)` for frequently-animating / many-instance controls to save VRAM.
 
-###chapter: Quick start | Minimal program, structure, reading path
-
-## Minimal program
+###chapter: Minimal program
 
 ```cpp
 #include "ZufyUI.h"
@@ -125,17 +122,17 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {   // Windows subsyste
 - GUI apps use `wWinMain` + `/SUBSYSTEM:WINDOWS`. If you insist on `int main()`, set `/SUBSYSTEM:CONSOLE`, or add `#pragma comment(linker, "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")` — otherwise the linker won't find an entry point.
 ###block_red_end
 
-## Event loop & threading
+###chapter: Event loop & threading
 
 - `Application::Run()` runs the single message loop; **all windows/controls must be created and touched on the same UI thread**.
 - To touch UI from a worker: use a signal's `ConnectionThread::UIThread`, or `detail::PostToUIThread`.
 
-## Structure (outer → inner)
+###chapter: Structure (outer → inner)
 
 `Application` (process) → `Window` (top-level, optionally owned/modal) → root `Layout` (default `ColumnBox`) → containers (`Card`/`PageHost`/`TabView`/`ScrollViewer`/data views/…) → controls.
 Overlays (menus/dropdowns/tooltips/system dialogs) use separate windows or a global overlay — not the root tree.
 
-## Suggested reading path
+###chapter: Suggested reading path
 
 1. This chapter + "Conventions" (DIP / shared_ptr / signals / defaults).
 2. UI: "Layout" + "Element base" + "Basic controls".
@@ -143,9 +140,7 @@ Overlays (menus/dropdowns/tooltips/system dialogs) use separate windows or a glo
 4. Charts: "Charts".
 5. Window extras (title bar/tray/dialogs/accessibility/debug): the matching chapter.
 
-###chapter: Basic types | Color, Rect, Thickness, Size
-
-## Color
+###chapter: Color
 
 ```cpp
 struct Color {
@@ -165,7 +160,7 @@ struct Color {
 - components are floats in **[0,1]**; `Color(255,0,0)` is wrong (over-bright). For integer input use `Color::FromArgb(255,255,0,0)`.
 ###block_red_end
 
-## Rect
+###chapter: Rect
 
 ```cpp
 struct Rect {
@@ -177,26 +172,24 @@ struct Rect {
 ```
 - `Contains` is **half-open [left,right)**; hit-testing relies on it.
 
-## Thickness
+###chapter: Thickness
 
 ```cpp
 struct Thickness { float left, top, right, bottom; Thickness(float l=0,float t=0,float r=0,float b=0); };
 ```
 
-## Size
+###chapter: Size
 
 ```cpp
 struct Size { float width, height; Size(float w=0, float h=0); };
 ```
 
-###chapter: Events & Signals | ZSignal, Connection, cross-thread
-
-## When to use signals
+###chapter: When to use signals
 
 - Built-in `ZSignal` for control notifications (click, selection, value change).
 - Custom controls: declare your own `ZSignal<...>` members and `Fire` them.
 
-## ConnectionThread
+###chapter: ConnectionThread
 
 ```cpp
 enum class ConnectionThread { CurrentThread, NewThread, UIThread };
@@ -214,7 +207,7 @@ enum class ConnectionThread { CurrentThread, NewThread, UIThread };
 
 - **`Version`**: cross-thread/locking semantics hardened in `v1.15.0`; queued tasks gained liveness checks in `v1.24.0`.
 
-## Connection (Qt-style passive handle)
+###chapter: Connection (Qt-style passive handle)
 
 ```cpp
 class Connection {
@@ -235,7 +228,7 @@ class Connection {
 
 - **`Version`**: passive-handle semantics since `v1.8.1`; the alive flag became atomic and pending tasks are cancelled since `v1.24.0`.
 
-## ConnectionGroup
+###chapter: ConnectionGroup
 
 ```cpp
 class ConnectionGroup : public std::enable_shared_from_this<ConnectionGroup> {
@@ -251,7 +244,7 @@ class ConnectionGroup : public std::enable_shared_from_this<ConnectionGroup> {
 - `disconnectAll()` only removes connections; it does not invoke user slots.
 ###block_red_end
 
-## ZSignal
+###chapter: ZSignal
 
 ```cpp
 template<typename... TArgs> class ZSignal {
@@ -280,7 +273,7 @@ template<typename... TArgs> class ZSignal {
 
 - **`Version`**: `v1.18.0` adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since `v1.24.0`.
 
-## Receiver context and ConnectWeak
+###chapter: Receiver context and ConnectWeak
 
 - `elem->Connect(sig, slot)`, `Connect(elem, sig, slot)` and `sig.connect(elem, slot)` register the connection on `elem`'s `ConnectionGroup` and disconnect when `elem` is destroyed; `Window` supports the same.
 - `ConnectWeak(self, sig, slot)` holds a weak reference; the slot's first parameter is `T*` or `T&`, keeps `self` alive during execution, and does nothing if the object is gone.
@@ -305,7 +298,7 @@ ConnectWeak(panel, btn->Clicked, &Panel::OnClick);
 - do not capture `self`'s `shared_ptr` by value inside a `ConnectWeak` slot — that creates a signal → slot → self → signal strong cycle.
 ###block_red_end
 
-## Async tasks / RunAsync
+###chapter: Async tasks / RunAsync
 
 ```cpp
 enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
@@ -320,7 +313,7 @@ template<class T, class Work> std::shared_ptr<AsyncTask<T>> RunAsync(AsyncOwner,
 
 - **v1.27.2 async:** `RunAsync<T>` runs on a worker, `AsyncCancelToken` cancels cooperatively, `AsyncProgress::Report` coalesces to the UI thread; completion/failure/cancel callbacks are delivered on the UI thread and dropped once `AsyncOwner` expires.
 
-## ViewCore / virtual view scaffolding
+###chapter: ViewCore / virtual view scaffolding
 
 ```cpp
 struct ScrollAxis { float offset, target, viewport, content, maxOffset;
@@ -334,7 +327,7 @@ template<class Result> class FetchFlow { void Start(AsyncOwner, Work, Ready, Err
 
 - ViewCore only abstracts scrolling, element recycling and request lifecycle; it does not define a universal data source. ListView already uses `ScrollAxis` for vertical scroll state.
 
-## Global signals UIZSignals
+###chapter: Global signals UIZSignals
 
 ```cpp
 namespace UIZSignals {
@@ -356,9 +349,7 @@ namespace UIZSignals {
 - `DrawOverlay` carries a `Window*`; subscribers **must** filter by `GetWindow()`, or window A's overlay draws onto window B (classic multi-window cross-talk).
 ###block_red_end
 
-###chapter: Fonts & Icons | FontSpec, FontManager, Icon
-
-## FontSpec
+###chapter: FontSpec
 
 ```cpp
 struct FontSpec {
@@ -372,7 +363,7 @@ struct FontSpec {
 };
 ```
 
-## FontManager (singleton, text-layout cache)
+###chapter: FontManager (singleton, text-layout cache)
 
 ```cpp
 static FontManager& Instance();
@@ -400,7 +391,7 @@ ZSignal<> GlobalFontChanged;
 
 - **`Version`**: `GetStyledLayout`/global layout cache hardened in `v1.10.1`.
 
-## Icon (font glyphs)
+###chapter: Icon (font glyphs)
 
 ```cpp
 enum class Icon : unsigned short { None=0x0000, Add=0xE710, Remove=0xE738, ..., Pin=0xE718, View=0xE890, ... };
@@ -416,9 +407,7 @@ inline std::wstring IconGlyph(Icon);
 
 - **`Version`**: `Icon` sunk into `ZufyUIWidgets.h` in `v1.13.0`; all `Label`-derived controls gained `SetIcon`.
 
-###chapter: Element base | UIElement (layout props, cache, events, accessibility, debug)
-
-## Layout properties
+###chapter: Layout properties
 
 ```cpp
 virtual Size MeasureOverride(const Size& avail) = 0;
@@ -447,7 +436,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 
 - **`Version`**: `SetStretchWeights`/`GetDefault*` existed since the first release; **actual leftover distribution by explicit weights = `v1.17.0`**.
 
-## Drawing / children / clipping / cache
+###chapter: Drawing / children / clipping / cache
 
 ```cpp
 virtual void Draw(ID2D1RenderTarget* rt) = 0;
@@ -474,7 +463,7 @@ virtual D2D1::Matrix3x2F GetChildRenderTransform(UIElement* child) const;
 
 - **`Version`**: `ReleaseDeviceResourcesRecursive()` = `v1.18.0`; `SetUseCache(false)` now immediately frees an existing bitmap.
 
-## Visibility / enabled / tooltip / cursor
+###chapter: Visibility / enabled / tooltip / cursor
 
 ```cpp
 void SetVisible(bool);  void SetVisibleNoInvalidate(bool);  bool IsVisible() const;
@@ -493,7 +482,7 @@ virtual void OnPointerCancel();   // capture stolen/system cancel
 - `SetCursor` does not call `::SetCursor` directly; it defers to `WM_SETCURSOR` to avoid flicker.
 ###block_red_end
 
-## Context menu / drag regions / layout participation
+###chapter: Context menu / drag regions / layout participation
 
 ```cpp
 void SetContextMenu(std::shared_ptr<Menu>);
@@ -511,7 +500,7 @@ virtual int NonClientHitTest(float x, float y) const;
 - `DrawBeforeLayout`/`DrawAfterLayout` are drawn by separate channels — do **not** also place them in the root tree (double draw). The custom title bar is `DrawBeforeLayout` and manages its own position.
 ###block_red_end
 
-## Event virtuals & element signals
+###chapter: Event virtuals & element signals
 
 ```cpp
 virtual UIElement* HitTest(float x, float y);
@@ -539,7 +528,20 @@ ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 
 - **`Version`**: `AcceptsTab()` = `v1.18.0`.
 
-## Accessibility (UIA) — v1.17.0
+###chapter: Accessibility (UIA) — v1.17.0
+
+
+###block_green_start
+**Recommended**
+
+- Give every interactive element an accessible name and stable automation id; actions recheck visibility/enabled/lifetime.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
+###block_orange_end
 
 ```cpp
 void SetAccessibleName(const std::wstring&);  std::wstring GetAccessibleName() const;
@@ -568,7 +570,7 @@ void AccessibilityNotifyFocus/PropertyChanged/StructureChanged();
 
 - **`Version`**: UIA provider since `v1.17.0`. `v1.26.0` synchronizes the provider cache/context lifetime with COM callback threads, preventing UIA from invoking a released provider.
 
-## Fonts (element-level)
+###chapter: Fonts (element-level)
 
 ```cpp
 static void SetGlobalFont(const FontSpec&);  void SetFont(const FontSpec&);
@@ -583,7 +585,20 @@ virtual std::optional<FontSpec> GetTypeDefaultFont() const;  FontSpec GetEffecti
 - writing `fontOverride_` (contains `std::wstring`) must be serialized with rendering; `StoreFontOverride`/`InvalidateFontCache` take `renderLock_` for mounted elements.
 ###block_red_end
 
-## Shadow
+###chapter: Shadow
+
+
+###block_green_start
+**Recommended**
+
+- The default paints only an outer shadow; opt into outer+inner or full filled shadow explicitly.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Align shadows to the element's real arranged bounds; never silently lower shadow quality or layers for uncached Cards.
+###block_orange_end
 
 ```cpp
 void SetShadow(bool);  bool HasShadow() const;
@@ -596,20 +611,44 @@ float GetShadowExtent() const;
 - `Filled` keeps the legacy cumulative fill; `Outer` cuts out the object silhouette and keeps only the outer halo; `OuterInner` adds an inward-fading edge shadow. All elements default to `Outer`; other modes are opt-in.
 - `Card` draws its own shadow from the resolved Provider corner radius and inset visible background bounds; the Window no longer draws Card shadows, preventing misalignment.
 
-## Debug counters (per element)
+###chapter: Debug counters (per element)
 
 `DebugMeasureCount/ArrangeCount/RepaintCount/DrawCount/CacheValid/CacheBytes/MeasureMs/ArrangeMs/DrawMs/AnimationProgress/ResetCounters`, etc. — **`Version`**: `v1.17.0`, used by the debug channel Top-N.
 
-###chapter: Layout system | Layout, ColumnBox, RowBox, GridLayout, Card, Page, PageHost
+###chapter: Layout (base)
 
-## Layout (base)
+
+###block_green_start
+**Recommended**
+
+- Subclasses implement only `MeasureOverride` / `ArrangeOverride`; use DIP sizes and honour the parent's measure contract.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Never measure children again from `ArrangeOverride`; leave compressed remeasure to the base `Arrange` wrapper.
+###block_orange_end
 
 ```cpp
 class Layout : public UIElement { bool UseCache() const override { return false; } };
 ```
 - Layout containers **never cache**.
 
-## ColumnBox (vertical) / RowBox (horizontal)
+###chapter: ColumnBox (vertical) / RowBox (horizontal)
+
+
+###block_green_start
+**Recommended**
+
+- Use `SetFillWidth(true)` to occupy parent width and explicit sizes for fixed geometry; do not guess from stretch weights.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- `RowBox` measures natural width by default; long text can widen an outer horizontal scroller unless children are constrained first.
+###block_orange_end
 
 ```cpp
 enum class LayoutAlignment { Start, Center, End, Stretch };
@@ -634,7 +673,20 @@ void SetFitToAvailable(bool);          // RowBox: proportionally fit a constrain
 
 - **`Version`**: leftover distribution by child stretch weight since `v1.17.0`.
 
-## GridLayout
+###chapter: GridLayout
+
+
+###block_green_start
+**Recommended**
+
+- Create tracks with `SetColumnCount/SetRowCount` or stretch setters, then place each child in an explicit cell.
+###block_green_end
+
+###block_red_start
+**Error**
+
+- Do not add Label/ColumnBox spacers to create missing tracks; empty tracks exist and fake spacers break spacing and hit testing.
+###block_red_end
 
 ```cpp
 using Alignment = LayoutAlignment;   // Start / Center / End / Stretch
@@ -653,7 +705,20 @@ void ClearChildren();
 - Without explicit row/col stretch, the cell weight is the **max** of spanned children's weights.
 - **`Version`**: since `v1.26.0`, an explicit `SetWidth/SetHeight` on the Grid is also used as the cell measurement scope; it no longer reports 260 while arranging rows at 274+.
 
-## LayoutHost / Card / Page
+###chapter: LayoutHost / Card / Page
+
+
+###block_green_start
+**Recommended**
+
+- Use `Page::SetScrollableContent` for page scrolling; Card caching is off and shadow mode is explicitly selected.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Caches are per control, never a flattened page bitmap; mark content/state changes with `RequestRepaint`.
+###block_orange_end
 
 ```cpp
 class LayoutHost : public UIElement {
@@ -677,7 +742,7 @@ void Page::SetScrollableContent(std::shared_ptr<UIElement> content);   // one li
 - With no content, explicit `SetWidth/SetHeight` on `Card/Page` still applies; a `ScrollViewer` without content also returns its explicit/finite viewport size.
 - `Card::UseCache()` defaults to false; setting a shadow does not implicitly enable caching. Opt in with `SetUseCache(true)`. `Page::UseCache()` = false.
 
-## PageHost (page host / transitions)
+###chapter: PageHost (page host / transitions)
 
 ```cpp
 enum class TransitionDirection { Left, Right, Up, Down };
@@ -699,13 +764,24 @@ int GetCurrentIndex() const;  std::shared_ptr<Page> GetCurrentPage() const;
 
 - **`Version`**: easing `v1.8.1`; **delayed hidden-page cache release (~1.2 s, recursive)** = `v1.18.0`; `MeasureOverride` **measures every page** = `v1.23.1` — page content shown/hidden at runtime (e.g. an `Expander` card revealed after a combo-box selection) re-lays out and hit-tests immediately, with no need to resize the window.
 
-## TabView
+###chapter: TabView
+
+
+###block_green_start
+**Recommended**
+
+- Add pages with AddTab; theme providers own tab fills, indicators and corners.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- On tab switch/close release device resources for content host and child controls, not only the root brush.
+###block_orange_end
 
 See the "Containers & Scrolling / Tabs" chapter.
 
-###chapter: Window | Window (create, show, backdrop, title bar, taskbar, DPI, frame rate)
-
-## Nested public types
+###chapter: Nested public types
 
 ```cpp
 struct BackgroundParams { float blurAmount=30, saturation=1; D2D1_COLOR_F tint, luminosity; float noiseOpacity=0.02f; };
@@ -718,7 +794,7 @@ enum class ActivateMode { Raise, Activate, Foreground, All };
 enum class OwnedMinimizePolicy { None, Hide, DisableMinimize };
 ```
 
-## Static configuration
+###chapter: Static configuration
 
 ```cpp
 inline static Backdrop DefaultBackdrop = Backdrop::None;
@@ -731,7 +807,7 @@ static void SetDefaultAppIcon(HICON big, HICON small = nullptr);
 static void SetProcessAppUserModelID(const std::wstring& id);
 ```
 
-## Render driver (v1.27.0)
+###chapter: Render driver (v1.27.0)
 
 ```cpp
 enum class RenderDriver { Auto, Hardware, WARP, Unknown };
@@ -748,7 +824,7 @@ std::wstring GetRenderDeviceName();
 - The demo accepts `--warp` / `--gpu`; the home page also has a restart-based switcher.
 - **`Version`**: `v1.27.0`.
 
-## Creation / lifecycle
+###chapter: Creation / lifecycle
 
 ```cpp
 bool Create(int w, int h, const std::wstring& title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
@@ -773,7 +849,7 @@ inline static std::function<void(Window&)> DefaultWindowSetup;
 - `Create` does **not** auto-`Show` (since v1.8.0). `RunModal` disables the owner (`EnableWindow(FALSE)`) and deliberately does **not** use `IsDialogMessage`.
 ###block_red_end
 
-## Window privacy and borderless fullscreen (v2.0.1)
+###chapter: Window privacy and borderless fullscreen (v2.0.1)
 
 ```cpp
 enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
@@ -801,7 +877,7 @@ ZSignal<bool> Window::FullscreenChanged;
 ###block_red_end
 
 
-## Temporary key handlers (v1.25.0)
+###chapter: Temporary key handlers (v1.25.0)
 
 ```cpp
 using KeyHandler = std::function<bool(int)>;
@@ -822,7 +898,7 @@ void RemoveKeyHandler(int id);
 - handlers run on the UI thread; do not block for long and do not add/remove them from other threads.
 ###block_red_end
 
-## Three ways to create a window (which to pick)
+###chapter: Three ways to create a window (which to pick)
 
 | Way | Code | Ownership | Message loop | Use for |
 |---|---|---|---|---|
@@ -837,7 +913,7 @@ void RemoveKeyHandler(int id);
 - the `shared_ptr` from `Application::CreateWindow` **is the ownership** — dropping it destroys the window; `Create` also does not auto-`Show`.
 ###block_red_end
 
-## Ownership / multi-window / size
+###chapter: Ownership / multi-window / size
 
 ```cpp
 void SetOwner(Window*);  Window* GetOwner() const;
@@ -855,7 +931,7 @@ void SetOwnedMinimizePolicy(OwnedMinimizePolicy);
 - `SetMinSize` **overrides** the content-based minimum. Without it, the minimum can be blown up by long text/charts (internally `rootElement->Measure(Size(0,0))`; with width 0 a wrapping Label reports its full single-line width). **Chart-bearing debugger windows set `SetMinSize` explicitly.**
 ###block_red_end
 
-## Root content / capture
+###chapter: Root content / capture
 
 ```cpp
 void SetRootLayout(std::shared_ptr<Layout>);
@@ -874,7 +950,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;
 - `RequestRepaint()` → `MarkRepaint` does **not** schedule a frame. Frames come from the 16 ms `WM_TIMER` (when busy) or animation continuation. Historical note: forcing a frame here once caused a continuous re-render loop (severe stutter) — **reverted**.
 ###block_red_end
 
-## Appearance / backdrop
+###chapter: Appearance / backdrop
 
 ```cpp
 void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
@@ -890,7 +966,7 @@ void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileRe
 - Window corners are no longer a public API: Windows 10 keeps square corners to preserve DWM border/shadow, Windows 11 follows system rounding. Call Win32 DWM APIs yourself if you need custom corners, and handle Win10/Snap border/shadow risks yourself.
 - **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`.
 
-## Custom title bar
+###chapter: Custom title bar
 
 ```cpp
 void SetCustomTitleBar(std::shared_ptr<UIElement>);  std::shared_ptr<UIElement> GetCustomTitleBar() const;
@@ -914,7 +990,7 @@ void SetShowTitleText(bool on);                 bool IsShowTitleText() const;
 
 - **`Version`**: `v1.7.0`; `CaptionButton::Kind::Pin` = `v1.17.0`.
 
-## Taskbar / thumbnails / jump list
+###chapter: Taskbar / thumbnails / jump list
 
 ```cpp
 void SetTaskbarProgress(TaskbarProgress, ULONGLONG done=0, ULONGLONG total=0);  void ClearTaskbarProgress();
@@ -928,7 +1004,7 @@ void SetAppUserModelID(const std::wstring&);
 
 - **`Version`**: all `v1.9.6`.
 
-## DPI
+###chapter: DPI
 
 - Per-Monitor-v2 awareness set at static init (fallback `SetProcessDPIAware`).
 - `WM_DPICHANGED` rebuilds the whole render chain and clears all caches.
@@ -939,7 +1015,7 @@ void SetAppUserModelID(const std::wstring&);
 - element caches clear on DPI change, but child layout needs **no** manual re-measure.
 ###block_red_end
 
-## Accessibility / signals
+###chapter: Accessibility / signals
 
 ```cpp
 void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // on by default, v1.17.0
@@ -962,7 +1038,7 @@ std::shared_ptr<Timer> CreateTimer(int intervalMs = 1000);
 - `FocusElement(e)` accepts only elements belonging to that window whose whole ancestor chain is visible and effectively enabled; hiding or disabling the current focus subtree clears focus. Window, page, and element transitions never retain a focus pointer in a hidden subtree.
 ###block_red_end
 
-## Popup window behavior (v1.27.3)
+###chapter: Popup window behavior (v1.27.3)
 
 ```cpp
 enum class Placement { SystemDefault, CenterOwner, CenterScreen };
@@ -989,7 +1065,20 @@ ZSignal<CloseReason, bool*> CloseRequested;   ZSignal<CloseReason> CloseAccepted
 
 > Shared pitfalls: text layout is globally cached by `(text, box, format)`; change internal strings via setters (or you bypass invalidation); `Color` components are [0,1]; `SetEnabled(false)` ≠ `SetVisible(false)`.
 
-## Label
+###chapter: Label
+
+
+###block_green_start
+**Recommended**
+
+- Use Label for read-only text, rich content and icons; align with `SetAlignment`, size images with `SetImage` + `SetImageFit`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Wrapping needs a finite available width; constrain the parent or Label before judging measured height.
+###block_orange_end
 
 ```cpp
 enum class TextOverflow { Wrap, Ellipsis };
@@ -1020,7 +1109,20 @@ std::wstring GetToolTip() const override;   // auto full-text tooltip when ellip
 
 - **`Version`**: `SetIcon` family `v1.13.0`; auto tooltip `v1.17.0`.
 
-## Button
+###chapter: Button
+
+
+###block_green_start
+**Recommended**
+
+- Connect `Clicked`, use `SetText` for captions and `SetIcon` for icon buttons; clickable cards use theme hover/pressed fills.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- `Clicked` is synchronous and may hide, disable or destroy the button; do not assume it survives after the slot returns.
+###block_orange_end
 
 ```cpp
 ZSignal<> Clicked;   ZSignal<bool> Toggled;     // Toggled needs SetCheckable(true)
@@ -1051,7 +1153,20 @@ void SetDropItems(const std::vector<std::wstring>&, int selected=-1);  void SetD
 
 - **`Version`**: since `v1.21.0` a Button **grows to fit its own text by default**; `v1.23.3` adds rich content and the drop 2x2 combinations.
 
-## TextBox (single-line)
+###chapter: TextBox (single-line)
+
+
+###block_green_start
+**Recommended**
+
+- Use `SetText/GetText`, `TextChanged`, max length and filters as separate explicit options.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Text callbacks and dragging can change element/window lifetime; keep weak/window-id ownership and recheck after callbacks.
+###block_orange_end
 
 ```cpp
 ZSignal<const std::wstring&> TextChanged;   ZSignal<> ReturnPressed;
@@ -1081,7 +1196,20 @@ int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);
 
 Password mode is hidden by default; the eye button on the right toggles masked/plain text. Use `SetRevealPassword` / `TogglePasswordReveal` from code, and `SetPasswordRevealButtonVisible(false)` to hide the button.
 
-## TextEdit (multi-line editor / viewer) — v1.18.0
+###chapter: TextEdit (multi-line editor / viewer) — v1.18.0
+
+
+###block_green_start
+**Recommended**
+
+- Use TextEdit for interactive editing or a read-only viewer; consume the wheel only inside its own scroll range.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- At the local scroll boundary the wheel must return false to an outer ScrollViewer, otherwise page scrolling appears stuck.
+###block_orange_end
 
 ```cpp
 enum class WrapMode { NoWrap, WidgetWidth };
@@ -1115,7 +1243,20 @@ root->AddChild(edit);                 // give it a size or let the layout fill i
 - because `AcceptsTab` is true, Tab **inserts an indent** (not focus navigation).
 ###block_red_end
 
-## ComboBox
+###chapter: ComboBox
+
+
+###block_green_start
+**Recommended**
+
+- Fill options with `SetDropItems` or index APIs; theme painting renders hover/selection as inset full-row rounded items.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Closed body width, dropdown geometry and layout share one contract; set FillWidth/explicit width under finite parents.
+###block_orange_end
 
 ```cpp
 ZSignal<int> SelectionChanged;   ZSignal<> DropDownOpened, DropDownClosed;
@@ -1146,7 +1287,20 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // defaul
 
 - State/value signals on `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, and `ProgressBar` are synchronous. Their state setters and mouse-down/drag/mouse-up paths check whether a callback destroyed the control and stop further access if so; callers must not assume the control still exists after a synchronous callback.
 
-## CheckBox
+###chapter: CheckBox
+
+
+###block_green_start
+**Recommended**
+
+- Drive business state through `SetChecked/IsChecked` and signals, not by guessing from colours.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Signals are synchronous; after a slot destroys the control, caller-owned raw pointers are invalid.
+###block_orange_end
 
 ```cpp
 enum class State { Unchecked, PartiallyChecked, Checked };
@@ -1155,7 +1309,20 @@ void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(
 static void DrawBox(...);
 ```
 
-## RadioButton / RadioGroup
+###chapter: RadioButton / RadioGroup
+
+
+###block_green_start
+**Recommended**
+
+- Put mutually exclusive choices in RadioGroup; a standalone RadioButton only expresses its own checked state.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Deactivating the old item and activating the new one happen in one synchronous call; listeners must not rely on intermediate order.
+###block_orange_end
 
 ```cpp
 class RadioButton { ZSignal<bool> CheckedChanged; ZSignal<> Clicked; void SetChecked(bool); };
@@ -1175,7 +1342,20 @@ class RadioGroup  { enum class Orientation { Vertical, Horizontal };
 
 - **`Version`**: `v1.11.0`.
 
-## ToggleSwitch
+###chapter: ToggleSwitch
+
+
+###block_green_start
+**Recommended**
+
+- Use `SetOn/IsOn` and the toggle signal for binary state; the control owns drag gestures.
+###block_green_end
+
+###block_red_start
+**Error**
+
+- The pill track and round thumb have their own geometry and must not be squared off by the generic corner setting.
+###block_red_end
 
 ```cpp
 ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
@@ -1186,7 +1366,20 @@ inline static float DefaultAnimationDuration;   // full animation duration (s), 
 - Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress >= 0.5. The track colour follows the drag progress.
 - **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
 
-## Slider
+###chapter: Slider
+
+
+###block_green_start
+**Recommended**
+
+- Set min/max/value first, then step; let parent layout or FillWidth provide width instead of pinning it narrow.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Value signals fire continuously while dragging; throttle or defer expensive work to release.
+###block_orange_end
 
 ```cpp
 ZSignal<float> ValueChanged;   ZSignal<> SliderReleased;
@@ -1203,7 +1396,20 @@ float GetDisplayValue() const;   // animated display value (thumb position); use
 
 - **`Version`**: `v1.18.0` fixes the zero-width NaN path; `v1.26.0` distinguishes drag/click/snap easing and adds `GetDisplayValue()`.
 
-## NumberBox (with internal SpinButton)
+###chapter: NumberBox (with internal SpinButton)
+
+
+###block_green_start
+**Recommended**
+
+- Set range and step, then let NumberBox own validation and rejection of invalid commits.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Empty input, non-numeric text and out-of-range values are different cases; opt into empty values explicitly when needed.
+###block_orange_end
 
 ```cpp
 ZSignal<double> ValueChanged;   ZSignal<const std::wstring&> TextChanged;
@@ -1223,9 +1429,7 @@ void SetReadOnly(bool);  bool IsReadOnly() const;
 
 - **`Version`**: `v1.12.0`; `ResetToDefault` error-clear `v1.12.2`.
 
-###chapter: Progress | ProgressBar, ProgressRing
-
-## ProgressBar
+###chapter: ProgressBar
 
 ```cpp
 ZSignal<float> ValueChanged;
@@ -1243,7 +1447,20 @@ inline static float DefaultValueAnimDuration;   // value animation duration (s),
 
 - **`Version`**: since `v1.21.0` value changes are **eased** (internal `displayValue_`, duration-driven; the fill and the `%` text move together and stop on time). The same version fixes the **inner fill radius not matching the outer frame after stretching** (track/clip/border used the member `height_`; now all use `arrangedRect_.height / 2`).
 
-## ProgressRing
+###chapter: ProgressRing
+
+
+###block_green_start
+**Recommended**
+
+- Drive the ring through Value/range APIs and size it from parent layout or explicit dimensions.
+###block_green_end
+
+###block_red_start
+**Error**
+
+- The ring and pill have dedicated geometry and must not be squared off by the generic corner token.
+###block_red_end
 
 ```cpp
 void SetValue(float);  void SetIndeterminate(bool);  void SetThickness(float);
@@ -1251,9 +1468,20 @@ bool UseCache() const override { return false; }
 ```
 - **`Version`**: `v1.12.0`; `UseCache=false` `v1.12.2`; NaN/Inf guard `v1.14.0`.
 
-###chapter: Containers & scrolling | ScrollViewer, ScrollBar, SplitView, Drawer, TabView
+###chapter: ScrollViewer
 
-## ScrollViewer
+
+###block_green_start
+**Recommended**
+
+- Hand content to `SetScrollableContent` so the viewer owns viewport, scrollbars, clipping and wheel bubbling.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Content is measured against viewport width (twice when a vertical bar appears); avoid unbounded natural widths.
+###block_orange_end
 
 ```cpp
 enum class ScrollBarVisibility { Auto, Always, Hidden };
@@ -1275,7 +1503,7 @@ float GetScrollOffsetX/Y() const;
 
 - **`Version`**: `v1.18.0` — `ScrollViewer::UseCache()==false`.
 
-## ScrollBar (standalone, reusable)
+###chapter: ScrollBar (standalone, reusable)
 
 ```cpp
 std::function<void(float value, bool animate)> ValueChanged;
@@ -1297,7 +1525,20 @@ inline static float ShrunkWidthRatio;   // default 0.30
 
 - **`Version`**: reusable since `v1.11.0`; `ShrunkWidthRatio` `v1.13.0`.
 
-## SplitView
+###chapter: SplitView
+
+
+###block_green_start
+**Recommended**
+
+- Configure pane lengths and collapse state through the pane APIs; animated height/width participates in measure.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Collapse and expand share pane-side state; account for minimums and release easing when dragging.
+###block_orange_end
 
 ```cpp
 enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
@@ -1316,7 +1557,7 @@ bool IsSwitching() const;  float GetSwitchProgress() const;  int GetActivePane()
 ZSignal<int> ActivePaneChanged;   // 1=first, 2=second
 bool UseCache() const override { return false; }
 ```
-- **Collapse (`v1.21.0`)**: drag the splitter to within `CollapseThreshold` (default 28px) of one side's edge → a translucent accent **overlay plus an arrow pointing in the collapse direction fades in ON TOP OF that pane's content** (the content is *not* changed yet); the pane actually collapses **on mouse release** (its size eases from the current value to 0). Once collapsed, a small button appears at that edge (rounded light grey + arrow pointing in the expand direction + hover easing); clicking it eases that side from 0 to its **minimum limit** (`SetMinFirst/MinSecond`, or back to the pre-collapse ratio if no minimum is set). The whole feature can be turned off with `SetCollapseEnabled(false)`.
+- **Collapse (`v1.21.0`)**: dragging the splitter near an edge shows a translucent directional preview over that pane; release animates its size to zero. The edge then exposes an expand button that eases back to `SetMinFirst/MinSecond` (or the previous ratio). Disable the whole feature with `SetCollapseEnabled(false)`.
 - **Full-pane switch (v1.28.0)**: `SwitchToFirst/Second` slides from one fully expanded pane to the other (PageHost-style) even when both panes cannot fit at once; duration/easing are configurable, and the collapse state is committed with `ActivePaneChanged` when the transition finishes.
 - When the available space cannot fit `minFirst + minSecond`, the expand button stays visible but is greyed out and non-interactive; it becomes enabled again when enough space returns.
 
@@ -1329,7 +1570,20 @@ bool UseCache() const override { return false; }
 
 - **`Version`**: `v1.12.0`; NaN/Inf guard `v1.14.0`; collapse + expand button `v1.21.0`.
 
-## Drawer (v1.25.0)
+###chapter: Drawer (v1.25.0)
+
+
+###block_green_start
+**Recommended**
+
+- Choose Overlay/Push/Permanent and an edge first, then supply content; Esc and outside-click close are built in.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- An Overlay drawer's hit region must follow the visible rounded panel; its transparent base must not block the page.
+###block_orange_end
 
 ```cpp
 enum class DrawerSide { Left, Right, Top, Bottom };
@@ -1389,7 +1643,20 @@ Use `Drawer` as the root layout or a `GridLayout` cell; Overlay for temporary co
 
 - **`Version`**: `v1.25.0`.
 
-## TabView
+###chapter: TabView
+
+
+###block_green_start
+**Recommended**
+
+- Add pages with AddTab; theme providers own tab fills, indicators and corners.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- On tab switch/close release device resources for content host and child controls, not only the root brush.
+###block_orange_end
 
 ```cpp
 struct Tab { std::shared_ptr<Label> label; std::shared_ptr<Page> page; bool closable; ... };
@@ -1411,9 +1678,20 @@ void SetTransitionDirection(PageHost::TransitionDirection);  void SetAutoTransit
 
 - **`Version`**: `v1.11.0`; Label-based titles + `SetTabLabel` `v1.13.0`; locking `v1.15.0`.
 
-###chapter: Menus & Popups | Menu, MenuItem, MenuWindow, MessageBox
+###chapter: MenuItem
 
-## MenuItem
+
+###block_green_start
+**Recommended**
+
+- Use the supplied normal/check/radio/submenu/row factories and put actions in Clicked or menu callbacks.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Callbacks can open modal dialogs; dispatch is queued so code never re-enters a Menu while it is being destroyed.
+###block_orange_end
 
 ```cpp
 enum class Type { Normal, Separator, Submenu, Row };
@@ -1435,7 +1713,20 @@ std::vector<std::shared_ptr<MenuItem>> children;   MenuRowOptions rowOptions;
 void SetGlyphIcon(Icon, float size = 0.0f);   void SetImageIcon(std::shared_ptr<Image>, float w = 0, float h = 0);
 ```
 
-## Menu
+###chapter: Menu
+
+
+###block_green_start
+**Recommended**
+
+- Build a short-lived Menu with AddItem/AddCheckItem/AddSubmenu, then hand it to a Button, context menu or `ShowAt`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Menus are temporary top-level objects; do not synchronously walk a closed menu from its own callback.
+###block_orange_end
 
 ```cpp
 void AddItem(const std::wstring& text, std::function<void()> cb = nullptr, int id = 0);
@@ -1463,7 +1754,20 @@ void ShowAt(int screenX, int screenY);   void ShowAtCursor();   // standalone po
 - item callbacks are deferred via `PostToUIThread` (they often open modal dialogs; closing the menu on the current WndProc stack would cause UAF).
 ###block_red_end
 
-## MenuWindowBase / MenuWindow
+###chapter: MenuWindowBase / MenuWindow
+
+
+###block_green_start
+**Recommended**
+
+- Build a short-lived Menu with AddItem/AddCheckItem/AddSubmenu, then hand it to a Button, context menu or `ShowAt`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Menus are temporary top-level objects; do not synchronously walk a closed menu from its own callback.
+###block_orange_end
 
 ```cpp
 class MenuWindowBase : public Window {
@@ -1484,7 +1788,20 @@ class MenuWindow : public MenuWindowBase {
 - `CloseAll()` destroys HWNDs only; the object `shared_ptr`/`unique_ptr` destructs outside the message handler.
 ###block_red_end
 
-## MenuBar / StatusBar (v1.19.2)
+###chapter: MenuBar / StatusBar (v1.19.2)
+
+
+###block_green_start
+**Recommended**
+
+- Build a short-lived Menu with AddItem/AddCheckItem/AddSubmenu, then hand it to a Button, context menu or `ShowAt`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Menus are temporary top-level objects; do not synchronously walk a closed menu from its own callback.
+###block_orange_end
 
 ```cpp
 class MenuBar : public UIElement {
@@ -1504,7 +1821,20 @@ class StatusBar : public UIElement {
 
 ###block_orange_start
 
-## MessageBox / FastButton
+###chapter: MessageBox / FastButton
+
+
+###block_green_start
+**Recommended**
+
+- Always pass an owner window so centring, taskbar grouping and focus restoration follow the modal contract.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The caller's mouse capture is released before the modal loop, so the very first click cannot pass through or get lost.
+###block_orange_end
 
 ```cpp
 enum class FastButton : unsigned { None=0, OK=1<<0, Cancel=1<<1, Apply=1<<2, Close=1<<3, Yes=1<<4, No=1<<5, Help=1<<6 };
@@ -1545,7 +1875,20 @@ using AsyncCellFetcher = std::function<AsyncCellBatch(int, int, AsyncCancelToken
 - In virtual mode rows have no persistent `Label`; `SetTextFast` is the pool rebind path.
 ###block_red_end
 
-## ListView
+###chapter: ListView
+
+
+###block_green_start
+**Recommended**
+
+- Prefer `SetItemProvider` for large sets; bind item metadata to project objects instead of unstable indices.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- When render-thread mode is enabled, sort/add/remove/swap operations must serialize with RenderGuard.
+###block_orange_end
 
 ```cpp
 enum class SelectionMode { Single, Extended, Multi, None };
@@ -1588,7 +1931,20 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 
 - **`Version`**: `BeginUpdate` `v1.9.6`; coords `v1.10.0`; virtualization/hide/filter/visible order `v1.15.0`.
 
-## TableView
+###chapter: TableView
+
+
+###block_green_start
+**Recommended**
+
+- Columns, rows and cells come from source/provider APIs; invalidate caches when widths or visibility change.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Rich cells and plain-text cells are separate paths; remap row/column metadata after sorting or deleting columns.
+###block_orange_end
 
 ```cpp
 enum class SelectionMode { Cell, Row, Column, None };
@@ -1624,7 +1980,7 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 - `SetRowHeight` does not clamp; row height must be > 0, or row-height math and hit-testing break. The per-row `SetRowHeightAt` clamps to ≥8.
 ###block_red_end
 
-## TreeNode (plain struct)
+###chapter: TreeNode (plain struct)
 
 ```cpp
 enum class CheckState { Unchecked, PartiallyChecked, Checked };
@@ -1645,7 +2001,20 @@ std::wstring tooltip;   Color bgColor = Color(0,0,0,0);   // row background, v1.
 
 - **`Version`**: `bgColor` `v1.17.0`.
 
-## TreeView
+###chapter: TreeView
+
+
+###block_green_start
+**Recommended**
+
+- Normal mode keeps hierarchy/header support; NavigationView uses single-column button mode with theme-owned row backgrounds.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Indicator height ratio is global: same-level moves ease on Y; cross-level moves settle Y then enter/ease-out on X.
+###block_orange_end
 
 ```cpp
 enum class SelectionMode { Single, Extended, Multi };   enum class CheckMode { Linked, Independent };
@@ -1710,7 +2079,7 @@ chart->SetWidth(420); chart->SetHeight(260);   // size comes from the chart itse
 root->AddChild(chart);
 ```
 
-## ChartBase
+###chapter: ChartBase
 
 ```cpp
 enum class AText { Left, Center, Right };   enum class AVert { Top, Center };
@@ -1759,7 +2128,20 @@ virtual std::wstring HoveredText() const;
 
 - **`Version`**: `SetFillWidth/Height(true)` fills the parent axis when the parent gives a constraint; with no constraint (`avail=FLT_MAX`) and no explicit size it **falls back to the default `420×260`** (since v1.19.4; no longer collapses to 0). Charts default to weight 0 — use `SetFillWidth/Height(true)` or a stretch weight to fill the layout.
 
-## BarChart
+###chapter: BarChart
+
+
+###block_green_start
+**Recommended**
+
+- Populate series/data first, then configure value axis, grid, legend and labels; animation only affects visual progress.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Live value updates should not replay entry animation; set explicit min/max to prevent axis jumping.
+###block_orange_end
 
 ```cpp
 enum class Orientation { Vertical, Horizontal };   // Horizontal implemented v1.18.0
@@ -1770,7 +2152,20 @@ void SetCornerRadius(float);  void SetBarOutline(float w, Color=...);
 void SetBarColor(int s, int c, Color);  void SetSelectedCategory(int c);
 ```
 
-## LineChart
+###chapter: LineChart
+
+
+###block_green_start
+**Recommended**
+
+- Combine series, markers, area fill and axes through explicit chart APIs; separate data updates from style updates.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Colours, markers and area alpha are explicit visual state; theme changes must not leave stale paint values inside Draw.
+###block_orange_end
 
 ```cpp
 enum class Marker { None, Circle, Square };
@@ -1779,7 +2174,20 @@ void SetShowMarkers(bool);  void SetMarkerSize(float);  void SetMarker(Marker);
 void SetAreaFill(bool on, float alpha=0.25f);
 ```
 
-## PieChart (standalone UIElement)
+###chapter: PieChart (standalone UIElement)
+
+
+###block_green_start
+**Recommended**
+
+- PieChart has zero default stretch weight; give it an explicit size or layout weight, then add slices.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Paint radius, hit radius and wheel zoom must share the same zoom value.
+###block_orange_end
 
 ```cpp
 enum class LabelMode { None, Percent, Value, LabelAndPercent };
@@ -1788,7 +2196,7 @@ void AddSlice(const std::wstring& label, double value, Color = auto);
 void Clear();   int SliceCount() const;
 void SetDonut(float ratio);   // 0=pie, 0.5=donut
 void SetStartAngle(float deg);   void SetClockwise(bool);   void SetSliceGap(float deg);
-void SetLabelMode(LabelMode);   void SetShowLegend(bool);
+void SetLabelMode(LabelMode);   void SetShowLegend(bool);   void SetPalette(...);
 void SetZoom(float);   float GetZoom() const;   // v1.18.0: wheel zoom 0.4..4
 bool OnMouseWheel(float,float) override;         // draw radius and hit-test share zoom_
 void SetAnimationEnabled(bool);
@@ -1801,9 +2209,7 @@ void SetAnimationEnabled(bool);
 - labels use leader lines — on the right half, text is left-aligned just after the leader end; on the left half, right-aligned just before it.
 ###block_red_end
 
-###chapter: Window extras | Images, tray, system dialogs, app registration
-
-## Image / ImageManager / ImageDeviceCache
+###chapter: Image / ImageManager / ImageDeviceCache
 
 ```cpp
 class Image { int Width() const; int Height() const; bool IsNull() const; ... };
@@ -1816,7 +2222,7 @@ class ImageDeviceCache { /* device bitmaps keyed by render target */ };
 
 ###block_red_end
 
-## TrayIcon
+###chapter: TrayIcon
 
 ```cpp
 bool Add(HICON icon, const std::wstring& tooltip, UINT id=1);
@@ -1837,7 +2243,20 @@ ZSignal<> Clicked, DoubleClicked, RightClicked, HoverEnter, HoverLeave, BalloonC
 
 - **`Version`**: `v1.16.0` fixed callback-message collision.
 
-## System dialogs — FileDialog / ColorDialog (v1.16.0)
+###chapter: System dialogs — FileDialog / ColorDialog (v1.16.0)
+
+
+###block_green_start
+**Recommended**
+
+- Call the real Windows Shell file/colour dialogs and leave owner, filters, folder and multi-select policy to the caller.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Cancellation returns an empty optional, not an error; distinguish cancel, no selection and validation failure.
+###block_orange_end
 
 ```cpp
 struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
@@ -1849,7 +2268,20 @@ struct FileDialogOptions {
 ```
 - Based on `IFileDialog`/`ChooseColor`; `forceFilesystem=true` forces a filesystem path.
 
-## App registration — AppInfo / RegisterApp
+###chapter: App registration — AppInfo / RegisterApp
+
+
+###block_green_start
+**Recommended**
+
+- Register an AUMID only when taskbar identity or notification grouping requires it, with explicit app identity.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Registration writes per-user registry/icon cache; require the explicit authorization macro and clean up what you created.
+###block_orange_end
 
 ```cpp
 struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
@@ -1857,7 +2289,7 @@ bool RegisterApp(const AppInfo&);    // or Application::Instance().RegisterApp(i
 ```
 - By default only sets the AUMID (zero file/registry side effects); defining `ZUFYUI_ALLOW_APP_REGISTRATION` writes `%LOCALAPPDATA%\ZufyUI\AppReg\...` and `HKCU\...\AppUserModelId` (so Win10/11 toasts show the app name/icon); auto-cleans on exit.
 
-## Native window host — `HwndView` (v1.23.0)
+###chapter: Native window host — `HwndView` (v1.23.0)
 
 > Header `ZufyUIHwndView.h` (auto-included at the end of `ZufyUIWindowTool.h`). Embeds a WebView2 HWND controller, camera/capture window, third-party native control, or an out-of-process window into the ZufyUI layout.
 
@@ -1884,7 +2316,7 @@ public:
 - the main window is `WS_EX_NOREDIRECTIONBITMAP + DComp`, so **child HWNDs are not composited**; do not use a normal child control. `HwndView` is an **airspace overlay** — always above the window content; in-window dropdowns/tooltips cannot cover it (menus are separate top-level windows and are unaffected).
 ###block_red_end
 
-## External visual attachment — `Window::CreateExternalVisual` (v1.23.0)
+###chapter: External visual attachment — `Window::CreateExternalVisual` (v1.23.0)
 
 For WebView2 CompositionController, video/capture, or anything that **renders into DComp**.
 
@@ -1906,58 +2338,29 @@ void Window::SyncOverlays();
 - on device loss/rebuild the visual tree is recreated → listen to `Window::DeviceLost`, call `CreateExternalVisual` again and re-attach.
 ###block_red_end
 
-###chapter: Drag & Drop, cards | Drag & Drop, Expander, SettingsList (v1.19.0)
+###chapter: Drag & Drop | Payloads, sources and drop targets
+
+
+###block_green_start
+**Recommended**
+
+- Prefer element-level `SetDropTargetEnabled`/Drag signals; images can be drag sources and Expander exposes content/expanded APIs.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Every drag update rechecks visibility, enabled/read-only state and lifetime; hiding or destroying a target cancels the effect.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- Never reintroduce `IDragSourceHelper::InitializeFromWindow`; Shell can call `GlobalFree` on an error path and crash.
+###block_red_end
 
 > Drag & drop comes from `ZufyUIDragDrop.h` (already included at the end of `ZufyUI.h`). In-app default is MOVE, cross-app is COPY.
 
-```cpp
-// ---- drag & drop: payload / events ----
-class DragData {                                   // read-only for the drop target
-    bool HasText() const;   std::wstring GetText() const;
-    bool HasFiles() const;  std::vector<std::wstring> GetFiles() const;
-    bool HasFormat(const std::wstring& fmt) const;
-    bool GetFormatData(const std::wstring& fmt, std::vector<BYTE>& out) const;
-};
-struct DragEventArgs { const DragData& data; float x, y; DWORD allowed, effect, keyState; };   // x/y are element-relative DIP
-
-// ---- drag & drop: source side ----
-class DragDataBuilder {
-    DragDataBuilder& AddText(const std::wstring&);
-    DragDataBuilder& AddFile(const std::wstring& path);
-    DragDataBuilder& AddFiles(const std::vector<std::wstring>& paths);
-    DragDataBuilder& AddCustom(const std::wstring& fmt, const void* bytes, size_t n);
-    DragDataBuilder& SetPreferredEffect(DWORD);
-};
-DWORD Window::BeginDrag(DragDataBuilder&, DWORD allowed = COPY|MOVE|LINK, UIElement* source = nullptr);
-
-// ---- drag & drop: target side (element) ----
-void UIElement::SetDropTargetEnabled(bool);   bool IsDropTargetEnabled() const;
-DWORD UIElement::GetAllowedDropEffects() const;                   // default COPY|MOVE|LINK
-DWORD UIElement::OnDragEnter/OnDragOver(DragEventArgs&);         // returns effect
-void  UIElement::OnDragLeave(DragEventArgs&);   DWORD UIElement::OnDrop(DragEventArgs&);
-void UIElement::SetDragSource(std::function<void(DragDataBuilder&)>, DWORD allowed = COPY|MOVE|LINK);
-ZSignal<DragEventArgs&> DragEnter, DragOver, DragLeave, Drop;
-
-// ---- drag & drop: whole-window (when no drop-enabled element is under the cursor) ----
-void Window::SetDropTargetEnabled(bool);   bool Window::IsDropTargetEnabled() const;
-ZSignal<DragEventArgs&> Window::DragEnter, DragOver, DragLeave, Drop;   // x/y = client-area DIP
-
-// ---- Expander: collapsible card ----
-class Expander : public UIElement {
-    Expander(const std::wstring& title = L"", const std::wstring& subtitle = L"");
-    void SetTitle/SetSubtitle(const std::wstring&);   void SetContent(std::shared_ptr<UIElement>);
-    std::shared_ptr<UIElement> GetContent() const;
-    void SetExpanded(bool);   bool IsExpanded() const;   void Toggle();
-    void SetIcon(Icon, float size = 22.0f);   // leading icon (None = none)
-    ZSignal<bool> ExpandedChanged;
-};
-
-// ---- SettingsList: settings row list ----
-class SettingsList : public UIElement {
-    void AddRow(Icon, const std::wstring& text, const std::wstring& subtitle, std::function<void()> onClick, const std::wstring& id = {});
-    ZSignal<int> RowClicked;
-};
-```
 - Same-control text drag: the source deletes the original selection first, then inserts at the drop point (with left-shift fix); the target detects the private `ZufyUI.TextSource` format and skips the duplicate insert.
 - `DragData` reads HGLOBAL payloads with `GlobalSize` bounds and never assumes termination: text missing `L'\0'` inside the buffer, an empty or malformed file list, or a format/storage mismatch yields an empty result; `GetFormatData` clears its output first.
 - `DragDataBuilder` ignores text containing embedded NUL, empty file lists, path lists containing empty/NUL paths, and invalid custom format names; with no valid payload, `Window::BeginDrag` returns `DROPEFFECT_NONE`.
@@ -1979,7 +2382,65 @@ class SettingsList : public UIElement {
 - **`Version`**: whole-window receive — `Window::SetDropTargetEnabled(true)` + window-level `DragEnter/DragOver/DragLeave/Drop` (`x/y` = client-area DIP).
 - **`Version`**: `Expander::SetIcon(Icon, size)` adds a leading icon; `TextEdit` undo/redo uses the standard scheme (both restore the selection and cursor of that point).
 
+
+###chapter: Expander | Collapsible content card
+
+###block_green_start
+**Recommended**
+
+- Supply collapsible content with `SetContent`, control state with `SetExpanded/Toggle`, and observe `ExpandedChanged`; `SetIcon` adds the title icon.
+###block_green_end
+
+```cpp
+// ---- Expander: collapsible card ----
+class Expander : public UIElement {
+    Expander(const std::wstring& title = L"", const std::wstring& subtitle = L"");
+    void SetTitle/SetSubtitle(const std::wstring&);   void SetContent(std::shared_ptr<UIElement>);
+    std::shared_ptr<UIElement> GetContent() const;
+    void SetExpanded(bool);   bool IsExpanded() const;   void Toggle();
+    void SetIcon(Icon, float size = 22.0f);   // leading icon (None = none)
+    ZSignal<bool> ExpandedChanged;
+};
+
+```
+
+###chapter: SettingsList | Settings row list
+
+###block_green_start
+**Recommended**
+
+- Give each row an icon, title, subtitle and click callback through `AddRow`; pass a stable id when needed and observe `RowClicked`.
+###block_green_end
+
+```cpp
+// ---- SettingsList: settings row list ----
+class SettingsList : public UIElement {
+    void AddRow(Icon, const std::wstring& text, const std::wstring& subtitle, std::function<void()> onClick, const std::wstring& id = {});
+    ZSignal<int> RowClicked;
+};
+```
+
+
 ###chapter: Theme system | Theme (v1.19.0+)
+
+
+###block_green_start
+**Recommended**
+
+- Prefer semantic ThemeRoles and keep large surfaces around 40% opacity so the window Acrylic/Mica can show through.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Calling any `Set*Color` locks that control against future theme changes; leave colours unset when theme switching is required.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- `Backdrop` is the window base colour; once tinted explicitly the theme will not restore it for you.
+###block_red_end
 
 ```cpp
 // semantic color roles (look colors up by ROLE, not by control)
@@ -2030,6 +2491,25 @@ ZSignal<Window*> UIZSignals::ThemeReapply;   // re-apply to visible subtree afte
 - **`Version`**: introduced in `v1.19.0`; window periphery (caption buttons) follows the **system** theme, not the window theme; `WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` auto re-resolve.
 
 ###chapter: Style Provider | resources, templates, states and custom paint (v2.0.0; expanded in v2.1.0)
+
+
+###block_green_start
+**Recommended**
+
+- Start from the default Fluent fast path and override only needed tokens; add gradients, bitmaps, custom brushes or PaintOverride when required.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Cascade: defaults → app provider → window provider → element → part. More specific rules win; later rules break ties.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- A provider must not expand rounded bounds, alter clipping/hit/layout, or create a two-stage brighten-then-darken state animation.
+###block_red_end
 
 > A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
 
@@ -2123,13 +2603,26 @@ void UIElement::SetHitTestVisible(bool);
 - `DrawSurface` is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.
 - **`Version`**: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage `PaintOverride`, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through `StyleFill::Bitmap/Custom`; a provider never changes the control's clipping bounds behind its back.
 
-###chapter: Imperative community capabilities | Flyout, input layers, data/professional controls, DrawSurface (v2.1.0)
+###chapter: Flyout / RichToolTip
 
-> v2.1.0 absorbs the imperative C++ capabilities from the community edition's eight-layer merge plan. It does not introduce declarative JSON UI, ViewModel, binding expressions, a designer, responsive layout, or legacy Windows rendering fallbacks.
->
-> **Latest community reference and acknowledgement**: the plan, API shapes and interactions in this chapter — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: <https://gitee.com/whrct22/ZufyUI> (MIT). No code was imported wholesale; every part was reviewed and rebuilt as an imperative official-mainline implementation. Thank you, whrct22（gitee）, for the contribution; see `THIRD_PARTY_NOTICES.md` for full source details.
 
-## Flyout / RichToolTip
+###block_green_start
+**Recommended**
+
+- Use `SetContent` plus Trigger/Placement for a normal Flyout, Pin for persistent panels, and the RichToolTip struct for rich hints.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Flyout windows and anchor elements can be destroyed in different message loops; manage them with shared_ptr/weak lifetime.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- Do not assume an old Flyout message stack has finished when its button callback returns; Window message keep-alive must unwind it safely.
+###block_red_end
 
 - `Flyout` is a small application popup ported from the community ordinary-window path. It supports `Hover / Click / RightClick / Manual`, edge flipping, nesting, dragging, Pin, outside clicks, layered Esc close and focus restoration.
 - `FlyoutFrame` paints a complete opaque surface from `ThemeRole::Backdrop`; `SetBackgroundColor` is an explicit override. `RichToolTip` is itself a passive, click-through Flyout, defaulting to a 450 ms open delay and 6 s duration.
@@ -2170,7 +2663,26 @@ void UIElement::SetRichToolTip(const RichToolTip&);
 void UIElement::ClearRichToolTip();
 ```
 
-## Input hit shapes and layers
+###chapter: Input hit shapes and layers
+
+
+###block_green_start
+**Recommended**
+
+- Use HitShape for non-rectangular regions and InputLayers to route hover/press/wheel/touch on a custom surface.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- A Modal layer returns blocked even outside its regions; transparent pixels are not automatically pass-through.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- Invisible, disabled or clipped regions must not hit-test; painting and hit testing must share one geometry.
+###block_red_end
 
 - `HitShape` uses local DIP coordinates and supports rounded rectangles, ellipses, polygons, `ID2D1Geometry`, and alpha masks from transparent bitmaps. `SetHitShape({})` restores ordinary rectangle hit testing; `SetHitTestVisible(false)` removes an element from hit testing completely.
 - `InputLayers` is a UI-thread input stack for custom-drawn surfaces. It can layer `Modal / NonModal / PassThrough / Shared / Observe / Custom` policies and route Hover, Press, Wheel, Drag, Capture, Focus, Keyboard, and Touch independently.
@@ -2202,22 +2714,27 @@ void DrawSurface::SetInputLayers(std::shared_ptr<InputLayers>);
 ZSignal<InputLayers::Result> DrawSurface::InputRouted;
 ```
 
-## Data, forms, professional controls and drawing
+###chapter: DataGrid / ViewDataSource | Synchronous/asynchronous data and paging
 
-- `ViewDataSource` / `DataGrid` support synchronous rows and asynchronous pages, source-column order, sorting/filtering, edit history, CSV import/export, and Flyout cell editing. They never automatically bind a ViewModel.
-- `ZufyUIWidgets.h` adds date/time, colour, shortcut, search, tag, notification, pagination, rating, skeleton, stepper, navigation, and form controls. `ZufyUIWindowTool.h` adds `SystemTray`, `FormField`, `PathPicker`, and `FileDropZone`.
-- `InfoBar` and `Notification` start hidden; only `ShowMessage` reveals content and the optional close button. The close button has no normal background and fades only from transparent to a deepened version of the current notice tint. It closes immediately on mouse-down so no separate pressed state is shown. `SetClosable(false)` removes its capability entirely, and `Notification` does not add a second outer close button.
-- `Breadcrumb` is a filesystem-agnostic port of the ZExplorer address bar: Surface fill, Border stroke, 3 DIP padding, 6 DIP corners, a default Home glyph, path segments, `›` separators, a 180 DIP per-segment cap with middle elision, an available-width-driven `...` full-path menu and a blank edit region on the right. `SetPathCodec` injects parser/formatter callbacks for path-language text ↔ logical segments; `SetLeadingIcon` / `SetLeadingText` replace the leading glyph or text; `SetEditable(false)` disables blank-click editing. Segment clicks only raise `Navigate`; clicking the blank area calls `BeginEdit` and selects the full path. Enter commits and Esc cancels; `SetPathValidator` injects filesystem or application validation, while `ValidationFailed`, `IsError()` and `ValidatePath()` expose errors.
-- `PathPicker` is a Card composition with an optional custom title, an editor and a white square button aligned on the right. Its default path always invokes the existing `FileDialog` Shell file/folder API; files can be dropped, and `Mode` / `SetFilesystemValidation` drive validation/error state plus optional Cancel/Apply. `ValidationError::{None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError}` distinguishes empty input, invalid characters, a missing path, a file/folder type mismatch and an inaccessible path. `SetAllowEmpty(true)` treats an empty value as valid so callers can route it to their own special branch. `ValidatePath` / `DescribeValidationError` validate and describe any candidate before commit; `GetValidationError` / `GetValidationMessage` expose the current state. Text input validation is debounced by 300 ms while external picks and programmatic updates validate immediately. `SetOptions` leaves files, folders, filters and multi-selection policy to the caller; `SetPicker` is only an injection point for caller policy or tests. `ShowDropFlyout` reuses the same PathPicker content controls without adding the Flyout title bar or an extra Card shell; its zero-margin content surface is a full-area drop target and remains pinned/open on focus loss. Its fade-in is disabled so a second open never stalls semi-transparent, and pointer movement directly drives dragging the blank surface. Cancel and Apply both close the flyout and call `ShowActivate(ActivateMode::All)` to restore the main window to the foreground.
-- `DatePicker` defaults to a compact date button. Clicking it opens a complete three-level selector: weekday captions plus a 6×7 day grid, a 4×3 month preview, and a 12-year page preview. Clicking the month/year heading moves down one level; the previous/next controls navigate at the active level; choosing a day commits and closes. Day/month/year cells fill Grid tracks instead of retaining the Button default width and clipping the last two columns outside the popup. DatePicker itself owns all three layers and their data; when the year view moves between 12-year pages, it mirrors PageHost's matrix transition using an old-page snapshot and the new page sliding in parallel across the full width. Clicking the year-range heading again opens a year input page: the title stays at the top, the numeric editor spans the full width and is vertically centred in the middle region, and compact Cancel/Apply buttons sit at the bottom right with neutral Cancel and accented Apply; out-of-range input is rejected with the error state. Entering a month/year overview scales the new layer `1.16 → 1` while the old layer shrinks and fades; returning to detail scales the new layer `0.82 → 1` while the old layer enlarges and fades; opening the picker scales `0.92 → 1`. Every transition is clipped to its layer bounds so text never paints over the Flyout shadow. Button backgrounds and inner text share the same real opacity, and the outgoing layer disables hit testing so it cannot block clicks on the incoming layer. The Flyout window's own animation clock drives everything.
-- `SetSelectionPrecision` supports year-only, month-only and day selection; display text and commit behaviour follow that precision. `SetDateLimits` / `SetMinDate` / `SetMaxDate` cover year, month and day boundaries: unavailable days, months and years are left blank, navigation buttons disable at the limits, and both programmatic `SetDate` and year input are clamped to the allowed range. `ShowMonthView / ShowYearView` still enter a preview level directly through the imperative API.
-- `TimePicker` defaults to a compact time button; clicking it opens a `Flyout` with a large time preview and equal-width hour/minute/second editors shown according to precision. Now / Cancel / Apply split the bottom row equally; Now and Cancel use ordinary translucent neutral fills, while Apply uses the accent fill. `SelectionPrecision::{Hour, Minute, Second}` selects hour-only, minute or second granularity; `SetTimeLimits / SetMinTime / SetMaxTime` cover complete hour/minute/second bounds. Invalid or out-of-range fields enter the error state immediately, the preview reads "无效时间", Apply is disabled and submission is rejected, and fixing the text restores the valid state immediately.
-- The swatches, HEX row and channel rows in `ColorPicker`, plus the tag grid in `TagInput`, honour a finite parent width instead of widening the form into horizontal scrolling.
-- `TextEdit` consumes the wheel only while it still has local scroll range and returns false at the boundary so an outer `ScrollViewer` can continue. `CodeEditor` colours keywords, strings, numbers and comments separately, uses roughly 10% accent for the current line versus 30% for selection, and refreshes colours on theme changes.
-- `ZufyUIProfessional.h` provides `LogViewer`, `CodeEditor`, `TerminalView`, `HexView`, `JsonViewer`, Markdown/Editor, `ImageViewer`, `DockingManager`, `RibbonBar`, `DiagramCanvas`, and the WebView2 host adapter. FileExplorer remains deferred as a ZExplorer-style independent extension; PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar have been removed from the official library.
-- `MarkdownView` parses inline code, escaped backticks, emphasis, links, headings, quotes, lists and code fences. `DiagramCanvas` centres node text horizontally and vertically by default and exposes `SetNodeTextPadding` / `SetNodeTextAlignment`.
-- `DrawSurface` layers are created only through C++ structures and methods. Each layer has five `VisualState` fills; a state change blends directly from the current value to the target, and drawing and hit testing share the same shape.
-- `ZufyUIVector.h` provides a normalized path packet, SVG path-data parsing, union/intersect/xor/exclude geometry combinations and length queries. It is a vector-image resource, never a UI tree description.
+###block_green_start
+**Recommended**
+
+- Inject synchronous/asynchronous rows through ViewDataSource or an explicit provider; compose ordering, filtering and history at the data layer.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Check request revision and object lifetime before an async page returns; stale batches must never overwrite newer data.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- This is an imperative data source: it binds no ViewModel and parses no declarative column definition.
+###block_red_end
+
+- `ViewDataSource` or an explicit provider supplies rows; DataGrid adds column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing.
 
 ```cpp
 struct ViewDataSource {
@@ -2227,6 +2744,75 @@ struct ViewDataSource {
     std::function<int(int)> parent;
     std::function<std::wstring(int)> header;
 };
+class DataGrid : public TableView {
+public:
+    void SetSource(std::shared_ptr<ViewDataSource>);
+    bool SetServerSource(GridFetcher, GridQuery = {});
+    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
+    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
+    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
+    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
+    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
+    bool EditCell(int row, int column, const std::wstring&);
+    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
+    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
+    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
+};
+```
+
+###chapter: Common form and navigation controls | Date, colour, search, tags, navigation and input helpers
+
+###block_green_start
+**Recommended**
+
+- Pick the control by name and set only the business properties it needs; all use imperative setters and signals.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Grids and channel rows obey finite parent width; constrain the container instead of widening the form into horizontal scrolling.
+###block_orange_end
+
+- Date/time, colour, shortcut, search, tag, pagination, rating, skeleton, stepper, navigation and form helpers all expose explicit setters and state signals, with no binding expressions.
+###chapter: InfoBar / Notification | Messages and close interaction
+
+###block_green_start
+**Recommended**
+
+- Call `ShowMessage` before showing content; keep or disable closable explicitly for the host workflow.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The close glyph closes on mouse-down; there is no separate pressed state, only transparent-to-deepened hover.
+###block_orange_end
+
+- Both start hidden and reveal content plus the optional close glyph only after `ShowMessage`; the control owns that glyph and never adds a second outer close button.
+###chapter: Breadcrumb | Filesystem-agnostic path address bar
+
+###block_green_start
+**Recommended**
+
+- Use `SetPathCodec` to map any path language to segments; a filesystem is only one possible validator/codec.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Segment clicks navigate; only the blank trailing region begins editing, and the first edit must expose the full path.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- Never hard-wire the address bar to filesystem paths; missing/invalid errors must flow through the public validation hooks.
+###block_red_end
+
+- A leading icon/text, path segments, separators, overflow menu and trailing blank edit area are connected to any path language through codec and validator callbacks.
+
+```cpp
 class Breadcrumb : public GridLayout {
 public:
     using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
@@ -2246,6 +2832,31 @@ public:
     std::shared_ptr<TextBox> GetEditor() const;
     void NavigateTo(int index);
 };
+```
+
+###chapter: PathPicker | Path input, Shell picker and drop Flyout
+
+###block_green_start
+**Recommended**
+
+- Choose Mode, dialog options, filters and multi-selection explicitly; call `SetAllowEmpty(true)` for business branches that accept blank.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Validation distinguishes Empty/InvalidCharacters/NotFound/TypeMismatch/IoError with specific text; input debounces 300 ms, programmatic/Shell changes validate immediately.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- The Shell owner must be the main window; hide the topmost Flyout first and restore it afterwards. Never replace the real Shell chooser with a fake.
+###block_red_end
+
+- The composition contains a title, path editor, Shell chooser button, validation text and optional Cancel/Apply; it accepts drops and owns a persistent drop Flyout.
+
+```cpp
 class PathPicker : public Card {
 public:
     enum class Mode { OpenFile, SaveFile, Folder };
@@ -2268,20 +2879,32 @@ public:
     bool Browse(); std::shared_ptr<TextBox> GetEditor() const;
     std::shared_ptr<Button> GetBrowseButton() const;
 };
-class DataGrid : public TableView {
-public:
-    void SetSource(std::shared_ptr<ViewDataSource>);
-    bool SetServerSource(GridFetcher, GridQuery = {});
-    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
-    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
-    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
-    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
-    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
-    bool EditCell(int row, int column, const std::wstring&);
-    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
-    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
-    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
-};
+```
+
+###chapter: DatePicker | Three-level date selection, precision and bounds
+
+###block_green_start
+**Recommended**
+
+- Set SelectionPrecision and date bounds first; typical use only reads the date and connects DateChanged.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Day/month/year and year-input layers clip and transition independently; outgoing layers disable hit-testing.
+###block_orange_end
+
+###block_red_start
+**Error**
+
+- Never validate only visible text; boundary months/years must be rejected by both selection and commit paths.
+###block_red_end
+
+- The default button opens day/month/year layers; headings drill down, previous/next navigate and the year header opens numeric input.
+- `SelectionPrecision` controls year/month/day commit granularity, while `SetDateLimits` constrains years, months, days and page navigation together.
+
+```cpp
 class DatePicker : public RowBox {
 public:
     enum class ViewMode { Days, Months, Years };
@@ -2301,6 +2924,25 @@ public:
     bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
     std::shared_ptr<Flyout> GetPopup() const;
 };
+```
+
+###chapter: TimePicker | Time selection with preview and granularity
+
+###block_green_start
+**Recommended**
+
+- Choose Hour/Minute/Second precision and min/max time; invalid fields enter error state and Apply disables.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Invalid drafts preview an explicit invalid-time state; fixing input restores validity immediately, never pretending the old value committed.
+###block_orange_end
+
+- The default button opens a Flyout with a large preview and hour/minute/second fields; Now, Cancel and Apply share one equal bottom row.
+
+```cpp
 class TimePicker : public RowBox {
 public:
     enum class SelectionPrecision { Hour, Minute, Second };
@@ -2317,6 +2959,70 @@ public:
     std::wstring GetPreviewText() const;
     std::shared_ptr<Flyout> GetPopup() const;
 };
+```
+
+###chapter: ColorPicker / TagInput | Colour and tag input
+
+###block_green_start
+**Recommended**
+
+- Use ColorPicker swatches/HEX/channels for colour and the TagInput grid for tags; observe explicit value signals.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Both must measure within finite parent width and must not expand the form or scroll area on X.
+###block_orange_end
+
+- `ColorPicker` swatches, HEX/channel rows and the `TagInput` grid obey finite parent width and never widen a form into horizontal scrolling.
+###chapter: TextEdit / CodeEditor | Scrolling and syntax colours for text editors
+
+###block_green_start
+**Recommended**
+
+- Reuse TextEdit/CodeEditor for multiline editing and code display; hand wheel scrolling to an outer ScrollViewer at the boundary.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Current line and selection must stay visibly distinct, syntax colours must follow theme changes, and code must not be painted one flat blue.
+###block_orange_end
+
+- TextEdit hands the wheel to an outer viewer at its scroll boundary; CodeEditor separates keywords, strings, numbers, comments, current line and selection.
+###chapter: Professional data and document controls | LogViewer, Hex, JSON, Markdown, Docking and more
+
+###block_green_start
+**Recommended**
+
+- Include `ZufyUIProfessional.h` and choose only the needed LogViewer, CodeEditor, Hex/JsonViewer, Markdown, ImageViewer, Dock, Ribbon or Diagram.
+###block_green_end
+
+###block_red_start
+**Error**
+
+- PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are outside the official API; FileExplorer is a separately planned extension.
+###block_red_end
+
+- `ZufyUIProfessional.h` supplies log, code, terminal, hex, JSON, Markdown, image, docking, Ribbon, diagram and WebView2 host adapters; private composite controls stay out of the main library.
+###chapter: MarkdownView / DiagramCanvas | Lightweight markup and node diagrams
+
+###block_green_start
+**Recommended**
+
+- Update MarkdownView through its text setter; tune DiagramCanvas node text with padding/alignment APIs.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Inline code is syntax-coloured only; embedding a read-only selectable control remains deferred.
+###block_orange_end
+
+- MarkdownView parses common inline/block syntax and fenced code; DiagramCanvas exposes node text padding and alignment APIs.
+
+```cpp
 class DiagramCanvas : public UIElement {
 public:
     void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
@@ -2324,6 +3030,25 @@ public:
     int AddNode(std::wstring title, float x, float y);
     bool Link(int from, int to); bool Selected(int index) const;
 };
+```
+
+###chapter: DrawSurface | Imperative layers and visual states
+
+###block_green_start
+**Recommended**
+
+- Create layers only through C++ structs/Add methods; drive visual state and attach InputLayers for interaction.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Paint and hit testing must share one shape, local DIP coordinates and state progress.
+###block_orange_end
+
+- C++ `Add*` calls create layers; each owns `VisualState` fills and paint/hit testing share one geometry.
+
+```cpp
 class DrawSurface : public UIElement {
 public:
     uint64_t AddRectangle(const Rect&, StyleFill);
@@ -2349,11 +3074,27 @@ ComPtr<ID2D1PathGeometry> CombineVectorGeometry(ID2D1RenderTarget*, ID2D1Geometr
 float VectorGeometryLength(ID2D1Geometry*);
 ```
 
+###chapter: VectorGeometry | Normalized SVG paths and geometry operations
+
+###block_green_start
+**Recommended**
+
+- Treat VectorGeometry as a scalable vector image resource: parse SVG path data, normalize coordinates, then query geometry/length.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- It carries no UI structure or control logic; never treat path data as a declarative UI description.
+###block_orange_end
+
+- `ZufyUIVector.h` provides SVG path-data parsing, normalized paths, geometry combinations and length queries as vector image resources, never a UI tree.
+
 ###chapter: DSL | Fluent construction (ZufyUIDsl.h, v1.19.4; extended in v1.20.0)
 
 > This chapter starts with copy-ready examples, then gives the API summary. `ZufyUIDsl.h` is an optional layer and changes no control tree; when a name is uncertain, use the header and this chapter — do not guess from Qt habits.
 
-## Minimal runnable example
+###chapter: Minimal runnable example
 
 ```cpp
 #include "ZufyUI.h"
@@ -2394,7 +3135,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 Inline when possible: `ZRow(ZLbl(L"Name"), ZTxt().placeholder(L"..."))`. Keep `auto nameBox = ZTxt()` only when you need to read or modify that control later; do not use an empty `Ref<T>()` as a placeholder.
 ###block_green_end
 
-## Variables, handles and `Ref<T>`
+###chapter: Variables, handles and `Ref<T>`
 
 - `auto nameBox = ZTxt();` returns `Ref<TextBox>` holding a real `std::shared_ptr<TextBox>`; `auto` hides the type, and normal use never needs to spell `Ref`.
 - `Ref<T>()` is an **empty handle**, not a factory: it creates no control, `ZRow` / `ZCol` ignore it, and dereferencing it gives a null pointer. Normal UI code does not need it.
@@ -2419,13 +3160,13 @@ dsl::Ref<Label> status_;          // empty handle; wait for assignment
 status_ = dsl::ZLbl(L"Ready");    // now points at a real control
 ```
 
-## Event binding
+###chapter: Event binding
 
 - The DSL form is a signal member pointer: `.on<&Button::Clicked>(...)`, `.on<&ToggleSwitch::Toggled>(...)`.
 - The core signal form also works: `btn->Connect(btn->Clicked, ...)`.
 - There is no `Button::OnClicked` and no chained `.On(...)`. `Button::Clicked` is legal only in a member-pointer position such as `.on<&Button::Clicked>`.
 
-## Two ways to use `WindowApp`
+###chapter: Two ways to use `WindowApp`
 
 Chain directly into `.run()`:
 
@@ -2449,7 +3190,7 @@ return app.run();
 
 Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&`, and `WindowApp` has a deleted copy constructor, so that fails to compile. `WindowApp` is movable but not copyable; chain directly into `.run()`, or start with `WindowApp app = ZApp();`.
 
-## Common mistakes
+###chapter: Common mistakes
 
 | Wrong | Correct | Why |
 |---|---|---|
@@ -2464,7 +3205,7 @@ Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&`, 
 
 > Using both `using namespace ZufyUI;` and `using namespace ZufyUI::dsl;` is allowed: every short factory has the `Z` prefix, so it does not collide with class names.
 
-## API summary
+###chapter: API summary
 
 ```cpp
 // header: ZufyUIDsl.h (optional, non-intrusive; changes no existing control)
@@ -2543,9 +3284,20 @@ WindowApp ZApp();
 - The namespace is lowercase `ZufyUI::dsl`, and short factories are `ZCol` / `ZRow` / `ZLbl` / `ZBtn` / `ZTxt`; not `ZufyUI::Dsl` / `Col` / `Row`.
 ###block_red_end
 
-###chapter: Accessibility & Debug Channel | UIA + SetDebugEnabled (v1.17.0)
+###chapter: Accessibility (UIA)
 
-## Accessibility (UIA)
+
+###block_green_start
+**Recommended**
+
+- Give every interactive element an accessible name and stable automation id; actions recheck visibility/enabled/lifetime.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
+###block_orange_end
 
 - The provider comes from `ZufyUIWindowTool.h`; element APIs are in the "Element base" chapter.
 - Window APIs: `SetAccessibilityEnabled(bool)` (on by default), `FocusElement`, `GetFocused/Hovered/PressedElement`.
@@ -2556,7 +3308,20 @@ WindowApp ZApp();
 - the library stores no history and does no file I/O; the provider reflects only the current frame. `WM_GETOBJECT` is handled only when enabled.
 ###block_red_end
 
-## Debug / automation channel
+###chapter: Debug / automation channel
+
+
+###block_green_start
+**Recommended**
+
+- Enable external inspection explicitly with `SetDebugEnabled(true)` and report failures through Error/log signals.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The debug channel is off by default and does no file IO; never treat it as production telemetry or a security boundary.
+###block_orange_end
 
 ```cpp
 inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
@@ -2584,196 +3349,3 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 - send commands with a timeout (`SendMessageTimeout` without `SMTO_BLOCK`), or the debugger hangs when the target is busy. `ZUFYUI_DEBUG` is a **compile-time** switch (logging); `SetDebugEnabled` is a **runtime** switch (channel/stats) — do not conflate.
 ###block_red_end
-
-###chapter: Version digest | v1.15.0 → v2.1.0
-
-> Only the changes that affect your code are listed.
-
-- **v1.15.0**: data-view virtualization (`SetItemCount` etc.) + hide/filter/visible-order sort (two coordinate systems); cross-thread/locking hardening; `ComboBox` source-index API; `TreeView::BeginUpdate/SetNodeText`.
-- **v1.17.0**: **UIA accessibility** (on by default); **external debug/automation channel** (`SetDebugEnabled`, off by default, commands 1~22); **layout stretch weights** (`ColumnBox`/`RowBox`/`GridLayout` distribute leftover by weight); **automatic ellipsis tooltips** (Label/Button); `CaptionButton::Kind::Pin`; `TreeView` node `bgColor` / `Get/SetScrollOffsetY` / `ScrollToNode`; `Window::DefaultBackdropColor` pure white.
-- **v1.18.0**:
-  - New `ZufyUICharts.h`: `ChartBase` / `BarChart` / `LineChart` / `PieChart`; `BarChart` horizontal orientation; `PieChart` wheel zoom.
-  - New `TextEdit` multi-line editor/viewer; `TextRun`; base `AcceptsTab()`.
-  - `UIElement::ReleaseDeviceResourcesRecursive()`; `PageHost` delayed hidden-page cache release (~1.2 s); `ScrollViewer::UseCache()=false`; `SetUseCache(false)` frees immediately.
-  - Library fixes: `Snap` DPI scale also set on the UI thread; `ZSignal::Fire` RAII exception safety; `TextBox` shift+click; `Slider` zero-width NaN guard; `ListView` pooled-label re-measure on width change (`poolW_`).
-- **v1.19.0**:
-  - New **drag & drop** (`ZufyUIDragDrop.h`): `Window::BeginDrag` + `DragDataBuilder`; element `SetDropTargetEnabled` / `OnDragEnter/Over/Leave/Drop` + signals; `Label`/`Button`/`TextBox`/`TextEdit`/`ComboBox` accept and start drags; drag files out to Explorer.
-  - New `Expander` (collapsible card: smoothstep easing + rotating arrow + header hover highlight), `SettingsList` (settings rows); image display uses `Label::SetImage` + `SetImageFit` (scale to fully visible).
-  - `ComboBox` dropdown arrow is now a chevron that rotates with expansion.
-  - Text drag now has **move** semantics: the source deletes the original selection first, then inserts at the drop point (private format dedups same-control drags).
-- **v1.19.1**:
-  - `TextEdit` undo/redo switched to the **standard scheme** (stack top = current state): both undo and redo **restore the selection and cursor** of that point; Backspace/Delete/typing/paste are one step each; drop insert/move are undoable and redoable.
-  - `ScrollViewer`: content is measured at the **viewport width** (fixes "clipped cards" and wrong scroll range from an infinite desired width for FillWidth/wrapping content); content is measured **twice** (re-measured at the narrower width once a vertical bar appears); the content element's own **`margin` is honored**; the clip gets a **1px bleed** so edge borders are not cut in half.
-  - The drop caret now shows even when the target is **unfocused**; during a drag the **source selection is preserved** and a preview caret shows at the drop point; dropping inside the original selection is a no-op.
-  - `Expander`: header hover highlight (no longer covering the card border), arrow rotates with the collapse easing, `SetIcon` leading icon.
-  - Whole-window drag & drop: `Window::SetDropTargetEnabled` + window-level `DragEnter/DragOver/DragLeave/Drop`.
-  - Image display merged into `Label` (new `SetImageFit`); the standalone `ImageView` is removed.
-- **v1.19.2**:
-  - New top **menu bar** `MenuBar` (VS-style: click opens the `Menu`; hovering only highlights, **no auto-expand**; the open entry stays **pressed** until the menu closes; overlaid on the custom title bar by default, empty areas pass through so the title bar stays draggable).
-  - New bottom **status bar** `StatusBar` (left/right panels: optional icon + text).
-  - `Window`: `SetMenuBar` / `SetStatusBar` / `SetMenuBarInTitleBar` / `SetShowTitleText` (title text and an on-title-bar menu are **mutually exclusive**).
-  - `Menu` gains an `onClosed` callback; `MenuWindow::OnPopupClosed`.
-- **v1.19.3**:
-  - New **theme system** (`ThemeRole` / `Theme` / `ThemeManager`; `Light/Dark/HighContrast`; window-level `SetTheme`; `UIZSignals::ThemeChanged/ThemeReapply`) — one palette by role; re-applied to the visible subtree on page/tab switch.
-  - **Follow system**: reads the registry light/dark + system accent, handles `WM_SETTINGCHANGE` / `WM_THEMECHANGED` / `WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SYSCOLORCHANGE`; `ThemeManager::SetFollowSystem(bool)`.
-  - **Explicit instance color wins**: once a control's `Set*Color` is called it is flagged "user-colored" and the theme no longer overrides it; ListView items / TableView cells+rich cells / TreeView cells / headers / alternating rows / Tab selected+hover / radio / NumberBox hover / CheckBox hover all themed.
-  - `Backdrop` token (window base white/black); window periphery (caption buttons) follows the **system** theme; `ThemeManager::Map` color remap.
-  - Fixes: `ThemeReapply` connection leak (UAF); `SyncThemeBackdrop` swallowing user tint; ListView/TableView/TreeView theme overriding per-item colors.
-- **v1.19.4**:
-  - New **DSL** (`ZufyUIDsl.h`): `Ref<T>` (`with/on/add` + layout shortcuts), `Make<T>`, `Col/Row/Grid` and per-control short factories — fluent construction / subtree assembly / signal wiring; demo gains a "DSL" page.
-  - Fix: `CheckBox` hard-coded `width_/height_` in its ctor → treated as a **fixed width** in `RowBox/ColumnBox` and the **label was clipped**.
-  - `ListView/TableView` `RefreshChildren` cache criteria collapsed into a **single signature** `ChildrenSig()` (criteria in one place, harder to forget); consistent with `TreeView`.
-  - `ChartBase::MeasureOverride`: falls back to `420×260` when `fill` but unconstrained/no size (no longer collapses to 0).
-  - `Window::SetMinSize` default content measure gets a **600 DIP** width floor; `pch.h` `ZufyUI_DEBUG` now `#ifdef _DEBUG`; `Theme::HighContrast` role colors distinguished (no longer all-yellow).
-- **v1.19.5**:
-  - DSL enhancements: `dsl::App()` / `WindowApp` window builder (fluent config + `run()`); `Page()/Menu()/Settings()` short factories; **SFINAE-gated** per-control sugar (`text/checked/value/placeholder/padding/category/series/slice/item/menu`).
-  - The demo "DSL" page uses the sugar and chart composition (`Pie().slice(...)`, `Bar().category(...).series(...)`, `Progress().value(...)`).
-- **v1.19.6**:
-  - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
-  - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `{{ZUFYUI_VERSION}}`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
-- **v1.19.7**:
-  - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
-  - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.
-  - Added `TODO.md` (merges the former `FEATURE_PLAN.md`/`OPTIMIZATION_PLAN.md`; the single authoritative backlog).
-- **v1.20.0**:
-  - **DSL**: `root()` now accepts **any `Layout` subclass** (previously only `Col` had a dedicated overload, so `Row`/`Grid` failed to compile because `Ref` → `shared_ptr<Layout>` needs **two user-defined conversions**); `titleBar/menuBar/statusBar` likewise take a `Ref<T>` directly.
-  - **DSL**: `add()` dispatches on the container's real API (`ColumnBox`/`RowBox`/`Label` → `AddChild`; `PageHost` → `AddPage`, skipping non-`Page` arguments; `GridLayout` goes through the new coordinate API). Added `dsl::Cell(row,col,child[,rowSpan,colSpan])` and `Ref::cell`, the `apply()` escape hatch, and `Wrap()`.
-  - **DSL**: more shortcuts — size limits (`minWidth/minHeight/maxWidth/maxHeight/minSize/maxSize`), stretch weights (`weight/hWeight/vWeight`), `cache/bleed/clipRect/noClip/cursor/dropTarget/contextMenuEnabled/accessible`, `spacing` (single-arg on `Col`/`Row`, two-arg on `GridLayout`), `padding(Thickness)`, `background/textColor`, `align` (GridLayout); per-control sugar gained `image/imageFit/items/rows/cols/header/cell/root(s)/separator/submenu`; new factories `RadioGroup()/ScrollBar()/Glyph()` (`Image` is a resource object, not a `UIElement`, so it has no factory — use the `Label::SetImage` sugar).
-  - **DSL**: `WindowApp::run()` **now calls `Show()`** — `Window::Create` does not show the window, so the previous implementation ran a **message loop with no window** (looked like a hang); added `hidden/minSize/position/frameRateLimit/theme/useAppTheme/dropTarget/icon/titleBarVisible/showTitleText/menuBarInTitleBar` and the window signal hook `on<&Window::Closed>` (`Window`'s signals are plain members, there is no `Connect`); `WindowApp` is now **movable** (it holds a `unique_ptr<Window>`, because `Window` itself is neither copyable nor movable).
-  - **Fix**: null guards in `ColumnBox`/`RowBox`/`GridLayout::AddChild` — the DSL's variadic forwarding can pass `nullptr`, which used to dereference a null pointer.
-  - **Fix**: `ZufyUIWindowTool.h` was **not self-contained** — it used `Label`/`Button`/`ColumnBox::AddChild` without including `ZufyUIWidgets.h`, relying on the caller to include it first (`pch.h` happened to do so); the include is now present and the header can be included on its own.
-  - **Tooling**: new `tools/build.ps1` (one shot: **auto-fix BOM before building** → kill processes holding files → build demo + `ZufyUIDebugger` → run self-tests), `tools/ensure_bom.ps1` (adds a UTF-8 BOM only to C++ sources that contain non-ASCII and lack one, preventing the GBK misparse behind `C2143/C2259/C2888/C4819`), and `tests/zufyui_tests.cpp` + `tools/run_tests.ps1` (47 compile-time/runtime assertions, no window created, runnable from a shell or CI).
-- **v1.21.0**:
-  - **Fix**: `Card` flashed a **blue hover border** — the theme applier set `SetHoverBorderColor(Accent)` on cards, a behaviour cards never had; removed (hover still changes the background).
-  - **Fix**: `ProgressBar` **inner fill radius no longer matched the outer frame after stretching** — the track, the clip geometry and the border still used the member `height_` (construction-time height) while only the fill used the arranged height; all three now use `arrangedRect_.height / 2`.
-  - **Fix**: `Button` captions were **ellipsized even with room to spare** — `MeasureOverride` returned a constant `width_` (set to `DefaultWidth = 120` in the constructor); it now grows to fit the text (`max(width_, textWidth + 2*padding)`), with `Button::AutoSizeToText` (static, default `true`) and `SetAutoSizeToText(false)`. **This is a layout behaviour change.**
-  - **New**: `ToggleSwitch` uses **duration-driven ease-in-out** (`DefaultAnimationDuration = 0.25s`, stops exactly on time); also fixes mouse-click/keyboard paths that bypassed `SetOn` and therefore never started the animation (the "instant snap").
-  - **New**: `ProgressBar` value **easing** (`DefaultValueAnimDuration = 0.22s`; fill and percentage text move together).
-  - **New**: `SplitView` **collapse**: dragging within the edge threshold first shows an "about to collapse" overlay (translucent accent + direction arrow, alpha fade, **content untouched**); the pane collapses on release (size eases to 0); afterwards a small button is drawn **on top of the content** at that edge (rounded light grey + arrow pointing in the expand direction + hover easing), and clicking it eases that side from 0 to its minimum limit. `SetCollapseEnabled(false)` disables the whole feature. Public API: `SetCollapseEnabled/IsCollapseEnabled/SetCollapseThreshold/CollapseFirst/CollapseSecond/Expand/IsFirstCollapsed/IsSecondCollapsed/GetCollapsedSide/IsCollapsing/GetCollapseProgress/SetExpandButtonColors/SetExpandButtonSize` plus the `CollapsedChanged(int)` signal.
-  - **New**: `detail::EaseOutCubic` / `detail::EaseInOutCubic` (duration-driven easing, one shared convention for in-library animations).
-  - **New**: `ThemeRole::Shadow` (**appended at the end of the enum** so existing values keep their numbers) with Light/Dark/HighContrast values; `UIElement::DefaultShadowColor`/`SetDefaultShadowColor`; `Window::SetBackdrop(Backdrop)` follows the theme (the `tint` overload means "locked") plus the `ApplyThemeToBackdropParams` hook.
-  - **Fix**: `PieChart` **Ctrl+wheel zoom did nothing** — `PieChart`'s own `zoom_` shadows `ChartBase::zoom_`, so delegating to the base only changed the base's copy; the pie now handles Ctrl itself via `SetZoom`. Semantics are explicit: **Ctrl+wheel = zoom / plain wheel = pan only**.
-  - **Fix**: chart wheel panning "did not move" — the wheel path was missing `SyncScrollPositions()` (it changed `scrollX_/scrollY_` but never recomputed `baseX_/baseY_`).
-  - **Fix**: documented that `ColumnBox` arranges a child **without an explicit width** at the available width (horizontal stretch ignores the weight) — so "make a card hug its content" means wrapping it in a `Row`; and that a `SettingsList` placed in a `Card`'s built-in `GridLayout` (auto columns pass `FLT_MAX`) degenerates to zero width — use `SetLayout(Col(...))` + `SetFillWidth(true)`.
-  - **Tooling**: `tests/zufyui_tests.cpp` 62 → **85** assertions (regressions for this batch: button auto-size on/off, label width follows text, progress/toggle easing convergence, SplitView collapse and expand-to-minimum).
-- **v1.22.0** (**contains breaking API changes**):
-  - **Fix**: `MessageBox` (and any modal) **first click falling through to the window behind** — when a modal is opened from inside `Window::OnMouseUp`'s slot, that function's trailing `ReleaseCapture()` only runs after the modal loop ends, so the main window keeps `SetCapture` for the whole modal and Windows routes mouse input to the capture window; `Window::RunModal` now does `if (GetCapture()) ReleaseCapture();` before entering the loop.
-  - **Fix**: `ScrollViewer` **scroll chaining** — it no longer swallows the wheel at the top/bottom (returns `false` to bubble up the parent chain when that axis can't scroll further), so the outer page keeps scrolling.
-  - **Fix**: `SplitView` **expand had no easing + expand button jumped sides** — the old `Expand()` cleared the collapsed flags before starting the animation, but `PaneLengths` keyed off them; now a single `collapseSide_` drives both directions and is cleared only when the animation finishes.
-  - **Breaking · P0-1**: member functions with **default arguments split into non-defaulted overloads** (so `.with()` works): `TreeView::SetCheckable(bool)` + `SetCheckableShallow(bool)`; `SetNodeCheckable(node,bool)` + `SetNodeCheckableRecursive`; `SetNodeEnabled(node,bool)` + `SetNodeEnabledRecursive`; `SetNodeCheckState(node,state)` + `SetNodeCheckStateFull(...,updateChildren,updateParent)`; `ListView::AddItem(text)` and rich-item **`AddItemWidget(shared_ptr<Label>)`** (old name dropped); `RadioGroup::AddItem` / **`AddItemSelected`** / `AddButton` / **`AddButtonSelected`**; `Menu::AddCheckItem(text,checked)` / **`AddCheckItemCb`** / **`AddCheckItemRadio`**.
-  - **New · P0-2**: collision-free aliases `make_slider/make_card/make_page/make_menu/make_menu_bar/make_status_bar/make_radio_group/make_scroll_bar/make_expander`.
-  - **New · P1-2**: `Page::SetScrollableContent(content)` — one line wraps the whole page in a `ScrollViewer` + margin.
-  - **New · P1-4**: `ThemeManager::RegisterHook` / `RegisterSubtreeApplier` return a **RAII `HookHandle`** (auto-disconnect on destruction); the library's own fixed hooks use `RegisterHookPermanent` / `RegisterSubtreeApplierPermanent`.
-  - **Docs · P3**: added `docs/pitfalls.md`; `AGENTS.md` gained a "chaining / API conventions" section.
-- **v1.22.1**:
-  - **Fix (layout)**: `RowBox` / `ColumnBox` `ArrangeOverride` did not clamp each child's `base` to its min/max before distributing leftover → a child with `SetMinWidth/Height` pushed its extra space onto a stretching sibling, **overflowing the row/column** (classic case: a `SetMinWidth` label + `SetFillWidth` slider → the slider grew too long and spilled outside its card). Now `base = clamp(base, min, max)` before computing leftover.
-  - **Behaviour**: `ColumnBox` / `RowBox` / `GridLayout` **no longer shrink content** — insufficient space now **overflows** and is left to an outer `ScrollViewer` (desktop UI does not compress content). `GridLayout` dropped its proportional row/column compression on overflow.
-  - **Fix (alignment)**: `GridLayout`'s `SetHorizontalAlignment/SetVerticalAlignment` never took effect because the test `colStretchWeights.empty()` was always false; now it checks "all zero", so `Center/End` work (only when no column/row stretch weight is set).
-  - **Fix (text/IME)**: `TextBox` / `TextEdit` now merge **UTF-16 surrogate pairs** (emoji / beyond-BMP) and insert them as one unit; `←/→`, `Backspace`, `Delete` move/delete across the whole pair. **On losing focus** the control clears its own composition state and the `Window` cancels the IME composition (`ResetImeState()`) — both control and program IME state reset. `TextBox::SetImeEnabled(false)` also clears composition.
-  - **Fix (accessibility)**: `GetAutomationIdOrAuto()` now uses a **per-window** counter (`Window::NextAccessibleAutoId()`), so multi-window/multi-root ids no longer collide; `ElementProviderFromPoint` descends **child-before-parent** to the deepest hit (e.g. a Button embedded in a Label).
-  - **Fix**: data view item/cell placement `bleedY` is read from each element's `GetBleed()` (no longer a fixed `3.0f`), so shadows/bleed aren't clipped; `indicatorY_` is initialised to `-1` so the selection indicator snaps on the first frame.
-  - **Fix (visual)**: the focus ring uses `ThemeRole::FocusRing` and `Theme::cornerRadius` (was a hard-coded blue + fixed 4); in `WM_NCHITTEST` the custom title-bar buttons take priority over the resize border (the maximize-button corner is no longer taken by `HTTOPRIGHT` → Win11 Snap Layouts can appear).
-  - **Engineering**: `pch.h` no longer includes the library headers (editing a lib header no longer rebuilds the whole PCH); added `UIElement::MarkUserColor()` centralising 40+ "user colour" markers; removed dead code `ListView::FindEnabledFrom`.
-- **v1.23.0**:
-  - **New · `ZufyUIHwndView.h` (`HwndView`)**: native HWND content host. Because the main window is NRB+DComp (child HWNDs are not composited), it uses a **top-level owned popup** as the host; `SetContentHwnd` re-parents the external window as its `WS_CHILD` (cross-process allowed) and shows it. Moving the host moves the child natively; clipping = host client + `SetWindowRgn` (element rect ∩ window client ∩ ancestor `GetClipRect`, incl. the `ScrollViewer` viewport). Supports `SetObscured`, `SetOnBoundsChanged`, `SetFill*`.
-  - **New · `Window` external-visual attachment**: `CreateExternalVisual()` (WinRT `ContainerVisual` inserted atop the root visual, for WebView2 `put_RootVisualTarget`), `SetExternalVisualBounds` (DIP→physical px), `RemoveExternalVisual`; `AddOverlaySync/RemoveOverlaySync/SyncOverlays` (unified overlay sync).
-  - **Performance**: overlay sync is now a **single window-level point** (`WM_MOVE/WM_SIZE/WM_DPICHANGED` immediate + one shared 16ms fallback timer) instead of a per-instance timer; DPI/client cached; redundant `SetWindowPos` skipped and `SWP_NOSIZE/NOMOVE` used as appropriate; the demo's color pattern is cached into a DIB.
-  - **Fix · `NumberBox`**: the empty-text error clears once the text becomes a **valid number**; `ResetToDefault` force-clears the error after notifying the app; step/clear buttons fire **on press** (no re-check against the moving rect; fixes staying red after the × button).
-  - **Fix · data-view fill**: `ListView`/`TableView`/`TreeView` `MeasureOverride` honours `SetFillWidth/SetFillHeight` (like charts) instead of always returning the default 200/400.
-  - **Demo**: new "Native HWND" page (GDI color pattern + Card/Grid/Column/ScrollViewer layouts + an out-of-process `--outproc` producer window hosted by `HwndView`).
-- **v1.23.1**:
-  - **Fix (layout / hit-testing)**: `PageHost::MeasureOverride` now **measures every page**. Previously `PageHost` only arranged pages while `Page::Arrange` re-measured solely on a size change, so page content made visible at runtime (e.g. an `Expander` card revealed after a combo-box selection) was never re-measured: the new element kept a zero `arrangedRect` (no border, `HitTest` failed) until the window was resized. Clean pages hit the `Measure` cache, so no duplicate work is added.
-- **v1.23.2**:
-  - **Build**: added `/bigobj` to the **Debug|Win32** / **Debug|x64** configurations of `ZufyUI.vcxproj` / `ZufyUIDebugger.vcxproj` (Release already had it); the full Release/Debug matrix passes.
-- **v1.23.3**:
-  - **Button**: the internal `Label` is a real child now (rich content via `GetLabel()->AddChild` / `SetContent`); added the drop 2x2 switches (`SetDropWriteBack` / `SetDropOpenOnClick`) and a single-select menu (`DropSelected` / `DropMenuOpened`).
-  - **Fix ? drop-menu position**: `GetDpiScale()` returns 96/144 (not 1.0/1.5); the old multiplier sent the menu to the screen bottom-right. Dividing by 96 places it under the button, and the demo no longer shows a MessageBox.
-  - **Fixes**: `SetBackdrop(Acrylic/Mica)` no longer covers the system material with opaque white when no tint is set; `ListView::SetItemHeight` is clamped to >=1px and Draw/hit-testing no longer divide by zero.
-  - **Docs/cleanup**: documented `HwndView` cross-process risks; removed the redundant `WM_ACTIVATE` check, added `<cstring>`, removed the demo's empty callback.
-- **v1.24.0** (**contains breaking changes**):
-  - **Signal lifetime**: `ConnectionState::alive` is atomic; `Connection::disconnect` / receiver destruction logically cancels pending `UIThread` / `NewThread` tasks; `Fire` concurrent with signal destruction is explicitly UB.
-  - **Receiver context**: `UIElement` / `Window` derive from `ConnectionOwner`; `elem->Connect(...)` / `Connect(elem, ...)` / `sig.connect(elem, ...)` disconnect with the receiver; added free `Connect` and `ConnectWeak`.
-  - **Breaking**: `ZSignal` is neither copyable nor movable; member-function pointers use `Connect(elem, sig, &Class::Method)` / `ConnectWeak`; `elem->Connect(sig, &Class::Method)` is no longer supported.
-  - **Notes**: `Menu` / `MenuItem` / `Timer` still use `signal.connect` and do not auto-disconnect; signal arguments are passed as lvalues.
-- **v1.25.0**:
-  - **New · `Drawer`**: left/right/top/bottom × Overlay / Push / Permanent; rounded scrim, rounded panel/border/outer shadow, Esc and outside-click dismiss.
-  - **New · `Window::AddKeyHandler / RemoveKeyHandler`**: temporary window-level key handlers.
-  - **Improvement**: `ScrollViewer` clip bleed follows the content `GetBleed()`; tests renamed to `zufyui_tests`, signal-focused and Drawer tests added (213 assertions).
-- **v2.1.0**: absorbed the community edition's eight-layer imperative plan: three-stage `PaintOverride` plus bitmap/custom brushes, complete Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, date/colour/search/tag/notification controls, LogViewer/CodeEditor/HexView/JsonViewer and other professional controls, DrawSurface and VectorGeometry; added SystemTray/FormField/PathPicker/FileDropZone. Private composite controls PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are excluded from the official API, and FileExplorer is deferred to a separate extension.
-- **v2.0.1**: added per-window/app-wide `DisplayAffinity` capture protection, the app default, applied-state reporting and change signal; added borderless monitor fullscreen that restores style, placement and title-bar state, refits after DPI/display changes, and is demonstrated with F11 / Esc.
-- **v2.0.0**: adds the resource/template/state three-layer `StyleProvider` with app, window, element and part cascades; the built-in Fluent baseline plus Gallery, vendor-gradient and compact examples; 40% translucent large surfaces with global/per-element overrides; whole-card interaction, no default card cache and `Filled/Outer/OuterInner` shadows; unified Row/ComboBox/ScrollViewer width constraints, scrollbar-axis routing, post-wheel Hover refresh and frame-wise exponential scrolling.
-- **v1.31.0**: `TableView` gains precise cell hit-testing, no-scroll selection restore and scroll-offset access; `Label::SetText` invalidates its cache explicitly; `ComboBox` drawing, hit-testing, animation and width clamping share the final popup geometry; Home/End and in-row arrow navigation skip unusable menu items.
-- **v1.30.0**: context menus support horizontal `MenuItem::Type::Row` rows (2–6 columns, Inline/IconTop, Equal/ContentFit, in-row dividers, independent states, glyph/image icons, shortcuts and submenus); menu-bar placement again honors the content root's margins.
-- **v1.29.1**: fixed PageHost EaseOut reverse progress, animated hit-test transforms and page-removal indices; `OnPointerCancel` is wired to `WM_CANCELMODE/WM_CAPTURECHANGED` with an OLE drag-out exemption; `Opening`/`Opened` work again for menus and non-DWM windows.
-- **v1.29.0**: pointer/focus/input feedback (cursor states, pointer cancel, TextBox focus styling/caret/password eye, ComboBox keyboard, Slider release, data-view/scrollbar/Expander cursors); window transitions (`SetTransitionDurations` / `PresentationState` / `DefaultWindowSetup`); menu `QueueToUIThread` and PageHost reverse navigation; Expander/SettingsList/chart font inheritance, MenuBar/Button/EnsureVisible fixes; API doc mojibake and chapter 8 title fixes.
-- **v1.28.0**: nonblocking Present / high-refresh pacing (`SetNonBlockingPresent` / `SetDisplayFramePacing` / `GetDisplayRefreshHz`); private `IDWriteFontCollection`; UIA root/child provider teardown and `WM_DESTROY` event-map cleanup; menus opt into the same presentation policy by default.
-- **v1.27.3**: popup window behavior. `Placement` (center owner/screen), `FollowOwner`, `MoveBounds` (owner client / monitor work area), `CloseReason`, `RequestClose/ForceClose` and close-veto signals; `SetMovable/SetCloseEnabled/SetCloseOnEscape`; custom title-bar buttons follow window policy; reliable popup first frame.
-- **v1.27.2**:
-  - Window raw-pointer/UIA lifetime: `Window::ForgetElement` centralizes focus/pressed/capture/hover/tooltip/pending-repaint/UIA provider cleanup; `SetParent` detaches before release and `UiaDisconnectProvider` prevents the CFG crash.
-  - `TreeView::SetStretchLastColumn` (default on) fills the last column; SplitView button direction/disabled state, full-pane slide transition and collapse clamping; TrayIcon v3/v4 click fallbacks; Drawer close refresh; Card margins; password eye button; MessageBox sizing fix.
-- **v1.27.1**: disabled the experimental independent render thread while preserving VBLANK frame sync; adapted context menus to non-DWM chrome; fixed stale menu-bar hover and menu placement after hiding the title bar or switching to the native frame; resize now submits a new frame immediately instead of leaving a transparent/stale picture.
-- **v1.27.0**:
-  - **Windows 10 Acrylic**: enable `ACCENT_ENABLE_HOSTBACKDROP` before creating the HostBackdropBrush on Win10, preserving the custom blur/tint/noise chain; stop writing Win11-only DWM attributes on Win10.
-  - **DWM / Snap**: keep `DwmExtendFrameIntoClientArea({1,1,1,1})` for custom frames on both Win10 and Win11; reapply frame state after `WM_SIZE` / `WM_WINDOWPOSCHANGED`, fixing lost borders/shadows after Snap.
-  - **Render driver**: added `RenderDriver` / `SetRenderDriver()` / `GetActiveRenderDriver()` / `GetRenderDeviceName()`; the demo supports `--warp` / `--gpu` and a restart-based home-page switcher. WARP changes only application content rendering; DWM/Compositor may still use the GPU.
-  - **Breaking**: removed the public corner API `WindowCorner`, `SetWindowCorner()`, `GetWindowCorner()` and DSL `corner()`; Win10 stays square, Win11 follows DWM, and custom corners require calling Win32 DWM APIs directly.
-  - **Controls/demo**: title-bar glyphs fall back correctly to `Segoe MDL2 Assets` on Win10; the maximize button refreshes after Snap/restore; UI animation updates pause during drag/resize.
-- **v1.26.0**:
-  - **Layout**: explicit Grid size constrains cell measurement; finite Row/Column main-axis allocation for Fill; Card/Page/ScrollViewer honour explicit sizes when empty; Button measures content with autoSize disabled; Label explicit width wraps; ScrollViewer no longer re-measures in Arrange.
-  - **UIA**: provider cache/context lifetime synchronized with COM callback threads, fixing CFG `FAST_FAIL_GUARD_ICALL_CHECK_FAILURE`.
-  - **Controls**: Expander first-expand/collapse-re-expand/clipping fixes; ToggleSwitch press-drag; Slider immediate drag, click/snap easing, `GetDisplayValue()`.
-
-###chapter: Pitfall index | Quick lookup by topic
-
-###block_red_start
-**Pitfall index**
-
-- **Color**: components are [0,1]; use `Color::FromArgb` for integers.
-- **Size/layout**: `SetWidth/Height` = fixed size; `SetFill*` = fill parent axis; stretch weights distribute **leftover** space (v1.17.0); charts default to weight 0, `SetFill*` takes effect when the parent gives a constraint and falls back to `420×260` otherwise (v1.19.4).
-- **Window min size**: set `SetMinSize` explicitly for windows with long text/charts, or the content measure blows it up.
-- **Repaint**: `RequestRepaint()` marks only, **does not schedule a frame**; don't force a frame there (continuous re-render stutter). `InvalidateLayout()` bubbles; `InvalidateLayoutSelf()` does not (pool/virtual rebind).
-- **Cache**: on by default; `SetUseCache(false)` for per-frame/heavy controls; release subtrees with `ReleaseDeviceResourcesRecursive()`.
-- **Text**: `SetTextFast` doesn't repaint (pool only); `FontManager` layouts/formats are shared read-only; `GetFormat`'s shared format is `ParagraphAlignment=CENTER`, so multi-line custom drawing needs `NEAR` or `GetStyledLayout`.
-- **Signals**: `Fire` iterates a snapshot (safe disconnect); `Connection` destructor doesn't disconnect; `DrawOverlay` must filter by window; avoid self-capturing `shared_ptr` lambdas; `AddKeyHandler` handlers run from a snapshot, so removal does not cancel the current pass.
-- **Data views**: source-index vs. visible-order coordinates; `Sort` rearranges + clears multi-select, `SortView` only reorders; `parent` is `weak_ptr`; row background via `node->bgColor`; `SetFilter`/`SetViewComparator` store lambdas; row height must be > 0.
-- **Multi-line editor**: Tab indents; rich text is read-only; wrap-width change rebuilds all line layouts.
-- **Scrollbar**: hosts reserve a gutter via `ShrunkWidthRatio`; idle shrink is **lazy**.
-- **Drawer**: `SetContent` is the main content and `SetPanel` is the drawer panel; `SetPanelSize` is the outer size and the default 16 px padding eats into content; Permanent ignores `Close`; the scrim only works in Overlay+Modal, and `SetScrimOpacity(0)` still blocks clicks.
-- **Window extras**: `Window` has no size/DPI-change signal; `StatusBar::AddPanel` has no click callback; taskbar COM failures are silent, and `FLASHW_CAPTION` does nothing for a custom title bar.
-- **Accessibility/debug**: role drives exposed UIA Patterns; send debug commands with a timeout.
-- **DSL (`ZufyUIDsl.h`, optional)**: `root()` takes any `Layout` subclass; `add()` dispatches on the container's real API (`GridLayout` requires `.cell(row,col,child)` or `dsl::Cell(...)`); null children (`nullptr` / empty `Ref`) are always ignored; `with()` takes member function pointers only — use `apply(lambda)` for multi-step logic; `WindowApp::run()` calls `Show()` (`Window::Create` does not show the window), so use `.hidden()` to start hidden.
-###block_red_end
-
-###chapter: Appendix | Defaults & signal index
-
-## Common defaults
-
-| Item | Value |
-|---|---|
-| Root layout | `ColumnBox`, margin 20, spacing 10 |
-| `Color` default | `(0,0,0,1)` |
-| `Button` size | 120×36 |
-| `ToggleSwitch` | 50×24 |
-| `ScrollBar` width / `ShrunkWidthRatio` | 8 / 0.30 |
-| `TabView` tab height / indicator | 34 / 2.5 |
-| `Card` padding / radius | 12 / 8 |
-| `ChartBase` size / palette | 420×260 / 8 colors |
-| `PieChart` size | 320×260 |
-| `TextEdit` font / size / tab | Consolas 14 / 320×160 / 4 |
-| `Expander` header height / radius | 66 / 8 |
-| `Window::DefaultBackdropColor` | `0xFFFFFFFF` (white) |
-
-## Signal index
-
-- Element: `MouseEnter/MouseLeave/MouseMove/MouseDown/MouseUp/Focused/Blurred/KeyDown/KeyUp/Char`
-- Button: `Clicked/Toggled`; TextBox: `TextChanged/ReturnPressed`; TextEdit: `TextChanged/CursorPositionChanged/SelectionChanged`
-- ComboBox: `SelectionChanged/DropDownOpened/DropDownClosed`; CheckBox: `Toggled/StateChanged`
-- RadioButton: `CheckedChanged/Clicked`; RadioGroup: `SelectionChanged`; ToggleSwitch: `Toggled`
-- Slider: `ValueChanged/SliderReleased`; NumberBox: `ValueChanged/TextChanged`; ProgressBar: `ValueChanged`
-- ScrollViewer: `ScrollChanged`; SplitView: `SplitChanged`; TabView: `SelectionChanged/TabCloseRequested`
-- ListView/TableView/TreeView: `SelectionChanged/ItemClicked(CellClicked)/ItemDoubleClicked/ItemRightClicked/…CheckStateChanged`
-- Chart: `PointClicked/CategoryClicked`; PieChart: `SliceClicked`
-- Drag & drop: element `DragEnter/DragOver/DragLeave/Drop`; window-level `Window::DragEnter/DragOver/DragLeave/Drop`; Expander: `ExpandedChanged`; SettingsList: `RowClicked`
-- Window: `Activated/Deactivated/Closing/Closed/DeviceLost/RenderingError`
-- Global: `UIZSignals::DrawOverlay/GlobalMouseDown/WindowActivated/WindowDeactivated/DeviceReset/ReloadAcrylic/Error`

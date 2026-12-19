@@ -1,0 +1,5 @@
+**Idea provided by the community**: self-drawn UI should not make every app repeat background/content/overlay layers, state transitions and hit testing; vector support also should not imply declarative UI.
+
+**Official implementation**: `DrawSurface` offers imperative C++ layers, five `VisualState` fills, direct current-to-target blending, rectangle/rounded/ellipse/line/polyline/polygon/path/text/image/custom layers and shared hit geometry through `InputLayers`. `VectorGeometry` provides SVG path-data parsing, normalized paths, Boolean operations and length queries.
+
+**Improvement and boundary**: the official edition did not import the complete community timeline, designer, SVG hot compiler or declarative node tree. It kept only the imperative drawing-surface and vector-resource core, while ensuring providers cannot change clipping, hit testing or state interpolation.

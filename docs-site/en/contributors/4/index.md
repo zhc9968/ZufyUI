@@ -1,0 +1,5 @@
+**Idea provided by the community**: a popup should own triggers, edge flipping, nesting, outside click, layered Esc close, focus restoration, Pin and dragging instead of making every control invent another top-level HWND.
+
+**Official implementation**: manual `Flyout`, `Hover/Click/RightClick/Manual`, four-way placement, edge flipping, nesting, Pin, dragging, focus restoration and a passive click-through `RichToolTip`. Its surface paints from theme `Backdrop`, with no JSON or declarative node description.
+
+**Official improvements**: the interactive PathPicker Flyout disables fade-in so a second open cannot remain at 65% opacity; the clock connects before first show; blank-area drag is driven directly by `WM_MOUSEMOVE`. For the crash where a button opened a modal Shell dialog, the old Flyout was released inside the nested message loop and the returning `OnMouseUp` dereferenced a dead `this`, the official edition added message-stack keep-alive and early registry removal.

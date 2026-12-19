@@ -243,7 +243,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 - `tools/build.ps1`（补 BOM → 构建 demo + Debugger → 跑自检）、`ensure_bom.ps1`、`run_tests.ps1`、`check_api_parity.py`、`colorscan.py`。
 - `ZufyUIDebugger`：进程外调试器（UIA + 调试通道）。
 - `ZufyUI.cpp`：28 页综合 demo（布局/控件/数据视图/图表/主题/多窗口/原生 HWND/进程外生产者/DSL/全控件总览…），兼作冒烟测试。
-- 双语文档 24 章 + 易错点总表 + 完整 CHANGELOG。
+- 双语文档由 126 个 API 短章节（每控件/主题独立成章，推荐/警告/错误三色速查）、独立“附加信息”和“第三方贡献”大章节以及完整 CHANGELOG 组成。
 
 </details>
 
@@ -388,7 +388,7 @@ ZufyUI/
 ## 文档
 
 - 在线文档站点：<https://zhc9968.github.io/ZufyUI/>
-- API 参考（中文，24 章）：<https://zhc9968.github.io/ZufyUI/docs/api/>
+- API 参考（中文，126 个短章节）：<https://zhc9968.github.io/ZufyUI/docs/api/>
 - API Reference (English)：<https://zhc9968.github.io/ZufyUI/docs/en/api/>
 - 源文件：[docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)（站点入口：<https://zhc9968.github.io/ZufyUI/docs/>）
 

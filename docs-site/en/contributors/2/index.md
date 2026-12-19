@@ -1,0 +1,5 @@
+**Idea from the original author**: a window is more than `Create/Show`. Popups also need placement, move bounds, owner follow, close reasons, vetoable close, caption-button state sync and a stable first frame.
+
+**What the official edition adopted**: `Placement`, `MoveBounds`, `CloseReason`, `CloseRequested` / `CloseAccepted`, owner move bounds, responsive maximize/close buttons, and first-frame `RenderNowSync`. These behaviours were manually adapted from early commit `33c9d7e`, not copied by replacing the community window class.
+
+**What the official edition later improved**: real crash analysis led to a message-stack keep-alive (`enable_shared_from_this` plus a `WndProc`-local `shared_ptr`), unregistering windows before `Closed` callbacks, and releasing the owner's Win32 mouse capture before `RunModal`. The community idea therefore became safer for Shell dialogs and synchronous destruction.

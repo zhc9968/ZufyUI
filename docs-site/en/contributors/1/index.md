@@ -1,0 +1,5 @@
+> **Referenced project**: the ZufyUI community fork maintained by **whrct22（gitee）**, licensed under MIT.
+> **Upstream relationship**: the community fork evolved from the official mainline; both share official v1.29.1 (`d41ed868`) as a common ancestor.
+> **Difference-report baseline**: at the 2026-12-18 audit, the official repository was v2.0.1 (`127e8a90`) and the community repository self-reported 2.115.8 (`a014ac39`), roughly 628 commits beyond the common ancestor.
+
+The deepest contribution is not one individual control. The author continuously decomposed real desktop UI scenarios into discussable API shapes and boundary cases: popups, input routing, paged data, form validation, complex controls, drawing surfaces, vector resources and Windows 7 fallback. The official edition selected the parts compatible with its imperative C++, single StyleProvider and compact aggregate-header architecture, then reviewed and rebuilt them.

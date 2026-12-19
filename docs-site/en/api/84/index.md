@@ -1,0 +1,45 @@
+###block_green_start
+**Recommended**
+
+- Columns, rows and cells come from source/provider APIs; invalidate caches when widths or visibility change.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Rich cells and plain-text cells are separate paths; remap row/column metadata after sorting or deleting columns.
+###block_orange_end
+
+```cpp
+enum class SelectionMode { Cell, Row, Column, None };
+static long long CellKey(int r,int c); static int CellKeyRow(long long); static int CellKeyCol(long long);
+ZSignal<int,int> CellClicked, CellDoubleClicked, CurrentCellChanged, CellRightClicked;
+ZSignal<int> HeaderClicked;  ZSignal<std::vector<std::pair<int,int>>> SelectionChangedCells;
+void SetRowCount(int);  void SetColumnCount(int);  void BeginUpdate();  void EndUpdate();  void AppendRow/Column(); InsertRow/Column(int); RemoveRow/Column(int);
+void SetItem(int row,int col,const std::wstring&);  std::wstring GetItemText(int r,int c) const;
+using CellLabelProvider = std::function<void(int,int, Label&)>;   void SetCellLabelProvider(int rows,int cols,CellLabelProvider);
+void SetAsyncCellLabelProvider(int rows, int cols, AsyncCellFetcher);
+void SetRichTextClip(Label::RichTextClip);
+void SetHeaderLabel(int,const std::wstring&);  void SetColumnWidth(int,float);   // min 40
+void SetColumnAlignment(int, TextHAlign);   void SetRowHeight(float);  void SetRowHeightAt(int,float);
+void SetColumnVisible(int,bool);
+// virtualization (v1.15.0; all by source row): SetItemHidden/SetFilter/SetViewComparator/SortView/VisibleCount/SourceOfVisible/VisibleOfSource
+// selection / check / metadata
+void SetSelectionMode(SelectionMode);  void SetCurrentCell(int,int);  void SelectRow/Column(int);
+void SelectRowNoScroll(int);  void SetCurrentCellNoScroll(int,int);
+struct CellHit { int row = -1, col = -1; explicit operator bool() const; };
+CellHit HitTestCellAt(float x,float y);  float GetScrollOffsetY() const; void SetScrollOffsetY(float);
+void SelectAll();  void ClearSelection();  std::vector<std::pair<int,int>> GetSelectedCells() const;  std::vector<int> GetSelectedRows() const;
+void SetCheckable(bool);  void SetRowChecked(int,bool);  void SetRowDisabled(int,bool);
+void SetCellTextColor(int,int,Color);   void SetCellToolTip(int,int,const std::wstring&);
+void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::wstring&)>);  void SortByColumn(int,bool=true);
+```
+
+`HitTestCellAt` uses the same header, scrollbar and row metrics as mouse routing. `SelectRowNoScroll` / `SetCurrentCellNoScroll` restore a selection identity without moving the viewport; `GetScrollOffsetY` / `SetScrollOffsetY` expose the current scroll position.
+
+###block_red_start
+**Pitfall**
+
+- default `Cell` selection; row/cell metadata **remaps** with insert/remove/sort; hidden columns don't hit-test.
+- `SetRowHeight` does not clamp; row height must be > 0, or row-height math and hit-testing break. The per-row `SetRowHeightAt` clamps to ≥8.
+###block_red_end
