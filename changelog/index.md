@@ -2,7 +2,16 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.1.0**（以 `ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.1.1**（以 `src/include/ZufyUI.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-19 — 工程化整理、目录分层与模块测试（v2.1.1）
+- **社区参考与致谢**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径仍按 COM 所有权契约释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`。官方版没有整包照搬，而是手工改为函数作用域 RAII，保留既有效果解析逻辑，并新补空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=FALSE` 与成功路径的回归断言；感谢 whrct22（gitee）的贡献。
+- **仓库目录收口**：根目录只保留标准元数据与 `src/`、`build/`、`docs/`、`tools/`（外加忽略的 `temp/` 缓存）；全部公共头迁入 `src/include/`，Demo 源码/PCH/资源/图标迁入 `src/demo/`，测试与工程文件归位 `src/tests/`、`src/ZufyUIDebugger/`、`src/ZufyUI.slnx` 与 `src/ZufyUI.vcxproj`。外部集成改为把 `src/include` 加入包含路径，公共头名称与 API 签名保持不变。
+- **构建产物与缓存分离**：`build/` 只允许 `demo/`（EXE/PDB/SystemDump）、`debugger/`（EXE/PDB）、`obj/`（MSBuild 中间文件）和 `tests/`（`bin/symbols/logs/results/helpers`）；测试 PCH/OBJ/哈希与 ASCII 临时导出统一进 gitignore 的 `temp/`。旧的 `final*`、`provider-test*`、`fork-review`、`docs-*`、`legacy-*` 与散落日志全部清除；新增 `tools/clean_build.ps1` 做受边界校验的清理。
+- **模块测试与运行器**：原单体 `zufyui_tests.cpp` 拆为共享 `test_pch.h`/`test_harness.h` + 8 个独立模块 EXE（core-layout、async、controls、style-safety、signals、flyout、input-controls、professional），仍覆盖全部 39 个 suite 与 16468 项断言。`tools/run_tests.ps1` 支持共享 PCH 增量缓存、按模块哈希失效、并行编译/并行运行、失败隔离；逐模块 stdout/stderr、编译日志、`summary.txt`、`latest.txt` 全部保留，支持旧的 `-Suite`/`-ListSuites`/`-BuildOnly`/`-ForceRebuild` 并新增 `-MaxParallel`/`-BuildParallel`。
+- **工程脚本与 CI**：新增 `tools/check_repo.ps1` 聚合 API 双语 parity、BOM、目录/构建卫生、PowerShell 纯 ASCII/语法、Python 语法、diff 空白与 `docs/site` 内部链接检查；新增 GitHub Actions CI；`tools/export_ascii.py` 修复逐字符对剩余字符串做正则的 O(n²) 扫描，默认输出改到 `temp/ascii/`；`tools/configure_dumps.ps1` 将 WER LocalDumps 指向新可执行文件目录；Demo 在可执行文件旁直接写本地 minidump。
+- **文档整理**：README 中英新增“工程、脚本与项目结构”章节，逐目录说明职责并列出每个脚本、JSON 与审计快照的用途和常用工程命令；API 头文件章节同步 `src/include`、`temp/ascii` 与版本信息；AGENTS、TODO、CI 缓存键与中英 CHANGELOG 同步。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并运行全部 8 个模块测试，每配置 **16468 项通过、0 失败**；`tools/check_repo.ps1` 全项通过（306 个站点 HTML 页面、0 缺失链接）；`docs/site/` 已按 v2.1.1 重建。
 
 ### 2026-12-19 — 社区八层指令式同步完成（v2.1.0）
 - **社区参考与致谢**：本版本最近一次社区能力同步参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）的八层指令式规划、API 形状与交互，包括 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等。没有整包照搬，均按官方主线的纯指令式结构和 StyleProvider 重新审核实现。感谢 whrct22（gitee）的贡献；详见 `THIRD_PARTY_NOTICES.md`。
@@ -249,7 +258,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.1.0`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.1.1`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

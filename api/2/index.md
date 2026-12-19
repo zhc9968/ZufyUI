@@ -1,4 +1,5 @@
 - 所有内容位于 `namespace ZufyUI`。
+- 公共头文件统一位于 `src/include/`：把该目录加入包含路径即可；完整目录职责、每个 `tools/` 脚本用途以及常用工程命令见 README「工程、脚本与项目结构」章节。
 - 头文件**按使用分层**：
   - `ZufyUI.h`：核心——类型 / 信号槽 / 字体 / 元素基类 / 布局 / 菜单 / 窗口。
   - `ZufyUIAcrylic.h`：手写 DComp 合成效果 + 官方亚克力/云母配方（由 `ZufyUI.h` 包含）。
@@ -15,4 +16,4 @@
   - `ZufyUIDraw.h`：纯 C++ 指令式多图层 `DrawSurface`；`ZufyUIVector.h`：紧凑归一化矢量路径 `VectorGeometry`。
   - `ZufyUIDsl.h`：可选**链式构造 DSL**（纯附加，不修改任何现有控件）。
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
-- **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `dist/ascii`（不提交；详见 README「纯 ASCII 导出」）。
+- **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交；详见 README「纯 ASCII 导出」）。
