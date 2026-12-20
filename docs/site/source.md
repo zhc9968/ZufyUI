@@ -175,9 +175,8 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 
 ### 数据视图
 
-- **ListView**：按视口虚拟化 + Label 池；`SelectionMode`（Single / Extended / Multi / None）与多选信号；勾选；富项 `AddItemWidget`；隐藏/筛选/排序（源索引 vs 可见序两套坐标）；`ScrollToItem`；空状态文本；行/项 ToolTip；双击信号。
-- **TableView**：多列、表头（显隐/高度/配色）、单元格颜色与富格、勾选、行高/列宽、滚动；单元格双击信号。
-- **TreeView**：树形层级、多列、展开/收起、勾选（递归/浅层/三态 `Unchecked / PartiallyChecked / Checked`）、筛选/搜索、排序、`ScrollToNode`、节点背景色/ToolTip、`BeginUpdate/EndUpdate` 批量、默认展开深度、双击信号；`SetButtonMode(true)` 可切换为无表头、无网格、无外围边框的单列圆角按钮树，供 NavigationView 等导航结构使用。
+- **ListView**：按视口虚拟化 + Label 池；`SelectionMode`（Single / Extended / Multi / None）与多选信号；勾选；**任意 `UIElement` 行内容（含按钮模式、懒加载内容 provider、交互控件命中与行悬停联动）**；隐藏/筛选/排序（源索引 vs 可见序两套坐标）；`ScrollToItem`；空状态文本；行/项 ToolTip；双击信号。
+- **TableView / DataGrid / TreeView**：多列/表头/行高列宽/滚动等数据能力；用户编辑统一走独立 **Flyout**（双击 / F2 / Enter 可配），内置 Text/Number/Choice/Boolean 面板，也支持完全自定义 Flyout 内容和 Flyout 外观；校验失败保留编辑并显示错误，提交回调负责写回数据模型，不引入绑定或 ViewModel。
 
 ### 图表
 
@@ -241,7 +240,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 - `Ref<T>`：`with / on / add / apply`；`Make / Wrap / Col / Row / Grid`；`Cell(row,col,...)` 坐标。
 - 各控件短工厂 + `make_*` 无歧义别名；SFINAE 门控的尺寸/权重/配色/间距/对齐/数据视图/菜单糖。
 - `dsl::App()` / `WindowApp`：链式配置、`hidden`、窗口信号、自动 `Show()`、`run()`。
-- `src/tests/modules/`：按核心布局、异步、控件、样式安全、信号、Flyout、输入控件、专业绘图拆成 8 个独立测试 EXE；共享 `test_pch.h` 预编译头，脚本首次编译后各模块只编译自身 `.cpp`，并并行执行、分别保留日志。当前 x64/x86 的 Release/Debug 四配置各执行 16468 项检查；不显示可见窗口（`UIThread` 与窗口平台测试使用隐藏窗口）。
+- `src/tests/modules/`：按核心布局、异步、控件、样式安全、信号、Flyout、输入控件、数据编辑、专业绘图拆成 9 个独立测试 EXE；共享 `test_pch.h` 预编译头，脚本首次编译后各模块只编译自身 `.cpp`，并并行执行、分别保留日志。当前检查数为 16586 项（含 Flyout 数据编辑、ListView 任意内容、跨线程异常边界与消息循环错误注入）；不显示可见窗口（`UIThread` 与窗口平台测试使用隐藏窗口）。
 
 ### 工程、工具与示例
 
@@ -309,9 +308,10 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 版本历史
 
-> 当前版本：**2.2.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.3.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.0**：数据控件用户可编辑化与 ListView 任意内容。ListView/TableView/DataGrid/TreeView 统一 Flyout 编辑（可自定义内容和 Flyout 参数）；ListView 支持任意 `UIElement` 行内容、按钮模式、懒加载 provider 和交互命中；同时修复同步关闭 Flyout 的嵌套悬停 UAF，并入渲染线程收口、消息循环错误处理、跨线程异常边界与 named-module 链接修复。
 - **2.2.0**：纯重构的模块化版本。把 11k/15k/7k 行的三个聚合实现拆成 43 个职责模块头 + 1 个 Window 续篇，按六层单向依赖收口；新增 CMake 模块目标与 smoke、5-TU 跨模块链接验收、可选 MSVC C++20 named modules（带增量缓存）、依赖图门禁、编译基准与工程文档；公共聚合头、API 签名、默认 Fluent 外观和运行行为均不变。
 - **2.1.2**：将工程目录、全部脚本职责、构建/测试产物与缓存说明抽为独立“工程”文档，并在文档站“项目文档”下与 README、更新日志同级展示；无运行库行为改动。
 - **2.1.1**：工程化整理与稳定性版本。公共头归位 `src/include/`，仓库收口为 `src/`、`build/`、`docs/`、`tools/` 与忽略的 `temp/` 缓存目录；Demo/Debugger/中间文件/测试 EXE/PDB/日志/结果分目录；39 个 suite 拆成 8 个模块测试 EXE，共享 PCH、增量缓存、并行运行与独立日志；补齐 `SetData` 所有权边界修复（参考 **whrct22（gitee）** 社区分支 commit `dbd351c`）、本地可执行文件旁 dump、质量门禁与 CI。
@@ -397,12 +397,12 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 | `src/include/ZufyUI/core/` | 基础类型、信号、样式桥、UIElement、布局、PageHost、菜单、Window、Application；`WindowAccessibility.inl` 是 `Window.h` 自带的 UIA/调试实现续篇 | 是 |
 | `src/include/ZufyUI/style/`、`platform/`、`drawing/` | Style；拖放/输入/原生 HWND 宿主；图片、矢量与 DrawSurface（`Drawing` 目标只含低层图片/矢量，`Draw.h` 归 `Controls` 目标） | 是 |
 | `src/include/ZufyUI/controls/` | 按控件族拆分的 12 个头：WidgetBase、基础控件、组合开关、输入滚动、导航分栏、抽屉文本设置、菜单面板、Flyout、反馈、日期时间、扩展表单、Icons | 是 |
-| `src/include/ZufyUI/data/`、`charts/` | ViewCore、ListView、TableView、TreeView、DataGrid 与 Charts | 是 |
+| `src/include/ZufyUI/data/`、`charts/` | DataEditing、ViewCore、ListView、TableView、TreeView、DataGrid 与 Charts | 是 |
 | `src/include/ZufyUI/services/`、`professional/`、`dsl/` | 窗口工具/标题栏/对话框、专业控件与指令式 DSL | 是 |
 | `src/include/ZufyUI/modules/` | 可选 C++20 named modules（`ZufyUI.Core/Widgets/Data/Professional.ixx`）与 `ModuleData.h` 头单元聚合器；默认 header-only 构建不依赖它 | 是 |
 | `src/demo/` | Gallery Demo 的 `ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
 | `src/tests/` | 测试公共设施 `test_pch.h/cpp`、`test_harness.h`，以及 CMake/命名模块冒烟源 | 是 |
-| `src/tests/modules/` | 按模块拆分的 8 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、professional | 是 |
+| `src/tests/modules/` | 按模块拆分的 9 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、data-editing、professional | 是 |
 | `src/tests/multi_tu/` | 五个独立编译单元（core/controls/data/professional/main），只包含各自最小模块头后链接，验证 ODR、内联状态与依赖闭合 | 是 |
 | `src/tests/benchmarks/` | 聚焦 Core 与聚合 Widgets 的干净编译探针；仅供 `benchmark_build.ps1` 使用 | 是 |
 | `src/ZufyUIDebugger/` | 进程外调试器（UIA + 调试通道）的工程与源码 | 是 |
@@ -420,7 +420,7 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 | `build/debugger/<平台>/<配置>/` | `ZufyUIDebugger.exe` 及其 Debug PDB | 否 |
 | `build/obj/<项目>/<平台>/<配置>/` | MSBuild 生成的 `.obj/.tlog/.pch` 等中间文件 | 否 |
 | `build/cmake/` | CMake 配置/构建目录、`bin/<配置>/` smoke 可执行文件、可选 C++20 modules 的 IFC/OBJ 缓存与编译基准 `benchmarks/latest.json` | 否 |
-| `build/tests/bin/<平台>/<配置>/` | 8 个测试模块编译出的独立 EXE（四配置共 32 个） | 否 |
+| `build/tests/bin/<平台>/<配置>/` | 9 个测试模块编译出的独立 EXE（四配置共 36 个） | 否 |
 | `build/tests/symbols/<平台>/<配置>/` | 测试模块的 Debug PDB（与 EXE 分开放） | 否 |
 | `build/tests/logs/<平台>/<配置>/<run-id>/` | 每次运行的逐模块 stdout/stderr 与 `compile/` 编译日志 | 否 |
 | `build/tests/results/<平台>/<配置>/` | 每次运行的 `summary.txt`、`latest.txt`、`latest-log.txt` | 否 |
@@ -455,7 +455,7 @@ CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts
 | `tools/build.ps1` | 一键工程入口：BOM 检查 → 构建 Demo → 构建 ZufyUIDebugger → 调用测试脚本；支持 `-Configuration Release/Debug`、`-Platform x64/x86`、`-SkipDebugger`、`-SkipTests`、`-ForceTestRebuild` |
 | `tools/run_tests.ps1` | 多模块测试构建与运行器：共享 PCH 缓存、按模块增量编译、并行运行、失败隔离、日志/结果保留；支持 `-Suite`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`、`-BuildParallel` |
 | `tools/check_repo.ps1` | 发布/提交前质量门禁：API 中英代码块 parity、BOM、目录布局、`build` 卫生、PowerShell ASCII/语法、Python 语法、diff 空白、`docs/site` 内部链接扫描；可加 `-SkipDocs` 快跑 |
-| `tools/check_modules.py` | 静态校验 44 个模块头/续篇的归属层、引用目标、向上依赖、循环和可选 `.ixx` 接口声明；由 `check_repo.ps1` 调用 |
+| `tools/check_modules.py` | 静态校验 45 个模块头/续篇的归属层、引用目标、向上依赖、循环和可选 `.ixx` 接口声明；由 `check_repo.ps1` 调用 |
 | `tools/clean_build.ps1` | 安全清理 `build/`（加 `-IncludeTemp` 同时清理 `temp/`）：确认进程未占用并校验删除路径均在目标目录内 |
 | `tools/ensure_bom.ps1` | 给缺 BOM 且含非 ASCII 的 C++/PowerShell 源码补 UTF-8 BOM；`-Check` 只检查不写入，`-Root` 可指定根目录 |
 | `tools/configure_dumps.ps1` | 管理员 PowerShell 下把 WER `LocalDumps\ZufyUI.exe` 的 `DumpFolder` 指到 `build/demo/<平台>/<配置>/SystemDump/`，保留既有 DumpCount/DumpType；非管理员会提示目标路径并退出 2 |
@@ -510,7 +510,22 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.2.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-20 — 可编辑数据控件、Flyout 内容定制与 ListView 任意内容（v2.3.0）
+- **数据控件 Flyout 编辑**：新增共享 `DataEditing.h` 指令式编辑层，ListView / TableView / DataGrid / TreeView 统一双击、F2 或配置后的 Enter 打开独立 Flyout 编辑；库只提供定位、生命周期、校验、错误态、提交/取消与默认 Text/Number/Choice/Boolean 面板，不修改调用方数据模型。
+- **完全自定义编辑内容**：`SetEditorFactory` 接收 `DataEditRequest` 与 `DataEditActions`，返回任意 `UIElement` 内容和可选读取值/错误态/聚焦回调；`SetEditorFlyout` 可调整 Flyout placement、尺寸、箭头、阴影、拖动、Pin、背景等。校验或提交返回 `Reject(message)` 时 Flyout 保持打开并显示错误。
+- **DataGrid 兼容**：`SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`ValidateCell`、`Undo` / `Redo` 保持兼容；原 Flyout 表单改为共享 Flyout 编辑层，列重排后编辑规则跟随来源列，数据源/结构变化会取消旧编辑会话。
+- **ListView 任意内容**：新增 `AddItemContent` / `SetItemContent` / `ClearItemContent`、懒加载 `SetItemContentProvider`、`SetItemContentPadding`、`GetItemContent` 等 API。每行可放 Button、Label、输入框或任意组合布局；按钮模式继续由 ListView 绘制内缩圆角悬停/选中背景和指示器，自定义内容排在按钮内部真实内容区并裁剪到视口。
+- **任意内容交互与数据联动**：交互控件通过 `IsFocusable()` / 新 `IsPointerInteractive()` 命中并消费点击，空白区仍选择行；嵌套按钮悬停会通过 HoverTick 反向更新所属行 hover。移动、交换、排序会同步搬运行内容；禁用行阻止内容交互；provider 仅为已访问可见行创建并缓存，`NotifyChanged` / `NotifyReset` 按范围失效缓存；移除/清空解除内容父级但不替调用方销毁 `shared_ptr`。
+- **Demo 与 API 文档**：数据页加入可编辑 DataGrid、TreeView Flyout 编辑说明和按钮模式任意内容 ListView；API 新增“ListView 任意内容”和“数据控件 Flyout 编辑”双语章节。
+- **渲染模型收口**：彻底删除 v1.27.1 已停用但残留在 `Window.h` 的 `RenderHost`、渲染线程唤醒/生存令牌与 `RenderOnThread` 路径；唯一正式路径固定为 UI 线程布局、动画、绘制和 Present。`OnPaint` 现在与 `RenderNowSync` 一样持有 `renderLock_`，并补上 `uiAnimating_` 的帧末状态发布，避免计时器与 present 自驱重复提交动画帧。
+- **消息循环健壮性**：`AppCore::Run` 与 `Window::RunModal` 只在 `GetMessage > 0` 时派发；返回 `-1` 时捕获 `GetLastError()`、写入 `MessageLoop` 错误日志并返回 `-1`。`RunModal` 消费 `WM_QUIT` 后会重新投递给外层循环；Demo 外部进程消息循环同步修正。
+- **异常屏障**：`ZSignal` 的 `NewThread` 槽、`UIThread` 同步直调及 `WM_UI_TASK` 派发统一经过 `detail::InvokeGuarded`，C++ 异常写入 `RecordError()`（`Signal` / `UIThread` 标签）且不穿过 detached 线程或 `WndProc`；`CurrentThread` 同步异常传播语义保持不变。`RunAsync` 既有任务/回调边界保留。
+- **回归测试**：新增 `test_data_editing` 模块覆盖真实双击/F2、校验失败、Apply/Cancel/外部关闭、完全自定义内容、Flyout 配置、List/Tree/DataGrid 编辑、按钮模式任意内容点击、行悬停、禁用、移动、provider 懒加载与重置；`test_signals` 保留 20 项消息循环/跨线程异常边界断言。最终全量验证结果见本版本末尾。
+- **Flyout 同步关闭悬停生命周期**：修复点击 Apply 提交后 Flyout 清空内容时只注销顶层元素、嵌套按钮仍留在 `Window::currentHovered_`，返回 `OnMouseUp` 后在 `UpdateHover` 解引用已释放内存的 UAF。`UIElement::SetParent` 脱离窗口时递归注销整棵子树的焦点/悬停/按下/捕获指针，`SetRootLayout` 改走同一路径；`OnMouseUp` 只在捕获元素仍登记时继续派发。新增嵌套 `ClearChildren`、根布局替换与同步销毁回归，以及真实 `WM_TIMER(id=1) → HoverTick` 的任意内容行悬停验证。
+- **可选 C++20 named modules 链接兼容**：MSVC 14.52 的 header-unit 导入会把 `Flyout::Active()` 内可析构 `thread_local` 克隆进模块 TU 并发射 CRT 无匹配的 C++ 修饰 `__tlregdtor`；官方库仅支持单一 UI 线程，因此把活动 Flyout 栈收口为进程级 UI 状态，并在 `module_smoke` 中实际触发 `ZSignal::Fire` 验证模块导入链接与运行。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger，并通过 9 个模块的 **16595 项自测 / 0 失败**（四配置合计 66,380 项）；其中 `test_data_editing` 100 项、`test_controls` 242 项。静态门禁确认 17 个公共 facade、45 个模块头/续篇、六层无环且 API 双语代码块一致。CMake Core/Data/All 三个 smoke、multi-TU 的 x64 Release/Debug 与 x86 Release、C++20 named modules 的 x64 Release/Debug 与 x86 Release 均通过。x64 Release 编译基准：热测试缓存准备 818 ms、共享 PCH 单模块 9.56 s、干净 Core 10.77 s、聚合 Widgets 16.41 s（聚焦包含耗时降低 34.4%）。
 
 ### 2026-12-20 — 模块化源码分层、CMake 与可选 C++20 模块（v2.2.0）
 - **社区参考与致谢**：v2.2.0 的“按职责把单体实现拆入模块目录、保留公共聚合入口并评估可选 C++20 modules”的方向参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）及其整合分支的模块化思路。官方版没有复制社区代码或引入其声明式 UI、StyleManager、ViewModel 与响应式路线，而是以官方聚合头源码为唯一基线手工拆分、审核和验证；感谢 whrct22（gitee）持续提供工程思路。
@@ -781,7 +796,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.2.0`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.0`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1234,7 +1249,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.2.0**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.0**。
 
 ---
 
@@ -1459,8 +1474,8 @@ struct Size { float width, height; Size(float w=0, float h=0); };
 enum class ConnectionThread { CurrentThread, NewThread, UIThread };
 ```
 - `CurrentThread`（默认）：槽在 Fire 的线程同步执行。
-- `NewThread`：**每次 Fire 起一个 detach 线程**执行槽——不要在槽里碰 UI；已开始执行的槽无法中途取消；**不适合高频信号**，高频场景用 `UIThread` 或自行池化。
-- `UIThread`：把槽投递到 UI 线程（后台线程改 UI 的唯一正确方式）；`disconnect` / 接收者析构后，已排队任务执行时检查存活并跳过。
+- `NewThread`：**每次 Fire 起一个 detach 线程**执行槽——不要在槽里碰 UI；已开始执行的槽无法中途取消；**不适合高频信号**，高频场景用 `UIThread` 或自行池化。槽抛出的 C++ 异常会被边界捕获并写入错误日志，不会终止进程。
+- `UIThread`：把槽投递到 UI 线程（后台线程改 UI 的唯一正确方式）；`disconnect` / 接收者析构后，已排队任务执行时检查存活并跳过。同步直调与 `WM_UI_TASK` 派发都有异常屏障，槽异常写入 `UIThread` 错误日志，不穿过 `WndProc`。
 
 ###block_red_start
 **易错**
@@ -1538,7 +1553,8 @@ template<typename... TArgs> class ZSignal {
 
 - `Fire` 基于**快照**遍历，槽内可以安全 `disconnect`；槽内再次 `Fire` 同一信号会走“重入”分支（局部拷贝），**不要**在重入里做递归深链。
 - `Fire` 与 `ZSignal` 析构并发是 UB；信号必须在同一线程完成触发/析构。
-- 槽抛异常会直接穿出 `Fire`，后续槽不再执行；信号槽内不建议抛异常。
+- `CurrentThread` 槽仍在调用方线程同步执行，抛异常会直接穿出 `Fire`，后续槽不再执行；不要依赖它在 UI 事件循环外终止进程。
+- `NewThread` / `UIThread` 属于跨线程边界：C++ 异常被捕获并调用 `RecordError()`（调试通道 cmd 13 可查），不会终止进程；这不等价于捕获 access violation 等结构化异常。
 ###block_red_end
 
 - **`版本`**：`v1.18.0` 加 RAII 守卫：槽抛异常也会正确还原重入深度并释放快照；`v1.24.0` 禁止移动。
@@ -3296,6 +3312,42 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 
 ---
 
+# ListView 任意内容（v2.3.0）
+
+ListView 每一行除了普通文本 `Label`，还可以放任意一个尚未挂载父级的 `UIElement`；按钮模式、圆角选中/悬停背景、指示器和勾选框仍由 ListView 绘制，自定义内容放在按钮内部真实内容区。
+
+```cpp
+using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
+bool SetItemContent(int row, std::shared_ptr<UIElement> content);
+bool ClearItemContent(int row);
+bool SetItemContentProvider(int count, ItemContentProvider provider);
+void SetItemContentPadding(const Thickness& padding);
+const Thickness& GetItemContentPadding() const;
+std::shared_ptr<UIElement> GetItemContent(int row) const;
+int GetHoveredIndex() const;
+```
+
+###block_green_start
+**推荐**
+
+- 固定行内容用 `AddItemContent` / `SetItemContent`；大列表用 `SetItemContentProvider`，仅在行第一次进入可见视口时创建内容。
+- 行中按钮、输入框、勾选框等需要交互的控件实现 `IsFocusable()`（或重写 `IsPointerInteractive()`）；点击交互控件由控件消费，点击行内内容空白区域仍选择该行。
+- 内容的数据刷新由调用方完成：provider 内容变化后调用 `NotifyChanged(first, count)`，整批重建调用 `NotifyReset()`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 同一 `UIElement` 不能同时绑定到多行；先 `ClearItemContent` 或替换原行再复用。
+- `MoveItem` / 交换 / 排序会同步移动每行内容和普通文本；`RemoveItem` / `Clear` 会解除自定义内容的父级，不会替调用方销毁外部持有的 `shared_ptr`。
+- 虚拟 provider 返回的内容由 ListView 缓存并持有；`NotifyChanged` 会使对应范围的缓存失效并解除父级，下一次可见时才重新调用 provider。
+###block_orange_end
+
+- **`版本`**：`v2.3.0` 新增任意内容、懒加载 provider、按钮模式统一内容区与交互路由。
+
+---
+
 # TableView
 
 ###block_green_start
@@ -3430,6 +3482,60 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`版本`**：`BeginUpdate`/`SetNodeText`/tooltip + 并发 `v1.15.0`；首列省略号修 `v1.16.0`；`Get/SetScrollOffsetY` + `ScrollToNode` + 节点 `bgColor` `v1.17.0`；`SetStretchLastColumn` 末列补宽 `v1.27.2`。
 - **v1.27.2 列宽补充**：`SetStretchLastColumn(true)`（默认）在内容总宽小于视口时把剩余宽度补给最后一列，避免单列树中文标签被 40px 最小列宽截成 `...`；`SetStretchLastColumn(false)` 恢复固定列宽行为。
+
+---
+
+# 数据控件 Flyout 编辑（v2.3.0）
+
+ListView、TableView、DataGrid、TreeView 的用户编辑统一使用 **独立 Flyout**，不在单元格内塞编辑控件。双击、F2 或配置后的 Enter 打开 Flyout；目标行/单元格/节点只作为锚点。库不修改数据模型，提交回调负责写回。
+
+```cpp
+enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
+enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
+struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
+struct DataEditorSession {
+    std::shared_ptr<UIElement> content;
+    std::shared_ptr<UIElement> focusTarget;
+    std::function<std::wstring()> readValue;
+    std::function<void(const std::wstring&)> setError;
+    std::function<void()> activate;
+    bool allowEmptyRead = false;
+};
+using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
+using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditFlyoutFactory = std::function<void(Flyout&)>;
+// Shared by ListView / TableView / DataGrid / TreeView:
+void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
+void SetEditorFactory(DataEditorFactory factory);
+void SetEditValidator(DataEditValidator validator);
+void SetEditCommitter(DataEditCommitter committer);
+void SetEditorFlyout(DataEditFlyoutFactory factory);
+void SetEditTriggers(DataEditTriggers triggers);
+bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
+bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
+const std::wstring& GetEditError() const;
+```
+
+###block_green_start
+**推荐**
+
+- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮；只需要改内容时优先使用 `SetEditorFactory`。
+- 工厂返回的 `content` 是完全由用户控制的 `UIElement`（可包含任意按钮、布局、输入控件、预览）。用提供的 `actions.commit()` / `actions.cancel()` / `actions.setError()` 驱动会话；自己提供 `readValue` 或用 `allowEmptyRead` + 自定义提交逻辑。
+- 需要改 Flyout 本身（Placement、Alignment、最大尺寸、箭头、阴影、拖动、Pin、背景等）时使用 `SetEditorFlyout`，它在每次打开前收到原始 `Flyout&`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- `DataEditorFactory` 返回的 `content` 必须是新建且未挂载父级/窗口的元素；库把它作为 Flyout 内容拥有并在关闭时释放。
+- `DataEditValidator` / `DataEditCommitter` 返回 `DataEditResult::Reject(message)` 时 Flyout 保持打开并显示错误；只有接受后才关闭并发出 `EditCommitted`。
+- Esc、点击外部或调用 `CancelEdit()` 会取消并发出 `EditCanceled`，不会调用提交回调。普通列表/表格视图滚动会取消编辑；DataGrid 的结构/数据源变化也会取消。
+- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`Undo` / `Redo` 保持兼容；`DataGrid` 的编辑历史仍由它自己维护。
+###block_orange_end
+
+- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调。
 
 ---
 
@@ -4801,6 +4907,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 > 只列**对你写代码有影响**的显著变化。
 
+- **v2.3.0**：数据控件用户编辑统一使用独立 Flyout（双击 / F2 / Enter 可配），内置 Text/Number/Choice/Boolean，也支持完全自定义 Flyout 内容与 Flyout 配置；ListView 支持任意 `UIElement` 行内容、按钮模式、懒加载 provider 与交互命中。另并入渲染线程收口、消息循环错误处理和跨线程异常边界修复。
 - **v2.2.0**：纯重构模块化版本，不新增业务控件、不改公共 API 或默认 Fluent 外观。实现拆入 `src/include/ZufyUI/<模块>/`，旧聚合头保持兼容；新增 CMake `ZufyUI::*` 目标、可选 C++20 named modules、5-TU 链接测试、依赖图门禁与编译基准。聚焦包含只需引入实际使用的模块头。
 - **v2.1.2**：纯文档导航版本；工程目录与全部脚本说明独立成“工程”文档页，与 README、更新日志同级；API 与运行库行为无变化。
 - **v2.1.1**：工程化整理与稳定性版本。公共头统一迁入 `src/include/`（包含路径改为加入该目录）；`src/tests/` 拆为共享 PCH/harness + 8 个模块测试 EXE，`tools/run_tests.ps1` 支持增量缓存、并行运行与独立日志；`src/build/demo`、`debugger`、`obj`、`tests` 与 `temp/test-cache` 分离。`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界修复参考自 **whrct22（gitee）** 的社区分支 commit `dbd351c`（<https://gitee.com/whrct22/ZufyUI>）；公共 API 签名与行为保持兼容。
@@ -4846,7 +4953,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.2.0`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.0`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。

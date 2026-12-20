@@ -13,10 +13,27 @@ namespace ZufyUI {
     class ConnectionGroup;
 
     namespace detail {
+        inline void RecordError(const wchar_t*, const std::wstring&);
+
+        // Cross-thread callback boundary: C++ exceptions must never escape a
+        // detached worker or a Win32 window procedure. Record the failure and
+        // keep the UI/process alive.
+        template<class Fn>
+        inline bool InvokeGuarded(const wchar_t* tag, const wchar_t* message, Fn&& fn) noexcept {
+            try {
+                std::forward<Fn>(fn)();
+                return true;
+            }
+            catch (...) {
+                try { RecordError(tag, message); }
+                catch (...) {}
+                return false;
+            }
+        }
+
         inline std::thread::id g_uiThreadId;
         inline HWND g_uiDispatcherWindow = nullptr;
         inline constexpr UINT WM_UI_TASK = WM_APP + 1;
-        inline constexpr UINT WM_RENDER_TICK = WM_APP + 2;   // A1：render 线程 → UI 的动画推进 tick
         inline void CloseAllOpenMenus();   // 定义在文件后部（需要 Window 完整类型）
         inline MenuWindowBase* g_activeMenu = nullptr;   // 当前打开的菜单（根）；窗口把键盘转发给它
         inline bool ForwardKeyToActiveMenu(int vk);      // 定义在 MenuWindow 之后（需要完整类型）
@@ -32,6 +49,25 @@ namespace ZufyUI {
         inline InputTestProbe& GetInputTestProbe() {
             static InputTestProbe probe;
             return probe;
+        }
+        // Internal message-loop fault injection for deterministic tests.
+        struct MessageLoopTestProbe {
+            bool enabled = false;
+            DWORD error = 0;
+            int calls = 0;
+        };
+        inline MessageLoopTestProbe& GetMessageLoopTestProbe() {
+            static MessageLoopTestProbe probe;
+            return probe;
+        }
+        inline BOOL GetMessageForLoop(MSG& msg, HWND filter, UINT minMsg, UINT maxMsg) {
+            auto& probe = GetMessageLoopTestProbe();
+            if (probe.enabled) {
+                ++probe.calls;
+                SetLastError(probe.error);
+                return -1;
+            }
+            return GetMessageW(&msg, filter, minMsg, maxMsg);
         }
         inline bool QueryCursorPosition(POINT& pt) {
             const auto& probe = GetInputTestProbe();
@@ -60,7 +96,7 @@ namespace ZufyUI {
                         if (msg == WM_UI_TASK) {
                             auto* task = reinterpret_cast<std::function<void()>*>(lParam);
                             if (task) {
-                                (*task)();
+                                InvokeGuarded(L"UIThread", L"UI task threw", *task);
                                 delete task;
                             }
                             return 0;
@@ -91,8 +127,7 @@ namespace ZufyUI {
 
         inline bool PostToUIThread(std::function<void()> fn) {
             if (std::this_thread::get_id() == g_uiThreadId) {
-                fn();
-                return true;
+                return InvokeGuarded(L"UIThread", L"UI callback threw", fn);
             }
             return QueueToUIThread(std::move(fn));
         }
@@ -321,10 +356,18 @@ namespace ZufyUI {
                     break;
                 case ConnectionThread::NewThread: {
                     auto tupleArgs = std::make_tuple(targs...);
-                    std::thread([state, slot = data->slot, tupleArgs = std::move(tupleArgs)]() mutable {
-                        if (!state->alive.load(std::memory_order_acquire)) return;
-                        std::apply(slot, tupleArgs);
-                        }).detach();
+                    try {
+                        std::thread([state, slot = data->slot, tupleArgs = std::move(tupleArgs)]() mutable {
+                            if (!state->alive.load(std::memory_order_acquire)) return;
+                            detail::InvokeGuarded(L"Signal", L"NewThread slot threw", [&]() mutable {
+                                std::apply(slot, tupleArgs);
+                            });
+                            }).detach();
+                    }
+                    catch (...) {
+                        try { detail::RecordError(L"Signal", L"NewThread launch failed"); }
+                        catch (...) {}
+                    }
                     break;
                 }
                 case ConnectionThread::UIThread: {
@@ -376,8 +419,6 @@ namespace ZufyUI {
         template<class R, class C, class... A>
         struct MemberFunctionOwner<R(C::*)(A...) const noexcept> { using type = C; };
     }
-
-    namespace detail { inline void RecordError(const wchar_t*, const std::wstring&); }
 
     enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
 

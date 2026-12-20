@@ -1,24 +1,21 @@
-> 头文件 `ZufyUIHwndView.h`（`ZufyUIWindowTool.h` 末尾会包含）。用于把 WebView2 的 HWND controller、摄像头/采集窗口、第三方原生控件、进程外窗口嵌进 ZufyUI 布局。
+###block_green_start
+**推荐**
+
+- 始终调用真实 Windows Shell 文件/颜色对话框，并把 owner、过滤器、文件夹、多选策略交给调用方。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 取消返回空 optional，不代表错误；调用方要区分取消、无选择和路径校验失败。
+###block_orange_end
 
 ```cpp
-class HwndView : public UIElement {
-public:
-    explicit HwndView(HWND owner, bool activate = false);
-    HWND GetHostHwnd() const;
-    void SetContentHwnd(HWND external, bool own = false);
-    HWND GetContentHwnd() const;
-    void SetObscured(bool on);
-    bool IsObscured() const;
-    void SetOnBoundsChanged(std::function<void(HWND, int, int)>);
+struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
+struct FileDialogOptions {
+    std::wstring title, initialDir, defaultFileName, defaultExtension;
+    std::vector<FileFilter> filters; int filterIndex = 1;
+    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
 };
 ```
-
-- 实现：创建一个**普通 Win32 顶层 owned 弹窗**作为宿主；`SetContentHwnd` 会把外部 HWND `SetParent` 成它的 `WS_CHILD` 并显式显示。移动/缩放宿主时子窗口由系统一起走；宿主客户区负责裁剪，再叠加 `SetWindowRgn`（元素矩形 ∩ 主窗口客户区 ∩ 所有祖先 `GetClipRect`，含 `ScrollViewer` 视口）。
-- **`跨进程风险`**：跨进程 `SetParent` 技术合法但不推荐——会串联输入队列（一方卡死拖死另一方）、阻止部分窗口消息、可能出现间歇性不稳定，且目标进程可能不知道窗口被重父化。**优先同进程**；跨进程仅作最后手段。
-- **`约定`**：需要“内容进合成、无 airspace”的网页/视频 → 用下面的 `CreateExternalVisual` / WebView2 `CompositionController`。
-
-###block_red_start
-**易错**
-
-- 主窗口是 `WS_EX_NOREDIRECTIONBITMAP + DComp`，**子 HWND 不会被合成**，不能用普通子控件；`HwndView` 是 **airspace 浮窗**——永远在主窗口内容之上、窗口内自绘的下拉/ToolTip 压不住它（菜单是独立顶层窗口，不受影响）。
-###block_red_end
+- 基于 `IFileDialog`/`ChooseColor`；`forceFilesystem=true` 强制文件系统路径（否则可能返回虚拟项）。

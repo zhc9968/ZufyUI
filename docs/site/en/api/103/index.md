@@ -1,56 +1,65 @@
 ###block_green_start
 **Recommended**
 
-- Use `SetContent` plus Trigger/Placement for a normal Flyout, Pin for persistent panels, and the RichToolTip struct for rich hints.
+- Prefer semantic ThemeRoles and keep large surfaces around 40% opacity so the window Acrylic/Mica can show through.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Flyout windows and anchor elements can be destroyed in different message loops; manage them with shared_ptr/weak lifetime.
+- Calling any `Set*Color` locks that control against future theme changes; leave colours unset when theme switching is required.
 ###block_orange_end
 
 ###block_red_start
 **Error**
 
-- Do not assume an old Flyout message stack has finished when its button callback returns; Window message keep-alive must unwind it safely.
+- `Backdrop` is the window base colour; once tinted explicitly the theme will not restore it for you.
 ###block_red_end
 
-- `Flyout` is a small application popup ported from the community ordinary-window path. It supports `Hover / Click / RightClick / Manual`, edge flipping, nesting, dragging, Pin, outside clicks, layered Esc close and focus restoration.
-- `FlyoutFrame` paints a complete opaque surface from `ThemeRole::Backdrop`; `SetBackgroundColor` is an explicit override. `RichToolTip` is itself a passive, click-through Flyout, defaulting to a 450 ms open delay and 6 s duration.
-- `HoverTick` is the window-level 16 ms lifecycle beat. Inactive popups synchronize their timer from `WM_WINDOWPOSCHANGED`, because `WM_SHOWWINDOW` cannot be assumed to arrive.
-
 ```cpp
-enum class FlyoutTrigger { Hover, Click, RightClick, Manual };
-enum class FlyoutPlacement { Bottom, Top, Left, Right };
-enum class FlyoutAlignment { Start, Center, End };
-struct RichToolTip {
-    std::wstring title, description, shortcut;
-    std::shared_ptr<Image> image;
-    float maxWidth = 320.0f, imageSize = 32.0f;
-    int openDelay = 450, closeDelay = 120, duration = 6000, fadeDuration = 100;
-    FlyoutPlacement placement = FlyoutPlacement::Top;
-};
-class Flyout {
-public:
-    void SetContent(std::shared_ptr<UIElement>);
-    std::shared_ptr<UIElement> GetContent() const;
-    void SetTrigger(FlyoutTrigger);
-    void SetOpenOnClick(bool);
-    void SetPlacement(FlyoutPlacement);
-    void SetAlignment(FlyoutAlignment);
-    void SetOpenDelay(int); void SetCloseDelay(int);
-    void SetMinSize(float, float); void SetMaxSize(float, float);
-    void SetPadding(float, float, float, float);
-    void SetCornerRadius(float);
-    void SetPinnable(bool); void SetDraggable(bool); void SetSnapDistance(int);
-    void SetArrowVisible(bool); void SetShadow(bool);
-    void SetBackgroundColor(Color); void SetOpacity(float);
-    bool Show(); bool ShowInteractive(); void Hide(); bool IsOpen() const;
-    void SetPinned(bool); bool IsPinned() const; HWND GetHwnd() const;
-    ZSignal<> Opened, Closed; ZSignal<bool> PinnedChanged;
-};
-void UIElement::SetFlyout(std::shared_ptr<Flyout>);
-void UIElement::SetRichToolTip(const RichToolTip&);
-void UIElement::ClearRichToolTip();
+// semantic color roles (look colors up by ROLE, not by control)
+enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
+    Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
+    Control, ControlHover, ControlPressed, ControlDisabled,
+    Accent, AccentHover, AccentPressed,
+    Border, Divider, FocusRing, Selection,
+    ScrollTrack, ScrollThumb, ScrollThumbHover,
+    Danger, Warning, Success, Info, Shadow, Count };
+struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
+    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
+    Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
+    static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
+
+// app level
+void ThemeManager::SetAppTheme(const Theme&);   void ThemeManager::SetLight/DarkAppTheme();
+Theme& ThemeManager::AppTheme();   bool ThemeManager::IsDark();
+void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
+// follow system (registry AppsUseLightTheme + DWM AccentColor; auto re-resolve on WM_SETTINGCHANGE etc.)
+void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
+bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
+// test hook: emulate the system theme (bypass the registry)
+void ThemeManager::DebugForceSystemTheme(bool enable, bool dark, bool highContrast);
+// color remap: any hard-coded color → theme color (exact table; passthrough + keeps alpha on miss)
+void ThemeManager::SetColorMap(std::unordered_map<uint32_t, Color>);   Color ThemeManager::Map(Color);
+// Hook registration: returns a RAII HookHandle (auto-disconnect on destruction); own fixed hooks use RegisterHookPermanent.
+HookHandle ThemeManager::RegisterHook(std::function<void(const Theme&)>);
+HookHandle ThemeManager::RegisterSubtreeApplier(std::function<void(UIElement*, const Theme&)>);
+// debug: theme name + each Role as AARRGGBB (debug channel cmd 23 GetTheme)
+std::wstring ThemeManager::Dump();
+
+// window level
+void Window::SetTheme(const Theme&);   const Theme& Window::GetTheme();
+void Window::SetUseAppTheme(bool = true);   bool Window::IsUsingAppTheme();   void Window::RefreshTheme();
+ZSignal<Window*> UIZSignals::ThemeChanged;   // nullptr = app-wide
+ZSignal<Window*> UIZSignals::ThemeReapply;   // re-apply to visible subtree after page/tab switch
 ```
+- Color priority: **explicit instance color > window theme > app theme**. Once a control's `Set*Color` is called explicitly it is flagged "user-colored" and the theme **no longer overrides it**; all other controls follow the theme.
+- `Theme::surfaceOpacity` defaults to `0.40` for large surfaces (Card, List/Table/Tree, Tab content, Expander, Drawer), allowing the window Acrylic/Mica through; High Contrast defaults to `1.0`. Adjust globally with `ThemeManager::SetSurfaceOpacity()` or per element with `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity`.
+
+###block_red_start
+**Pitfall**
+
+- `Backdrop` is the **window/background base color** (white in light, black in dark); after an explicit `SetBackdrop/SetBackgroundColor` tint, the theme no longer changes it.
+###block_red_end
+
+- **`Version`**: introduced in `v1.19.0`; window periphery (caption buttons) follows the **system** theme, not the window theme; `WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` auto re-resolve.

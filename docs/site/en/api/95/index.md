@@ -1,17 +1,18 @@
-###block_green_start
-**Recommended**
-
-- Register an AUMID only when taskbar identity or notification grouping requires it, with explicit app identity.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- Registration writes per-user registry/icon cache; require the explicit authorization macro and clean up what you created.
-###block_orange_end
-
 ```cpp
-struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
-bool RegisterApp(const AppInfo&);    // or Application::Instance().RegisterApp(info)
+bool Add(HICON icon, const std::wstring& tooltip, UINT id=1);
+void SetIcon(HICON);  void SetToolTip(const std::wstring&);  void SetMenu(std::shared_ptr<Menu>);
+void SetClickImmediate(bool);   bool IsClickImmediate() const;
+void SetBadge(Color = ...);   void ClearBadge();
+enum class BalloonIcon : DWORD { None, Info, Warning, Error, Custom };
+void ShowBalloon(const std::wstring& title, const std::wstring& text, BalloonIcon = BalloonIcon::Custom, HICON = nullptr, ...);
+ZSignal<> Clicked, DoubleClicked, RightClicked, HoverEnter, HoverLeave, BalloonClicked, ...;
 ```
-- By default only sets the AUMID (zero file/registry side effects); defining `ZUFYUI_ALLOW_APP_REGISTRATION` writes `%LOCALAPPDATA%\ZufyUI\AppReg\...` and `HKCU\...\AppUserModelId` (so Win10/11 toasts show the app name/icon); auto-cleans on exit.
+- Same `id` re-`Add` becomes `NIM_MODIFY`; auto re-adds after Explorer restart.
+
+###block_red_start
+**Pitfall**
+
+- with NOTIFYICON_VERSION_4 the right-click arrives as `WM_CONTEXTMENU` inside the callback and **double-click must be timed manually**. The custom callback message is `WM_APP+0x400`.
+###block_red_end
+
+- **`Version`**: `v1.16.0` fixed callback-message collision.

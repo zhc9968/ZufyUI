@@ -464,6 +464,62 @@ static void test_overlay_and_card_hover() {
     }
 }
 
+static void test_detached_subtree_window_references() {
+    Window w;
+    CHECK(w.Create(520, 360, L"detached-subtree-references"));
+    auto root = std::make_shared<ColumnBox>();
+    auto row = std::make_shared<RowBox>();
+    auto button = std::make_shared<Button>(L"Nested");
+    button->SetWidth(120.0f);
+    button->SetHeight(36.0f);
+    row->AddChild(button);
+    root->AddChild(row);
+    w.SetRootLayout(root);
+    w.Show();
+    w.RenderNowSync();
+
+    const Rect r = button->GetArrangedRect();
+    const float scale = w.GetDpiScale() / 96.0f;
+    SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0,
+        MAKELPARAM(lround((r.x + r.width * 0.5f) * scale),
+            lround((r.y + r.height * 0.5f) * scale)));
+    CHECK(w.GetHoveredElement() == button.get());
+
+    // Clearing a container detaches the top-level row first and releases the nested
+    // button afterwards. Every descendant must lose its window references before
+    // windowId_ is cleared, otherwise currentHovered_ stays dangling.
+    root->ClearChildren();
+    CHECK(w.GetHoveredElement() == nullptr);
+    CHECK(button->GetWindow() == nullptr);
+    row.reset();
+    button.reset();
+    SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(0, 0));
+    w.RenderNowSync();
+
+    auto oldRoot = std::make_shared<ColumnBox>();
+    auto oldButton = std::make_shared<Button>(L"Old root");
+    oldButton->SetWidth(120.0f);
+    oldButton->SetHeight(36.0f);
+    oldRoot->AddChild(oldButton);
+    w.SetRootLayout(oldRoot);
+    w.RenderNowSync();
+    const Rect oldR = oldButton->GetArrangedRect();
+    SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0,
+        MAKELPARAM(lround((oldR.x + oldR.width * 0.5f) * scale),
+            lround((oldR.y + oldR.height * 0.5f) * scale)));
+    CHECK(w.GetHoveredElement() == oldButton.get());
+
+    auto replacement = std::make_shared<ColumnBox>();
+    w.SetRootLayout(replacement);
+    CHECK(w.GetHoveredElement() == nullptr);
+    CHECK(oldButton->GetWindow() == nullptr);
+    w.RenderNowSync();
+    oldRoot.reset();
+    oldButton.reset();
+    SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(0, 0));
+    w.RenderNowSync();
+}
+
 static void test_tableview_column_resize() {
     TableView tv;
     tv.SetColumnCount(3);
@@ -954,6 +1010,7 @@ int main(int argc, char** argv) {
         { "button-listview", test_button_and_listview_regressions },
         { "quick-patches", test_quick_patches },
         { "overlay-card", test_overlay_and_card_hover },
+        { "detached-subtree-references", test_detached_subtree_window_references },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },
         { "menu-rows", test_menu_rows_api },

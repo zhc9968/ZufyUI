@@ -1,45 +1,31 @@
+ListView 每一行除了普通文本 `Label`，还可以放任意一个尚未挂载父级的 `UIElement`；按钮模式、圆角选中/悬停背景、指示器和勾选框仍由 ListView 绘制，自定义内容放在按钮内部真实内容区。
+
+```cpp
+using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
+bool SetItemContent(int row, std::shared_ptr<UIElement> content);
+bool ClearItemContent(int row);
+bool SetItemContentProvider(int count, ItemContentProvider provider);
+void SetItemContentPadding(const Thickness& padding);
+const Thickness& GetItemContentPadding() const;
+std::shared_ptr<UIElement> GetItemContent(int row) const;
+int GetHoveredIndex() const;
+```
+
 ###block_green_start
 **推荐**
 
-- 列、行、单元格数据由 source 或 provider 提供；列宽和可见性变化显式失效缓存。
+- 固定行内容用 `AddItemContent` / `SetItemContent`；大列表用 `SetItemContentProvider`，仅在行第一次进入可见视口时创建内容。
+- 行中按钮、输入框、勾选框等需要交互的控件实现 `IsFocusable()`（或重写 `IsPointerInteractive()`）；点击交互控件由控件消费，点击行内内容空白区域仍选择该行。
+- 内容的数据刷新由调用方完成：provider 内容变化后调用 `NotifyChanged(first, count)`，整批重建调用 `NotifyReset()`。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 富单元格与纯文本单元格是两条路径；排序/删列后必须重映射按行列的元数据。
+- 同一 `UIElement` 不能同时绑定到多行；先 `ClearItemContent` 或替换原行再复用。
+- `MoveItem` / 交换 / 排序会同步移动每行内容和普通文本；`RemoveItem` / `Clear` 会解除自定义内容的父级，不会替调用方销毁外部持有的 `shared_ptr`。
+- 虚拟 provider 返回的内容由 ListView 缓存并持有；`NotifyChanged` 会使对应范围的缓存失效并解除父级，下一次可见时才重新调用 provider。
 ###block_orange_end
 
-```cpp
-enum class SelectionMode { Cell, Row, Column, None };
-static long long CellKey(int r,int c); static int CellKeyRow(long long); static int CellKeyCol(long long);
-ZSignal<int,int> CellClicked, CellDoubleClicked, CurrentCellChanged, CellRightClicked;
-ZSignal<int> HeaderClicked;  ZSignal<std::vector<std::pair<int,int>>> SelectionChangedCells;
-void SetRowCount(int);  void SetColumnCount(int);  void BeginUpdate();  void EndUpdate();  void AppendRow/Column(); InsertRow/Column(int); RemoveRow/Column(int);
-void SetItem(int row,int col,const std::wstring&);  std::wstring GetItemText(int r,int c) const;
-using CellLabelProvider = std::function<void(int,int, Label&)>;   void SetCellLabelProvider(int rows,int cols,CellLabelProvider);
-void SetAsyncCellLabelProvider(int rows, int cols, AsyncCellFetcher);
-void SetRichTextClip(Label::RichTextClip);
-void SetHeaderLabel(int,const std::wstring&);  void SetColumnWidth(int,float);   // 最小 40
-void SetColumnAlignment(int, TextHAlign);   void SetRowHeight(float);  void SetRowHeightAt(int,float);
-void SetColumnVisible(int,bool);
-// 虚拟化（v1.15.0，全部按“源行”）：SetItemHidden/SetFilter/SetViewComparator/SortView/VisibleCount/SourceOfVisible/VisibleOfSource
-// 选中 / 勾选 / 元数据
-void SetSelectionMode(SelectionMode);  void SetCurrentCell(int,int);  void SelectRow/Column(int);
-void SelectRowNoScroll(int);  void SetCurrentCellNoScroll(int,int);
-struct CellHit { int row = -1, col = -1; explicit operator bool() const; };
-CellHit HitTestCellAt(float x,float y);  float GetScrollOffsetY() const; void SetScrollOffsetY(float);
-void SelectAll();  void ClearSelection();  std::vector<std::pair<int,int>> GetSelectedCells() const;  std::vector<int> GetSelectedRows() const;
-void SetCheckable(bool);  void SetRowChecked(int,bool);  void SetRowDisabled(int,bool);
-void SetCellTextColor(int,int,Color);   void SetCellToolTip(int,int,const std::wstring&);
-void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::wstring&)>);  void SortByColumn(int,bool=true);
-```
-
-`HitTestCellAt` 与鼠标路由使用同一套表头、滚动条和行高几何。`SelectRowNoScroll` / `SetCurrentCellNoScroll` 用于程序化恢复选择但不移动视口；`GetScrollOffsetY` / `SetScrollOffsetY` 读写当前滚动位置。
-
-###block_red_start
-**易错**
-
-- 默认 `Cell` 选择；行/单元格元数据随插入/删除/排序**重映射**；隐藏列不参与命中。
-- `SetRowHeight` 不会夹取，行高必须 > 0；传 0 会破坏行高计算/命中测试。按行覆盖的 `SetRowHeightAt` 会夹到 ≥8。
-###block_red_end
+- **`版本`**：`v2.3.0` 新增任意内容、懒加载 provider、按钮模式统一内容区与交互路由。

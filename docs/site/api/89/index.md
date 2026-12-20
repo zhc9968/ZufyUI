@@ -1,20 +1,12 @@
-###block_green_start
-**推荐**
+> 头文件 `ZufyUICharts.h`。`ChartBase` 集中处理绘图几何、Nice 刻度、类别轴、网格、图例、调色板、内部滚动条、吸附轴、悬停/命中、Ctrl 缩放、拖动平移、进场动画；`BarChart`/`LineChart` 只实现 `DrawData`。
 
-- 通过系列/数据 API 填值，再设值轴、网格、图例与标签；动画只作用于视觉进度。
-###block_green_end
-
-###block_orange_start
-**警告**
-
-- 实时更新值不应重播整段进场动画；固定范围时明确设置 min/max 防止坐标跳动。
-###block_orange_end
-
+最小示例：
 ```cpp
-enum class Orientation { Vertical, Horizontal };   // v1.18.0补全 Horizontal 实现
-enum class StackMode { Grouped, Stacked, PercentStacked, Overlapped };
-void SetOrientation(Orientation);  void SetStackMode(StackMode);
-void SetBarGap(float 0..0.9);  void SetStackBarRatio(float 0.1..1);  void SetGroupGap(float 0..0.9);
-void SetCornerRadius(float);  void SetBarOutline(float w, Color c=...);
-void SetBarColor(int s, int c, Color);  void SetSelectedCategory(int c);
+#include "ZufyUICharts.h"
+auto chart = std::make_shared<BarChart>();
+chart->AddSeries(L"销量");
+chart->AddCategory(L"Q1"); chart->AddCategory(L"Q2"); chart->AddCategory(L"Q3");
+chart->SetSeriesValues(0, { 12.0, 30.0, 22.0 });
+chart->SetWidth(420); chart->SetHeight(260);   // 图表尺寸来自自身，必须显式给或给布局权值
+root->AddChild(chart);
 ```

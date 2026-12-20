@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(ZufyUI VERSION 2.2.0 LANGUAGES CXX)
+project(ZufyUI VERSION 2.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -75,6 +75,7 @@ add_library(ZufyUI::Controls ALIAS ZufyUI_controls)
 zufyui_interface(ZufyUI_data)
 target_link_libraries(ZufyUI_data INTERFACE ZufyUI_controls)
 target_sources(ZufyUI_data INTERFACE
+    "${ZUFYUI_INCLUDE_DIR}/ZufyUI/data/DataEditing.h"
     "${ZUFYUI_INCLUDE_DIR}/ZufyUI/data/ViewCore.h"
     "${ZUFYUI_INCLUDE_DIR}/ZufyUI/data/ListView.h"
     "${ZUFYUI_INCLUDE_DIR}/ZufyUI/data/TableView.h"

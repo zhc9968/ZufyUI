@@ -1,20 +1,12 @@
-###block_green_start
-**Recommended**
+| Wrong | Correct | Why |
+|---|---|---|
+| `ZufyUI::Dsl` | `ZufyUI::dsl` | the namespace is lowercase `dsl` |
+| `Col(...)` / `Row(...)` | `ZCol(...)` / `ZRow(...)` | short factories use the `Z` prefix |
+| `Ref<TextBox>()` | `ZTxt()` | a default Ref is an empty handle, not a factory |
+| `SetPlaceholderText(...)` | `SetPlaceholder(...)` / `.placeholder(...)` | the actual API name differs |
+| `ToggleSwitch(L"switch")` | `ZToggle(true)` plus a separate `ZLbl` | `ZToggle` takes only a bool, no label |
+| `Button::OnClicked` / `.On(...)` | `.on<&Button::Clicked>(...)` or `Connect` | ZufyUI uses signals/slots |
+| `auto app = ZApp().title(...)` | chain into `.run()`, or `WindowApp app = ZApp()` | chaining returns an lvalue reference and copying is deleted |
+| `ZApp().root(Col(...))` | `ZApp().root(ZCol(...))` | root needs `Ref<Layout>`; the factory is `ZCol` |
 
-- Give every interactive element an accessible name and stable automation id; actions recheck visibility/enabled/lifetime.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
-###block_orange_end
-
-- The provider comes from `ZufyUIWindowTool.h`; element APIs are in the "Element base" chapter.
-- Window APIs: `SetAccessibilityEnabled(bool)` (on by default), `FocusElement`, `GetFocused/Hovered/PressedElement`.
-
-###block_red_start
-**Pitfall**
-
-- the library stores no history and does no file I/O; the provider reflects only the current frame. `WM_GETOBJECT` is handled only when enabled.
-###block_red_end
+> Using both `using namespace ZufyUI;` and `using namespace ZufyUI::dsl;` is allowed: every short factory has the `Z` prefix, so it does not collide with class names.

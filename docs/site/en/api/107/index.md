@@ -1,13 +1,43 @@
 ###block_green_start
 **Recommended**
 
-- Call `ShowMessage` before showing content; keep or disable closable explicitly for the host workflow.
+- Inject synchronous/asynchronous rows through ViewDataSource or an explicit provider; compose ordering, filtering and history at the data layer.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- The close glyph closes on mouse-down; there is no separate pressed state, only transparent-to-deepened hover.
+- Check request revision and object lifetime before an async page returns; stale batches must never overwrite newer data.
 ###block_orange_end
 
-- Both start hidden and reveal content plus the optional close glyph only after `ShowMessage`; the control owns that glyph and never adds a second outer close button.
+###block_red_start
+**Error**
+
+- This is an imperative data source: it binds no ViewModel and parses no declarative column definition.
+###block_red_end
+
+- `ViewDataSource` or an explicit provider supplies rows; DataGrid adds column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing.
+
+```cpp
+struct ViewDataSource {
+    int rows = 0, columns = 1;
+    std::function<std::wstring(int,int)> read;
+    std::function<void(int,int,const std::wstring&)> write;
+    std::function<int(int)> parent;
+    std::function<std::wstring(int)> header;
+};
+class DataGrid : public TableView {
+public:
+    void SetSource(std::shared_ptr<ViewDataSource>);
+    bool SetServerSource(GridFetcher, GridQuery = {});
+    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
+    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
+    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
+    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
+    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
+    bool EditCell(int row, int column, const std::wstring&);
+    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
+    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
+    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
+};
+```

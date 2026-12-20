@@ -191,7 +191,7 @@ namespace ZufyUI {
             allItems_.push_back(item);
             ApplyFilter();
         }
-        std::unique_lock<std::recursive_mutex> RenderGuard() {   // 数据变更与 render 线程（DrawOverlay 读 items_）串行
+        std::unique_lock<std::recursive_mutex> RenderGuard() {   // 数据变更与 DrawOverlay 读取 items_ 串行
             Window* w = GetWindow();
             return w ? w->LockRender() : std::unique_lock<std::recursive_mutex>();
         }
@@ -874,7 +874,7 @@ namespace ZufyUI {
             ConvergeValue(expandProgress_, expanded_ ? 1.0f : 0.0f, 0.001f);
             ConvergeValue(hoverProgress_, hovered_ ? 1.0f : 0.0f, 0.001f);
             ConvergeValue(indicatorY_, targetIndicatorY_, 0.1f);
-            // 收起动画已收敛到 0：在 UI 线程断连 DrawOverlay（render 线程只负责画，不碰 Connection）
+            // 收起动画已收敛到 0：在 UI 线程断连 DrawOverlay（绘制不碰 Connection）
             if (!expanded_ && expandProgress_ <= 0.001f)
                 overlayConn_.disconnect();
         }
@@ -1205,7 +1205,7 @@ namespace ZufyUI {
                 [this](Window* w, ID2D1RenderTarget* rt) {
                     if (w != GetWindow()) return;                 // 只画在自己所属窗口上
                     if (expanded_ || expandProgress_ > 0.01f) DrawExpandedList(rt);
-                    // 不再在 render 线程 disconnect（Connection 引用计数跨线程竞态）；
+                    // 不在 DrawOverlay 内 disconnect（避免在绘制期间修改连接计数）；
                     // 收起动画结束后的断连改由 UI 线程的 UpdateAnimation 完成。
                 },
                 ConnectionThread::CurrentThread,

@@ -847,9 +847,13 @@ namespace {
             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
         SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)st);
         SetTimer(h, 1, 100, nullptr);
-        MSG msg;
-        while (GetMessageW(&msg, nullptr, 0, 0)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
-        return 0;
+        MSG msg{};
+        BOOL result = FALSE;
+        while ((result = GetMessageW(&msg, nullptr, 0, 0)) > 0) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        return result == -1 ? 1 : 0;
     }
 
 
@@ -1949,6 +1953,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         listView->SetSortComparator([](const std::wstring& a, const std::wstring& b) { return a < b; });
         listView->SetShowSortIndicator(true);
         auto lv = listView.shared();
+        lv->SetEditValidator([](const DataEditRequest&, const std::wstring& value) {
+            return value.empty() ? DataEditResult::Reject(L"列表内容不能为空") : DataEditResult::Accept();
+        });
+        lv->SetEditCommitter([raw = lv.get()](const DataEditRequest& request, const std::wstring& value) {
+            raw->SetItem(request.row, value);
+            return DataEditResult::Accept();
+        });
 
         auto lblListInfo = ZLbl(L"当前选中：列表项 1").shared();
         lv->Connect(lv->SelectionChanged, [lblListInfo](int index) {
@@ -1960,7 +1971,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         AddDemoPageHeader(col, 4);
 
 
-        AddSection(col, L"列表视图 (ListView)：勾选框 / Extended 多选 / 单项禁用 / 富项 / 虚拟化 / 视图筛选");
+        AddSection(col, L"列表视图 (ListView)：双击或按 F2 打开 Flyout 编辑 / 勾选与多选 / 虚拟化 / 视图筛选");
         col->AddChild(ZRow(lv, lblListInfo).spacing(12.0f).shared());
         // 3 行 × 4 列表格式排布（原来是 _lbCol 计数器手工排）
         col->AddChild(ZGrid(
@@ -2071,6 +2082,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         tableView->SetRowHeightAt(3, 44.0f);
         tableView->SetRowDisabled(5, true);
         auto tv = tableView.shared();
+        tv->SetEditor(DataEditKind::Text);
+        tv->SetColumnEditor(1, DataEditKind::Number);
+        tv->SetColumnEditor(2, DataEditKind::Choice, { L"北京", L"上海", L"广州" });
+        tv->SetEditValidator([](const DataEditRequest&, const std::wstring& value) {
+            return value.empty() ? DataEditResult::Reject(L"单元格不能为空") : DataEditResult::Accept();
+        });
+        tv->SetEditCommitter([raw = tv.get()](const DataEditRequest& request, const std::wstring& value) {
+            raw->SetItem(request.row, request.column, value);
+            return DataEditResult::Accept();
+        });
 
         tv->Connect(tv->CellClicked, [info](int row, int col) {
             info->SetText(L"选中：行 " + std::to_wstring(row) + L", 列 " + std::to_wstring(col)); });
@@ -2146,7 +2167,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         AddDemoPageHeader(col, 5);
 
 
-        AddSection(col, L"表格视图 (TableView)：行勾选框 / 行·列·单元格三种选择 / 列排序 / 隐藏列 / 万行虚拟化");
+        AddSection(col, L"表格视图 (TableView)：双击或 F2 打开 Flyout 编辑（文本/数字/下拉）/ 多选模式 / 列排序 / 万行虚拟化");
         col->AddChild(tv);
         col->AddChild(info);
         col->AddChild(ZGrid(
@@ -2184,6 +2205,18 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         treeView->SetDefaultExpandDepth(2);                                  // 默认展开深度
         child1_2->tooltip = L"这是一个可展开的文件夹节点";
         auto tv = treeView.shared();
+        tv->SetEditor(DataEditKind::Text);
+        tv->SetColumnEditor(1, DataEditKind::Choice, { L"文件夹", L"文件" });
+        tv->SetEditValidator([](const DataEditRequest&, const std::wstring& value) {
+            return value.empty() ? DataEditResult::Reject(L"节点内容不能为空") : DataEditResult::Accept();
+        });
+        tv->SetEditCommitter([raw = tv.get()](const DataEditRequest& request, const std::wstring& value) {
+            if (!request.node || request.column < 0 || request.column >= (int)request.node->columns.size())
+                return DataEditResult::Reject(L"节点已失效");
+            if (auto label = request.node->columns[(size_t)request.column]) label->SetText(value);
+            raw->RefreshNodeLabels();
+            return DataEditResult::Accept();
+        });
 
         auto lblTreeInfo = ZLbl(L"点击节点查看信息").shared();
         tv->Connect(tv->SelectionChanged, [lblTreeInfo](std::shared_ptr<TreeNode> node) {
@@ -2202,7 +2235,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         AddDemoPageHeader(col, 6);
 
 
-        AddSection(col, L"树形视图 (TreeView)：多列 / 展开深度 / 节点路径 / 过滤搜索 / 节点提示");
+        AddSection(col, L"树形视图 (TreeView)：双击节点列或按 F2 打开 Flyout 编辑 / 多列 / 过滤搜索 / 展开动画");
         col->AddChild(tv);
         col->AddChild(lblTreeInfo);
         col->AddChild(ZGrid(
@@ -3787,6 +3820,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto dataDemo = std::make_shared<ColumnBox>();
         dataDemo->SetSpacing(8.0f);
         dataDemo->SetMargin(Thickness(10.0f));
+        dataDemo->AddChild(std::make_shared<Label>(
+            L"用户可编辑数据控件：双击单元格/行/节点或按 F2 打开 Flyout；Enter/Apply 提交，Esc/Cancel 取消。"));
         auto gridData = std::make_shared<std::vector<std::vector<std::wstring>>>();
         *gridData = {
             { L"连接", L"已就绪", L"12 ms" },
@@ -3809,10 +3844,53 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         demoGrid->SetFillWidth(true);
         demoGrid->SetHeight(170.0f);
         demoGrid->SetSource(gridSource);
+        demoGrid->SetEditor(0, GridEditor::Text);
+        demoGrid->SetEditor(1, GridEditor::Choice, { L"已就绪", L"刷新中", L"错误" });
+        demoGrid->SetEditor(2, GridEditor::Number);
         demoGrid->SetColumnWidth(0, 210.0f);
         demoGrid->SetColumnWidth(1, 210.0f);
         demoGrid->SetColumnWidth(2, 210.0f);
         dataDemo->AddChild(demoGrid);
+        dataDemo->AddChild(std::make_shared<Label>(
+            L"ListView 任意内容（按钮模式）：每行可以直接放 Button / Label / 输入框 / 自定义布局，背景与指示器仍由 ListView 绘制。"));
+        auto contentList = std::make_shared<ListView>();
+        contentList->SetFillWidth(true);
+        contentList->SetHeight(126.0f);
+        contentList->SetButtonMode(true);
+        contentList->SetButtonSpacing(6.0f);
+        contentList->SetItemHeight(36.0f);
+        contentList->SetItemContentPadding(Thickness(6.0f, 3.0f, 6.0f, 3.0f));
+        auto customRow = std::make_shared<RowBox>();
+        customRow->SetSpacing(8.0f);
+        auto runAction = std::make_shared<Button>(L"运行任务");
+        runAction->SetWidth(100.0f);
+        runAction->SetHeight(28.0f);
+        auto taskState = std::make_shared<Label>(L"待命 · 自定义行内容");
+        runAction->Clicked.connect([taskState] { taskState->SetText(L"已运行 · 按钮事件正常到达"); });
+        customRow->AddChild(runAction);
+        customRow->AddChild(taskState);
+        contentList->AddItemContent(customRow, L"自定义按钮行");
+        contentList->AddItem(L"普通文本行仍按原有 Label 路径工作");
+        dataDemo->AddChild(contentList);
+        dataDemo->AddChild(std::make_shared<Label>(
+            L"TreeView：节点列也可通过 Flyout 编辑，提交回调负责更新 TreeNode 的显示和数据。"));
+        auto editTree = std::make_shared<TreeView>();
+        editTree->SetFillWidth(true);
+        editTree->SetHeight(130.0f);
+        editTree->SetColumnCount(2);
+        editTree->SetHeaderLabels({ L"服务", L"状态" });
+        auto serviceNode = editTree->AddRoot(std::vector<std::wstring>{ L"渲染服务", L"Enabled" });
+        editTree->SetColumnEditor(1, DataEditKind::Choice, { L"Enabled", L"Paused" });
+        editTree->SetEditValidator([](const DataEditRequest&, const std::wstring& value) {
+            return value.empty() ? DataEditResult::Reject(L"状态不能为空") : DataEditResult::Accept();
+        });
+        editTree->SetEditCommitter([serviceNode](const DataEditRequest& request, const std::wstring& value) {
+            if (!request.node || request.column < 0 || request.column >= (int)request.node->columns.size())
+                return DataEditResult::Reject(L"节点已失效");
+            if (auto label = request.node->columns[(size_t)request.column]) label->SetText(value);
+            return DataEditResult::Accept();
+        });
+        dataDemo->AddChild(editTree);
         auto jsonViewer = std::make_shared<JsonViewer>();
         jsonViewer->SetHeight(150.0f);
         jsonViewer->SetFillWidth(true);

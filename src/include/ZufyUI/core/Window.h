@@ -136,13 +136,6 @@ namespace ZufyUI {
             }
             IDXGIDevice* GetDXGIDevice() { if (!dxgiDevice_) GetD2DDevice(); return dxgiDevice_.Get(); }
 
-            // ---- 独立渲染线程（架构 B）：由 Run() 启停；Window 用它标脏/唤醒（定义在 RenderHost 之后）----
-            void StartRenderHost();
-            void StopRenderHost();
-            void RequestRender(Window* w);
-            void SetRenderHostPaused(bool paused);   // device lost 期间暂停/恢复 render 线程
-            bool RenderHostActive() const { return renderHost_ != nullptr; }
-
             // 共享 WinRT Compositor（每 UI 线程一个），失败返回 nullptr
             ICompositor* GetCompositor() {
                 if (!compositor_) {
@@ -185,7 +178,7 @@ namespace ZufyUI {
                 return noiseBrush_.Get();
             }
 
-            // 窗口注册表：UI 线程写、render 线程经 GetWindowById 读 → shared_mutex 保护。
+            // 窗口注册表：UI 线程写，快照读取可来自其它线程 → shared_mutex 保护。
             void AddWindow(Window* w) {
                 std::unique_lock<std::shared_mutex> lk(windowsMtx_);
                 if (w && std::find(windows_.begin(), windows_.end(), w) == windows_.end())
@@ -235,10 +228,18 @@ namespace ZufyUI {
                 InitializeUIThread();
                 if (running_) return exitCode_;   // 防止嵌套消息循环
                 running_ = true;
-                MSG msg;
-                while (GetMessage(&msg, nullptr, 0, 0)) {
+                MSG msg{};
+                BOOL result = FALSE;
+                while ((result = detail::GetMessageForLoop(msg, nullptr, 0, 0)) > 0) {
                     TranslateMessage(&msg);
                     DispatchMessage(&msg);
+                }
+                if (result == -1) {
+                    const DWORD error = GetLastError();
+                    detail::RecordError(L"MessageLoop",
+                        L"GetMessage failed in AppCore::Run (Windows error " +
+                        std::to_wstring(error) + L")");
+                    exitCode_ = -1;
                 }
                 running_ = false;
                 return exitCode_;
@@ -261,8 +262,7 @@ namespace ZufyUI {
             ComPtr<IWICImagingFactory> wicFactory_;
             ComPtr<ICompositionBrush> noiseBrush_;
             ComPtr<IUnknown> dqController_;   // 持有并释放，避免泄漏
-            RenderHost* renderHost_ = nullptr;   // 独立渲染线程  --已弃用
-            mutable std::shared_mutex windowsMtx_;   // 保护 windows_/windowsById_（render 线程读、UI 线程写）
+            mutable std::shared_mutex windowsMtx_;   // 保护 windows_/windowsById_（多线程快照读取、UI 线程写）
             std::vector<Window*> windows_;
             std::unordered_map<int, Window*> windowsById_;
             int nextWindowId_ = 1;
@@ -605,20 +605,8 @@ namespace ZufyUI {
             StopPresentationTimer();
             displayClock_.Stop();
             if (connectionGroup_) connectionGroup_->disconnectAll();
-            // 析构必须在 UI 线程执行。
-            // 1) 置生存令牌死亡：render 线程此后不再 pin 本窗口（含队列里已存在的裸 Window* 项）；
-            // 2) 等所有已 pin 的 render 帧跑完（inFlight 归零）。这一步必须在拿 renderLock_ 之前，
-            //    否则 render 线程可能正阻塞在 renderLock_ 上，与"等 inFlight"互锁。
-            if (live_) {
-                live_->alive.store(false, std::memory_order_seq_cst);
-                std::unique_lock<std::mutex> lk(live_->m);
-                live_->cv.wait(lk, [this] {
-                    return live_->inFlight.load(std::memory_order_seq_cst) == 0;
-                });
-            }
-            dying_.store(true);   // 先置"将亡"：render 线程此后不再处理本窗口（避免用已释放的 this）
             detail::ReleaseAccessibility(this);   // 释放 UIA 根 provider / 元素缓存（定义在 core/WindowAccessibility.inl）
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与"正在出的一帧"串行
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与显式 LockRender 临界区串行
             ClearFrameworkTimers();   // 通知框架定时器：窗口将亡（让 Timer 与窗口解绑）
             if (rootElement_) rootElement_->AttachWindowRecursive(nullptr);
             if (customTitleBar_) customTitleBar_->AttachWindowRecursive(nullptr); if (menuBar_) menuBar_->AttachWindowRecursive(nullptr); if (statusBar_) statusBar_->AttachWindowRecursive(nullptr);   // 析构路径同样清归属
@@ -628,16 +616,14 @@ namespace ZufyUI {
             // d2dFactory_ 由 AppCore 共享，不在此释放
         }
 
-        // 供容器把"数据变更"与 render 线程串行：架构 B 下 GetChildren()/Draw() 在 render 线程读元素树，
-        //   容器若在 UI 线程改自己的数据（如 vector push_back 重分配）会与 render 读并发 → 悬垂/堆损坏。
+        // 可重入绘制/数据串行锁。所有布局、绘制和 Present 都在 UI 线程完成；
+        // 该锁为显式 LockRender() 与帧绘制提供同一临界区。
         std::unique_lock<std::recursive_mutex> LockRender() { return std::unique_lock<std::recursive_mutex>(renderLock_); }
 
-        // 在 UI 线程同步出一帧到本窗口（持 renderLock_，与 render 线程串行）。
-        //   render 线程模式下 WM_PAINT 不同步出帧（OnPaint 只 AdvanceFrame+RequestRender），
-        //   弹出层首次显示（如菜单淡入前）必须靠这个同步把内容画好，否则淡入的是空内容 → "窗口在但不显示"。
+        // 在 UI 线程同步出一帧到本窗口（持 renderLock_，与显式 LockRender 临界区串行）。
+        // 弹出层首次显示（如菜单淡入前）必须靠这个同步把内容画好，否则淡入的是空内容。
         void RenderNowSync() {
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
-            if (dying_.load()) return;
             if (!renderTarget_) { if (FAILED(CreateDeviceResources())) return; }
             AdvanceFrame();
             HRESULT hr = RenderFrame();
@@ -704,7 +690,6 @@ namespace ZufyUI {
 
     private:
         friend class Timer;
-        friend class detail::RenderHost;   // 独立渲染线程可调 RenderOnThread/NeedsRenderFrame
         bool ApplyDisplayAffinity() {
             displayAffinityApplied_ = false;
             if (!hwnd_) return true;
@@ -1051,7 +1036,10 @@ namespace ZufyUI {
             if (rootElement_ && rootElement_ != layout) {
                 detail::ReleaseAccessibility(this);
                 detail::NotifyUiaWindowDestroyed(hwnd_);
-                rootElement_->AttachWindowRecursive(nullptr);
+                // SetParent(nullptr) 会先递归注销旧根子树在窗口侧的全部裸指针，
+                // 再清除 windowId_；直接 AttachWindowRecursive(nullptr) 会跳过注销，
+                // 让悬停/焦点/捕获指针在旧根被释放后悬空。
+                rootElement_->SetParent(nullptr);
             }
             rootElement_ = layout;
             rootElement_->AttachWindowRecursive(this);
@@ -1579,7 +1567,6 @@ namespace ZufyUI {
             if (statusBar_) statusBar_->ReleaseDeviceResourcesRecursive();
             layoutNeeded_ = true;
             layoutInvalidated_ = true;
-            RequestRender();
             if (hwnd_) {
                 InvalidateRect(hwnd_, nullptr, FALSE);
                 RedrawWindow(hwnd_, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
@@ -1994,13 +1981,26 @@ namespace ZufyUI {
             SetForegroundWindow(hwnd_);
 
             int modalExit = 0;
-            MSG msg;
-            while (IsWindow(hwnd_) && GetMessage(&msg, nullptr, 0, 0)) {
-                if (msg.message == WM_QUIT) { PostQuitMessage((int)msg.wParam); break; }
+            MSG msg{};
+            BOOL result = FALSE;
+            while (IsWindow(hwnd_) &&
+                (result = detail::GetMessageForLoop(msg, nullptr, 0, 0)) > 0) {
                 // 不用 IsDialogMessage：它会把键盘消息当对话框导航吞掉（不派发），导致弹窗里
                 // 英文/数字/Tab 全按不动（只有 IME 的 WM_IME_* 能穿透）。ZufyUI 自己处理 Tab 焦点导航。
                 TranslateMessage(&msg);
                 DispatchMessage(&msg);
+            }
+            if (result == 0 && msg.message == WM_QUIT) {
+                // GetMessage returns 0 after consuming WM_QUIT; repost it for
+                // the outer application loop, matching a normal modal dialog.
+                PostQuitMessage((int)msg.wParam);
+            }
+            else if (result == -1) {
+                const DWORD error = GetLastError();
+                detail::RecordError(L"MessageLoop",
+                    L"GetMessage failed in RunModal (Windows error " +
+                    std::to_wstring(error) + L")");
+                modalExit = -1;
             }
 
             if (ownerHwnd && ownerWasEnabled && IsWindow(ownerHwnd)) {
@@ -2164,7 +2164,7 @@ namespace ZufyUI {
         // 由 UIElement 直接路由，多窗口互不干扰
         void MarkRepaint(UIElement* elem) {
             if (!elem) return;
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与 render 线程的 clear/erase 串行（跨线程竞态）
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与帧绘制/显式 LockRender 临界区串行
             pendingRepaint_.insert(elem);
             if (displayClock_.Running() && hwnd_ && IsWindowVisible(hwnd_) && !IsIconic(hwnd_))
                 displayClock_.Request();
@@ -2499,7 +2499,6 @@ namespace ZufyUI {
             case WM_EXITSIZEMOVE:
                 inSizeMove_ = false;
                 SyncMaximizeState();
-                RequestRender();
                 if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
                 return 0;
             case WM_SETTEXT:
@@ -2651,17 +2650,6 @@ namespace ZufyUI {
                 if (displayClock_.Running()) displayClock_.UpdateMonitor(true);
                 if (fullscreen_) FitFullscreenToMonitor();
                 InvalidateRect(hwnd_, nullptr, FALSE); UpdateTimerState(); return 0;
-#if ZUFYUI_VBLANK_CLOCK
-            case detail::WM_RENDER_TICK: {   // A1：render 线程驱动的动画推进（替代 WM_PAINT 续帧）
-                frameTickPending_.store(false);
-                if (IsIconic(hwnd_)) return 0;
-                if (uiAnimating_.load()) {
-                    { std::lock_guard<std::recursive_mutex> lk(renderLock_); AdvanceFrame(); }
-                    RequestRender();
-                }
-                return 0;
-            }
-#endif
             case WM_TIMER:
                 if (wParam == kPresentationTimer) { TickPresentation(); return 0; }
                 if (wParam == kOverlaySyncTimer) { SyncOverlays(); return 0; }   // 浮窗兜底同步（16ms）
@@ -2708,9 +2696,8 @@ namespace ZufyUI {
                         // 这里不要再 RDW_UPDATENOW 同步画 —— 会和 present 驱动叠成"每帧画两遍"，更耗 GPU 还堵消息泵（右键/淡入被拖）。
                         // 同样加让位闸门：本线程若有别的窗口（弹窗/对话框）等着画，先别插本窗的 WM_PAINT。
 #if ZUFYUI_VBLANK_CLOCK
-                        // A1：动画期间由 render 线程的 vblank tick 驱动续帧。若这里再 InvalidateRect，会与 tick
-                        //   形成"每帧两条驱动"（各触发一次 AdvanceFrame+RequestRender → 每 vblank 两帧 → 占用翻倍）。
-                        //   故动画期间让位给 tick；非动画期（tooltip / 标题轮询 / 一次性重绘）仍走 WM_PAINT。
+                        // A1：动画期间由 OnPaint 的 present 驱动下一帧；这里只在非动画期提交重绘，
+                        // 避免 timer 与 present 自驱形成两条渲染驱动。
                         if (!uiAnimating_.load() && !HasSiblingWindowNeedingPaint())
                             InvalidateRect(hwnd_, nullptr, FALSE);
 #else
@@ -2977,7 +2964,7 @@ namespace ZufyUI {
         }
 
         void UpdateTooltip() {
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // tooltip 状态跨线程（render 读）
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与绘制读取 tooltip 状态串行
             UIElement* owner = (detail::g_activeMenu || inputBlocked_ ||
                 pressedElement_ || mouseCaptureElement_) ? nullptr : ResolveTooltipOwner();
             bool candidate = (owner != nullptr);
@@ -3004,7 +2991,7 @@ namespace ZufyUI {
             }
         }
         bool HasRenderWork() const {
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与 UI 线程的 MarkRepaint 串行
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与 MarkRepaint 共享临界区
             if (presentRetry_) return true;
             if (layoutInvalidated_ || focusDirty_ || !pendingRepaint_.empty()) return true;
             // 用上次合成收集到的活跃动画集合判断，避免每个 timer tick 都全树递归 HasActiveAnimation()
@@ -3449,7 +3436,7 @@ namespace ZufyUI {
             if (needCreate) {
                 elem->cacheBitmap_.Reset();
                 if (cacheContext_) {
-                    // 元素缓存 = ID2D1Bitmap1(TARGET)（device-scoped）：能被 render 线程的另一个 DC 读。
+                    // 元素缓存 = ID2D1Bitmap1(TARGET)（device-scoped）：可被共享同一 D2D device 的其它 DC 读取。
                     // 尺寸按物理像素（位图以 px 计），DPI 由 bitmap 属性给出。
                     float scale = (float)dpi_ / 96.0f;
                     UINT pw = (UINT)max(1.0f, (float)std::ceil(w * scale));
@@ -3496,97 +3483,9 @@ namespace ZufyUI {
             }
         }
 
-        // ---- 独立渲染线程（架构 B）----
-        // UI 线程标脏：置 atomic + 唤醒 render 线程（去抖：已在请求中不重复唤醒，避免批量标脏 → 唤醒风暴）
-        void RequestRender() {
-            if (!core_ || !core_->RenderHostActive()) return;
-            if (renderRequested_.exchange(true)) return;
-            core_->RequestRender(this);
-        }
-        bool NeedsRenderFrame() const { return HasRenderWork(); }
-        // render 线程入口：**只**把 DC 操作段放进锁；节拍(DwmFlush)必须在锁外（否则 UI 会被卡一帧）
-        bool RenderOnThread() {
-            if (dying_.load()) return false;     // 窗口正在析构：绝不再用它出帧
-            if (!hwnd_) return false;
-            if (IsIconic(hwnd_)) return false;   // 最小化：不出帧（Present 会 DXGI_STATUS_OCCLUDED / 后备缓冲可能失效）
-            // A3：帧率上限 —— 距上一帧不足 1/fps 就在锁外精确补齐间隔（限平均出帧率，降 GPU/CPU）。
-            int frl = frameRateLimit_.load(std::memory_order_relaxed);
-            if (frl != 0) {
-                int lim = (frl > 0) ? frl : s_defaultFrameRateLimit.load(std::memory_order_relaxed);
-                if (lim > 0) {
-                    double now = detail::NowMs();
-                    double interval = 1000.0 / lim;
-                    double lp = lastPresentMs_.load(std::memory_order_relaxed);
-                    if (lp > 0.0 && now - lp < interval)
-                        detail::PreciseSleepMs(interval - (now - lp));
-                }
-            }
-            HRESULT hr = E_FAIL;
-            {
-                std::lock_guard<std::recursive_mutex> lk(renderLock_);
-                if (!renderTarget_) { if (FAILED(CreateDeviceResources())) return false; }   // render 线程自建自己的 DC
-                unsigned long long packed = pendingResize_.exchange(0, std::memory_order_acquire);
-                if (packed) {
-                    UINT nw = (UINT)(packed >> 32), nh = (UINT)(packed & 0xFFFFFFFFull);
-                    if (swapChain_ && nw && nh) ResizeSwapChain(nw, nh);
-                }
-                if (dying_.load()) return false;   // 锁内二次确认：析构可能在等锁期间已开始
-                hr = RenderFrame(false);   // 只录/画，不 Present（Present 移出 renderLock_）
-            }
-            if (SUCCEEDED(hr)) hr = PresentFrame();   // 锁外 Present：只持 gpuLock_，不再让 UI 在 renderLock_ 上等一整帧
-            if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
-                DeviceLost.Fire();
-                detail::RecordError(L"DeviceLost", L"device removed/reset");
-                if (core_) core_->SetRenderHostPaused(true);                    // 1) 暂停 render 线程
-                detail::PostToUIThread([this] { RebuildAfterDeviceLost(); });   // 2) 回 UI 线程重建
-            }
-            return true;
-        }
-        // 一帧处理完（render 线程、仍在 live pin 内）后调用：清"已请求"位；若这期间 UI 又标了脏（被去抖挡掉、没入队），
-        //   且本帧确实出过画 → 补一次唤醒，消除"丢失唤醒 → 多等一帧到 WM_TIMER"的窗口。
-        void EndRenderRequest(bool rendered) {
-            renderRequested_.store(false, std::memory_order_release);
-            if (rendered && HasRenderWork() && core_) core_->RequestRender(this);
-        }
-
-        // device lost 恢复（UI 线程、持 renderLock_）：重建共享设备 + DComp 目标/交换链 + 清缓存；完成后恢复 render 线程。
-        void RebuildAfterDeviceLost() {
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);
-            DiscardDeviceResources();
-            if (FAILED(CreateDeviceResources()) || FAILED(CreateCompositionBackend())) {
-                RenderingError.Fire(E_FAIL);
-                detail::RecordError(L"RenderingError", L"重建后 CreateDeviceResources/CompositionBackend 失败");
-                if (core_) core_->SetRenderHostPaused(false);
-                return;
-            }
-            DestroyWallpaperLayer();
-            ApplyBackdrop();
-            ApplyWindowCorner();
-            ClearAllCaches();
-            pendingRepaint_.clear();
-            if (rootElement_) CollectVisibleCachedElements(rootElement_.get(), pendingRepaint_);
-            layoutNeeded_ = true; layoutInvalidated_ = true;
-            if (core_) core_->SetRenderHostPaused(false);   // 恢复 render 线程
-            RequestRender();
-            InvalidateRect(hwnd_, nullptr, FALSE);
-        }
-        // render 线程出一帧后：若仍需出帧（有动画），重触发 UI 线程 OnPaint（更新动画）→ 再 RequestRender，
-        // 使帧节拍由 render 线程的 DwmFlush(vblank) 主导（恢复顺滑）；动画停了就不再触发 → 空闲。
-        void ContinueFrame() {
-#if ZUFYUI_VBLANK_CLOCK
-            // A1：续帧不经 WM_PAINT 队列 —— 直接 PostMessage 让 UI 线程跑 AdvanceFrame。
-            //   WM_PAINT 只在队列无更高优先级消息时才合成，会被输入消息推迟（帧开始时刻方差大）；
-            //   普通 posted 消息按 FIFO 处理，latency 方差更小 → 消抖动。frameTickPending_ 去抖防积压。
-            if (uiAnimating_.load() && !frameTickPending_.exchange(true))
-                PostMessage(hwnd_, detail::WM_RENDER_TICK, 0, 0);
-#else
-            if (uiAnimating_.load()) InvalidateRect(hwnd_, nullptr, FALSE);
-#endif
-        }
-
         // 单帧渲染：合成 → 交换链后备缓冲 → Present；返回 EndDraw/Present 的 HRESULT。
-        // 由 render 线程调用（见 RenderOnThread）或单线程路径（OnPaint）调用。
-        HRESULT RenderFrame(bool present = true) {
+        // 只在 UI 线程调用（单线程渲染）。
+        HRESULT RenderFrame() {
             // OLE DoDragDrop 会分发本线程的 WM_PAINT。此时继续在嵌套消息循环里
             // EndDraw 会让部分显卡驱动的资源回收路径触发堆损坏；拖拽影像由系统负责，
             // 源窗口保持上一帧，松开后下一帧统一补绘即可。
@@ -3632,16 +3531,13 @@ namespace ZufyUI {
                 }
                 hr = renderTarget_->EndDraw();
                 renderTarget_->SetTarget(nullptr);
-                // 说明：Present 默认在这里发生（单线程路径 / RenderNowSync 的同步出帧）。
-                // render 线程路径传 present=false，把 Present 放到 renderLock_ 之外（PresentFrame），
-                // 避免 UI 输入/定时处理在 renderLock_ 上等一整帧 → 托盘/菜单/悬停延迟。
-                if (SUCCEEDED(hr) && present) hr = PresentFrame();
+                if (SUCCEEDED(hr)) hr = PresentFrame();
             }
             pendingRepaint_.clear();
             if (_dbg) debugStats_.renderMs = detail::NowMs() - _t0;
             return hr;
         }
-        // 只做 Present（持 gpuLock_，与建/弃设备串行）。可被 render 线程（锁外）或 UI 线程（RenderNowSync）调用。
+        // 只做 Present（持 gpuLock_，与建/弃设备串行），由 UI 线程的 RenderFrame 调用。
         HRESULT PresentFrame() {
             std::lock_guard<std::mutex> g(gpuLock_);
             if (!swapChain_) return S_OK;
@@ -3651,11 +3547,10 @@ namespace ZufyUI {
                 nonBlockingPresent_ ? DXGI_PRESENT_DO_NOT_WAIT : 0, &pp);
             presentRetry_ = nonBlockingPresent_ && hr == DXGI_ERROR_WAS_STILL_DRAWING;
             if (presentRetry_) return S_FALSE;   // retry latest state via timer/clock; no busy spin
-            lastPresentMs_.store(detail::NowMs(), std::memory_order_relaxed);   // A3：帧率上限的时基
             return hr;
         }
 
-        // 递归让容器重建"可见子元素列表"（更新阶段、渲染之前；render 线程的 GetChildren 只读）
+        // 递归让容器重建"可见子元素列表"（更新阶段、渲染之前；GetChildren 只读）
         void RefreshChildrenRecursive(UIElement* e) {
             if (!e) return;
             e->RefreshChildren();
@@ -3663,7 +3558,7 @@ namespace ZufyUI {
         }
 
         // A1：推进一帧的"UI 侧"工作（布局 + 动画 + 收集活跃动画 + 发布 uiAnimating_）。
-        // 调用者必须已持有 renderLock_（已弃用）；WM_PAINT 与 WM_RENDER_TICK 共用。
+        // 只在 UI 线程调用；OnPaint 与 RenderNowSync 都会先持有 renderLock_。
         void AdvanceFrame() {
             const bool _dbg = detail::DebugEnabled(); const double _t0 = _dbg ? detail::NowMs() : 0.0;
             RECT rc; GetClientRect(hwnd_, &rc);
@@ -3815,11 +3710,13 @@ namespace ZufyUI {
                         pendingRepaint_.insert(elem);
                     }
                 }
+                uiAnimating_.store(!activeAnimScratch_.empty(), std::memory_order_relaxed);
             }
             else {
                 // 暂停期间不参与"续帧"判断；否则单线程 present 自驱循环仍会在拖动中每帧重绘。
                 activeAnimScratch_.clear();
                 lastActiveAnimElements_.clear();
+                uiAnimating_.store(false, std::memory_order_relaxed);
             }
             if (_dbg) {
                 auto& s = debugStats_;
@@ -3836,6 +3733,7 @@ namespace ZufyUI {
             PAINTSTRUCT ps;
             BeginPaint(hwnd_, &ps);
             if (IsIconic(hwnd_)) { EndPaint(hwnd_, &ps); return; }
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);
             // 4. 合成绘制 —— 已抽成 RenderFrame()。
             if (!renderTarget_) {
                 if (FAILED(CreateDeviceResources())) { EndPaint(hwnd_, &ps); return; }
@@ -3920,7 +3818,7 @@ namespace ZufyUI {
         }
 
         void OnMouseMove(float x, float y) {
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // mouse/tooltip 状态跨线程（render 读）
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与绘制读取 mouse/tooltip 状态串行
             // 只有真实位移才重置悬停计时并关闭提示；重复的 WM_MOUSEMOVE（坐标未变）忽略
             bool realMove = fabs(x - mouseX_) > 0.5f || fabs(y - mouseY_) > 0.5f;
             mouseX_ = x; mouseY_ = y;
@@ -3945,7 +3843,7 @@ namespace ZufyUI {
         }
 
         void OnMouseLeave() {
-            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与 render 线程读 mouse/tooltip 状态串行
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与帧绘制读取 mouse/tooltip 状态串行
             if (currentHovered_) { currentHovered_->OnMouseLeave(); currentHovered_ = nullptr; }
             mouseInside_ = false;
             ClearTooltipTarget();
@@ -3985,8 +3883,8 @@ namespace ZufyUI {
         }
 
         void OnMouseUp(float x, float y) {
-            // 与 render 线程串行：下面 UpdateHover 会经 OnMouseEnter/OnMouseLeave 改控件的 hover 动画字段，
-            // 而 render 线程在 Draw 里读它们（与 OnMouseMove 同一把锁）。
+            // 与帧绘制串行：UpdateHover 会经 OnMouseEnter/OnMouseLeave 改控件的 hover 动画字段，
+            // 而 Draw 会读取它们（与 OnMouseMove 使用同一把锁）。
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
             // 注意：Win32 捕获(SetCapture)只在“按住鼠标”期间需要；
             // 元素级捕获(mouseCaptureElement_，如 ComboBox 展开、拖拽)与它无关，松开鼠标必须释放 Win32 捕获，
@@ -3995,7 +3893,10 @@ namespace ZufyUI {
             UIElement* b = mouseCaptureElement_;
             if (a && HitTestElement(x, y) == a) TriggerFlyout(a, FlyoutTrigger::Click);
             if (a) a->OnMouseUp(x, y);
-            if (b && b != a) b->OnMouseUp(x, y);
+            // a 的 Clicked/OnMouseUp 槽可能同步销毁同子树里的捕获元素（b 此时已是裸指针）。
+            // ForgetElement 已把已销毁元素的 mouseCaptureElement_ 清空，只有仍被登记为
+            // 捕获元素的 b 才能继续派发。
+            if (b && b != a && mouseCaptureElement_ == b) b->OnMouseUp(x, y);
             pressedElement_ = nullptr;
             ReleaseMouseCapture();
             UpdateHover(x, y);
@@ -4982,27 +4883,12 @@ namespace ZufyUI {
         bool hasComposition_ = false;
         int compositionCursorPos_ = 0;
 
-        // 新增成员
-        mutable std::recursive_mutex renderLock_;     // render 线程：保护 DC 操作段（不覆盖 DwmFlush）；recursive；mutable 供 const 读取方加锁
-        mutable std::mutex gpuLock_;                  // 只护「交换链/设备资源」跨线程：Present 与 建/弃 设备串行（不与 renderLock_ 内其它 DC 操作混用）
-        std::atomic<bool> renderRequested_{ false };  // UI→render 帧请求去抖
-        std::atomic<bool> dying_{ false };            // 窗口析构中：render 线程跳过（防 UAF）
-        // 生存令牌：脱离 this 内存。render 线程批处理前先 pin（inFlight++），析构先置 alive=false
-        //   再等 inFlight 归零，之后才拆卸 → 根除 render 线程对已析构 this 的解引用（含队列里的裸 Window*）。
-        struct RenderLiveness {
-            std::atomic<bool> alive{ true };
-            std::atomic<int> inFlight{ 0 };
-            std::mutex m;                      // 保护 inFlight 归零等待（condition_variable）
-            std::condition_variable cv;        // inFlight==0 时通知析构线程（替代自旋烧 CPU）
-        };
-        std::shared_ptr<RenderLiveness> live_ = std::make_shared<RenderLiveness>();
+        // 单线程渲染保留可重入临界区，供 LockRender() 与帧绘制共享。
+        mutable std::recursive_mutex renderLock_;     // 保护布局/绘制/Present 临界区；recursive；mutable 供 const 读取方加锁
+        mutable std::mutex gpuLock_;                  // 交换链/设备资源串行锁（Present 与建/弃设备）
         std::atomic<int> frameRateLimit_{ -1 };        // A3：-1=未设(用进程默认) / 0=显式不限 / >0=fps 上限（SetFrameRateLimit(负值) 会归一为 0，即“显式不限”）
-        std::atomic<double> lastPresentMs_{ 0.0 };    // A3：上次 Present 时刻（QPC ms）；Present 可在 render 线程或 UI 线程(RenderNowSync)发生
         static inline std::atomic<int> s_defaultFrameRateLimit{ 0 }; // A3：进程默认帧率上限（0=不限）
-        std::atomic<bool> uiAnimating_{ false };      // UI 线程发布：本帧是否有活跃动画（render 据此决定续帧）
-        std::atomic<bool> frameTickPending_{ false }; // A1：render→UI 的动画推进 tick 去抖（防 PostMessage 积压）
-        // resize 打包成单个 64-bit 原子 (W<<32)|H：避免两次 WM_SIZE 交错被读到 {W_new,H_old} 半新值
-        std::atomic<unsigned long long> pendingResize_{ 0 };
+        std::atomic<bool> uiAnimating_{ false };      // UI 线程发布：本帧是否有活跃动画（供计时器与 present 续帧协调）
         std::unordered_set<UIElement*> pendingRepaint_;
         bool layoutInvalidated_;
         // 用于记录上一帧活跃动画元素
@@ -5067,7 +4953,7 @@ namespace ZufyUI {
         return state;
     }
     inline void UIElement::StoreFontOverride(const std::optional<FontSpec>& spec) {
-        // fontOverride_ 含 std::wstring：render 线程经 GetEffectiveFontSpec() 读它 → 写侧必须与渲染串行。
+        // fontOverride_ 含 std::wstring：GetEffectiveFontSpec() 在绘制时读它 → 写侧必须与渲染串行。
         // 失效缓存必须与写 fontOverride_ 在**同一临界区**，否则 render 可能用旧 format 多画一帧。
         if (Window* w = GetWindow()) {
             auto lk = w->LockRender();
@@ -5102,9 +4988,17 @@ namespace ZufyUI {
         //   等析构时 windowId_ 已被清成 0 → GetWindow() 返回 null → ForgetElement 根本不会执行，
         //   于是 focusedElement_/pressedElement_ 指向已释放内存，下一次鼠标按下就 AV
         //   （dump: Window::SetFocusElement → focusedElement_->IsTextInput()）。
+        // 必须遍历整棵子树：仅注销根节点会让嵌套按钮/文本框留下悬停、焦点或捕获裸指针，
+        // 随后父级释放子树时子元素已失去 windowId_，析构函数再也无法反向注销。
         if (Window* current = GetWindow()) {
             if (!parent || parent->GetWindow() != current) {
-                current->ForgetElement(this);
+                auto forgetSubtree = [](auto&& self, UIElement* element, Window* window) -> void {
+                    if (!element || !window) return;
+                    window->ForgetElement(element);
+                    for (UIElement* child : element->GetChildren())
+                        self(self, child, window);
+                };
+                forgetSubtree(forgetSubtree, this, current);
             }
         }
         parent_ = parent;
@@ -5152,92 +5046,6 @@ namespace ZufyUI {
         for (UIElement* p = parent_; p; p = p->parent_) { p->measureDirty_ = true; p->subtreeDirty_ = true; }
         if (Window* w = GetWindow()) w->MarkLayoutInvalidated();
         else UIZSignals::LayoutInvalidated(nullptr);
-    }
-
-    namespace detail {
-        // ============================================================================
-        // RenderHost —— 独立渲染线程（架构 B）
-        //   UI 线程标脏 → RequestFrame(SetEvent)；render 线程被唤醒后对本批"需要帧"的窗口调
-        //   Window::RenderOnThread()（DC 操作在 renderLock_ 内、DwmFlush 节拍在锁外）。
-        //   空闲时 WaitForSingleObject(wakeEvent) 阻塞，不烧 CPU。
-        //   实验已验证：跨 DC 的 ID2D1Bitmap 共享成立；classic DComp 的 Present1(1) 不阻塞 → 需显式节拍。
-        // ============================================================================
-        class RenderHost {
-        public:
-            enum class DeviceState { Ok, Lost, Rebuilding };
-
-            void Start() {
-                if (thread_.joinable()) return;
-                wake_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-                quit_.store(false);
-                state_.store(DeviceState::Ok);
-                thread_ = std::thread([this] { ThreadMain(); });
-            }
-            void Stop() {
-                if (!thread_.joinable()) return;
-                quit_.store(true);
-                if (wake_) SetEvent(wake_);
-                thread_.join();
-                if (wake_) { CloseHandle(wake_); wake_ = nullptr; }
-            }
-            void RequestFrame(Window* w) {
-                if (!w || !w->live_) return;
-                { std::lock_guard<std::mutex> lk(mutex_); dirty_.push_back({ w, w->live_ }); }
-                if (wake_) SetEvent(wake_);
-            }
-            DeviceState State() const { return state_.load(); }
-            void SetState(DeviceState s) { state_.store(s); }
-
-        private:
-            void ThreadMain() {
-                while (!quit_.load()) {
-                    WaitForSingleObject(wake_, INFINITE);   // 无帧请求就真睡（不空转、不轮询）
-                    std::vector<Job> batch;
-                    { std::lock_guard<std::mutex> lk(mutex_); batch.swap(dirty_); }
-                    if (quit_.load()) break;
-                    if (state_.load() != DeviceState::Ok) continue;   // Lost/Rebuilding 期间不出帧
-                    for (auto& job : batch) {
-                        auto live = job.live;   // job.live 独立于 Window 内存：窗口销毁后这里仍可安全读
-                        if (!live || !live->alive.load(std::memory_order_seq_cst)) continue;
-                        live->inFlight.fetch_add(1, std::memory_order_seq_cst);   // pin 住：析构会等它归零
-                        // pin 后二次确认：若期间析构已置 alive=false，则跳过（析构正等这把 inFlight 归零）
-                        if (live->alive.load(std::memory_order_seq_cst)) {
-                            bool rendered = job.w->RenderOnThread();
-                            job.w->ContinueFrame();
-                            job.w->EndRenderRequest(rendered);
-                        }
-                        {
-                            std::lock_guard<std::mutex> lk(live->m);
-                            live->inFlight.fetch_sub(1, std::memory_order_seq_cst);
-                        }
-                        live->cv.notify_all();
-                    }
-                }
-            }
-            // 批处理项：持裸 Window* + 独立的生存令牌 shared_ptr（不随窗口内存释放而失效）
-            struct Job { Window* w; std::shared_ptr<Window::RenderLiveness> live; };
-            HANDLE wake_ = nullptr;
-            std::thread thread_;
-            std::atomic<bool> quit_{ false };
-            std::atomic<DeviceState> state_{ DeviceState::Ok };
-            std::mutex mutex_;
-            std::vector<Job> dirty_;
-        };
-
-        // AppCore 的 render host 钩子（定义在 RenderHost 之后）
-        inline void AppCore::StartRenderHost() {
-            if (!renderHost_) renderHost_ = new RenderHost();
-            renderHost_->Start();
-        }
-        inline void AppCore::StopRenderHost() {
-            if (renderHost_) { renderHost_->Stop(); delete renderHost_; renderHost_ = nullptr; }
-        }
-        inline void AppCore::RequestRender(Window* w) {
-            if (renderHost_) renderHost_->RequestFrame(w);
-        }
-        inline void AppCore::SetRenderHostPaused(bool paused) {
-            if (renderHost_) renderHost_->SetState(paused ? RenderHost::DeviceState::Rebuilding : RenderHost::DeviceState::Ok);
-        }
     }
 
 } // namespace ZufyUI

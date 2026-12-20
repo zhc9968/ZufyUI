@@ -1,18 +1,31 @@
+###block_green_start
+**Recommended**
+
+- PieChart has zero default stretch weight; give it an explicit size or layout weight, then add slices.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Paint radius, hit radius and wheel zoom must share the same zoom value.
+###block_orange_end
+
 ```cpp
-bool Add(HICON icon, const std::wstring& tooltip, UINT id=1);
-void SetIcon(HICON);  void SetToolTip(const std::wstring&);  void SetMenu(std::shared_ptr<Menu>);
-void SetClickImmediate(bool);   bool IsClickImmediate() const;
-void SetBadge(Color = ...);   void ClearBadge();
-enum class BalloonIcon : DWORD { None, Info, Warning, Error, Custom };
-void ShowBalloon(const std::wstring& title, const std::wstring& text, BalloonIcon = BalloonIcon::Custom, HICON = nullptr, ...);
-ZSignal<> Clicked, DoubleClicked, RightClicked, HoverEnter, HoverLeave, BalloonClicked, ...;
+enum class LabelMode { None, Percent, Value, LabelAndPercent };
+ZSignal<int> SliceClicked;
+void AddSlice(const std::wstring& label, double value, Color = auto);
+void Clear();   int SliceCount() const;
+void SetDonut(float ratio);   // 0=pie, 0.5=donut
+void SetStartAngle(float deg);   void SetClockwise(bool);   void SetSliceGap(float deg);
+void SetLabelMode(LabelMode);   void SetShowLegend(bool);   void SetPalette(...);
+void SetZoom(float);   float GetZoom() const;   // v1.18.0: wheel zoom 0.4..4
+bool OnMouseWheel(float,float) override;         // draw radius and hit-test share zoom_
+void SetAnimationEnabled(bool);
 ```
-- Same `id` re-`Add` becomes `NIM_MODIFY`; auto re-adds after Explorer restart.
 
 ###block_red_start
 **Pitfall**
 
-- with NOTIFYICON_VERSION_4 the right-click arrives as `WM_CONTEXTMENU` inside the callback and **double-click must be timed manually**. The custom callback message is `WM_APP+0x400`.
+- `PieChart` default stretch weight is 0 — needs an explicit size or layout weight.
+- labels use leader lines — on the right half, text is left-aligned just after the leader end; on the left half, right-aligned just before it.
 ###block_red_end
-
-- **`Version`**: `v1.16.0` fixed callback-message collision.

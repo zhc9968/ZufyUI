@@ -198,8 +198,8 @@ struct Size { float width, height; Size(float w=0, float h=0); };
 enum class ConnectionThread { CurrentThread, NewThread, UIThread };
 ```
 - `CurrentThread` (default): slot runs synchronously on the firing thread.
-- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead.
-- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction.
+- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead. C++ exceptions from the slot are caught at the boundary and recorded in the error log instead of terminating the process.
+- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction. Both same-thread synchronous dispatch and `WM_UI_TASK` delivery have an exception boundary: slot failures are logged under `UIThread` and never cross `WndProc`.
 
 ###block_red_start
 **Pitfall**
@@ -271,7 +271,8 @@ template<typename... TArgs> class ZSignal {
 
 - `Fire` iterates a **snapshot**, so a slot may safely `disconnect`; re-firing the same signal inside a slot goes through the "reentrant" path (local copy) — avoid deep recursion there.
 - `Fire` concurrent with `ZSignal` destruction is UB; fire and destroy a signal on the same thread.
-- an exception thrown by a slot propagates out of `Fire`; later slots do not run. Avoid throwing from signal slots.
+- A `CurrentThread` slot still runs synchronously on the caller's thread; its exception propagates out of `Fire` and later slots do not run. Do not rely on it to terminate the process outside the UI event loop.
+- `NewThread` / `UIThread` are cross-thread boundaries: C++ exceptions are caught and sent to `RecordError()` (visible through debug command 13) without terminating the process. This does not catch structured exceptions such as access violations.
 ###block_red_end
 
 - **`Version`**: `v1.18.0` adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since `v1.24.0`.
@@ -1934,6 +1935,40 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 
 - **`Version`**: `BeginUpdate` `v1.9.6`; coords `v1.10.0`; virtualization/hide/filter/visible order `v1.15.0`.
 
+###chapter: ListView arbitrary content (v2.3.0)
+
+Each ListView row can host any unparented `UIElement` in addition to the normal text `Label`. Button mode, rounded hover/selection backgrounds, the indicator and the built-in checkbox remain owned by ListView; custom content is arranged inside the button's real inner content rect.
+
+```cpp
+using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
+bool SetItemContent(int row, std::shared_ptr<UIElement> content);
+bool ClearItemContent(int row);
+bool SetItemContentProvider(int count, ItemContentProvider provider);
+void SetItemContentPadding(const Thickness& padding);
+const Thickness& GetItemContentPadding() const;
+std::shared_ptr<UIElement> GetItemContent(int row) const;
+int GetHoveredIndex() const;
+```
+
+###block_green_start
+**Recommended**
+
+- Use `AddItemContent` / `SetItemContent` for fixed rows; use `SetItemContentProvider` for large lists so content is created only when a row first becomes visible.
+- Interactive children such as buttons, inputs and checkboxes should implement `IsFocusable()` (or override `IsPointerInteractive()`); interactive clicks are consumed by the child, while clicking empty space in the row still selects the row.
+- The caller owns data refreshes: after provider content changes call `NotifyChanged(first, count)`, or `NotifyReset()` for a full reload.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- One `UIElement` cannot be bound to multiple rows; call `ClearItemContent` or replace the old row before reusing it.
+- `MoveItem` / swaps / sorting move row content together with normal text; `RemoveItem` / `Clear` detach custom content but never destroy a `shared_ptr` still held by the caller.
+- Virtual provider content is cached and owned by ListView; `NotifyChanged` invalidates that range and detaches it, recreating content through the provider when it becomes visible again.
+###block_orange_end
+
+- **`Version`**: `v2.3.0` adds arbitrary content, lazy providers, unified button-mode content bounds and interactive routing.
+
 ###chapter: TableView
 
 
@@ -2066,6 +2101,58 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`Version`**: `BeginUpdate`/`SetNodeText`/tooltip + concurrency `v1.15.0`; first-column ellipsis fix `v1.16.0`; `Get/SetScrollOffsetY` + `ScrollToNode` + `bgColor` `v1.17.0`; `SetStretchLastColumn` last-column fill `v1.27.2`.
 - **v1.27.2 column fill**: `SetStretchLastColumn(true)` (default) gives the remaining width to the last column when total content is narrower than the viewport, preventing single-column Chinese labels from being truncated to `...` by the 40px minimum width; `SetStretchLastColumn(false)` restores fixed widths.
+
+###chapter: Data-control Flyout editing (v2.3.0)
+
+ListView, TableView, DataGrid and TreeView use an **independent Flyout** for user editing instead of embedding an editor inside a cell. Double-click, F2 or configured Enter opens the Flyout anchored to the target row/cell/node. The library never mutates caller data; the commit callback writes it back.
+
+```cpp
+enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
+enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
+struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
+struct DataEditorSession {
+    std::shared_ptr<UIElement> content;
+    std::shared_ptr<UIElement> focusTarget;
+    std::function<std::wstring()> readValue;
+    std::function<void(const std::wstring&)> setError;
+    std::function<void()> activate;
+    bool allowEmptyRead = false;
+};
+using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
+using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditFlyoutFactory = std::function<void(Flyout&)>;
+// Shared by ListView / TableView / DataGrid / TreeView:
+void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
+void SetEditorFactory(DataEditorFactory factory);
+void SetEditValidator(DataEditValidator validator);
+void SetEditCommitter(DataEditCommitter committer);
+void SetEditorFlyout(DataEditFlyoutFactory factory);
+void SetEditTriggers(DataEditTriggers triggers);
+bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
+bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
+const std::wstring& GetEditError() const;
+```
+
+###block_green_start
+**Recommended**
+
+- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. When only the body matters, use `SetEditorFactory`.
+- The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
+- To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The `content` returned by `DataEditorFactory` must be newly created and have no parent/window; the library adopts it as Flyout content and releases it on close.
+- If `DataEditValidator` / `DataEditCommitter` returns `DataEditResult::Reject(message)`, the Flyout stays open and shows the error; only acceptance closes it and fires `EditCommitted`.
+- Esc, outside click or `CancelEdit()` cancels and fires `EditCanceled` without calling the committer. Scrolling ordinary List/Table views cancels editing; DataGrid structural/source changes also cancel it.
+- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
+###block_orange_end
+
+- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks.
 
 ###chapter: Charts | ChartBase, BarChart, LineChart, PieChart (v1.18.0)
 

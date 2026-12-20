@@ -1,42 +1,41 @@
 ###block_green_start
 **Recommended**
 
-- Set SelectionPrecision and date bounds first; typical use only reads the date and connects DateChanged.
+- Use `SetPathCodec` to map any path language to segments; a filesystem is only one possible validator/codec.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Day/month/year and year-input layers clip and transition independently; outgoing layers disable hit-testing.
+- Segment clicks navigate; only the blank trailing region begins editing, and the first edit must expose the full path.
 ###block_orange_end
 
 ###block_red_start
 **Error**
 
-- Never validate only visible text; boundary months/years must be rejected by both selection and commit paths.
+- Never hard-wire the address bar to filesystem paths; missing/invalid errors must flow through the public validation hooks.
 ###block_red_end
 
-- The default button opens day/month/year layers; headings drill down, previous/next navigate and the year header opens numeric input.
-- `SelectionPrecision` controls year/month/day commit granularity, while `SetDateLimits` constrains years, months, days and page navigation together.
+- A leading icon/text, path segments, separators, overflow menu and trailing blank edit area are connected to any path language through codec and validator callbacks.
 
 ```cpp
-class DatePicker : public RowBox {
+class Breadcrumb : public GridLayout {
 public:
-    enum class ViewMode { Days, Months, Years };
-    enum class SelectionPrecision { Year, Month, Day };
-    void SetDate(int year, int month, int day, bool notify = true);
-    SYSTEMTIME GetDate() const;
-    void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
-    bool SetDateLimits(int minY, int minM, int minD, int maxY, int maxM, int maxD);
-    bool SetMinDate(int year, int month = 1, int day = 1);
-    bool SetMaxDate(int year, int month = 12, int day = 31);
-    void ClearDateLimits(); bool HasDateLimits() const;
-    SYSTEMTIME GetMinDate() const; SYSTEMTIME GetMaxDate() const;
-    ViewMode GetViewMode() const; std::wstring GetHeaderText() const;
-    void SetViewAnimationDuration(float seconds); float GetViewAnimationDuration() const;
-    bool IsViewAnimating() const;
-    void ShowMonthView(); void ShowYearView();
-    bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
-    std::shared_ptr<Flyout> GetPopup() const;
+    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
+    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
+    ZSignal<int> Navigate;
+    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
+    void SetPath(const std::vector<std::wstring>&);
+    void SetPathText(const std::wstring&);
+    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
+    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
+    void SetPathCodec(PathParser, PathFormatter);
+    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
+    void SetPathValidator(std::function<bool(const std::wstring&)>);
+    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
+    void BeginEdit(); void CommitEdit(); void CancelEdit();
+    bool IsError() const; bool ValidatePath(const std::wstring&) const;
+    std::shared_ptr<TextBox> GetEditor() const;
+    void NavigateTo(int index);
 };
 ```

@@ -1,31 +1,20 @@
 ###block_green_start
 **推荐**
 
-- PieChart 默认拉伸权为 0，给它显式尺寸或布局权值，再由 `AddSlice` 加数据。
+- 通过系列/数据 API 填值，再设值轴、网格、图例与标签；动画只作用于视觉进度。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 绘制半径、命中半径与滚轮缩放共用同一 zoom；改缩放不要只改绘制。
+- 实时更新值不应重播整段进场动画；固定范围时明确设置 min/max 防止坐标跳动。
 ###block_orange_end
 
 ```cpp
-enum class LabelMode { None, Percent, Value, LabelAndPercent };
-ZSignal<int> SliceClicked;
-void AddSlice(const std::wstring& label, double value, Color = auto);
-void Clear();   int SliceCount() const;
-void SetDonut(float ratio);   // 0=饼图，0.5=环形
-void SetStartAngle(float deg);   void SetClockwise(bool);   void SetSliceGap(float deg);
-void SetLabelMode(LabelMode);   void SetShowLegend(bool);   void SetPalette(...);
-void SetZoom(float);   float GetZoom() const;   // v1.18.0：滚轮缩放 0.4..4
-bool OnMouseWheel(float,float) override;   // 滚轮缩放；绘制半径与命中检测同用 zoom_
-void SetAnimationEnabled(bool);
+enum class Orientation { Vertical, Horizontal };   // v1.18.0补全 Horizontal 实现
+enum class StackMode { Grouped, Stacked, PercentStacked, Overlapped };
+void SetOrientation(Orientation);  void SetStackMode(StackMode);
+void SetBarGap(float 0..0.9);  void SetStackBarRatio(float 0.1..1);  void SetGroupGap(float 0..0.9);
+void SetCornerRadius(float);  void SetBarOutline(float w, Color c=...);
+void SetBarColor(int s, int c, Color);  void SetSelectedCategory(int c);
 ```
-
-###block_red_start
-**易错**
-
-- `PieChart` 默认拉伸权值为 0，需要显式尺寸或布局权值。
-- 标签带引导线，**右半边文字左对齐接在引线末端右边、左半边右对齐贴在末端左边**。
-###block_red_end

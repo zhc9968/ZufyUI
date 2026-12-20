@@ -1,46 +1,49 @@
+ListView, TableView, DataGrid and TreeView use an **independent Flyout** for user editing instead of embedding an editor inside a cell. Double-click, F2 or configured Enter opens the Flyout anchored to the target row/cell/node. The library never mutates caller data; the commit callback writes it back.
+
 ```cpp
-enum class AText { Left, Center, Right };   enum class AVert { Top, Center };
-struct Series { std::wstring name; std::vector<double> values; Color color; };
-inline static std::vector<Color> DefaultPalette;   // 8 colors
-ZSignal<int,int> PointClicked;    // (series, category)
-ZSignal<int> CategoryClicked;     // (category)
-
-// data
-void AddCategory(const std::wstring&);
-void AddSeries(const std::wstring& name, const std::vector<double>& v = {});
-void SetValue(int s, int c, double);
-void SetSeriesValues(int s, const std::vector<double>&);      // resets + replays entrance animation
-void UpdateSeriesValues(int s, const std::vector<double>&);   // repaint only, no animation (live)
-void ClearData();
-int CategoryCount() const;   int SeriesCount() const;
-
-// config
-void SetPalette(const std::vector<Color>&);   void SetSeriesColor(int s, Color);
-void SetValueAxisRange(double min, double max);   void SetValueAxisAutoRange();
-void SetValueTickCount(int n);   void SetValueTickStep(double);
-void SetValueFormat(int decimals, const std::wstring& prefix=L"", const std::wstring& suffix=L"");
-void SetShowGrid(bool);  void SetShowVGrid(bool);  void SetShowLegend(bool);  void SetShowValues(bool);
-void SetShowCategoryLabels(bool);  void SetLabelFont(const FontSpec&);   void SetColors(Color axis, Color grid, Color label);
-void SetStickyAxes(bool);   // sticky axes (on by default)
-void SetAnimationEnabled(bool);   void SetAnimationDuration(float);
-void SetCategoryWidth(float);   void SetPlotHeight(float);   void SetFitPlotSize(bool);
-void SetReferenceLine(double value, const std::wstring& label=L"", Color c=...);   void ClearReferenceLine();
-void SetVReferenceLine(int category, const std::wstring& label=L"", Color c=...);  void ClearVReferenceLine();
-
-// extension points
-virtual void DrawData(ID2D1RenderTarget*) = 0;
-virtual void ComputeValueRange(double& lo, double& hi);
-virtual void UpdateHover(float,float);   virtual void OnDataClick(float,float);
-virtual std::wstring HoveredText() const;
+enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
+enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
+struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
+struct DataEditorSession {
+    std::shared_ptr<UIElement> content;
+    std::shared_ptr<UIElement> focusTarget;
+    std::function<std::wstring()> readValue;
+    std::function<void(const std::wstring&)> setError;
+    std::function<void()> activate;
+    bool allowEmptyRead = false;
+};
+using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
+using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditFlyoutFactory = std::function<void(Flyout&)>;
+// Shared by ListView / TableView / DataGrid / TreeView:
+void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
+void SetEditorFactory(DataEditorFactory factory);
+void SetEditValidator(DataEditValidator validator);
+void SetEditCommitter(DataEditCommitter committer);
+void SetEditorFlyout(DataEditFlyoutFactory factory);
+void SetEditTriggers(DataEditTriggers triggers);
+bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
+bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
+const std::wstring& GetEditError() const;
 ```
 
-###block_red_start
-**Pitfall**
+###block_green_start
+**Recommended**
 
-- a custom `ChartBase` subclass **must call `InitScrollBars()`** (as BarChart/LineChart do) or the internal scrollbars stay null.
-- for live data use `UpdateSeriesValues` (no animation replay), not `SetSeriesValues`.
-- wheel = Ctrl-zoom (0.4..3) / Shift-horizontal scroll / else vertical; drag pans only after > 4 DIP.
-- area-fill baseline is clamped into the visible axis range, so auto-ranged charts don't flood the plot with the bottom band. `LineChart` keeps this off by design.
-###block_red_end
+- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. When only the body matters, use `SetEditorFactory`.
+- The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
+- To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
+###block_green_end
 
-- **`Version`**: `SetFillWidth/Height(true)` fills the parent axis when the parent gives a constraint; with no constraint (`avail=FLT_MAX`) and no explicit size it **falls back to the default `420×260`** (since v1.19.4; no longer collapses to 0). Charts default to weight 0 — use `SetFillWidth/Height(true)` or a stretch weight to fill the layout.
+###block_orange_start
+**Warning**
+
+- The `content` returned by `DataEditorFactory` must be newly created and have no parent/window; the library adopts it as Flyout content and releases it on close.
+- If `DataEditValidator` / `DataEditCommitter` returns `DataEditResult::Reject(message)`, the Flyout stays open and shows the error; only acceptance closes it and fires `EditCommitted`.
+- Esc, outside click or `CancelEdit()` cancels and fires `EditCanceled` without calling the committer. Scrolling ordinary List/Table views cancels editing; DataGrid structural/source changes also cancel it.
+- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
+###block_orange_end
+
+- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks.

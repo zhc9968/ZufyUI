@@ -248,7 +248,6 @@ namespace ZufyUI {
 
         DataGrid() {
             SetMarqueeEnabled(true);
-            Connect(CellDoubleClicked, [this](int row, int col) { BeginEdit(row, col); });
         }
         ~DataGrid() override { CancelPage(); }
 
@@ -321,11 +320,26 @@ namespace ZufyUI {
         }
 
     private:
+        void SyncEditorsToColumns() {
+            TableView::ClearEditorOverrides();
+            for (int display = 0; display < (int)order_.size(); ++display) {
+                const auto it = editors_.find(order_[(size_t)display]);
+                if (it == editors_.end()) continue;
+                const Editor& editor = it->second;
+                const DataEditKind mapped =
+                    editor.kind == GridEditor::Number ? DataEditKind::Number :
+                    editor.kind == GridEditor::Choice ? DataEditKind::Choice :
+                    editor.kind == GridEditor::Boolean ? DataEditKind::Boolean : DataEditKind::Text;
+                TableView::SetColumnEditor(display, mapped, editor.choices);
+            }
+        }
         void InstallSource(std::shared_ptr<ViewDataSource> source) {
+            if (IsEditing()) CancelEdit();
             source_ = std::move(source);
             order_.clear();
             history_ = {};
             editors_.clear();
+            TableView::ClearEditorOverrides();
             filters_.clear();
             ClearFilter();
             ClearViewSort();
@@ -340,6 +354,21 @@ namespace ZufyUI {
                     label.SetTextFast(source_->Text(row, sourceCol));
                     if (FormatCell) FormatCell(row, sourceCol, label);
                 });
+            SetEditValidator([this](const DataEditRequest& request, const std::wstring& value) {
+                if (!source_) return DataEditResult::Reject(L"Data source is no longer available");
+                const int sourceCol = SourceColumn(request.column);
+                if (sourceCol < 0) return DataEditResult::Reject(L"Column is no longer available");
+                if (ValidateCell && !ValidateCell(request.row, sourceCol, value))
+                    return DataEditResult::Reject(L"Input did not pass validation");
+                return DataEditResult::Accept();
+            });
+            SetEditCommitter([this](const DataEditRequest& request, const std::wstring& value) {
+                if (!source_ || !source_->write) return DataEditResult::Reject(L"Data source is read-only");
+                const int sourceCol = SourceColumn(request.column);
+                if (sourceCol < 0) return DataEditResult::Reject(L"Column is no longer available");
+                return ApplyCell(request.row, sourceCol, value)
+                    ? DataEditResult::Accept() : DataEditResult::Reject(L"Commit failed");
+            });
             // TableView's base minimum is intentionally 40 DIP for raw grids.
             // DataGrid is a ready-to-use view, so start with readable equal
             // columns; callers can still resize/reorder them afterwards.
@@ -395,16 +424,27 @@ namespace ZufyUI {
 
         void MoveColumn(int from, int to) {
             if (from == to || SourceColumn(from) < 0 || SourceColumn(to) < 0) return;
+            if (IsEditing()) CancelEdit();
             const int column = order_[from];
             order_.erase(order_.begin() + from);
             order_.insert(order_.begin() + to, column);
             InstallHeaders();
+            SyncEditorsToColumns();
             RefreshCells();
         }
 
         void SetEditor(int sourceColumn, GridEditor kind,
                        std::vector<std::wstring> choices = {}) {
             editors_[sourceColumn] = { kind, std::move(choices) };
+            for (int display = 0; display < (int)order_.size(); ++display) {
+                if (order_[(size_t)display] != sourceColumn) continue;
+                const DataEditKind mapped =
+                    kind == GridEditor::Number ? DataEditKind::Number :
+                    kind == GridEditor::Choice ? DataEditKind::Choice :
+                    kind == GridEditor::Boolean ? DataEditKind::Boolean : DataEditKind::Text;
+                TableView::SetColumnEditor(display, mapped, editors_[sourceColumn].choices);
+                break;
+            }
         }
 
         bool EditCell(int row, int column, const std::wstring& value) {
@@ -434,56 +474,7 @@ namespace ZufyUI {
 
     public:
         bool BeginEdit(int row, int column) {
-            const int sourceCol = SourceColumn(column);
-            if (!source_ || !source_->write || row < 0 || row >= source_->rows || sourceCol < 0)
-                return false;
-            const std::wstring initial = source_->Text(row, sourceCol);
-            const Editor editor = editors_[sourceCol];
-            auto panel = std::make_shared<ColumnBox>();
-            panel->SetSpacing(8.0f);
-            panel->SetWidth(228.0f);
-            panel->AddChild(std::make_shared<Label>(GetHeaderLabel(column)));
-            std::function<std::wstring()> read;
-            if (editor.kind == GridEditor::Number) {
-                auto box = std::make_shared<NumberBox>();
-                box->SetRange(-1e12, 1e12);
-                box->SetDecimals(4);
-                box->SetValue(wcstod(initial.c_str(), nullptr));
-                panel->AddChild(box);
-                read = [box] { return std::to_wstring(box->GetValue()); };
-            }
-            else if (editor.kind == GridEditor::Boolean) {
-                auto box = std::make_shared<CheckBox>();
-                box->SetChecked(initial == L"true" || initial == L"1");
-                panel->AddChild(box);
-                read = [box] { return std::wstring(box->IsChecked() ? L"true" : L"false"); };
-            }
-            else if (editor.kind == GridEditor::Choice) {
-                auto box = std::make_shared<ComboBox>();
-                box->SetItems(editor.choices);
-                auto it = std::find(editor.choices.begin(), editor.choices.end(), initial);
-                if (it != editor.choices.end())
-                    box->SetSelectedIndex((int)(it - editor.choices.begin()));
-                panel->AddChild(box);
-                read = [box] { return box->GetSelectedText(); };
-            }
-            else {
-                auto box = std::make_shared<TextBox>();
-                box->SetText(initial);
-                panel->AddChild(box);
-                read = [box] { return box->GetText(); };
-            }
-            auto popup = std::make_shared<Flyout>();
-            auto apply = std::make_shared<Button>(L"应用");
-            Connect(apply->Clicked, [this, row, column, read, weak = std::weak_ptr<Flyout>(popup)] {
-                if (EditCell(row, column, read()))
-                    if (auto flyout = weak.lock()) flyout->Hide();
-            });
-            panel->AddChild(apply);
-            popup->SetContent(panel);
-            popup->SetTrigger(FlyoutTrigger::Manual);
-            SetFlyout(popup);
-            return popup->Show();
+            return TableView::BeginEdit(row, column);
         }
 
         bool Undo() { return history_.Undo(); }
@@ -578,7 +569,6 @@ namespace ZufyUI {
                 if (key == 'Z') { Undo(); return; }
                 if (key == 'Y') { Redo(); return; }
             }
-            if (key == VK_F2 && BeginEdit(GetCurrentRow(), GetCurrentColumn())) return;
             TableView::OnKeyDown(key, args);
         }
         void OnMouseMove(float x, float y) override {

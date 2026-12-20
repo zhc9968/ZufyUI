@@ -55,6 +55,10 @@ namespace ZufyUI {
         ZSignal<std::vector<std::pair<int, int>>> SelectionChangedCells; // 框选/多选变化（单元格列表）
         ZSignal<int, bool> ItemCheckStateChanged; // 行勾选变化
         ZSignal<int, int> CellRightClicked;       // 右键点击单元格（传行、列；可配合 SetContextMenuFactory + GetContextRow/GetContextColumn）
+        ZSignal<DataEditRequest> EditStarted;
+        ZSignal<DataEditRequest, std::wstring> EditCommitted;
+        ZSignal<DataEditRequest> EditCanceled;
+        ZSignal<DataEditRequest, std::wstring> EditValidationFailed;
         int GetContextRow() const { return lastContextRow_; }      // 最近一次右键所在行（-1=无）
         int GetContextColumn() const { return lastContextCol_; }   // 最近一次右键所在列（-1=无）
         // 坐标换算辅助（X，不含表头）
@@ -103,16 +107,92 @@ namespace ZufyUI {
             verticalScrollHoverProgress_(0.0f),
             horizontalScrollHoverProgress_(0.0f),
             isVerticalHovered_(false),
-            isHorizontalHovered_(false) {
+            isHorizontalHovered_(false),
+            edit_(std::make_shared<DataEditController>()) {
             width_ = DefaultWidth;
             height_ = DefaultHeight;
+            edit_->onStarted = [this](const DataEditRequest& request) { EditStarted.Fire(request); };
+            edit_->onCommitted = [this](const DataEditRequest& request, const std::wstring& value) {
+                EditCommitted.Fire(request, value);
+                childrenDirty_ = true;
+                RequestRepaint();
+            };
+            edit_->onCanceled = [this](const DataEditRequest& request) {
+                EditCanceled.Fire(request);
+                childrenDirty_ = true;
+                RequestRepaint();
+            };
+            edit_->onValidationFailed = [this](const DataEditRequest& request, const std::wstring& message) {
+                EditValidationFailed.Fire(request, message);
+            };
         }
         ~TableView() override {
+            if (edit_) edit_->Detach();
             if (asyncCellAlive_) asyncCellAlive_->store(false);
             asyncCellFlow_.Cancel();
         }
 
-        // 数据变更与 render 线程串行（架构 B：GetChildren 在 render 线程读 data_）
+        void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {}) {
+            DataEditorSpec spec;
+            spec.kind = kind;
+            spec.choices = std::move(choices);
+            editSpec_ = std::move(spec);
+            columnEditSpecs_.clear();
+        }
+        void SetEditorFactory(DataEditorFactory factory) {
+            editSpec_ = DataEditorSpec::Custom(std::move(factory));
+            columnEditSpecs_.clear();
+        }
+        void SetColumnEditor(int column, DataEditKind kind, std::vector<std::wstring> choices = {}) {
+            if (column < 0) return;
+            DataEditorSpec spec;
+            spec.kind = kind;
+            spec.choices = std::move(choices);
+            columnEditSpecs_[column] = std::move(spec);
+        }
+        void SetColumnEditorFactory(int column, DataEditorFactory factory) {
+            if (column < 0) return;
+            columnEditSpecs_[column] = DataEditorSpec::Custom(std::move(factory));
+        }
+        void SetColumnEditorSpec(int column, DataEditorSpec spec) {
+            if (column >= 0) columnEditSpecs_[column] = std::move(spec);
+        }
+        void ClearEditorOverrides() { columnEditSpecs_.clear(); }
+        void SetEditorFlyout(DataEditFlyoutFactory factory) {
+            edit_->SetFlyoutFactory(std::move(factory));
+        }
+        void SetEditValidator(DataEditValidator validator) { edit_->SetValidator(std::move(validator)); }
+        void SetEditCommitter(DataEditCommitter committer) { edit_->SetCommitter(std::move(committer)); }
+        void SetEditTriggers(DataEditTriggers triggers) { editTriggers_ = triggers; }
+        bool CanEdit() const { return edit_->CanEdit(); }
+        bool IsEditing() const { return edit_->IsEditing(); }
+        bool CommitEdit() { return edit_->Commit(true); }
+        void CancelEdit() { edit_->Cancel(true); }
+        const std::wstring& GetEditError() const { return edit_->Error(); }
+        std::optional<DataEditRequest> CurrentEdit() const {
+            return edit_->IsEditing() ? std::optional<DataEditRequest>(edit_->Request()) : std::nullopt;
+        }
+        bool BeginEdit(int row, int col) {
+            const int vi = VisibleOfSource(row);
+            if (!edit_->CanEdit() || row < 0 || row >= rowCount_ ||
+                col < 0 || col >= colCount_ || vi < 0 || IsRowDisabled(row))
+                return false;
+            Rect bounds, clip;
+            if (!ComputeEditAnchorRect(row, col, bounds, clip)) return false;
+            DataEditRequest request;
+            request.kind = DataEditRequest::Kind::TableCell;
+            request.row = row;
+            request.column = col;
+            request.text = GetItemText(row, col);
+            request.columnTitle = GetHeaderLabel(col);
+            request.bounds = bounds;
+            request.view = this;
+            auto it = columnEditSpecs_.find(col);
+            const DataEditorSpec& spec = it != columnEditSpecs_.end() ? it->second : editSpec_;
+            return edit_->Begin(this, std::move(request), spec);
+        }
+
+        // 数据变更与绘制读取串行（GetChildren/Draw 会读取 data_）
         std::unique_lock<std::recursive_mutex> RenderGuard() {
             Window* w = GetWindow();
             return w ? w->LockRender() : std::unique_lock<std::recursive_mutex>();
@@ -130,6 +210,7 @@ namespace ZufyUI {
             }
         }
         void SetRowCount(int rows) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             rows = max(0, rows);
             rowCount_ = rows;
@@ -154,6 +235,7 @@ namespace ZufyUI {
             RequestRepaint();
         }
         void SetColumnCount(int cols) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             cols = max(0, cols);
             colCount_ = cols;
@@ -179,10 +261,10 @@ namespace ZufyUI {
         void SetItemHidden(int src, bool hidden = true) { auto _rg = RenderGuard(); if (src < 0 || src >= rowCount_) return; if (hidden) hiddenRows_.insert(src); else hiddenRows_.erase(src); viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
         bool IsItemHidden(int src) const { return hiddenRows_.count(src) > 0; }
         void ClearHidden() { auto _rg = RenderGuard(); if (hiddenRows_.empty()) return; hiddenRows_.clear(); viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
-        void SetFilter(std::function<bool(int)> pred) { auto _rg = RenderGuard(); rowFilter_ = std::move(pred); viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
+        void SetFilter(std::function<bool(int)> pred) { CancelEditForModelChange(); auto _rg = RenderGuard(); rowFilter_ = std::move(pred); viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
         void ClearFilter() { auto _rg = RenderGuard(); if (!rowFilter_) return; rowFilter_ = nullptr; viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
         void SetViewComparator(std::function<bool(int,int)> cmp) { auto _rg = RenderGuard(); rowViewCmp_ = std::move(cmp); }
-        void SortView(bool ascending = true) { auto _rg = RenderGuard(); rowSortAsc_ = ascending; rowSortActive_ = (rowViewCmp_ != nullptr); viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
+        void SortView(bool ascending = true) { CancelEditForModelChange(); auto _rg = RenderGuard(); rowSortAsc_ = ascending; rowSortActive_ = (rowViewCmp_ != nullptr); viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
         void ClearViewSort() { auto _rg = RenderGuard(); rowViewCmp_ = nullptr; rowSortActive_ = false; viewDirty_ = true; childrenDirty_ = true; UpdateScrollInfo(); RequestRepaint(); }
         int VisibleCount() const { EnsureView(); return (int)view_.size(); }
         int SourceOfVisible(int vi) const { EnsureView(); return (vi >= 0 && vi < (int)view_.size()) ? view_[vi] : -1; }
@@ -310,6 +392,7 @@ namespace ZufyUI {
             UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
         }
         void RemoveColumn(int index) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             if (index < 0 || index >= colCount_) return;
             headers_.erase(headers_.begin() + index);
@@ -966,6 +1049,7 @@ namespace ZufyUI {
                 }
                 colX += colWidth;
             }
+            AppendEditFlyoutAnchor();
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         std::optional<D2D1_RECT_F> GetClipRect() const override {
@@ -1408,7 +1492,11 @@ namespace ZufyUI {
                 lastClickCol_ = col;
                 SetCurrentCell(row, col);
                 CellClicked(row, col);
-                if (isDouble) CellDoubleClicked(row, col);
+                if (isDouble) {
+                    CellDoubleClicked(row, col);
+                    if (HasDataEditTrigger(editTriggers_, DataEditTriggers::DoubleClick))
+                        BeginEdit(row, col);
+                }
             }
             MouseDown.Fire(x, y);
         }
@@ -1421,6 +1509,7 @@ namespace ZufyUI {
             MouseUp.Fire(x, y);
         }
         bool OnMouseWheel(float deltaX, float deltaY) override {
+            CancelEditForModelChange();
             bool handled = false;
             if (deltaY != 0 && maxScrollY_ > 0) {
                 targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - deltaY * scrollWheelStep_, 0.0f, maxScrollY_);
@@ -1436,6 +1525,12 @@ namespace ZufyUI {
         }
         void OnKeyDown(WPARAM key, LPARAM lParam) override {
             auto _rg = RenderGuard();
+            if (!edit_->IsEditing() && key == VK_F2 &&
+                HasDataEditTrigger(editTriggers_, DataEditTriggers::F2) &&
+                BeginEdit(GetCurrentRow(), GetCurrentColumn())) return;
+            if (!edit_->IsEditing() && key == VK_RETURN &&
+                HasDataEditTrigger(editTriggers_, DataEditTriggers::Enter) &&
+                BeginEdit(GetCurrentRow(), GetCurrentColumn())) return;
             EnsureView();
             if (!IsFocusable() || view_.empty() || colCount_ == 0) return;
             int row = selectedRow_;
@@ -1551,6 +1646,37 @@ namespace ZufyUI {
         }
 
     private:
+        void CancelEditForModelChange() {
+            if (edit_ && edit_->IsEditing() && !edit_->IsFinishing()) edit_->Cancel(false);
+        }
+        bool ComputeEditAnchorRect(int row, int col, Rect& bounds, Rect& clip) const {
+            const int vi = VisibleOfSource(row);
+            if (vi < 0 || col < 0 || col >= colCount_) return false;
+            const float headerOffset = headerVisible_ ? headerHeight_ : 0.0f;
+            float colX = ContentToLocalX(0.0f);
+            for (int c = 0; c < col; ++c) colX += GetEffectiveColumnWidth(c);
+            const float colWidth = GetEffectiveColumnWidth(col);
+            const float rowY = arrangedRect_.y + headerOffset + RowTop(vi) - Snap(scrollOffsetY_);
+            const float viewportWidth = arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float viewportHeight = arrangedRect_.height - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            bounds = Rect(colX, rowY, max(0.0f, colWidth), max(0.0f, RowHeightAt(vi)));
+            clip = Rect(arrangedRect_.x, arrangedRect_.y + headerOffset,
+                max(0.0f, viewportWidth), max(0.0f, viewportHeight - headerOffset));
+            return bounds.width > 0.5f && bounds.height > 0.5f;
+        }
+        void AppendEditFlyoutAnchor() {
+            if (!edit_ || !edit_->IsEditing()) return;
+            Rect bounds, clip;
+            const DataEditRequest& request = edit_->Request();
+            if (!ComputeEditAnchorRect(request.row, request.column, bounds, clip)) return;
+            if (edit_->ArrangeAnchor(bounds, clip))
+                if (UIElement* anchor = edit_->Anchor()) childrenView_.push_back(anchor);
+        }
+
+        std::shared_ptr<DataEditController> edit_;
+        DataEditorSpec editSpec_;
+        std::unordered_map<int, DataEditorSpec> columnEditSpecs_;
+        DataEditTriggers editTriggers_ = DataEditTriggers::Default;
         int lastContextRow_ = -1, lastContextCol_ = -1;   // 最近一次右键所在行/列（OnContextMenu 记录）
         void SetCurrentCellInternal(int row, int col, bool reveal) {
             auto previousRows = CurrentSelectedRows();

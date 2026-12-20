@@ -1,9 +1,10 @@
 # Appendix information
 
-###chapter: Version digest | v1.15.0 → v2.2.0
+###chapter: Version digest | v1.15.0 → v2.3.0
 
 > Only the changes that affect your code are listed.
 
+- **v2.3.0**: user editing for data controls uses an independent Flyout (double-click / F2 / configured Enter) with built-in Text/Number/Choice/Boolean content or fully custom content/Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hits. Also bundles render-thread cleanup, message-loop error handling and cross-thread exception boundaries.
 - **v2.2.0**: refactor-only modularization release; adds no business control and changes no public API or default Fluent appearance. Implementations move under `src/include/ZufyUI/<module>/` while legacy aggregate headers stay compatible; adds CMake `ZufyUI::*` targets, optional C++20 named modules, a five-TU link test, dependency checks and compile benchmarks. Focused consumers include only the module headers they use.
 - **v2.1.2**: documentation-navigation-only release; engineering folders and every script are documented on a standalone Engineering page alongside README and Changelog. No API or runtime behavior change.
 - **v2.1.1**: engineering and stability release. Public headers moved to `src/include/` (add it to the include path); `src/tests/` is split into shared PCH/harness plus eight module test EXEs, with `tools/run_tests.ps1` supporting incremental cache, parallel execution and separate logs; `src`, `build/{demo,debugger,obj,tests}` and `temp/test-cache` are separated. The `IDataObject::SetData` boundary fix that releases `STGMEDIUM` on failing paths when `fRelease=TRUE` references commit `dbd351c` from the **whrct22（gitee）** community fork (<https://gitee.com/whrct22/ZufyUI>); public API signatures and behavior remain compatible.

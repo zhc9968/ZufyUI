@@ -2,7 +2,22 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.2.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-20 — 可编辑数据控件、Flyout 内容定制与 ListView 任意内容（v2.3.0）
+- **数据控件 Flyout 编辑**：新增共享 `DataEditing.h` 指令式编辑层，ListView / TableView / DataGrid / TreeView 统一双击、F2 或配置后的 Enter 打开独立 Flyout 编辑；库只提供定位、生命周期、校验、错误态、提交/取消与默认 Text/Number/Choice/Boolean 面板，不修改调用方数据模型。
+- **完全自定义编辑内容**：`SetEditorFactory` 接收 `DataEditRequest` 与 `DataEditActions`，返回任意 `UIElement` 内容和可选读取值/错误态/聚焦回调；`SetEditorFlyout` 可调整 Flyout placement、尺寸、箭头、阴影、拖动、Pin、背景等。校验或提交返回 `Reject(message)` 时 Flyout 保持打开并显示错误。
+- **DataGrid 兼容**：`SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`ValidateCell`、`Undo` / `Redo` 保持兼容；原 Flyout 表单改为共享 Flyout 编辑层，列重排后编辑规则跟随来源列，数据源/结构变化会取消旧编辑会话。
+- **ListView 任意内容**：新增 `AddItemContent` / `SetItemContent` / `ClearItemContent`、懒加载 `SetItemContentProvider`、`SetItemContentPadding`、`GetItemContent` 等 API。每行可放 Button、Label、输入框或任意组合布局；按钮模式继续由 ListView 绘制内缩圆角悬停/选中背景和指示器，自定义内容排在按钮内部真实内容区并裁剪到视口。
+- **任意内容交互与数据联动**：交互控件通过 `IsFocusable()` / 新 `IsPointerInteractive()` 命中并消费点击，空白区仍选择行；嵌套按钮悬停会通过 HoverTick 反向更新所属行 hover。移动、交换、排序会同步搬运行内容；禁用行阻止内容交互；provider 仅为已访问可见行创建并缓存，`NotifyChanged` / `NotifyReset` 按范围失效缓存；移除/清空解除内容父级但不替调用方销毁 `shared_ptr`。
+- **Demo 与 API 文档**：数据页加入可编辑 DataGrid、TreeView Flyout 编辑说明和按钮模式任意内容 ListView；API 新增“ListView 任意内容”和“数据控件 Flyout 编辑”双语章节。
+- **渲染模型收口**：彻底删除 v1.27.1 已停用但残留在 `Window.h` 的 `RenderHost`、渲染线程唤醒/生存令牌与 `RenderOnThread` 路径；唯一正式路径固定为 UI 线程布局、动画、绘制和 Present。`OnPaint` 现在与 `RenderNowSync` 一样持有 `renderLock_`，并补上 `uiAnimating_` 的帧末状态发布，避免计时器与 present 自驱重复提交动画帧。
+- **消息循环健壮性**：`AppCore::Run` 与 `Window::RunModal` 只在 `GetMessage > 0` 时派发；返回 `-1` 时捕获 `GetLastError()`、写入 `MessageLoop` 错误日志并返回 `-1`。`RunModal` 消费 `WM_QUIT` 后会重新投递给外层循环；Demo 外部进程消息循环同步修正。
+- **异常屏障**：`ZSignal` 的 `NewThread` 槽、`UIThread` 同步直调及 `WM_UI_TASK` 派发统一经过 `detail::InvokeGuarded`，C++ 异常写入 `RecordError()`（`Signal` / `UIThread` 标签）且不穿过 detached 线程或 `WndProc`；`CurrentThread` 同步异常传播语义保持不变。`RunAsync` 既有任务/回调边界保留。
+- **回归测试**：新增 `test_data_editing` 模块覆盖真实双击/F2、校验失败、Apply/Cancel/外部关闭、完全自定义内容、Flyout 配置、List/Tree/DataGrid 编辑、按钮模式任意内容点击、行悬停、禁用、移动、provider 懒加载与重置；`test_signals` 保留 20 项消息循环/跨线程异常边界断言。最终全量验证结果见本版本末尾。
+- **Flyout 同步关闭悬停生命周期**：修复点击 Apply 提交后 Flyout 清空内容时只注销顶层元素、嵌套按钮仍留在 `Window::currentHovered_`，返回 `OnMouseUp` 后在 `UpdateHover` 解引用已释放内存的 UAF。`UIElement::SetParent` 脱离窗口时递归注销整棵子树的焦点/悬停/按下/捕获指针，`SetRootLayout` 改走同一路径；`OnMouseUp` 只在捕获元素仍登记时继续派发。新增嵌套 `ClearChildren`、根布局替换与同步销毁回归，以及真实 `WM_TIMER(id=1) → HoverTick` 的任意内容行悬停验证。
+- **可选 C++20 named modules 链接兼容**：MSVC 14.52 的 header-unit 导入会把 `Flyout::Active()` 内可析构 `thread_local` 克隆进模块 TU 并发射 CRT 无匹配的 C++ 修饰 `__tlregdtor`；官方库仅支持单一 UI 线程，因此把活动 Flyout 栈收口为进程级 UI 状态，并在 `module_smoke` 中实际触发 `ZSignal::Fire` 验证模块导入链接与运行。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger，并通过 9 个模块的 **16595 项自测 / 0 失败**（四配置合计 66,380 项）；其中 `test_data_editing` 100 项、`test_controls` 242 项。静态门禁确认 17 个公共 facade、45 个模块头/续篇、六层无环且 API 双语代码块一致。CMake Core/Data/All 三个 smoke、multi-TU 的 x64 Release/Debug 与 x86 Release、C++20 named modules 的 x64 Release/Debug 与 x86 Release 均通过。x64 Release 编译基准：热测试缓存准备 818 ms、共享 PCH 单模块 9.56 s、干净 Core 10.77 s、聚合 Widgets 16.41 s（聚焦包含耗时降低 34.4%）。
 
 ### 2026-12-20 — 模块化源码分层、CMake 与可选 C++20 模块（v2.2.0）
 - **社区参考与致谢**：v2.2.0 的“按职责把单体实现拆入模块目录、保留公共聚合入口并评估可选 C++20 modules”的方向参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）及其整合分支的模块化思路。官方版没有复制社区代码或引入其声明式 UI、StyleManager、ViewModel 与响应式路线，而是以官方聚合头源码为唯一基线手工拆分、审核和验证；感谢 whrct22（gitee）持续提供工程思路。

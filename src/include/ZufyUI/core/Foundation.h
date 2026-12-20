@@ -92,9 +92,9 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 
 // ---------- ZufyUI 版本 ----------
 #define ZufyUI_VERSION_MAJOR 2
-#define ZufyUI_VERSION_MINOR 2
+#define ZufyUI_VERSION_MINOR 3
 #define ZufyUI_VERSION_PATCH 0
-#define ZufyUI_VERSION_STRING L"2.2.0"
+#define ZufyUI_VERSION_STRING L"2.3.0"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入
@@ -106,21 +106,9 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 #pragma comment(linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 #endif
 
-// 注：此分支已完全放弃，代码库中无相关代码。
-//// ---------- 独立渲染线程（架构 B）——实验特性，默认关闭、不建议开启 ----------
-//// 0 = 关闭（默认；单线程绘制，行为稳定、推荐）。
-//// 1 = 开启：渲染放到专用 render 线程，UI 线程只标脏。
-////   ⚠️ 该机制目前不稳定、bug 较多：弹窗空白、悬停/tooltip 与按钮 hover 更新延迟、
-////      嵌套页面切换延迟、大数据量（虚拟列表）偶发崩溃等。不建议在正式项目开启；
-////      仅在确需 vblank 级顺滑且能承担调试成本时谨慎试用。
-//#ifndef ZUFYUI_RENDER_THREAD
-//#define ZUFYUI_RENDER_THREAD 0
-//#endif
-
-// ---------- A1 帧节拍：vblank 主导续帧（替代 WM_PAINT 往返） ----------
-// 1 = 动画续帧由 render 线程 PostMessage(WM_RENDER_TICK) 直接驱动 UI AdvanceFrame（去掉 InvalidateRect→WM_PAINT
-//     队列往返，降低帧开始时刻的方差 → 消 120/60 抖动）；
-// 0 = 回退 v1.14.0 行为：ContinueFrame→InvalidateRect 续帧。
+// ---------- A1 帧节拍：单线程 present 驱动续帧 ----------
+// 1 = 动画活跃期间由 OnPaint 的 Present 驱动下一帧，WM_TIMER 不再重复 InvalidateRect（避免双驱动抖动）；
+// 0 = 旧行为：动画期间 WM_TIMER 仍可独立提交重绘。
 #ifndef ZUFYUI_VBLANK_CLOCK
 #define ZUFYUI_VBLANK_CLOCK 1
 #endif
@@ -554,7 +542,6 @@ class MenuWindowBase;
     class ComboBox;
 class Window;
 class DragDataBuilder;
-    namespace detail { class RenderHost; }   // 独立渲染线程（架构 B）
     namespace detail { class WindowDropTarget; }
 namespace detail { LRESULT HandleDebugCopyData(HWND, WPARAM, LPARAM); }   // 调试/自动化通道（定义在 core/WindowAccessibility.inl）
 namespace detail { inline bool DebugEnabled(); }                          // 前向声明（定义在本文件后部，供调度窗口使用）

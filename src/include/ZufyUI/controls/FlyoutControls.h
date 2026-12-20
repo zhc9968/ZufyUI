@@ -221,7 +221,12 @@ namespace ZufyUI {
         UIElement* previousFocus_ = nullptr;
 
         static std::vector<Ptr>& Active() {
-            static thread_local std::vector<Ptr> list;
+            // The library owns a single UI thread (AppCore::InitializeUIThread);
+            // a process-wide active stack avoids MSVC 14.52 header-unit import
+            // consumers cloning destructible thread_local state into their module
+            // TU, which emits a C++-mangled __tlregdtor reference unmatched by the
+            // C runtime symbol.
+            static std::vector<Ptr> list;
             return list;
         }
         bool ValidAnchor() const {

@@ -31,7 +31,7 @@ namespace ZufyUI {
     // ImageDeviceCache：某个 Image 在“每个渲染目标”上的 D2D 位图缓存
     // ------------------------------------------------------------------
     // R2：设备世代。每次 DeviceReset 递增，使"渲染目标地址被复用"时的旧缓存 key 自动失效。
-    inline std::atomic<unsigned long long> g_imageDeviceEpoch{ 0 };   // UI 线程写(DeviceReset) / render 线程读(Image::Draw) → atomic
+    inline std::atomic<unsigned long long> g_imageDeviceEpoch{ 0 };   // 设备重置写 / Image::Draw 读 → atomic
     struct ImageCacheKey {
         unsigned long long epoch; ID2D1RenderTarget* rt;
         bool operator==(const ImageCacheKey& o) const { return epoch == o.epoch && rt == o.rt; }

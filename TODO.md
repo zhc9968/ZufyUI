@@ -1,6 +1,6 @@
 # ZufyUI 待办清单（TODO）
 
-> 单一权威待办，随主仓库跟踪、评审和发布。基线：`v2.2.0` 模块化与编译工程收口之后。
+> 单一权威待办，随主仓库跟踪、评审和发布。基线：`v2.3.0` 数据控件用户可编辑与任意内容之后。
 > 规则：完成一项删一项；用户明确拒绝的条目也删除，并把约束写进 `AGENTS.md`。不为“看起来丰富”保留已过时审计项。
 
 ## 模块化之后的版本（v2.3.0 起）：用户明确保留 / 延后的项目
@@ -8,12 +8,12 @@
 | 级别 | 项目 | 目标与边界 | 落点 |
 |---|---|---|---|
 | 🔴 | **FileExplorer 独立扩展（参考 ZExplorer）** | 用户明确要求放入待办并亲自规划。做成独立扩展头，不进入官方主库头；吸收 ZExplorer 的目录模型、地址栏/面包屑、异步枚举、导航栈、导航历史、拖放、文件过滤/多选回调、常驻置顶文件选择体验与视觉密度。依赖可注入的数据源/文件系统接口，保持纯指令式，不复制私有组合控件。 | 独立扩展头（名称待用户确定） |
-| 🟡 | **属性编辑抽象到所有视图** | 把“属性名 / 值 / 校验 / 提交 / 取消 / 错误态”抽成可选指令式能力，可供 List、Table、Tree 及未来属性视图复用。类型编辑器、格式化、校验与提交控制器全部由调用方注入；不引入绑定表达式、ViewModel 或声明式节点。 | 通用属性编辑层（待定） |
 | 🟡 | **控件内部 Acrylic 合成** | 用户明确说“后面说”的延后项。目标是为控件/模块内部提供真正的 Acrylic 填充能力，可复用窗口现有 Acrylic 配方与合成，并开放给 StyleProvider/元素填充 API。当前过渡方案是大表面半透明（默认 `surfaceOpacity = 0.40`）+ `StyleFill::Bitmap/Custom`；Custom Brush 不能冒充完整内部 Acrylic。 | 主题/绘制模块（待定） |
 | 🟢 | **MarkdownView 行内代码真实嵌入控件** | 当前行内代码仍以样式区分。按用户“太麻烦可延后”的要求保留：评估在 Layout 中嵌入只读单行 TextEdit 或无边框复制控件，保留选择、复制、主题背景，而不是只画强调文字。 | `src/include/ZufyUIProfessional.h` / 文本布局模块 |
 
 ### 已落地，不再列为待办
 
+- v2.3.0 数据控件用户编辑已落地：ListView / TableView / DataGrid / TreeView 统一 Flyout 编辑，类型内容、校验、提交、取消、错误态和 Flyout 外观均可由指令式 API 注入；ListView 支持任意 `UIElement` 行内容、按钮模式与懒加载 provider。
 - v2.2.0 模块化已完成：43 个职责模块头 + `core/WindowAccessibility.inl` 续篇 + 可选 `.ixx`，六层单向依赖、CMake 模块目标/smoke、5-TU 链接测试、依赖门禁与编译基准均落地；旧聚合头、API 与默认 Fluent 行为保持兼容。
 - 控件渐变、纯色、透明度、圆角、边框、背景位图与自定义 Brush 已统一进入 `StyleProvider` / `StyleFill`；控件背景图片已有 `StyleFill::Bitmap`。
 - `Command` 命令对象及 Ribbon 绑定、SystemTray、Flyout/RichToolTip、Breadcrumb 抽象、PathPicker/FileDropZone、Date/Time/DateTime/DateRange、Skeleton、InfoBar/Notification 等已在 v2.1.0 落地。
@@ -35,7 +35,6 @@
 
 | 级别 | 项目 | 说明 |
 |---|---|---|
-| 🟡 | **RenderHost 设备丢失补偿** | 确认独立渲染路径在设备丢失重建期间是否可能丢在途批次；若现有同步路径已覆盖则删除。 |
 | 🟢 | **缓存像素预算 / LRU** | 提供可选缓存预算与淘汰策略；Card 默认缓存必须保持关闭，不自动替用户降低阴影质量。 |
 | 🟡 | **TreeView / TableView 视口虚拟化** | ListView 已按视口处理；评估 Tree/Table 大数据量是否也要虚拟化，注意展开动画、按钮模式、指示器与自定义富内容。 |
 | 🟢 | **TreeView 增量索引** | 评估 `id→node` 映射与可见列表增量更新；不得破坏拖拽/排序/勾选级联。 |

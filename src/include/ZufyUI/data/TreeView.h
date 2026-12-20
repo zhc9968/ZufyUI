@@ -113,6 +113,10 @@ namespace ZufyUI {
         ZSignal<int> HeaderClicked;                            // 点击表头（列索引）
         ZSignal<std::vector<std::shared_ptr<TreeNode>>> SelectionChangedMulti; // 多选集合变化
         ZSignal<std::shared_ptr<TreeNode>, TreeNode::CheckState> ItemCheckStateChanged; // 勾选变化
+        ZSignal<DataEditRequest> EditStarted;
+        ZSignal<DataEditRequest, std::wstring> EditCommitted;
+        ZSignal<DataEditRequest> EditCanceled;
+        ZSignal<DataEditRequest, std::wstring> EditValidationFailed;
 
         // 坐标换算辅助（X，不含表头）
         float ContentToLocalX(float cx) const { return arrangedRect_.x - Snap(scrollOffsetX_) + cx; }
@@ -159,7 +163,8 @@ namespace ZufyUI {
             verticalScrollHoverProgress_(0.0f),
             horizontalScrollHoverProgress_(0.0f),
             isVerticalHovered_(false),
-            isHorizontalHovered_(false) {
+            isHorizontalHovered_(false),
+            edit_(std::make_shared<DataEditController>()) {
             width_ = DefaultWidth;
             height_ = DefaultHeight;
             columnWidths_.push_back(DefaultMinColumnWidth);
@@ -167,13 +172,89 @@ namespace ZufyUI {
 
             indicatorY_ = -1.0f;
             indicatorX_ = -1.0f;
+            edit_->onStarted = [this](const DataEditRequest& request) { EditStarted.Fire(request); };
+            edit_->onCommitted = [this](const DataEditRequest& request, const std::wstring& value) {
+                EditCommitted.Fire(request, value);
+                childrenDirty_ = true;
+                RequestRepaint();
+            };
+            edit_->onCanceled = [this](const DataEditRequest& request) {
+                EditCanceled.Fire(request);
+                childrenDirty_ = true;
+                RequestRepaint();
+            };
+            edit_->onValidationFailed = [this](const DataEditRequest& request, const std::wstring& message) {
+                EditValidationFailed.Fire(request, message);
+            };
         }
         ~TreeView() override {
+            if (edit_) edit_->Detach();
             if (asyncNodeAlive_) asyncNodeAlive_->store(false);
             asyncNodeLabelFlow_.Cancel();
         }
 
-        // 与 render 线程串行（架构 B）：输入/数据变更不得与 render 的 RefreshChildren/Draw 并发改节点状态
+        void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {}) {
+            DataEditorSpec spec;
+            spec.kind = kind;
+            spec.choices = std::move(choices);
+            editSpec_ = std::move(spec);
+            columnEditSpecs_.clear();
+        }
+        void SetEditorFactory(DataEditorFactory factory) {
+            editSpec_ = DataEditorSpec::Custom(std::move(factory));
+            columnEditSpecs_.clear();
+        }
+        void SetColumnEditor(int column, DataEditKind kind, std::vector<std::wstring> choices = {}) {
+            if (column < 0) return;
+            DataEditorSpec spec;
+            spec.kind = kind;
+            spec.choices = std::move(choices);
+            columnEditSpecs_[column] = std::move(spec);
+        }
+        void SetColumnEditorFactory(int column, DataEditorFactory factory) {
+            if (column < 0) return;
+            columnEditSpecs_[column] = DataEditorSpec::Custom(std::move(factory));
+        }
+        void SetColumnEditorSpec(int column, DataEditorSpec spec) {
+            if (column >= 0) columnEditSpecs_[column] = std::move(spec);
+        }
+        void ClearEditorOverrides() { columnEditSpecs_.clear(); }
+        void SetEditorFlyout(DataEditFlyoutFactory factory) {
+            edit_->SetFlyoutFactory(std::move(factory));
+        }
+        void SetEditValidator(DataEditValidator validator) { edit_->SetValidator(std::move(validator)); }
+        void SetEditCommitter(DataEditCommitter committer) { edit_->SetCommitter(std::move(committer)); }
+        void SetEditTriggers(DataEditTriggers triggers) { editTriggers_ = triggers; }
+        bool CanEdit() const { return edit_->CanEdit(); }
+        bool IsEditing() const { return edit_->IsEditing(); }
+        bool CommitEdit() { return edit_->Commit(true); }
+        void CancelEdit() { edit_->Cancel(true); }
+        const std::wstring& GetEditError() const { return edit_->Error(); }
+        std::optional<DataEditRequest> CurrentEdit() const {
+            return edit_->IsEditing() ? std::optional<DataEditRequest>(edit_->Request()) : std::nullopt;
+        }
+        bool BeginEdit(std::shared_ptr<TreeNode> node, int col = 0) {
+            if (!edit_->CanEdit() || !node || col < 0 || col >= columnCount_ || !node->enabled)
+                return false;
+            Rect bounds, clip;
+            if (!ComputeEditAnchorRect(node, col, bounds, clip)) return false;
+            std::wstring initial = node->columns.size() > (size_t)col && node->columns[(size_t)col]
+                ? node->columns[(size_t)col]->GetText() : std::wstring();
+            DataEditRequest request;
+            request.kind = DataEditRequest::Kind::TreeNode;
+            request.row = GetVisibleIndex(node);
+            request.column = col;
+            request.node = node;
+            request.text = std::move(initial);
+            request.columnTitle = col < (int)headerLabels_.size() ? headerLabels_[(size_t)col] : std::wstring();
+            request.bounds = bounds;
+            request.view = this;
+            auto it = columnEditSpecs_.find(col);
+            const DataEditorSpec& spec = it != columnEditSpecs_.end() ? it->second : editSpec_;
+            return edit_->Begin(this, std::move(request), spec);
+        }
+
+        // 与绘制读取串行：输入/数据变更不得与 RefreshChildren/Draw 并发改节点状态
         std::unique_lock<std::recursive_mutex> RenderGuard() {
             Window* w = GetWindow();
             return w ? w->LockRender() : std::unique_lock<std::recursive_mutex>();
@@ -181,6 +262,7 @@ namespace ZufyUI {
 
         // ---------- 列设置 ----------
         void SetColumnCount(int count) {
+            CancelEditForModelChange();
             count = max(1, count);
             columnCount_ = count;
             ++columnLayoutVersion_;
@@ -226,6 +308,7 @@ namespace ZufyUI {
             RequestRepaint();
         }
         void SetNodeLabelProvider(NodeLabelProvider provider) {
+            CancelEditForModelChange();
             nodeLabelProvider_ = std::move(provider);
             asyncNodeLabelFetcher_ = nullptr;
             asyncNodeLabelCache_.clear();
@@ -327,6 +410,7 @@ namespace ZufyUI {
         }
 
         void RemoveNode(std::shared_ptr<TreeNode> node) {
+            CancelEditForModelChange();
             if (!node) return;
             EraseCheckAnim(node);
             EraseExpandAnim(node);
@@ -345,6 +429,7 @@ namespace ZufyUI {
         }
 
         void Clear() {
+            CancelEditForModelChange();
             childrenView_.clear(); childrenDirty_ = true;   // 立即清空（GetChildren 纯读化后防悬垂）
             roots_.clear();
             visibleNodes_.clear();
@@ -723,6 +808,7 @@ namespace ZufyUI {
         // ==================== 扩展：过滤 / 搜索 / 路径 ====================
         // 谓词返回 true 的节点及其祖先链保留显示
         void SetFilter(std::function<bool(const std::shared_ptr<TreeNode>&)> filter) {
+            CancelEditForModelChange();
             filter_ = std::move(filter);
             if (filter_) {
                 expandAnim_.clear();
@@ -1150,6 +1236,7 @@ namespace ZufyUI {
                 }
                 colX += colWidth;
             }
+            AppendEditFlyoutAnchor();
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         std::optional<D2D1_RECT_F> GetClipRect() const override {
@@ -1629,7 +1716,9 @@ namespace ZufyUI {
             float relY = y - arrangedRect_.y - headerOffset + Snap(scrollOffsetY_);
             int idx = FindRowAtContentY(relY);
             auto nodeAt = (idx >= 0 && idx < (int)visibleNodes_.size()) ? visibleNodes_[idx] : nullptr;
+            const int columnAt = GetColumnIndexAtX(LocalToContentX(x));
             if (nodeAt) {
+                lastClickCol_ = columnAt >= 0 ? columnAt : 0;
                 // 命中区与 Draw 的箭头可见条件一致：根节点在 rootDecorated_=false 时不显示箭头，也不响应点击
                 if (HasChildren(nodeAt) && (nodeAt->depth > 0 || rootDecorated_)) {
                     float indentX = GetNodeTextStartX(nodeAt);
@@ -1695,7 +1784,11 @@ namespace ZufyUI {
 
                 SyncNodeChecksWithSelection(previousSelection);
                 NodeClicked(nodeAt);
-                if (isDouble) ItemDoubleClicked(nodeAt);
+                if (isDouble) {
+                    ItemDoubleClicked(nodeAt);
+                    if (HasDataEditTrigger(editTriggers_, DataEditTriggers::DoubleClick))
+                        BeginEdit(nodeAt, lastClickCol_);
+                }
             }
         }
 
@@ -1731,6 +1824,7 @@ namespace ZufyUI {
         }
 
         bool OnMouseWheel(float deltaX, float deltaY) override {
+            CancelEditForModelChange();
             bool handled = false;
             if (deltaY != 0 && maxScrollY_ > 0) {
                 targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - deltaY * scrollWheelStep_, 0.0f, maxScrollY_);
@@ -1747,6 +1841,12 @@ namespace ZufyUI {
 
         void OnKeyDown(WPARAM key, LPARAM lParam) override {
             auto _rg = RenderGuard();
+            if (!edit_->IsEditing() && key == VK_F2 &&
+                HasDataEditTrigger(editTriggers_, DataEditTriggers::F2) &&
+                BeginEdit(selectedNode_, lastClickCol_)) return;
+            if (!edit_->IsEditing() && key == VK_RETURN &&
+                HasDataEditTrigger(editTriggers_, DataEditTriggers::Enter) &&
+                BeginEdit(selectedNode_, lastClickCol_)) return;
             if (!IsFocusable() || visibleNodes_.empty()) return;
             int idx = GetVisibleIndex(selectedNode_);
             switch (key) {
@@ -1982,6 +2082,48 @@ namespace ZufyUI {
         }
 
     private:
+        void CancelEditForModelChange() {
+            if (edit_ && edit_->IsEditing() && !edit_->IsFinishing()) edit_->Cancel(false);
+        }
+        bool ComputeEditAnchorRect(const std::shared_ptr<TreeNode>& node, int col,
+                                   Rect& bounds, Rect& clip) const {
+            const int idx = GetVisibleIndex(node);
+            if (idx < 0 || idx >= (int)rowLayout_.size() || col < 0 || col >= columnCount_) return false;
+            const RowPlacement& placement = rowLayout_[(size_t)idx];
+            const float headerOffset = headerVisible_ ? headerHeight_ : 0.0f;
+            const float sy = Snap(scrollOffsetY_);
+            float colX = ContentToLocalX(0.0f);
+            for (int c = 0; c < col; ++c) colX += GetEffectiveColumnWidth(c);
+            const float colWidth = GetEffectiveColumnWidth(col);
+            const float itemY = arrangedRect_.y + headerOffset + placement.top - sy;
+            const float rowClipTop = max(arrangedRect_.y + headerOffset,
+                arrangedRect_.y + headerOffset + placement.clipTop - sy);
+            const float viewportBottom = arrangedRect_.y + arrangedRect_.height -
+                (showHorizontalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float rowClipBottom = min(viewportBottom,
+                arrangedRect_.y + headerOffset + placement.clipBottom - sy);
+            const float viewportWidth = arrangedRect_.width -
+                (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            if (rowClipBottom <= rowClipTop + 0.5f || viewportWidth < 4.0f) return false;
+            bounds = Rect(colX, itemY, max(0.0f, colWidth), max(0.0f, rowHeight_));
+            clip = Rect(arrangedRect_.x, rowClipTop,
+                max(0.0f, viewportWidth), max(0.0f, rowClipBottom - rowClipTop));
+            return bounds.width > 0.5f && bounds.height > 0.5f;
+        }
+        void AppendEditFlyoutAnchor() {
+            if (!edit_ || !edit_->IsEditing()) return;
+            Rect bounds, clip;
+            const DataEditRequest& request = edit_->Request();
+            if (!ComputeEditAnchorRect(request.node, request.column, bounds, clip)) return;
+            if (edit_->ArrangeAnchor(bounds, clip))
+                if (UIElement* anchor = edit_->Anchor()) childrenView_.push_back(anchor);
+        }
+
+        std::shared_ptr<DataEditController> edit_;
+        DataEditorSpec editSpec_;
+        std::unordered_map<int, DataEditorSpec> columnEditSpecs_;
+        DataEditTriggers editTriggers_ = DataEditTriggers::Default;
+        int lastClickCol_ = 0;
         void SetSelectedRecursive(std::shared_ptr<TreeNode> node, bool sel) {
             if (!node) return;
             node->selected = sel;

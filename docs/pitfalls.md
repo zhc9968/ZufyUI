@@ -72,6 +72,8 @@
 | 4.11 | 约定 | `Window` **没有尺寸/DPI 变化信号**；StatusBar 等依赖实时客户区的面板只能在 Activated/主题/切页时刷新，拖边框不会自动更新。 |
 | 4.12 | 约定 | `StatusBar::AddPanel` 只有文本/图标，**没有点击回调**；要点某一段触发动作请用按钮/自定义行。 |
 | 4.13 | 注意 | 任务栏 COM 调用失败**静默 no-op**；`FLASHW_CAPTION` 对自绘标题栏无效，要连任务栏一起闪用 `FLASHW_ALL`。 |
+| 4.14 | 易错 | 数据控件编辑是独立 Flyout，不是单元格内联编辑。`DataEditorFactory` 返回内容必须无父级/窗口；校验或提交 `Reject` 时 Flyout 保持打开；只有接受后才写入模型并触发 `EditCommitted`，外部关闭/Esc/Cancel 只触发 `EditCanceled`。 |
+| 4.15 | 易错 | ListView 任意行内容与普通文本/按钮模式共用行模型：自定义内容必须排在按钮内区并裁到视口；交互控件消费点击，空白区域才选行；内容随 Move/Swap/Sort 搬运，禁用行阻止交互；provider 返回同一元素不能绑定多行，`NotifyChanged` 只失效对应 cache。 |
 
 ## 5. 信号 / 生命周期
 
@@ -81,7 +83,7 @@
 | 5.2 | 易错 | `Connect(signal, slot)` 返回 `Connection`；连接随**接收者**析构断开。可忽略返回值；手动断开用 `Connection::disconnect()`。 |
 | 5.3 | 易错 | 全局 `UIZSignals::*` 带 `Window*`，订阅者**必须按 `GetWindow()` 过滤**。 |
 | 5.4 | 易错 | `ZSignal::Fire` 的异步/重入分支要用**左值**（`std::apply(slot, tuple)` 右值绑不到 `T&`）；信号参数不要写 `T&&`。 |
-| 5.5 | 易错 | `~UIElement` 会从窗口的 `pendingRepaint_`/`lastActiveAnimElements_`/UIA 表**反向注销**；新增“窗口持裸元素指针”的集合时，析构里必须擦除，否则随机 UAF。 |
+| 5.5 | 易错 | `~UIElement` 会从窗口的 `pendingRepaint_`/`lastActiveAnimElements_`/UIA 表**反向注销**；新增“窗口持裸元素指针”的集合时，析构里必须擦除，否则随机 UAF。容器解除子树时必须在 `windowId_` 被清空前递归注销整棵子树：只注销顶层会让嵌套在内部的悬停按钮在父级 `ClearChildren()` 后留下悬垂 `currentHovered_`（同步 Apply 关闭 Flyout 时可直接崩在 `Window::UpdateHover`）。不要再直接调用 `AttachWindowRecursive(nullptr)` 跳过注销。 |
 | 5.6 | 约定 | 裸 `this` 捕获安全的前提是连接登记在**正确的接收者** `ConnectionGroup`；直接 `signal.connect(slot)` 不自动断开。 |
 | 5.7 | 易错 | 池只增不减（`ListView/TableView` 数据骤降不收缩）。 |
 | 5.8 | 约定 | 成员函数指针用自由 `Connect(receiver, signal, &Class::Method)` 或 `ConnectWeak`；`elem->Connect(sig, &Class::Method)` 已不支持。 |
@@ -90,8 +92,8 @@
 | 5.11 | 易错 | `Fire` 与 `ZSignal` 析构并发是 **UB**；`ZSignal` 不可拷贝/移动，不要放进可移动容器。 |
 | 5.12 | 易错 | `Connection` **不是 RAII 守卫**；临时句柄析构不会断连，必须显式 `disconnect()` 或依赖接收者 group。 |
 | 5.13 | 易错 | `Fire` 默认应在 UI 线程；后台 Fire + `CurrentThread` 槽会直接在后台执行 UI 槽，属于调用方违约。 |
-| 5.14 | 易错 | 槽抛异常会直接穿出 `Fire`，后续槽不再执行；信号槽内不建议抛异常。 |
-| 5.15 | 约定 | `NewThread` 每次 Fire 起一个 detached 线程，不适合高频信号；高频用 `UIThread` 或线程池。 |
+| 5.14 | 易错 | `CurrentThread` 槽抛异常会直接穿出 `Fire`，后续槽不再执行；`NewThread` / `UIThread` 有统一 C++ 异常边界并 `RecordError()`，不终止进程，但不捕获 access violation 等 SEH。 |
+| 5.15 | 约定 | `NewThread` 每次 Fire 起一个 detached 线程，不适合高频信号；高频用 `UIThread` 或线程池。`UIThread` 的同步直调与 `WM_UI_TASK` 派发均不得让异常穿过 `WndProc`。 |
 | 5.16 | 易错 | `ListView/TableView/TreeView` 行高必须 > 0。`ListView::SetItemHeight` 会夹到 ≥1，但 `TableView::SetRowHeight` / `TreeView::SetRowHeight` **不夹**；传 0 会破坏行高计算/命中测试。`SetRowHeightAt` 夹到 ≥8。 |
 | 5.17 | 易错 | `SetFilter` / `SetViewComparator` 把 `std::function` 存在控件里；按引用捕获外部变量会悬空。虚拟模式比较器每次调 `GetItemText`，大表先快照文本；批量改动用 `BeginUpdate/EndUpdate`。 |
 | 5.18 | 易错 | `TreeView::MoveNode` 不能移到自己的后代（返回 `false`，树不变）；忽略返回值会误以为成功。 |
@@ -112,6 +114,9 @@
 | 7.2 | 约定 | DComp 桌面窗口目标视觉坐标是**物理像素**（DPI=96）。 |
 | 7.3 | 约定 | `CreateSwapChainForComposition` + `FLIP_SEQUENTIAL` 要求 `BufferCount>=2`（写 1 静默失败→全透明）。 |
 | 7.4 | 约定 | `Measure` 缓存安全前提：`FontManager::formatCache_` 永不淘汰。 |
+| 7.5 | 易错 | `GetMessage` 返回 `-1` 是错误，不是“继续循环”；`AppCore::Run` / `RunModal` 必须只在返回值 `> 0` 时派发，错误写入 `MessageLoop` 日志并返回 `-1`；`RunModal` 读到 `WM_QUIT` 后要重新投递给外层循环。 |
+| 7.6 | 约定 | 唯一正式渲染路径是 UI 线程布局/动画/绘制/Present；`DisplayFrameClock` 只发唤醒消息，不能恢复已删除的 `RenderHost` 跨线程直接绘制。 |
+| 7.7 | 易错 | MSVC 14.52 header-unit 导入可能把内联函数里的可析构 `thread_local` 克隆到模块 TU，生成 C++ 修饰的 `__tlregdtor@@YAHXZ` 而 CRT 只有 C 符号 `__tlregdtor`，最终 named-module smoke 链接失败。模块可见的 UI 状态不要保留可析构 `thread_local`；`Flyout::Active()` 按全库单一 UI 线程契约使用进程级栈，模块 smoke 需实际触发 `ZSignal::Fire` 覆盖模板路径。 |
 
 ## 8. Drawer / 浮层（v1.25.0）
 

@@ -279,6 +279,9 @@ namespace ZufyUI {
         ZSignal<> Blurred;
 
         virtual bool IsFocusable() const { return false; }
+        // Optional escape hatch for pointer-only custom controls hosted by data views.
+        // Defaults to focusability, which covers Button/TextBox/CheckBox/ComboBox/etc.
+        virtual bool IsPointerInteractive() const { return IsFocusable(); }
         void SetTabStop(bool stop) { tabStop_ = stop; }
         bool IsTabStop() const { return tabStop_; }
         void SetTabIndex(int index) { tabIndex_ = index; }
@@ -700,7 +703,7 @@ namespace ZufyUI {
             RequestRepaint();
         }
         bool HasFontOverride() const { return fontOverride_.has_value(); }
-        // 定义在 Window 之后：写 fontOverride_（含 std::wstring）需与 render 线程（经 GetEffectiveFontSpec 读取）串行
+        // 定义在 Window 之后：写 fontOverride_（含 std::wstring）需与绘制读取（GetEffectiveFontSpec）串行
         void StoreFontOverride(const std::optional<FontSpec>& spec);
 
         // 子类可重写：返回该类型的默认字体（例如 Label 用 16，TextBox 用 14）
@@ -723,7 +726,7 @@ namespace ZufyUI {
         // 定义在 Window 之后：未命中时需持 renderLock_ 再解析
         IDWriteTextFormat* GetFontFormatCached() const;
         void InvalidateFontCache();   // 加锁失效缓存（定义在 Window 之后）
-        // 定义在 Window 之后：拿到本元素所属窗口的 renderLock_（未挂载时返回空锁）。容器改自身数据(树/过渡态)时用它串行 render 线程。
+        // 定义在 Window 之后：拿到本元素所属窗口的 renderLock_（未挂载时返回空锁）。容器改自身数据(树/过渡态)时用它串行绘制读取。
         std::unique_lock<std::recursive_mutex> GuardRender() const;
 
         // 字体变化时的回调（默认：失效缓存 + 重新布局）

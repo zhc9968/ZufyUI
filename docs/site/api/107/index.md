@@ -1,13 +1,43 @@
 ###block_green_start
 **推荐**
 
-- 调用 `ShowMessage` 后才显示内容；需要关闭能力就保留 closable，不需要可关掉。
+- 同步/异步行都通过 ViewDataSource 或显式 provider 注入；列顺序、筛选、编辑历史由数据层组合。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 关闭按钮是即时按下关闭，不再展示单独按下态；悬停只做无背景到提示色加深。
+- 异步页返回前检查请求 revision/对象生命周期；过期批次不能覆盖新数据。
 ###block_orange_end
 
-- 默认隐藏，调用 `ShowMessage` 后显示内容和可选关闭叉；关闭按钮由控件统一绘制，不再额外叠第二套外部按钮。
+###block_red_start
+**错误**
+
+- 这是纯指令式数据源，不绑定 ViewModel，也不解析声明式列定义。
+###block_red_end
+
+- 数据层以 `ViewDataSource` 或显式 provider 提供行；DataGrid 提供列顺序、排序筛选、编辑历史、CSV 导入导出与 Flyout 单元格编辑。
+
+```cpp
+struct ViewDataSource {
+    int rows = 0, columns = 1;
+    std::function<std::wstring(int,int)> read;
+    std::function<void(int,int,const std::wstring&)> write;
+    std::function<int(int)> parent;
+    std::function<std::wstring(int)> header;
+};
+class DataGrid : public TableView {
+public:
+    void SetSource(std::shared_ptr<ViewDataSource>);
+    bool SetServerSource(GridFetcher, GridQuery = {});
+    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
+    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
+    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
+    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
+    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
+    bool EditCell(int row, int column, const std::wstring&);
+    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
+    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
+    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
+};
+```

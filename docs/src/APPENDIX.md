@@ -1,9 +1,10 @@
 # 附加信息
 
-###chapter: 版本变化摘录 | v1.15.0 → v2.2.0
+###chapter: 版本变化摘录 | v1.15.0 → v2.3.0
 
 > 只列**对你写代码有影响**的显著变化。
 
+- **v2.3.0**：数据控件用户编辑统一使用独立 Flyout（双击 / F2 / Enter 可配），内置 Text/Number/Choice/Boolean，也支持完全自定义 Flyout 内容与 Flyout 配置；ListView 支持任意 `UIElement` 行内容、按钮模式、懒加载 provider 与交互命中。另并入渲染线程收口、消息循环错误处理和跨线程异常边界修复。
 - **v2.2.0**：纯重构模块化版本，不新增业务控件、不改公共 API 或默认 Fluent 外观。实现拆入 `src/include/ZufyUI/<模块>/`，旧聚合头保持兼容；新增 CMake `ZufyUI::*` 目标、可选 C++20 named modules、5-TU 链接测试、依赖图门禁与编译基准。聚焦包含只需引入实际使用的模块头。
 - **v2.1.2**：纯文档导航版本；工程目录与全部脚本说明独立成“工程”文档页，与 README、更新日志同级；API 与运行库行为无变化。
 - **v2.1.1**：工程化整理与稳定性版本。公共头统一迁入 `src/include/`（包含路径改为加入该目录）；`src/tests/` 拆为共享 PCH/harness + 8 个模块测试 EXE，`tools/run_tests.ps1` 支持增量缓存、并行运行与独立日志；`src/build/demo`、`debugger`、`obj`、`tests` 与 `temp/test-cache` 分离。`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界修复参考自 **whrct22（gitee）** 的社区分支 commit `dbd351c`（<https://gitee.com/whrct22/ZufyUI>）；公共 API 签名与行为保持兼容。

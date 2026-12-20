@@ -44,6 +44,7 @@
 - **交互浮层不要无意义淡入**：PathPicker Flyout 明确 `SetAnimationDuration(0)`，第二次打开不能停半透明。不会用“慢一点过渡”掩盖状态机错误。
 - **Flyout 拖动要跟手**：空白区域拖动由 `WM_MOUSEMOVE` 直接驱动，不靠 16ms 轮询追赶鼠标；`WM_LBUTTONUP` 仍交回正常 `OnMouseUp` 来清 `pressedElement_` 并 `ReleaseMouseCapture`。输入框、按钮等交互区域不能当拖动把手。
 - Flyout / 弹窗外层空白命中必须尊重可见形状与模态层；关闭后不能留下仍能命中或挡焦点的底层窗口。
+- **脱离窗口的子树必须递归注销**：`ClearChildren()` / `SetRootLayout()` 销毁或换下子树前，每个后代都必须在 `windowId_` 清零前调用 `Window::ForgetElement`。只注销顶层会让嵌套 Apply/Cancel 按钮在同步关闭 Flyout 时留下 `currentHovered_`，返回 `OnMouseUp` 后 `UpdateHover` 直接 UAF；已经挂到窗口的捕获元素回调前也要确认 `mouseCaptureElement_` 仍指向它，防止同步销毁后的裸指针继续派发。
 
 ## 主题系统与 Provider
 
@@ -81,6 +82,8 @@
 - 文件选择卡包含标题、路径输入、右侧原生 Shell 选择按钮、错误信息、取消/应用；文件/文件夹/类型/多选/过滤策略全部由调用方配置。常驻 Flyout 不加额外 Card 外壳，整块支持拖入，空白可拖动，输入和按钮优先交互。
 - InfoBar / Notification 关闭按钮无常态背景、悬停向提示色加深渐变、点击按下即关闭，不能只有按下无悬停；关闭图形按按钮矩形中心绘制，不能偏。
 - TreeView / ListView 按钮模式：单列、无表头/外边框/分割线，默认关闭框选，悬停/选中为内缩圆角整行，指示器有动画且与行比例统一。
+- 数据控件用户编辑统一走独立 **Flyout**，禁止重新引入单元格内联编辑。`DataEditorFactory` 可返回任意 `UIElement` 内容，`DataEditFlyoutFactory` 可改 Flyout 外观；校验/提交失败必须保持 Flyout 并显示错误，只有接受后才关闭；库不隐式改调用方模型。`DataGrid::SetEditor/EditCell/Undo/Redo` 保持兼容。
+- ListView 任意内容必须支持普通与按钮模式：ListView 继续拥有圆角行背景、悬停/选中、指示器和内置勾选框；自定义内容排在按钮真实内区并裁剪到视口。交互控件消费点击，空白区域仍选择行；移动/排序同步搬运行内容，禁用行阻止交互；provider 只缓存可见/已访问行，并由 `NotifyChanged/NotifyReset` 失效。
 
 ## 代码与对象契约
 
@@ -90,6 +93,7 @@
 - 全局 `UIZSignals::*` 订阅者按 `GetWindow()` 或传入 `Window*` 过滤，禁止跨窗口误处理。
 - UIA 可在 COM/RPC 线程进入：context、元素 provider、映射表必须锁保护或持有稳定生命周期，窗口释放前 detach provider；不得留下可被 UIA 回调的悬垂对象。
 - 多线程渲染涉及的控件数据修改必须用 `RenderGuard()` / `LockRender()`，尤其 Tree/List/Table 的数据修改与渲染遍历。
+- **named-module header-unit 兼容**：MSVC 14.52 会把模块导入可见内联函数里的可析构 `thread_local` 发射成 C++ 修饰的 `__tlregdtor`，与 CRT 的 C 符号不匹配而链接失败。库只支持单一 UI 线程，模块可见的活动 Flyout 等 UI 栈不得重新改成可析构 `thread_local`；`module_smoke.cpp` 必须同时实际触发 `ZSignal::Fire`，防止只编译不实例化漏掉同类模板问题。
 - `.with(&T::Method, args...)` 只用于无默认参数、无重载、非初始化列表的成员函数；可选行为拆成两个无默认参数的具名重载。`apply` 只作逃生舱；DSL 短工厂统一 `Z` 前缀。
 
 ## 测试、文档与构建

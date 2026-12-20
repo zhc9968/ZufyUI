@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "ZufyUI/data/ViewCore.h"
 #include "ZufyUI/controls/InputScrollingControls.h"
+#include "ZufyUI/data/DataEditing.h"
 
 namespace ZufyUI {
 
@@ -41,6 +42,10 @@ namespace ZufyUI {
         ZSignal<std::vector<int>> SelectionChangedMulti;  // 多选集合变化
         ZSignal<int, bool> ItemCheckStateChanged;         // 项勾选变化
         ZSignal<int> ItemRightClicked;                    // 右键点击项（传行号；可配合 SetContextMenuFactory + GetContextRow）
+        ZSignal<DataEditRequest> EditStarted;
+        ZSignal<DataEditRequest, std::wstring> EditCommitted;
+        ZSignal<DataEditRequest> EditCanceled;
+        ZSignal<DataEditRequest, std::wstring> EditValidationFailed;
         int GetContextRow() const { return lastContextRow_; }   // 最近一次右键所在行（-1=无）
         // 坐标换算辅助：内容坐标 <-> 控件本地坐标（含滚动偏移），避免散落各处 `arrangedRect_... - Snap(scrollOffset...)`
         // ListView 只有纵向滚动，X 无滚动偏移。
@@ -80,19 +85,81 @@ namespace ZufyUI {
             isHovered_(false),
             isScrollBarHovered_(false),
             buttonMode_(false),
-            buttonSpacing_(4.0f) {
+            buttonSpacing_(4.0f),
+            edit_(std::make_shared<DataEditController>()) {
             width_ = DefaultWidth;
             height_ = DefaultHeight;
+            edit_->onStarted = [this](const DataEditRequest& request) { EditStarted.Fire(request); };
+            edit_->onCommitted = [this](const DataEditRequest& request, const std::wstring& value) {
+                EditCommitted.Fire(request, value);
+                childrenDirty_ = true;
+                RequestRepaint();
+            };
+            edit_->onCanceled = [this](const DataEditRequest& request) {
+                EditCanceled.Fire(request);
+                childrenDirty_ = true;
+                RequestRepaint();
+            };
+            edit_->onValidationFailed = [this](const DataEditRequest& request, const std::wstring& message) {
+                EditValidationFailed.Fire(request, message);
+            };
             // 使用字体管理器，不再创建本地 textFormat_
         }
 
         // 数据操作
         // Label 化：项 Label 的统一初始化（套用 ListView 字体/对齐/内边距，关闭自身缓存）
         ~ListView() override {
+            if (edit_) edit_->Detach();
+            DetachAllCustomContents();
+            contentHoverConnection_.disconnect();
             if (asyncAlive_) asyncAlive_->store(false);
             asyncFlow_.Cancel();
             asyncLabelFlow_.Cancel();
             ReleaseRowPool();
+        }
+        void AttachWindowRecursive(Window* w) override {
+            UIElement::AttachWindowRecursive(w);
+            contentHoverConnection_.disconnect();
+            if (w) {
+                contentHoverConnection_ = w->HoverTick.connect([this] { SyncContentHover(); });
+            }
+        }
+
+        void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {}) {
+            DataEditorSpec spec;
+            spec.kind = kind;
+            spec.choices = std::move(choices);
+            editSpec_ = std::move(spec);
+        }
+        void SetEditorFactory(DataEditorFactory factory) {
+            editSpec_ = DataEditorSpec::Custom(std::move(factory));
+        }
+        void SetEditorFlyout(DataEditFlyoutFactory factory) {
+            edit_->SetFlyoutFactory(std::move(factory));
+        }
+        void SetEditValidator(DataEditValidator validator) { edit_->SetValidator(std::move(validator)); }
+        void SetEditCommitter(DataEditCommitter committer) { edit_->SetCommitter(std::move(committer)); }
+        void SetEditTriggers(DataEditTriggers triggers) { editTriggers_ = triggers; }
+        bool CanEdit() const { return edit_->CanEdit(); }
+        bool IsEditing() const { return edit_->IsEditing(); }
+        bool CommitEdit() { return edit_->Commit(true); }
+        void CancelEdit() { edit_->Cancel(true); }
+        const std::wstring& GetEditError() const { return edit_->Error(); }
+        std::optional<DataEditRequest> CurrentEdit() const {
+            return edit_->IsEditing() ? std::optional<DataEditRequest>(edit_->Request()) : std::nullopt;
+        }
+        bool BeginEdit(int row) {
+            if (!edit_->CanEdit() || row < 0 || row >= GetItemCount() || IsItemDisabled(row)) return false;
+            Rect bounds, clip;
+            if (!ComputeEditAnchorRect(row, bounds, clip)) return false;
+            DataEditRequest request;
+            request.kind = DataEditRequest::Kind::ListItem;
+            request.row = row;
+            request.text = GetItemText(row);
+            request.columnTitle = L"Edit item";
+            request.bounds = bounds;
+            request.view = this;
+            return edit_->Begin(this, std::move(request), editSpec_);
         }
         void PrepareItemLabel(std::shared_ptr<Label>& lb) {
             if (!lb) return;
@@ -129,9 +196,112 @@ namespace ZufyUI {
                 richRows_[src] = label;
             } else {
                 items_.push_back(label);
+                customContents_.push_back(nullptr);
                 label->SetParent(this);
             }
             if (batchUpdate_ == 0) { UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
+        }
+        using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+        bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {}) {
+            if (!content || ContentRowOf(content.get()) >= 0) return false;
+            auto _rg = RenderGuard();
+            if (virtual_) {
+                if (virtualProvider_ || asyncFetcher_) return false;
+                const int src = GetItemCount();
+                ++virtualCount_;
+                virtualOverrides_[src] = text;
+                virtualContents_[src] = content;
+                content->SetParent(this);
+                viewDirty_ = true;
+            }
+            else {
+                auto label = std::make_shared<Label>(text);
+                label->SetTextColor(Color(textColor_.r, textColor_.g, textColor_.b, textColor_.a));
+                AddItemWidget(label);
+                customContents_.back() = content;
+                content->SetParent(this);
+            }
+            childrenView_.clear(); childrenDirty_ = true;
+            if (batchUpdate_ == 0) { UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
+            return true;
+        }
+        bool SetItemContent(int row, std::shared_ptr<UIElement> content) {
+            if (!content || row < 0 || row >= GetItemCount()) return false;
+            const int owner = ContentRowOf(content.get());
+            if (owner >= 0 && owner != row) return false;
+            CancelEditForModelChange();
+            auto _rg = RenderGuard();
+            childrenView_.clear();
+            if (virtual_) {
+                if (auto it = virtualContents_.find(row); it != virtualContents_.end() && it->second != content)
+                    it->second->SetParent(nullptr);
+                if (auto it = contentProviderCache_.find(row); it != contentProviderCache_.end()) {
+                    it->second->SetParent(nullptr);
+                    contentProviderCache_.erase(it);
+                }
+                virtualContents_[row] = content;
+                content->SetParent(this);
+            }
+            else {
+                if (row >= (int)customContents_.size()) customContents_.resize((size_t)row + 1);
+                if (customContents_[(size_t)row] && customContents_[(size_t)row] != content)
+                    customContents_[(size_t)row]->SetParent(nullptr);
+                customContents_[(size_t)row] = content;
+                content->SetParent(this);
+            }
+            childrenDirty_ = true; lastChildrenSig_ = ~0ull;
+            InvalidateLayout(); RequestRepaint();
+            return true;
+        }
+        bool ClearItemContent(int row) {
+            if (row < 0 || row >= GetItemCount()) return false;
+            CancelEditForModelChange();
+            auto _rg = RenderGuard();
+            std::shared_ptr<UIElement> old;
+            childrenView_.clear();
+            if (virtual_) {
+                if (auto it = virtualContents_.find(row); it != virtualContents_.end()) {
+                    old = it->second; virtualContents_.erase(it);
+                }
+                if (auto it = contentProviderCache_.find(row); it != contentProviderCache_.end()) {
+                    if (!old) old = it->second;
+                    else it->second->SetParent(nullptr);
+                    contentProviderCache_.erase(it);
+                }
+            }
+            else if (row < (int)customContents_.size()) {
+                old = customContents_[(size_t)row];
+                customContents_[(size_t)row].reset();
+            }
+            if (old) old->SetParent(nullptr);
+            childrenDirty_ = true; lastChildrenSig_ = ~0ull;
+            InvalidateLayout(); RequestRepaint();
+            return true;
+        }
+        bool SetItemContentProvider(int count, ItemContentProvider provider) {
+            if (count < 0) return false;
+            auto _rg = RenderGuard();
+            CancelEditForModelChange();
+            SetItemCount(count);
+            itemContentProvider_ = std::move(provider);
+            viewDirty_ = true; childrenDirty_ = true; lastChildrenSig_ = ~0ull;
+            InvalidateLayout(); RequestRepaint();
+            return true;
+        }
+        void SetItemContentPadding(const Thickness& padding) {
+            itemContentPadding_ = padding;
+            childrenDirty_ = true; lastChildrenSig_ = ~0ull;
+            InvalidateLayout(); RequestRepaint();
+        }
+        const Thickness& GetItemContentPadding() const { return itemContentPadding_; }
+        std::shared_ptr<UIElement> GetItemContent(int row) const {
+            if (row < 0 || row >= GetItemCount()) return nullptr;
+            if (virtual_) {
+                if (auto it = virtualContents_.find(row); it != virtualContents_.end()) return it->second;
+                if (auto it = contentProviderCache_.find(row); it != contentProviderCache_.end()) return it->second;
+                return nullptr;
+            }
+            return row < (int)customContents_.size() ? customContents_[(size_t)row] : nullptr;
         }
         void AddItem(const std::wstring& text) {
             if (virtual_) {
@@ -154,6 +324,7 @@ namespace ZufyUI {
             if (index < 0 || index >(int)items_.size() || !label) return;
             PrepareItemLabel(label);
             items_.insert(items_.begin() + index, label);
+            customContents_.insert(customContents_.begin() + index, nullptr);
             label->SetParent(this);
             if (selectedIndex_ >= index) selectedIndex_++;
             ShiftMultiSelForInsert(index, 1);
@@ -171,6 +342,7 @@ namespace ZufyUI {
         }
         int batchUpdate_ = 0;
         void RemoveItem(int index) {
+            CancelEditForModelChange();
             if (virtual_) {
                 if (virtualProvider_ || asyncFetcher_) return;
                 if (index < 0 || index >= GetItemCount()) return;
@@ -190,6 +362,12 @@ namespace ZufyUI {
                 itemTips_.erase(p);
             }
             childrenView_.clear();   // 即将释放该 Label，先清裸指针
+            if (index < (int)customContents_.size() && customContents_[(size_t)index]) {
+                customContents_[(size_t)index]->SetParent(nullptr);
+                customContents_.erase(customContents_.begin() + index);
+            } else if (index < (int)customContents_.size()) {
+                customContents_.erase(customContents_.begin() + index);
+            }
             items_.erase(items_.begin() + index);
             if (selectedIndex_ == index) selectedIndex_ = -1;
             else if (selectedIndex_ > index) selectedIndex_--;
@@ -206,12 +384,14 @@ namespace ZufyUI {
             if (batchUpdate_ == 0) { UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
         }
         void Clear() {
+            CancelEditForModelChange();
             batchUpdate_ = 0;
             ReleaseRowPool();
             auto _rg = RenderGuard();
             childrenView_.clear(); childrenDirty_ = true;   // 立即清空（GetChildren 纯读化后防悬垂）
             viewDirty_ = true;
             virtual_ = false; virtualProvider_ = nullptr; asyncFetcher_ = nullptr; asyncCache_.clear(); asyncLoading_ = false; virtualCount_ = 0; virtualOverrides_.clear();
+            DetachAllCustomContents();
             items_.clear();
             vtext_.clear();
             richRows_.clear();
@@ -236,11 +416,20 @@ namespace ZufyUI {
             RequestRepaint();
         }
         void SetItem(int index, std::shared_ptr<Label> label) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             viewDirty_ = true;
             if (!label) return;
             if (virtual_) {   // 虚拟模式：替换该源行为富项整行
                 if (index < 0 || index >= GetItemCount()) return;
+                if (auto it = virtualContents_.find(index); it != virtualContents_.end()) {
+                    if (it->second) it->second->SetParent(nullptr);
+                    virtualContents_.erase(it);
+                }
+                if (auto it = contentProviderCache_.find(index); it != contentProviderCache_.end()) {
+                    if (it->second) it->second->SetParent(nullptr);
+                    contentProviderCache_.erase(it);
+                }
                 PrepareItemLabel(label); label->SetParent(this);
                 richRows_[index] = label; virtualOverrides_[index] = label->GetText();
                 childrenDirty_ = true; InvalidateLayout(); RequestRepaint();
@@ -257,6 +446,9 @@ namespace ZufyUI {
                 if (itt != itemTips_.end()) { itemTips_[newP] = itt->second; itemTips_.erase(itt); }
             }
             items_[index] = label;
+            if (index < (int)customContents_.size() && customContents_[(size_t)index])
+                customContents_[(size_t)index]->SetParent(nullptr);
+            if (index < (int)customContents_.size()) customContents_[(size_t)index].reset();
             childrenView_.clear(); childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             PrepareItemLabel(label);
             label->SetParent(this);
@@ -295,39 +487,54 @@ namespace ZufyUI {
                 label->SetTextColor(Color(textColor_.r, textColor_.g, textColor_.b, textColor_.a));
                 PrepareItemLabel(label);
                 items_.insert(items_.begin() + index + k, label);
+                customContents_.insert(customContents_.begin() + index + k, nullptr);
                 label->SetParent(this);
             }
             ShiftMultiSelForInsert(index, (int)texts.size());
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         bool MoveItem(int from, int to) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             viewDirty_ = true;
             if (from < 0 || from >= (int)items_.size()) return false;
             if (to < 0 || to >= (int)items_.size()) return false;
             auto item = items_[from];
+            auto content = (from < (int)customContents_.size()) ? customContents_[(size_t)from] : nullptr;
             items_.erase(items_.begin() + from);
+            if (from < (int)customContents_.size()) customContents_.erase(customContents_.begin() + from);
             items_.insert(items_.begin() + to, item);
+            customContents_.insert(customContents_.begin() + to, content);
             SetSelectedIndex(to);   // 选中跟随被移动项，并触发 SelectionChanged / EnsureVisible
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
             return true;
         }
         void SwapItems(int a, int b) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             viewDirty_ = true;
             if (a < 0 || a >= (int)items_.size() || b < 0 || b >= (int)items_.size()) return;
             std::swap(items_[a], items_[b]);
+            if (a < (int)customContents_.size() && b < (int)customContents_.size())
+                std::swap(customContents_[(size_t)a], customContents_[(size_t)b]);
             RequestRepaint();
         }
         // cmp 返回 true 表示 a 应排在 b 之前
         void SortItems(std::function<bool(const std::wstring&, const std::wstring&)> cmp) {
+            CancelEditForModelChange();
             if (virtual_) {   // 虚拟模式数据在 vtext_，items_ 为空：显式忽略，而不是"静默排了个空表"
                 detail::LogWarning(L"ListView", L"SortItems ignored: virtual mode (data lives in vtext_)");
                 return;
             }
-            std::stable_sort(items_.begin(), items_.end(), [&](const std::shared_ptr<Label>& a, const std::shared_ptr<Label>& b) {
+            const int n = (int)items_.size();
+            std::vector<int> order((size_t)n);
+            for (int i = 0; i < n; ++i) order[(size_t)i] = i;
+            std::stable_sort(order.begin(), order.end(), [&](int ia, int ib) {
+                const auto& a = items_[(size_t)ia];
+                const auto& b = items_[(size_t)ib];
                 return cmp(a ? a->GetText() : L"", b ? b->GetText() : L"");
-                });
+            });
+            ReorderItems(order);
             multiSel_.clear(); selectedIndex_ = -1;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
@@ -522,17 +729,24 @@ namespace ZufyUI {
 
         void SetSortComparator(std::function<bool(const std::wstring&, const std::wstring&)> cmp) { sortComparator_ = std::move(cmp); }
         void Sort(bool ascending = true) {
+            CancelEditForModelChange();
             auto _rg = RenderGuard();
             viewDirty_ = true;
             sortAscending_ = ascending;
             std::shared_ptr<Label> selLabel = (selectedIndex_ >= 0 && selectedIndex_ < (int)items_.size()) ? items_[selectedIndex_] : nullptr;
             auto cmp = sortComparator_;
-            std::stable_sort(items_.begin(), items_.end(), [&](const std::shared_ptr<Label>& a, const std::shared_ptr<Label>& b) {
+            const int n = (int)items_.size();
+            std::vector<int> order((size_t)n);
+            for (int i = 0; i < n; ++i) order[(size_t)i] = i;
+            std::stable_sort(order.begin(), order.end(), [&](int ia, int ib) {
+                const auto& a = items_[(size_t)ia];
+                const auto& b = items_[(size_t)ib];
                 std::wstring ta = a ? a->GetText() : L"";
                 std::wstring tb = b ? b->GetText() : L"";
                 if (ascending) return cmp ? cmp(ta, tb) : (ta < tb);
                 return cmp ? cmp(tb, ta) : (ta > tb);
                 });
+            ReorderItems(order);
             selectedIndex_ = -1;
             if (selLabel) for (int i = 0; i < (int)items_.size(); ++i) if (items_[i] == selLabel) { selectedIndex_ = i; break; }
             multiSel_.clear(); checked_.clear();
@@ -726,11 +940,25 @@ namespace ZufyUI {
                     float b = max(3.0f, el ? el->GetBleed() : 3.0f);   // 读元素自身 bleed（阴影/出血不被固定 3px 切掉）
                     return Rect(left, y - b, w, itemHeight_ + b * 2.0f);
                     };
-                        std::shared_ptr<Label> rich = nullptr;
-                if (virtual_) { auto it = richRows_.find(src); if (it != richRows_.end()) rich = it->second; }
-                else if (src < (int)items_.size()) rich = items_[src];
                 Rect rowClip(arrangedRect_.x, arrangedRect_.y,
                     arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f), arrangedRect_.height);
+                if (auto content = ResolveItemContent(src)) {
+                    const Rect contentRect = ComputeItemContentRect(vi);
+                    content->Measure(Size(contentRect.width, contentRect.height));
+                    content->Arrange(contentRect);
+                    content->SetClipRect(rowClip);
+                    if (Window* w = GetWindow()) {
+                        if (content->GetWindow() != w) {
+                            RefreshContentDescendants(content.get());
+                            content->AttachWindowRecursive(w);
+                        }
+                    }
+                    childrenView_.push_back(content.get());
+                    continue;
+                }
+                std::shared_ptr<Label> rich = nullptr;
+                if (virtual_) { auto it = richRows_.find(src); if (it != richRows_.end()) rich = it->second; }
+                else if (src < (int)items_.size()) rich = items_[src];
                 if (rich) { rich->Measure(Size(w, itemHeight_)); rich->Arrange(rowRect(rich.get())); rich->SetClipRect(rowClip); childrenView_.push_back(rich.get()); continue; }
                 int k = vi - first;
                 auto& lb = pool_[k];
@@ -766,6 +994,7 @@ namespace ZufyUI {
                 lb->SetClipRect(rowClip);              // 裁到内容视口（不压滚动条）
                 childrenView_.push_back(lb.get());
             }
+            AppendEditFlyoutAnchor();
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         // 裁剪只给子元素用；向外扩 2px，避免 ListView 自己的描边/阴影被切
@@ -984,6 +1213,7 @@ namespace ZufyUI {
 
         UIElement* HitTest(float x, float y) override {
             if (!visible_) return nullptr;
+            if (UIElement* content = HitTestItemContent(x, y)) return content;
             if (arrangedRect_.Contains(x, y)) {
                 if (showScrollBar_) {
                     float trackX = arrangedRect_.x + arrangedRect_.width - scrollBarWidth_;
@@ -1003,7 +1233,7 @@ namespace ZufyUI {
             MouseLeave.Fire();
         }
         void OnMouseMove(float x, float y) override {
-            auto _rg = RenderGuard();   // 与 render 线程的 GetChildren/EnsureView 串行（避免惰性重建 view_ 的竞态）
+            auto _rg = RenderGuard();   // 与 GetChildren/EnsureView 的绘制读取串行（避免惰性重建 view_ 的竞态）
             int prevHover = hoveredIndex_;
             bool prevScrollHover = isScrollBarHovered_;
             if (isDraggingScroll_) {
@@ -1172,7 +1402,10 @@ namespace ZufyUI {
                 }
                 SyncChecksWithSelection(previousSelection);
                 ItemClicked(idx);
-                if (isDouble) ItemDoubleClicked(idx);
+                if (isDouble) {
+                    ItemDoubleClicked(idx);
+                    if (HasDataEditTrigger(editTriggers_, DataEditTriggers::DoubleClick)) BeginEdit(idx);
+                }
             }
             MouseDown.Fire(x, y);
         }
@@ -1192,6 +1425,7 @@ namespace ZufyUI {
             MouseUp.Fire(x, y);
         }
         bool OnMouseWheel(float deltaX, float deltaY) override {
+            CancelEditForModelChange();
             if (maxScrollY_ > 0) {
                 targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - deltaY * scrollWheelStep_, 0.0f, maxScrollY_);
                 RequestRepaint();
@@ -1201,6 +1435,12 @@ namespace ZufyUI {
         }
         void OnKeyDown(WPARAM key, LPARAM lParam) override {
             auto _rg = RenderGuard();
+            if (!edit_->IsEditing() && key == VK_F2 &&
+                HasDataEditTrigger(editTriggers_, DataEditTriggers::F2) &&
+                BeginEdit(GetSelectedIndex())) return;
+            if (!edit_->IsEditing() && key == VK_RETURN &&
+                HasDataEditTrigger(editTriggers_, DataEditTriggers::Enter) &&
+                BeginEdit(GetSelectedIndex())) return;
             int vc = VisibleCount();
             if (!IsFocusable() || vc == 0) return;
             int cur = GetSelectedVisible();
@@ -1578,6 +1818,8 @@ namespace ZufyUI {
 
         // 虚拟源（纯文本行；不再"一源行一个 Label"）。富项仍可用 AddItemWidget(shared_ptr<Label>)。
         void SetItemCount(int n) {
+            CancelEditForModelChange();
+            DetachAllCustomContents();
             ReleaseRowPool();
             auto _rg = RenderGuard();
             virtual_ = true;
@@ -1650,11 +1892,15 @@ namespace ZufyUI {
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         void NotifyReset(int n = -1) {
+            CancelEditForModelChange();
             for (auto& source : poolSrc_) source = -1;
             if (n >= 0) virtualCount_ = max(0, n);
+            childrenView_.clear();
             asyncCache_.clear();
             asyncLabelCache_.clear();
             virtualLabelText_.clear();
+            for (auto& kv : contentProviderCache_) if (kv.second) kv.second->SetParent(nullptr);
+            contentProviderCache_.clear();
             asyncLoading_ = false;
             if (asyncFlow_) asyncFlow_.Cancel();
             if (asyncLabelFlow_) asyncLabelFlow_.Cancel();
@@ -1662,9 +1908,17 @@ namespace ZufyUI {
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         void NotifyChanged(int first, int count) {
+            CancelEditForModelChange();
             for (auto& source : poolSrc_) source = -1;
             if (count <= 0) return;
-            for (int i = first; i < first + count; ++i) { asyncCache_.erase(i); asyncLabelCache_.erase(i); virtualLabelText_.erase(i); }
+            childrenView_.clear();
+            for (int i = first; i < first + count; ++i) {
+                asyncCache_.erase(i); asyncLabelCache_.erase(i); virtualLabelText_.erase(i);
+                if (auto it = contentProviderCache_.find(i); it != contentProviderCache_.end()) {
+                    if (it->second) it->second->SetParent(nullptr);
+                    contentProviderCache_.erase(it);
+                }
+            }
             asyncLoading_ = false;
             if (asyncFlow_) asyncFlow_.Cancel();
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
@@ -1685,17 +1939,18 @@ namespace ZufyUI {
         }
 
         // 筛选（谓词：源行号）
-        void SetFilter(std::function<bool(int)> pred) { auto _rg = RenderGuard(); filter_ = std::move(pred); viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
-        void ClearFilter() { auto _rg = RenderGuard(); if (!filter_) return; filter_ = nullptr; viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
+        void SetFilter(std::function<bool(int)> pred) { CancelEditForModelChange(); auto _rg = RenderGuard(); filter_ = std::move(pred); viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
+        void ClearFilter() { CancelEditForModelChange(); auto _rg = RenderGuard(); if (!filter_) return; filter_ = nullptr; viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
 
         // 排序（自定义比较器：源行号；稳定）
         void SetViewComparator(std::function<bool(int,int)> cmp) { auto _rg = RenderGuard(); viewCmp_ = std::move(cmp); }
-        void SortView(bool ascending = true) { auto _rg = RenderGuard(); viewSortAsc_ = ascending; viewSortActive_ = (viewCmp_ != nullptr); viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
-        void ClearViewSort() { auto _rg = RenderGuard(); viewCmp_ = nullptr; viewSortActive_ = false; viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
+        void SortView(bool ascending = true) { CancelEditForModelChange(); auto _rg = RenderGuard(); viewSortAsc_ = ascending; viewSortActive_ = (viewCmp_ != nullptr); viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
+        void ClearViewSort() { CancelEditForModelChange(); auto _rg = RenderGuard(); viewCmp_ = nullptr; viewSortActive_ = false; viewDirty_ = true; childrenDirty_ = true; InvalidateLayout(); RequestRepaint(); }
 
         // 选择：SetSelectedIndex/GetSelectedIndex 即源行号；下面是"可见序"便捷入口
         void SetSelectedVisible(int vi) { SetSelectedIndex(SourceOfVisible(vi)); }
         int  GetSelectedVisible() const { return VisibleOfSource(selectedIndex_); }
+        int  GetHoveredIndex() const { return hoveredIndex_; }
 
         // ---- 内部：视图 + 池 ----
         void EnsureView() const {
@@ -1730,6 +1985,158 @@ namespace ZufyUI {
         }
 
     private:
+        void CancelEditForModelChange() {
+            if (edit_ && edit_->IsEditing() && !edit_->IsFinishing()) edit_->Cancel(false);
+        }
+        static void RefreshContentDescendants(UIElement* root) {
+            if (!root) return;
+            root->RefreshChildren();
+            for (UIElement* child : root->GetChildren()) RefreshContentDescendants(child);
+        }
+        static UIElement* HitInteractiveDescendant(UIElement* root, float x, float y) {
+            if (!root || !root->IsVisible() || !root->IsEffectivelyEnabled()) return nullptr;
+            root->RefreshChildren();
+            const auto& children = root->GetChildren();
+            for (auto it = children.rbegin(); it != children.rend(); ++it) {
+                if (UIElement* hit = HitInteractiveDescendant(*it, x, y)) return hit;
+            }
+            UIElement* self = root->HitTest(x, y);
+            return self && root->IsPointerInteractive() ? self : nullptr;
+        }
+        UIElement* HitTestItemContent(float x, float y) {
+            if (!arrangedRect_.Contains(x, y)) return nullptr;
+            const float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
+            if (eff <= 0.0f) return nullptr;
+            const int vi = (int)(LocalToContentY(y) / eff);
+            if (vi < 0 || vi >= VisibleCount()) return nullptr;
+            const int src = SourceOfVisible(vi);
+            if (src < 0 || IsItemDisabled(src)) return nullptr;
+            std::shared_ptr<UIElement> content = ResolveItemContent(src);
+            return content ? HitInteractiveDescendant(content.get(), x, y) : nullptr;
+        }
+        void SyncContentHover() {
+            Window* w = GetWindow();
+            UIElement* hovered = w ? w->GetHoveredElement() : nullptr;
+            if (!hovered) {
+                if (hoveredIndex_ >= 0 && hoveredIndex_ < GetItemCount() &&
+                    ResolveItemContent(hoveredIndex_)) {
+                    hoveredIndex_ = -1;
+                    RequestRepaint();
+                }
+                return;
+            }
+            for (UIElement* p = hovered; p; p = p->GetParent()) {
+                if (p->GetParent() != this) continue;
+                const int row = ContentRowOf(p);
+                if (row >= 0 && row != hoveredIndex_) {
+                    hoveredIndex_ = row;
+                    RequestRepaint();
+                }
+                return;
+            }
+        }
+        Rect ComputeItemContentRect(int vi) const {
+            const float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
+            const float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
+            float left = arrangedRect_.x + (buttonMode_ ? 4.0f : 0.0f) +
+                (itemsCheckable_ ? 21.0f : 0.0f) + itemContentPadding_.left;
+            float right = arrangedRect_.x + viewportWidth - (buttonMode_ ? 4.0f : 0.0f) -
+                itemContentPadding_.right;
+            float top = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_) +
+                (buttonMode_ ? buttonSpacing_ * 0.5f : 0.0f) + itemContentPadding_.top;
+            float bottom = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_) + itemHeight_ -
+                (buttonMode_ ? buttonSpacing_ * 0.5f : 0.0f) - itemContentPadding_.bottom;
+            return Rect(left, top, max(0.0f, right - left), max(0.0f, bottom - top));
+        }
+        int ContentRowOf(const UIElement* content) const {
+            if (!content) return -1;
+            for (int i = 0; i < (int)customContents_.size(); ++i)
+                if (customContents_[(size_t)i].get() == content) return i;
+            for (const auto& kv : virtualContents_)
+                if (kv.second.get() == content) return kv.first;
+            for (const auto& kv : contentProviderCache_)
+                if (kv.second.get() == content) return kv.first;
+            return -1;
+        }
+        std::shared_ptr<UIElement> ResolveItemContent(int row) {
+            if (row < 0 || row >= GetItemCount()) return nullptr;
+            if (virtual_) {
+                if (auto it = virtualContents_.find(row); it != virtualContents_.end()) return it->second;
+                if (auto it = contentProviderCache_.find(row); it != contentProviderCache_.end()) return it->second;
+                if (itemContentProvider_) {
+                    std::shared_ptr<UIElement> content;
+                    try { content = itemContentProvider_(row); } catch (...) { content.reset(); }
+                    if (content) {
+                        const int owner = ContentRowOf(content.get());
+                        if (owner >= 0 && owner != row) return nullptr;
+                        if (content->GetParent() && content->GetParent() != this) return nullptr;
+                        content->SetParent(this);
+                        contentProviderCache_[row] = content;
+                    }
+                    return content;
+                }
+                return nullptr;
+            }
+            return row < (int)customContents_.size() ? customContents_[(size_t)row] : nullptr;
+        }
+        void DetachAllCustomContents() {
+            for (auto& content : customContents_) if (content) content->SetParent(nullptr);
+            for (auto& kv : virtualContents_) if (kv.second) kv.second->SetParent(nullptr);
+            for (auto& kv : contentProviderCache_) if (kv.second) kv.second->SetParent(nullptr);
+            customContents_.clear();
+            virtualContents_.clear();
+            contentProviderCache_.clear();
+            itemContentProvider_ = nullptr;
+        }
+        void ReorderItems(const std::vector<int>& order) {
+            std::vector<std::shared_ptr<Label>> newItems;
+            std::vector<std::shared_ptr<UIElement>> newContents;
+            newItems.reserve(order.size());
+            newContents.reserve(order.size());
+            for (int index : order) {
+                newItems.push_back(items_[(size_t)index]);
+                newContents.push_back(index < (int)customContents_.size()
+                    ? customContents_[(size_t)index] : nullptr);
+            }
+            items_ = std::move(newItems);
+            customContents_ = std::move(newContents);
+        }
+
+        bool ComputeEditAnchorRect(int row, Rect& bounds, Rect& clip) const {
+            const int vi = VisibleOfSource(row);
+            if (vi < 0) return false;
+            const float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
+            if (eff <= 0.0f) return false;
+            const float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
+            float left = arrangedRect_.x;
+            float right = arrangedRect_.x + viewportWidth;
+            float top = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_);
+            float bottom = top + itemHeight_;
+            if (buttonMode_) {
+                left += 4.0f; right -= 4.0f;
+                top += buttonSpacing_ * 0.5f; bottom -= buttonSpacing_ * 0.5f;
+            }
+            bounds = Rect(left, top, max(0.0f, right - left), max(0.0f, bottom - top));
+            clip = Rect(arrangedRect_.x, arrangedRect_.y, max(0.0f, viewportWidth), arrangedRect_.height);
+            return bounds.width > 0.5f && bounds.height > 0.5f;
+        }
+        void AppendEditFlyoutAnchor() {
+            if (!edit_ || !edit_->IsEditing()) return;
+            Rect bounds, clip;
+            if (!ComputeEditAnchorRect(edit_->Request().row, bounds, clip)) return;
+            if (edit_->ArrangeAnchor(bounds, clip))
+                if (UIElement* anchor = edit_->Anchor()) childrenView_.push_back(anchor);
+        }
+
+        std::shared_ptr<DataEditController> edit_;
+        DataEditorSpec editSpec_;
+        DataEditTriggers editTriggers_ = DataEditTriggers::Default;
+        Connection contentHoverConnection_;
+        std::vector<std::shared_ptr<UIElement>> customContents_;
+        std::unordered_map<int, std::shared_ptr<UIElement>> virtualContents_;
+        std::unordered_map<int, std::shared_ptr<UIElement>> contentProviderCache_;
+        ItemContentProvider itemContentProvider_;
+        Thickness itemContentPadding_{ 8.0f, 4.0f, 8.0f, 4.0f };
         std::vector<std::shared_ptr<Label>> items_;   // 源：简单模式/富项整行（虚拟模式为空）
         bool virtual_ = false;                        // true = 源文本在 vtext_
         std::vector<std::wstring> vtext_;

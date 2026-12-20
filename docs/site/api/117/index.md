@@ -1,13 +1,23 @@
 ###block_green_start
 **推荐**
 
-- 把 VectorGeometry 当作可缩放矢量图片资源：解析 SVG path data、归一化坐标，再查询几何/长度。
+- MarkdownView 用标准 setter 更新文本；节点图通过 padding/alignment API 调文字而不改绘制内部。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 它不承载界面结构或控件逻辑；不要把路径数据当成声明式 UI 描述。
+- 行内代码目前是语义分色；真实嵌入只读控件仍是延后项，不要宣称支持复制框。
 ###block_orange_end
 
-- `ZufyUIVector.h` 提供 SVG path data 解析、归一化路径、几何组合和长度查询，是图片资源而非 UI 树。
+- `MarkdownView` 解析常见行内/块级语法与围栏代码；`DiagramCanvas` 开放节点文字边距和对齐 API。
+
+```cpp
+class DiagramCanvas : public UIElement {
+public:
+    void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
+    void SetNodeTextAlignment(Label::HAlign); Label::HAlign GetNodeTextAlignment() const;
+    int AddNode(std::wstring title, float x, float y);
+    bool Link(int from, int to); bool Selected(int index) const;
+};
+```

@@ -11,6 +11,10 @@ struct SignalProbe : Label {
     void Add(int v) { total += v; }
 };
 
+static bool ErrorLogContains(const wchar_t* needle) {
+    return detail::DumpErrors().find(needle) != std::wstring::npos;
+}
+
 static void test_signal_lifetime() {
     std::printf("信号生命周期 / ConnectWeak\n");
 
@@ -233,11 +237,134 @@ static void test_signal_threading() {
     }
 }
 
+static void test_signal_cross_thread_exception_boundaries() {
+    std::printf("信号跨线程异常边界\n");
+    detail::InitializeUIThread();
+
+    {
+        detail::ClearErrors();
+        ZSignal<> sig;
+        std::atomic<bool> entered{ false };
+        auto conn = sig.connect([&]() {
+            entered.store(true);
+            throw std::runtime_error("new thread slot");
+        }, ConnectionThread::NewThread);
+
+        bool escaped = false;
+        try { sig.Fire(); }
+        catch (...) { escaped = true; }
+        CHECK(!escaped);
+        CHECK(PumpUntil([&]() {
+            return entered.load() && ErrorLogContains(L"NewThread slot threw");
+        }, 3000));
+        conn.disconnect();
+    }
+
+    {
+        detail::ClearErrors();
+        ZSignal<> sig;
+        int after = 0;
+        auto throwing = sig.connect([]() {
+            throw std::runtime_error("ui thread slot");
+        }, ConnectionThread::UIThread);
+        auto following = sig.connect([&]() { ++after; }, ConnectionThread::UIThread);
+
+        bool escaped = false;
+        try { sig.Fire(); }
+        catch (...) { escaped = true; }
+        CHECK(!escaped);
+        CHECK(after == 1);   // each guarded UI task is isolated; later slots still run
+        CHECK(ErrorLogContains(L"[E] UIThread"));
+        throwing.disconnect();
+        following.disconnect();
+    }
+
+    {
+        detail::ClearErrors();
+        ZSignal<> sig;
+        std::atomic<bool> entered{ false };
+        auto conn = sig.connect([&]() {
+            entered.store(true);
+            throw std::runtime_error("queued UI slot");
+        }, ConnectionThread::UIThread);
+
+        std::thread worker([&]() { sig.Fire(); });
+        worker.join();
+        CHECK(PumpUntil([&]() {
+            return entered.load() && ErrorLogContains(L"[E] UIThread");
+        }, 3000));
+        conn.disconnect();
+    }
+
+    {
+        detail::ClearErrors();
+        CHECK(detail::QueueToUIThread([]() {
+            throw std::runtime_error("generic dispatcher task");
+        }));
+        CHECK(PumpUntil([&]() {
+            return ErrorLogContains(L"UI task threw");
+        }, 3000));
+    }
+}
+
+static void test_message_loop_error_boundaries() {
+    std::printf("消息循环 GetMessage 错误 / WM_QUIT\n");
+    detail::InitializeUIThread();
+    const auto savedProbe = detail::GetMessageLoopTestProbe();
+    auto& probe = detail::GetMessageLoopTestProbe();
+
+    {
+        Window modal;
+        CHECK(modal.Create(180, 110, L"message-loop-quit-probe"));
+        CHECK(PostThreadMessageW(GetCurrentThreadId(), WM_QUIT, 37, 0));
+        CHECK(modal.RunModal(&modal) == 0);
+        bool sawQuit = false;
+        WPARAM quitCode = 0;
+        MSG queued{};
+        while (PeekMessageW(&queued, nullptr, 0, 0, PM_REMOVE)) {
+            if (queued.message == WM_QUIT) {
+                sawQuit = true;
+                quitCode = queued.wParam;
+                break;
+            }
+            TranslateMessage(&queued);
+            DispatchMessageW(&queued);
+        }
+        CHECK(sawQuit);
+        CHECK(quitCode == 37);
+    }
+
+    {
+        detail::ClearErrors();
+        probe = { true, ERROR_ACCESS_DENIED, 0 };
+        const int result = detail::AppCore::Instance().Run();
+        CHECK(result == -1);
+        CHECK(probe.calls == 1);
+        CHECK(ErrorLogContains(L"GetMessage failed in AppCore::Run"));
+    }
+    probe = savedProbe;
+
+    {
+        Window modal;
+        CHECK(modal.Create(180, 110, L"message-loop-error-probe"));
+        detail::ClearErrors();
+        probe = { true, ERROR_INVALID_WINDOW_HANDLE, 0 };
+        const int result = modal.RunModal(&modal);
+        CHECK(result == -1);
+        CHECK(probe.calls == 1);
+        CHECK(ErrorLogContains(L"GetMessage failed in RunModal"));
+    }
+    probe = savedProbe;
+    detail::InitializeUIThread();
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "signals-lifetime", test_signal_lifetime },
         { "signals-reentrancy", test_signal_reentrancy_and_exception },
         { "signals-threading", test_signal_threading },
+        { "signals-cross-thread-exceptions", test_signal_cross_thread_exception_boundaries },
+        { "message-loop-errors", test_message_loop_error_boundaries },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "signals");
 }

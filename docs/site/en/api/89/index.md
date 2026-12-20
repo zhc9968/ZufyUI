@@ -1,20 +1,12 @@
-###block_green_start
-**Recommended**
+> Header `ZufyUICharts.h`. `ChartBase` centralizes plot geometry, "nice" ticks, category axis, grid, legend, palette, internal scrollbars, sticky axes, hover/hit, Ctrl-zoom, drag-pan, entrance animation; `BarChart`/`LineChart` implement only `DrawData`.
 
-- Populate series/data first, then configure value axis, grid, legend and labels; animation only affects visual progress.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- Live value updates should not replay entry animation; set explicit min/max to prevent axis jumping.
-###block_orange_end
-
+Minimal example:
 ```cpp
-enum class Orientation { Vertical, Horizontal };   // Horizontal implemented v1.18.0
-enum class StackMode { Grouped, Stacked, PercentStacked, Overlapped };
-void SetOrientation(Orientation);  void SetStackMode(StackMode);
-void SetBarGap(float);  void SetStackBarRatio(float);  void SetGroupGap(float);
-void SetCornerRadius(float);  void SetBarOutline(float w, Color=...);
-void SetBarColor(int s, int c, Color);  void SetSelectedCategory(int c);
+#include "ZufyUICharts.h"
+auto chart = std::make_shared<BarChart>();
+chart->AddSeries(L"Sales");
+chart->AddCategory(L"Q1"); chart->AddCategory(L"Q2"); chart->AddCategory(L"Q3");
+chart->SetSeriesValues(0, { 12.0, 30.0, 22.0 });
+chart->SetWidth(420); chart->SetHeight(260);   // size comes from the chart itself — set it or give a layout weight
+root->AddChild(chart);
 ```

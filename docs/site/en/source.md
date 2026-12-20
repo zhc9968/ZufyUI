@@ -175,9 +175,8 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 ### Data views
 
-- **ListView**: viewport virtualization + Label pooling; `SelectionMode` (Single / Extended / Multi / None) and a multi-selection signal; checkboxes; rich items via `AddItemWidget`; hide/filter/sort (source index vs visible order); `ScrollToItem`; empty-state text; row/item tooltips; double-click signal.
-- **TableView**: multiple columns, header (visibility/height/colours), cell colours and rich cells, checkboxes, row height/column width, scrolling; cell double-click signal.
-- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal; `SetButtonMode(true)` switches to a single-column rounded-button tree with no header, grid or outer border for navigation surfaces such as NavigationView.
+- **ListView**: viewport virtualization + Label pooling; `SelectionMode` and multi-selection; checkboxes; **arbitrary `UIElement` row content, including button mode, lazy content providers, interactive hit routing and row-hover linkage**; hide/filter/sort; `ScrollToItem`; empty state; tooltips.
+- **TableView / DataGrid / TreeView**: columns/headers/row heights/column widths/scrolling plus unified independent **Flyout editing** (double-click / F2 / configured Enter). Built-in Text/Number/Choice/Boolean panels and fully custom Flyout content/flyout configuration are available; invalid input keeps the Flyout and shows an error, and caller commit callbacks own data writes with no bindings or ViewModel.
 
 ### Charts
 
@@ -241,7 +240,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - `Ref<T>`: `with / on / add / apply`; `Make / Wrap / Col / Row / Grid`; `Cell(row,col,...)`.
 - All short factories use a `Z` prefix (`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` ...), so they no longer collide with class names; SFINAE-gated sugar for size/weights/colours/spacing/alignment/data views/menus.
 - `dsl::ZApp()` / `WindowApp`: fluent configuration, `hidden`, window signals, automatic `Show()`, `run()`.
-- `src/tests/modules/`: eight independent test executables split by core layout, async, controls, style/safety, signals, Flyout, input controls and professional drawing. They share `test_pch.h`, compile only their own `.cpp` after the PCH is cached, run in parallel and keep separate logs. The current x64/x86 Release/Debug matrix executes 16,468 checks per configuration; no visible windows are shown (UIThread and window-platform tests use hidden windows).
+- `src/tests/modules/`: nine independent test executables split by core layout, async, controls, style/safety, signals, Flyout, input controls, data editing and professional drawing. They share `test_pch.h`, compile only their own `.cpp` after the PCH is cached, run in parallel and keep separate logs. The current count is 16,586 checks (including Flyout data editing, arbitrary ListView content, cross-thread exception boundaries and message-loop fault injection); no visible windows are shown (UIThread and window-platform tests use hidden windows).
 
 ### Engineering, tools & demo
 
@@ -309,9 +308,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.2.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
 - **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.
 - **2.1.1**: engineering and stability release. Public headers moved to `src/include/`; the repository is organized around `src/`, `build/`, `docs/`, `tools/` and the ignored `temp/` cache; demo/debugger/objects/test EXEs/PDBs/logs/results have separate folders; 39 suites split into eight module test EXEs with a shared PCH, incremental cache, parallel execution and per-module logs; fixed `SetData` ownership boundaries (referencing commit `dbd351c` from the **whrct22（gitee）** community fork), executable-local dumps, the repository quality gate and CI.
@@ -398,12 +398,12 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 | `src/include/ZufyUI/core/` | Foundation types, signals, style bridge, UIElement, layouts, PageHost, menus, Window and Application; `WindowAccessibility.inl` is the core-owned UIA/debug continuation included by `Window.h`. | Yes |
 | `src/include/ZufyUI/style/`, `platform/`, `drawing/` | Style; drag/drop, input and native HWND hosting; images, vectors and DrawSurface (`Drawing` contains low-level images/vectors; `Draw.h` belongs to `Controls` because it depends on controls + input). | Yes |
 | `src/include/ZufyUI/controls/` | Twelve control-family headers: WidgetBase, basics, combo/toggle, input/scrolling, navigation/split, drawer/text/settings, menu panels, flyouts, feedback, date/time, extra forms and icons. | Yes |
-| `src/include/ZufyUI/data/`, `charts/` | ViewCore, ListView, TableView, TreeView, DataGrid and Charts. | Yes |
+| `src/include/ZufyUI/data/`, `charts/` | DataEditing, ViewCore, ListView, TableView, TreeView, DataGrid and Charts. | Yes |
 | `src/include/ZufyUI/services/`, `professional/`, `dsl/` | Window tools/title bars/dialogs, professional controls and the imperative DSL. | Yes |
 | `src/include/ZufyUI/modules/` | Optional C++20 named-module interfaces (`ZufyUI.Core/Widgets/Data/Professional.ixx`) and the `ModuleData.h` header-unit umbrella; the default header-only build does not depend on it. | Yes |
 | `src/demo/` | Gallery demo `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
 | `src/tests/` | Shared test infrastructure (`test_pch.h/cpp`, `test_harness.h`) plus CMake and named-module smoke sources. | Yes |
-| `src/tests/modules/` | Eight full self-test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls and professional. | Yes |
+| `src/tests/modules/` | Nine full self-test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls, data-editing and professional. | Yes |
 | `src/tests/multi_tu/` | Five independent TUs (core/controls/data/professional/main) that include only focused module headers before linking, proving ODR, inline state and dependency closure. | Yes |
 | `src/tests/benchmarks/` | Clean-compile probes for focused Core versus aggregate Widgets; used only by `benchmark_build.ps1`. | Yes |
 | `src/ZufyUIDebugger/` | Out-of-process debugger project and source (UIA + debug channel). | Yes |
@@ -421,7 +421,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 | `build/debugger/<platform>/<config>/` | `ZufyUIDebugger.exe` and its Debug PDB. | No |
 | `build/obj/<project>/<platform>/<config>/` | MSBuild intermediates (`.obj`, `.tlog`, `.pch`, …). | No |
 | `build/cmake/` | CMake configure/build trees, `bin/<config>/` smoke executables, optional C++20 module IFC/OBJ caches and compile benchmark `benchmarks/latest.json`. | No |
-| `build/tests/bin/<platform>/<config>/` | Eight independent module test EXEs (32 files across four configurations). | No |
+| `build/tests/bin/<platform>/<config>/` | Nine independent module test EXEs (36 files across four configurations). | No |
 | `build/tests/symbols/<platform>/<config>/` | Debug PDBs for test modules, separated from executables. | No |
 | `build/tests/logs/<platform>/<config>/<run-id>/` | Per-run, per-module stdout/stderr and `compile/` compiler logs. | No |
 | `build/tests/results/<platform>/<config>/` | Per-run `summary.txt`, `latest.txt` and `latest-log.txt`. | No |
@@ -456,7 +456,7 @@ CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Ch
 | `tools/build.ps1` | One-shot entry point: BOM guard → build Demo → build ZufyUIDebugger → run tests. Supports `-Configuration Release/Debug`, `-Platform x64/x86`, `-SkipDebugger`, `-SkipTests` and `-ForceTestRebuild`. |
 | `tools/run_tests.ps1` | Multi-module test builder/runner: shared PCH cache, per-module incremental builds, parallel execution, failure isolation and preserved logs/results. Supports `-Suite`, `-ListSuites`, `-BuildOnly`, `-ForceRebuild`, `-MaxParallel` and `-BuildParallel`. |
 | `tools/check_repo.ps1` | Pre-commit/release quality gate: API zh/en code-block parity, BOM, folder layout, `build/` hygiene, pure-ASCII/PowerShell syntax, Python syntax, diff whitespace and `docs/site` internal links. Use `-SkipDocs` for a fast pass. |
-| `tools/check_modules.py` | Statically validates layers, include targets, upward edges and cycles across 44 module headers/continuation units, plus optional `.ixx` declarations; invoked by `check_repo.ps1`. |
+| `tools/check_modules.py` | Statically validates layers, include targets, upward edges and cycles across 45 module headers/continuation units, plus optional `.ixx` declarations; invoked by `check_repo.ps1`. |
 | `tools/clean_build.ps1` | Safely clears `build/` (and `temp/` with `-IncludeTemp`): verifies no process holds outputs and every removal stays within the target directory. |
 | `tools/ensure_bom.ps1` | Adds a UTF-8 BOM to C++/PowerShell sources that contain non-ASCII and lack one; `-Check` is read-only and `-Root` overrides the repository root. |
 | `tools/configure_dumps.ps1` | From an elevated PowerShell, points WER `LocalDumps\ZufyUI.exe` at `build/demo/<platform>/<config>/SystemDump/` while preserving DumpCount/DumpType; non-elevated runs print the target and exit 2. |
@@ -511,7 +511,22 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.2.0** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.0** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-20 — user-editable data controls, custom Flyout content and arbitrary ListView content (v2.3.0)
+- **Data-control Flyout editing**: added the shared imperative `DataEditing.h` layer. ListView / TableView / DataGrid / TreeView open an independent Flyout on double-click, F2 or configured Enter; the library owns anchoring, lifetime, validation, errors, commit/cancel and default Text/Number/Choice/Boolean panels without mutating caller data.
+- **Fully custom editor content**: `SetEditorFactory` receives `DataEditRequest` and `DataEditActions` and returns arbitrary `UIElement` content plus optional read-value/error/focus callbacks; `SetEditorFlyout` configures placement, size, arrow, shadow, dragging, Pin and background. A rejected validation/commit keeps the Flyout open and shows the message.
+- **DataGrid compatibility**: `SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `ValidateCell`, `Undo` and `Redo` remain compatible. Editing rules follow source columns across reorder, and source/structural changes cancel stale sessions.
+- **Arbitrary ListView content**: added `AddItemContent` / `SetItemContent` / `ClearItemContent`, lazy `SetItemContentProvider`, `SetItemContentPadding` and `GetItemContent`. Any `UIElement` layout may be placed in a row; button mode keeps ListView-owned inset rounded hover/selection backgrounds and indicator, arranges custom content inside the button's real content rect and clips it to the viewport.
+- **Interactive content**: focusable controls (or custom `IsPointerInteractive()` overrides) receive clicks while empty space selects the row; nested hover updates the owning row through HoverTick. Move/swap/sort carry row content with the row, disabled rows block interaction, provider creates/caches only touched visible rows, `NotifyChanged` / `NotifyReset` invalidate cached content by range, and removal detaches but does not destroy caller-held `shared_ptr`s.
+- **Demo and API docs**: the data page now demonstrates editable DataGrid/TreeView and button-mode arbitrary ListView content; bilingual API chapters were added for arbitrary ListView content and Flyout data editing.
+- **Single render model**: removed the inactive `RenderHost`, wake/liveness tokens and `RenderOnThread` remnants left in `Window.h` after v1.27.1. UI-thread layout, animation, drawing and presentation are now the only supported path. `OnPaint` holds `renderLock_` like `RenderNowSync`, and `uiAnimating_` is published at the end of each frame so the timer and present-driven continuation cannot double-submit animation frames.
+- **Message-loop hardening**: `AppCore::Run` and `Window::RunModal` dispatch only while `GetMessage > 0`; on `-1` they capture `GetLastError()`, write a `MessageLoop` error and return `-1`. `RunModal` reposts a consumed `WM_QUIT` for the outer loop. The demo out-of-process loop follows the same contract.
+- **Exception barriers**: `ZSignal` `NewThread` slots, synchronous `UIThread` calls and `WM_UI_TASK` delivery now pass through `detail::InvokeGuarded`; C++ exceptions are logged via `RecordError()` under `Signal` / `UIThread` and cannot escape a detached thread or `WndProc`. Synchronous `CurrentThread` slots retain exception propagation. Existing `RunAsync` task/callback boundaries remain in place.
+- **Regression tests**: the new `test_data_editing` module covers real double-click/F2, validation failure, Apply/Cancel/external close, fully custom content, Flyout configuration, List/Tree/DataGrid editing, arbitrary button-mode content clicks, row hover, disabled rows, move, lazy provider and reset; `test_signals` retains the 20 message-loop/cross-thread exception assertions. Final matrix results appear at the end of this version entry.
+- **Flyout synchronous-close hover lifetime**: fixed the UAF where clicking Apply committed and cleared Flyout content while only the top-level element was unregistered; a nested button remained in `Window::currentHovered_` and `OnMouseUp` returned to `UpdateHover` with freed memory. `UIElement::SetParent` now recursively unregisters focus/hover/press/capture pointers for the whole subtree before clearing `windowId_`; `SetRootLayout` uses the same path, and `OnMouseUp` only dispatches a captured element if it is still registered. Added nested `ClearChildren`, root-replacement and synchronous-destruction regressions plus a real `WM_TIMER(id=1) → HoverTick` arbitrary-row hover check.
+- **Optional C++20 named-module link compatibility**: MSVC 14.52 header-unit imports clone the destructible `thread_local` inside `Flyout::Active()` into the importing module TU and emit a C++-mangled `__tlregdtor` reference that does not match the C CRT symbol. The official library supports one UI thread, so the active Flyout stack is now process-wide UI state; `module_smoke` also fires `ZSignal::Fire` to verify imported-module link and runtime behavior.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,595 self-test assertions with 0 failures** across nine modules (66,380 total across four configurations); `test_data_editing` runs 100 checks and `test_controls` 242. Static gates confirmed 17 public facades, 45 module headers/continuations, an acyclic six-layer graph and bilingual API code-block parity. All three CMake smokes (Core/Data/All), multi-TU x64 Release/Debug plus x86 Release, and C++20 named modules x64 Release/Debug plus x86 Release passed. x64 Release build benchmark: 818 ms warm test-cache preparation, 9.56 s PCH-backed single-module compile, 10.77 s clean Core probe and 16.41 s aggregate Widgets probe (34.4% lower focused-include compile time).
 
 ### 2026-12-20 — Modular source layering, CMake and optional C++20 modules (v2.2.0)
 - **Community reference and thanks**: the v2.2.0 direction of splitting monoliths by responsibility, keeping public aggregate entry points and evaluating optional C++20 modules was informed by the modularization work in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition copied no community code and imported none of its declarative UI, StyleManager, ViewModel or responsive-layout route; it manually split, reviewed and verified the official aggregate sources instead. Thank you, whrct22（gitee）, for sharing the engineering direction.
@@ -782,7 +797,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.2.0`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.0`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1234,7 +1249,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.2.0**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.0**.
 
 ---
 
@@ -1459,8 +1474,8 @@ struct Size { float width, height; Size(float w=0, float h=0); };
 enum class ConnectionThread { CurrentThread, NewThread, UIThread };
 ```
 - `CurrentThread` (default): slot runs synchronously on the firing thread.
-- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead.
-- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction.
+- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead. C++ exceptions from the slot are caught at the boundary and recorded in the error log instead of terminating the process.
+- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction. Both same-thread synchronous dispatch and `WM_UI_TASK` delivery have an exception boundary: slot failures are logged under `UIThread` and never cross `WndProc`.
 
 ###block_red_start
 **Pitfall**
@@ -1538,7 +1553,8 @@ template<typename... TArgs> class ZSignal {
 
 - `Fire` iterates a **snapshot**, so a slot may safely `disconnect`; re-firing the same signal inside a slot goes through the "reentrant" path (local copy) — avoid deep recursion there.
 - `Fire` concurrent with `ZSignal` destruction is UB; fire and destroy a signal on the same thread.
-- an exception thrown by a slot propagates out of `Fire`; later slots do not run. Avoid throwing from signal slots.
+- A `CurrentThread` slot still runs synchronously on the caller's thread; its exception propagates out of `Fire` and later slots do not run. Do not rely on it to terminate the process outside the UI event loop.
+- `NewThread` / `UIThread` are cross-thread boundaries: C++ exceptions are caught and sent to `RecordError()` (visible through debug command 13) without terminating the process. This does not catch structured exceptions such as access violations.
 ###block_red_end
 
 - **`Version`**: `v1.18.0` adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since `v1.24.0`.
@@ -3301,6 +3317,42 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 
 ---
 
+# ListView arbitrary content (v2.3.0)
+
+Each ListView row can host any unparented `UIElement` in addition to the normal text `Label`. Button mode, rounded hover/selection backgrounds, the indicator and the built-in checkbox remain owned by ListView; custom content is arranged inside the button's real inner content rect.
+
+```cpp
+using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
+bool SetItemContent(int row, std::shared_ptr<UIElement> content);
+bool ClearItemContent(int row);
+bool SetItemContentProvider(int count, ItemContentProvider provider);
+void SetItemContentPadding(const Thickness& padding);
+const Thickness& GetItemContentPadding() const;
+std::shared_ptr<UIElement> GetItemContent(int row) const;
+int GetHoveredIndex() const;
+```
+
+###block_green_start
+**Recommended**
+
+- Use `AddItemContent` / `SetItemContent` for fixed rows; use `SetItemContentProvider` for large lists so content is created only when a row first becomes visible.
+- Interactive children such as buttons, inputs and checkboxes should implement `IsFocusable()` (or override `IsPointerInteractive()`); interactive clicks are consumed by the child, while clicking empty space in the row still selects the row.
+- The caller owns data refreshes: after provider content changes call `NotifyChanged(first, count)`, or `NotifyReset()` for a full reload.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- One `UIElement` cannot be bound to multiple rows; call `ClearItemContent` or replace the old row before reusing it.
+- `MoveItem` / swaps / sorting move row content together with normal text; `RemoveItem` / `Clear` detach custom content but never destroy a `shared_ptr` still held by the caller.
+- Virtual provider content is cached and owned by ListView; `NotifyChanged` invalidates that range and detaches it, recreating content through the provider when it becomes visible again.
+###block_orange_end
+
+- **`Version`**: `v2.3.0` adds arbitrary content, lazy providers, unified button-mode content bounds and interactive routing.
+
+---
+
 # TableView
 
 ###block_green_start
@@ -3435,6 +3487,60 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`Version`**: `BeginUpdate`/`SetNodeText`/tooltip + concurrency `v1.15.0`; first-column ellipsis fix `v1.16.0`; `Get/SetScrollOffsetY` + `ScrollToNode` + `bgColor` `v1.17.0`; `SetStretchLastColumn` last-column fill `v1.27.2`.
 - **v1.27.2 column fill**: `SetStretchLastColumn(true)` (default) gives the remaining width to the last column when total content is narrower than the viewport, preventing single-column Chinese labels from being truncated to `...` by the 40px minimum width; `SetStretchLastColumn(false)` restores fixed widths.
+
+---
+
+# Data-control Flyout editing (v2.3.0)
+
+ListView, TableView, DataGrid and TreeView use an **independent Flyout** for user editing instead of embedding an editor inside a cell. Double-click, F2 or configured Enter opens the Flyout anchored to the target row/cell/node. The library never mutates caller data; the commit callback writes it back.
+
+```cpp
+enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
+enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
+struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
+struct DataEditorSession {
+    std::shared_ptr<UIElement> content;
+    std::shared_ptr<UIElement> focusTarget;
+    std::function<std::wstring()> readValue;
+    std::function<void(const std::wstring&)> setError;
+    std::function<void()> activate;
+    bool allowEmptyRead = false;
+};
+using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
+using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditFlyoutFactory = std::function<void(Flyout&)>;
+// Shared by ListView / TableView / DataGrid / TreeView:
+void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
+void SetEditorFactory(DataEditorFactory factory);
+void SetEditValidator(DataEditValidator validator);
+void SetEditCommitter(DataEditCommitter committer);
+void SetEditorFlyout(DataEditFlyoutFactory factory);
+void SetEditTriggers(DataEditTriggers triggers);
+bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
+bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
+const std::wstring& GetEditError() const;
+```
+
+###block_green_start
+**Recommended**
+
+- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. When only the body matters, use `SetEditorFactory`.
+- The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
+- To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The `content` returned by `DataEditorFactory` must be newly created and have no parent/window; the library adopts it as Flyout content and releases it on close.
+- If `DataEditValidator` / `DataEditCommitter` returns `DataEditResult::Reject(message)`, the Flyout stays open and shows the error; only acceptance closes it and fires `EditCommitted`.
+- Esc, outside click or `CancelEdit()` cancels and fires `EditCanceled` without calling the committer. Scrolling ordinary List/Table views cancels editing; DataGrid structural/source changes also cancel it.
+- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
+###block_orange_end
+
+- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks.
 
 ---
 
@@ -4803,6 +4909,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 > Only the changes that affect your code are listed.
 
+- **v2.3.0**: user editing for data controls uses an independent Flyout (double-click / F2 / configured Enter) with built-in Text/Number/Choice/Boolean content or fully custom content/Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hits. Also bundles render-thread cleanup, message-loop error handling and cross-thread exception boundaries.
 - **v2.2.0**: refactor-only modularization release; adds no business control and changes no public API or default Fluent appearance. Implementations move under `src/include/ZufyUI/<module>/` while legacy aggregate headers stay compatible; adds CMake `ZufyUI::*` targets, optional C++20 named modules, a five-TU link test, dependency checks and compile benchmarks. Focused consumers include only the module headers they use.
 - **v2.1.2**: documentation-navigation-only release; engineering folders and every script are documented on a standalone Engineering page alongside README and Changelog. No API or runtime behavior change.
 - **v2.1.1**: engineering and stability release. Public headers moved to `src/include/` (add it to the include path); `src/tests/` is split into shared PCH/harness plus eight module test EXEs, with `tools/run_tests.ps1` supporting incremental cache, parallel execution and separate logs; `src`, `build/{demo,debugger,obj,tests}` and `temp/test-cache` are separated. The `IDataObject::SetData` boundary fix that releases `STGMEDIUM` on failing paths when `fRelease=TRUE` references commit `dbd351c` from the **whrct22（gitee）** community fork (<https://gitee.com/whrct22/ZufyUI>); public API signatures and behavior remain compatible.
@@ -4848,7 +4955,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.2.0`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.0`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

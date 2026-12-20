@@ -1,21 +1,12 @@
-###block_green_start
-**推荐**
-
-- 始终调用真实 Windows Shell 文件/颜色对话框，并把 owner、过滤器、文件夹、多选策略交给调用方。
-###block_green_end
-
-###block_orange_start
-**警告**
-
-- 取消返回空 optional，不代表错误；调用方要区分取消、无选择和路径校验失败。
-###block_orange_end
-
 ```cpp
-struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
-struct FileDialogOptions {
-    std::wstring title, initialDir, defaultFileName, defaultExtension;
-    std::vector<FileFilter> filters; int filterIndex = 1;
-    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
-};
+class Image { int Width() const; int Height() const; bool IsNull() const; ... };
+static std::shared_ptr<Image> Image::FromHBITMAP(HBITMAP, bool premultipliedAlpha = true);   // 从文件/资源/HICON/流加载
+class ImageDeviceCache { /* 按渲染目标缓存的设备位图 */ };
 ```
-- 基于 `IFileDialog`/`ChooseColor`；`forceFilesystem=true` 强制文件系统路径（否则可能返回虚拟项）。
+- 设备丢失时（`UIZSignals::DeviceReset`）应释放与渲染目标绑定的位图缓存。
+- `Image::FromHBITMAP(hbmp, premultipliedAlpha = true)` 默认按 **HBITMAP 的 alpha 通道处理**；Shell 图标或 GDI+ 生成的 alpha 位图可传 `false`；32bpp 无 alpha 的位图按不透明处理。
+
+###block_red_start
+**易错**
+
+###block_red_end

@@ -1096,7 +1096,7 @@ namespace ZufyUI {
         ZSignal<> BalloonTimeout;
 
     private:
-        static constexpr UINT kCallbackMsg = WM_APP + 0x400;   // 远离库内部消息号（如 WM_RENDER_TICK=WM_APP+2），避免撞号被误当回调用
+        static constexpr UINT kCallbackMsg = WM_APP + 0x400;   // 远离库内部消息号，避免撞号被误当回调用
 
         void ApplyTip(const std::wstring& tip) {
             currentTip_ = tip;

@@ -20,7 +20,8 @@ template<typename... TArgs> class ZSignal {
 
 - `Fire` iterates a **snapshot**, so a slot may safely `disconnect`; re-firing the same signal inside a slot goes through the "reentrant" path (local copy) — avoid deep recursion there.
 - `Fire` concurrent with `ZSignal` destruction is UB; fire and destroy a signal on the same thread.
-- an exception thrown by a slot propagates out of `Fire`; later slots do not run. Avoid throwing from signal slots.
+- A `CurrentThread` slot still runs synchronously on the caller's thread; its exception propagates out of `Fire` and later slots do not run. Do not rely on it to terminate the process outside the UI event loop.
+- `NewThread` / `UIThread` are cross-thread boundaries: C++ exceptions are caught and sent to `RecordError()` (visible through debug command 13) without terminating the process. This does not catch structured exceptions such as access violations.
 ###block_red_end
 
 - **`Version`**: `v1.18.0` adds a RAII guard so a throwing slot still restores reentrancy depth and releases the snapshot; non-movable since `v1.24.0`.
