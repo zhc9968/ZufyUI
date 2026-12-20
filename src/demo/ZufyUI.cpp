@@ -3821,7 +3821,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         dataDemo->SetSpacing(8.0f);
         dataDemo->SetMargin(Thickness(10.0f));
         dataDemo->AddChild(std::make_shared<Label>(
-            L"用户可编辑数据控件：双击单元格/行/节点或按 F2 打开 Flyout；Enter/Apply 提交，Esc/Cancel 取消。"));
+            L"用户可编辑数据控件：双击单元格/行/节点或按 F2 打开 Flyout；点击 Apply 提交，Esc/Cancel 取消。"));
         auto gridData = std::make_shared<std::vector<std::vector<std::wstring>>>();
         *gridData = {
             { L"连接", L"已就绪", L"12 ms" },
