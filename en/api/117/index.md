@@ -1,13 +1,23 @@
 ###block_green_start
 **Recommended**
 
-- Treat VectorGeometry as a scalable vector image resource: parse SVG path data, normalize coordinates, then query geometry/length.
+- Update MarkdownView through its text setter; tune DiagramCanvas node text with padding/alignment APIs.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- It carries no UI structure or control logic; never treat path data as a declarative UI description.
+- Inline code is syntax-coloured only; embedding a read-only selectable control remains deferred.
 ###block_orange_end
 
-- `ZufyUIVector.h` provides SVG path-data parsing, normalized paths, geometry combinations and length queries as vector image resources, never a UI tree.
+- MarkdownView parses common inline/block syntax and fenced code; DiagramCanvas exposes node text padding and alignment APIs.
+
+```cpp
+class DiagramCanvas : public UIElement {
+public:
+    void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
+    void SetNodeTextAlignment(Label::HAlign); Label::HAlign GetNodeTextAlignment() const;
+    int AddNode(std::wstring title, float x, float y);
+    bool Link(int from, int to); bool Selected(int index) const;
+};
+```

@@ -1,19 +1,17 @@
-For WebView2 CompositionController, video/capture, or anything that **renders into DComp**.
+###block_green_start
+**Recommended**
+
+- Register an AUMID only when taskbar identity or notification grouping requires it, with explicit app identity.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Registration writes per-user registry/icon cache; require the explicit authorization macro and clean up what you created.
+###block_orange_end
 
 ```cpp
-IUnknown* Window::CreateExternalVisual();
-void Window::SetExternalVisualBounds(IUnknown* visual, float x, float y, float w, float h);
-void Window::RemoveExternalVisual(IUnknown* visual);
-int  Window::AddOverlaySync(std::function<void()>);
-void Window::RemoveOverlaySync(int id);
-void Window::SyncOverlays();
+struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
+bool RegisterApp(const AppInfo&);    // or Application::Instance().RegisterApp(info)
 ```
-
-- Returns a WinRT `ContainerVisual` (inserted at the top of the root visual) to pass to `controller->put_RootVisualTarget(visual)`; set its position/size in `Arrange` via `SetExternalVisualBounds` (DIP, converted to physical pixels internally).
-- `AddOverlaySync/RemoveOverlaySync/SyncOverlays` let external-window hosts (e.g. `HwndView`) register a sync callback; usually not called directly.
-
-###block_red_start
-**Pitfall**
-
-- on device loss/rebuild the visual tree is recreated → listen to `Window::DeviceLost`, call `CreateExternalVisual` again and re-attach.
-###block_red_end
+- By default only sets the AUMID (zero file/registry side effects); defining `ZUFYUI_ALLOW_APP_REGISTRATION` writes `%LOCALAPPDATA%\ZufyUI\AppReg\...` and `HKCU\...\AppUserModelId` (so Win10/11 toasts show the app name/icon); auto-cleans on exit.

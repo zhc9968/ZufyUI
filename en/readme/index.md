@@ -169,9 +169,8 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 
 ### Data views
 
-- **ListView**: viewport virtualization + Label pooling; `SelectionMode` (Single / Extended / Multi / None) and a multi-selection signal; checkboxes; rich items via `AddItemWidget`; hide/filter/sort (source index vs visible order); `ScrollToItem`; empty-state text; row/item tooltips; double-click signal.
-- **TableView**: multiple columns, header (visibility/height/colours), cell colours and rich cells, checkboxes, row height/column width, scrolling; cell double-click signal.
-- **TreeView**: hierarchy, multiple columns, expand/collapse, checkboxes (recursive/shallow/three-state `Unchecked / PartiallyChecked / Checked`), filter/search, sort, `ScrollToNode`, node background/tooltip, `BeginUpdate/EndUpdate` batching, default expand depth, double-click signal; `SetButtonMode(true)` switches to a single-column rounded-button tree with no header, grid or outer border for navigation surfaces such as NavigationView.
+- **ListView**: viewport virtualization + Label pooling; `SelectionMode` and multi-selection; checkboxes; **arbitrary `UIElement` row content, including button mode, lazy content providers, interactive hit routing and row-hover linkage**; hide/filter/sort; `ScrollToItem`; empty state; tooltips.
+- **TableView / DataGrid / TreeView**: columns/headers/row heights/column widths/scrolling plus unified independent **Flyout editing** (double-click / F2 / configured Enter). Built-in Text/Number/Choice/Boolean panels and fully custom Flyout content/flyout configuration are available; invalid input keeps the Flyout and shows an error, and caller commit callbacks own data writes with no bindings or ViewModel.
 
 ### Charts
 
@@ -235,7 +234,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - `Ref<T>`: `with / on / add / apply`; `Make / Wrap / Col / Row / Grid`; `Cell(row,col,...)`.
 - All short factories use a `Z` prefix (`ZLbl` / `ZBtn` / `ZSlider` / `ZCard` / `ZPage` ...), so they no longer collide with class names; SFINAE-gated sugar for size/weights/colours/spacing/alignment/data views/menus.
 - `dsl::ZApp()` / `WindowApp`: fluent configuration, `hidden`, window signals, automatic `Show()`, `run()`.
-- `src/tests/modules/`: eight independent test executables split by core layout, async, controls, style/safety, signals, Flyout, input controls and professional drawing. They share `test_pch.h`, compile only their own `.cpp` after the PCH is cached, run in parallel and keep separate logs. The current x64/x86 Release/Debug matrix executes 16,468 checks per configuration; no visible windows are shown (UIThread and window-platform tests use hidden windows).
+- `src/tests/modules/`: nine independent test executables split by core layout, async, controls, style/safety, signals, Flyout, input controls, data editing and professional drawing. They share `test_pch.h`, compile only their own `.cpp` after the PCH is cached, run in parallel and keep separate logs. The current count is 16,586 checks (including Flyout data editing, arbitrary ListView content, cross-thread exception boundaries and message-loop fault injection); no visible windows are shown (UIThread and window-platform tests use hidden windows).
 
 ### Engineering, tools & demo
 
@@ -303,9 +302,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.2.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
 - **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.
 - **2.1.1**: engineering and stability release. Public headers moved to `src/include/`; the repository is organized around `src/`, `build/`, `docs/`, `tools/` and the ignored `temp/` cache; demo/debugger/objects/test EXEs/PDBs/logs/results have separate folders; 39 suites split into eight module test EXEs with a shared PCH, incremental cache, parallel execution and per-module logs; fixed `SetData` ownership boundaries (referencing commit `dbd351c` from the **whrct22（gitee）** community fork), executable-local dumps, the repository quality gate and CI.

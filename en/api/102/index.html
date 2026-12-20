@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="resources, templates, states and custom paint (v2.0.0; expanded in v2.1.0)">
-    <title>Style Provider · ZufyUI Documentation</title>
+    <meta name="description" content="Settings row list">
+    <title>SettingsList · ZufyUI Documentation</title>
     <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
 <script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
@@ -32,13 +32,13 @@
 <body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/102/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../engineering/index.html">Engineering</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Colours and markers</a>      <a class="site-nav-link" href="../2/index.html">Namespaces and headers</a>      <a class="site-nav-link" href="../3/index.html">Units</a>      <a class="site-nav-link" href="../4/index.html">Object model &amp; lifetime</a>      <a class="site-nav-link" href="../5/index.html">Signals &amp; events</a>      <a class="site-nav-link" href="../6/index.html">Defaults</a>      <a class="site-nav-link" href="../7/index.html">Three cross-cutting concepts (all controls)</a>      <a class="site-nav-link" href="../8/index.html">Minimal program</a>      <a class="site-nav-link" href="../9/index.html">Event loop &amp; threading</a>      <a class="site-nav-link" href="../10/index.html">Structure (outer → inner)</a>      <a class="site-nav-link" href="../11/index.html">Suggested reading path</a>      <a class="site-nav-link" href="../12/index.html">Color</a>      <a class="site-nav-link" href="../13/index.html">Rect</a>      <a class="site-nav-link" href="../14/index.html">Thickness</a>      <a class="site-nav-link" href="../15/index.html">Size</a>      <a class="site-nav-link" href="../16/index.html">When to use signals</a>      <a class="site-nav-link" href="../17/index.html">ConnectionThread</a>      <a class="site-nav-link" href="../18/index.html">Connection (Qt-style passive handle)</a>      <a class="site-nav-link" href="../19/index.html">ConnectionGroup</a>      <a class="site-nav-link" href="../20/index.html">ZSignal</a>      <a class="site-nav-link" href="../21/index.html">Receiver context and ConnectWeak</a>      <a class="site-nav-link" href="../22/index.html">Async tasks / RunAsync</a>      <a class="site-nav-link" href="../23/index.html">ViewCore / virtual view scaffolding</a>      <a class="site-nav-link" href="../24/index.html">Global signals UIZSignals</a>      <a class="site-nav-link" href="../25/index.html">FontSpec</a>      <a class="site-nav-link" href="../26/index.html">FontManager (singleton, text-layout cache)</a>      <a class="site-nav-link" href="../27/index.html">Icon (font glyphs)</a>      <a class="site-nav-link" href="../28/index.html">Layout properties</a>      <a class="site-nav-link" href="../29/index.html">Drawing / children / clipping / cache</a>      <a class="site-nav-link" href="../30/index.html">Visibility / enabled / tooltip / cursor</a>      <a class="site-nav-link" href="../31/index.html">Context menu / drag regions / layout participation</a>      <a class="site-nav-link" href="../32/index.html">Event virtuals &amp; element signals</a>      <a class="site-nav-link" href="../33/index.html">Accessibility (UIA) — v1.17.0</a>      <a class="site-nav-link" href="../34/index.html">Fonts (element-level)</a>      <a class="site-nav-link" href="../35/index.html">Shadow</a>      <a class="site-nav-link" href="../36/index.html">Debug counters (per element)</a>      <a class="site-nav-link" href="../37/index.html">Layout (base)</a>      <a class="site-nav-link" href="../38/index.html">ColumnBox (vertical) / RowBox (horizontal)</a>      <a class="site-nav-link" href="../39/index.html">GridLayout</a>      <a class="site-nav-link" href="../40/index.html">LayoutHost / Card / Page</a>      <a class="site-nav-link" href="../41/index.html">PageHost (page host / transitions)</a>      <a class="site-nav-link" href="../42/index.html">TabView</a>      <a class="site-nav-link" href="../43/index.html">Nested public types</a>      <a class="site-nav-link" href="../44/index.html">Static configuration</a>      <a class="site-nav-link" href="../45/index.html">Render driver (v1.27.0)</a>      <a class="site-nav-link" href="../46/index.html">Creation / lifecycle</a>      <a class="site-nav-link" href="../47/index.html">Window privacy and borderless fullscreen (v2.0.1)</a>      <a class="site-nav-link" href="../48/index.html">Temporary key handlers (v1.25.0)</a>      <a class="site-nav-link" href="../49/index.html">Three ways to create a window (which to pick)</a>      <a class="site-nav-link" href="../50/index.html">Ownership / multi-window / size</a>      <a class="site-nav-link" href="../51/index.html">Root content / capture</a>      <a class="site-nav-link" href="../52/index.html">Appearance / backdrop</a>      <a class="site-nav-link" href="../53/index.html">Custom title bar</a>      <a class="site-nav-link" href="../54/index.html">Taskbar / thumbnails / jump list</a>      <a class="site-nav-link" href="../55/index.html">DPI</a>      <a class="site-nav-link" href="../56/index.html">Accessibility / signals</a>      <a class="site-nav-link" href="../57/index.html">Popup window behavior (v1.27.3)</a>      <a class="site-nav-link" href="../58/index.html">Basic controls</a>      <a class="site-nav-link" href="../59/index.html">Label</a>      <a class="site-nav-link" href="../60/index.html">Button</a>      <a class="site-nav-link" href="../61/index.html">TextBox (single-line)</a>      <a class="site-nav-link" href="../62/index.html">TextEdit (multi-line editor / viewer) — v1.18.0</a>      <a class="site-nav-link" href="../63/index.html">ComboBox</a>      <a class="site-nav-link" href="../64/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../65/index.html">CheckBox</a>      <a class="site-nav-link" href="../66/index.html">RadioButton / RadioGroup</a>      <a class="site-nav-link" href="../67/index.html">ToggleSwitch</a>      <a class="site-nav-link" href="../68/index.html">Slider</a>      <a class="site-nav-link" href="../69/index.html">NumberBox (with internal SpinButton)</a>      <a class="site-nav-link" href="../70/index.html">ProgressBar</a>      <a class="site-nav-link" href="../71/index.html">ProgressRing</a>      <a class="site-nav-link" href="../72/index.html">ScrollViewer</a>      <a class="site-nav-link" href="../73/index.html">ScrollBar (standalone, reusable)</a>      <a class="site-nav-link" href="../74/index.html">SplitView</a>      <a class="site-nav-link" href="../75/index.html">Drawer (v1.25.0)</a>      <a class="site-nav-link" href="../76/index.html">TabView</a>      <a class="site-nav-link" href="../77/index.html">MenuItem</a>      <a class="site-nav-link" href="../78/index.html">Menu</a>      <a class="site-nav-link" href="../79/index.html">MenuWindowBase / MenuWindow</a>      <a class="site-nav-link" href="../80/index.html">MenuBar / StatusBar (v1.19.2)</a>      <a class="site-nav-link" href="../81/index.html">MessageBox / FastButton</a>      <a class="site-nav-link" href="../82/index.html">Data views</a>      <a class="site-nav-link" href="../83/index.html">ListView</a>      <a class="site-nav-link" href="../84/index.html">TableView</a>      <a class="site-nav-link" href="../85/index.html">TreeNode (plain struct)</a>      <a class="site-nav-link" href="../86/index.html">TreeView</a>      <a class="site-nav-link" href="../87/index.html">Charts</a>      <a class="site-nav-link" href="../88/index.html">ChartBase</a>      <a class="site-nav-link" href="../89/index.html">BarChart</a>      <a class="site-nav-link" href="../90/index.html">LineChart</a>      <a class="site-nav-link" href="../91/index.html">PieChart (standalone UIElement)</a>      <a class="site-nav-link" href="../92/index.html">Image / ImageManager / ImageDeviceCache</a>      <a class="site-nav-link" href="../93/index.html">TrayIcon</a>      <a class="site-nav-link" href="../94/index.html">System dialogs — FileDialog / ColorDialog (v1.16.0)</a>      <a class="site-nav-link" href="../95/index.html">App registration — AppInfo / RegisterApp</a>      <a class="site-nav-link" href="../96/index.html">Native window host — `HwndView` (v1.23.0)</a>      <a class="site-nav-link" href="../97/index.html">External visual attachment — `Window::CreateExternalVisual` (v1.23.0)</a>      <a class="site-nav-link" href="../98/index.html">Drag &amp; Drop</a>      <a class="site-nav-link" href="../99/index.html">Expander</a>      <a class="site-nav-link" href="../100/index.html">SettingsList</a>      <a class="site-nav-link" href="../101/index.html">Theme system</a>      <a class="site-nav-link" href="index.html" aria-current="page">Style Provider</a>      <a class="site-nav-link" href="../103/index.html">Flyout / RichToolTip</a>      <a class="site-nav-link" href="../104/index.html">Input hit shapes and layers</a>      <a class="site-nav-link" href="../105/index.html">DataGrid / ViewDataSource</a>      <a class="site-nav-link" href="../106/index.html">Common form and navigation controls</a>      <a class="site-nav-link" href="../107/index.html">InfoBar / Notification</a>      <a class="site-nav-link" href="../108/index.html">Breadcrumb</a>      <a class="site-nav-link" href="../109/index.html">PathPicker</a>      <a class="site-nav-link" href="../110/index.html">DatePicker</a>      <a class="site-nav-link" href="../111/index.html">TimePicker</a>      <a class="site-nav-link" href="../112/index.html">ColorPicker / TagInput</a>      <a class="site-nav-link" href="../113/index.html">TextEdit / CodeEditor</a>      <a class="site-nav-link" href="../114/index.html">Professional data and document controls</a>      <a class="site-nav-link" href="../115/index.html">MarkdownView / DiagramCanvas</a>      <a class="site-nav-link" href="../116/index.html">DrawSurface</a>      <a class="site-nav-link" href="../117/index.html">VectorGeometry</a>      <a class="site-nav-link" href="../118/index.html">DSL</a>      <a class="site-nav-link" href="../119/index.html">Minimal runnable example</a>      <a class="site-nav-link" href="../120/index.html">Variables, handles and `Ref&lt;T&gt;`</a>      <a class="site-nav-link" href="../121/index.html">Event binding</a>      <a class="site-nav-link" href="../122/index.html">Two ways to use `WindowApp`</a>      <a class="site-nav-link" href="../123/index.html">Common mistakes</a>      <a class="site-nav-link" href="../124/index.html">API summary</a>      <a class="site-nav-link" href="../125/index.html">Accessibility (UIA)</a>      <a class="site-nav-link" href="../126/index.html">Debug / automation channel</a>    </div>    </section>    <section class="site-nav-group"><h2>Appendix</h2>    <a class="site-nav-link" href="../../appendix/index.html">Quick-reference manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../appendix/1/index.html">Version digest</a>      <a class="site-nav-link" href="../../appendix/2/index.html">Pitfall index</a>      <a class="site-nav-link" href="../../appendix/3/index.html">Common defaults</a>      <a class="site-nav-link" href="../../appendix/4/index.html">Signal index</a>    </div>    </section>    <section class="site-nav-group"><h2>Third-party contributions</h2>    <a class="site-nav-link" href="../../contributors/index.html">Community reference and thanks</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../contributors/1/index.html">Contribution overview and audit baseline</a>      <a class="site-nav-link" href="../../contributors/2/index.html">Early contribution: window popup behaviour (v1.27.3)</a>      <a class="site-nav-link" href="../../contributors/3/index.html">The eight-layer adoption plan</a>      <a class="site-nav-link" href="../../contributors/4/index.html">Modular engineering direction (v2.2.0)</a>      <a class="site-nav-link" href="../../contributors/5/index.html">Flyout / RichToolTip: ideas and lifecycle improvements</a>      <a class="site-nav-link" href="../../contributors/6/index.html">HitShape / InputLayers: a more accurate input model</a>      <a class="site-nav-link" href="../../contributors/7/index.html">DataGrid / ViewDataSource: data-layer adoption</a>      <a class="site-nav-link" href="../../contributors/8/index.html">Theme ideas: from StyleManager to official StyleProvider</a>      <a class="site-nav-link" href="../../contributors/9/index.html">Common and form controls: adopt scenarios, rebuild quality</a>      <a class="site-nav-link" href="../../contributors/10/index.html">PathPicker / FileDropZone: real Shell and specific validation</a>      <a class="site-nav-link" href="../../contributors/11/index.html">Breadcrumb: a generic path language from the address-bar idea</a>      <a class="site-nav-link" href="../../contributors/12/index.html">DatePicker / TimePicker: from basic controls to complete interaction</a>      <a class="site-nav-link" href="../../contributors/13/index.html">DrawSurface / VectorGeometry: drawing and vector resources</a>      <a class="site-nav-link" href="../../contributors/14/index.html">Professional controls: keep general capabilities, remove private composites</a>      <a class="site-nav-link" href="../../contributors/15/index.html">Community directions explicitly not adopted</a>      <a class="site-nav-link" href="../../contributors/16/index.html">Quality improvements and giving back</a>      <a class="site-nav-link" href="../../contributors/17/index.html">Sources, licence and acknowledgement</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-meta-row"><div class="site-sidebar-version"><span>Version</span><strong>2.2.0</strong></div><a class="site-source-button site-sidebar-source" href="../../source.md" target="_blank" rel="noreferrer" title="Open the complete Markdown source in a new tab">Source</a></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../engineering/index.html">Engineering</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Colours and markers</a>      <a class="site-nav-link" href="../2/index.html">Namespaces and headers</a>      <a class="site-nav-link" href="../3/index.html">Units</a>      <a class="site-nav-link" href="../4/index.html">Object model &amp; lifetime</a>      <a class="site-nav-link" href="../5/index.html">Signals &amp; events</a>      <a class="site-nav-link" href="../6/index.html">Defaults</a>      <a class="site-nav-link" href="../7/index.html">Three cross-cutting concepts (all controls)</a>      <a class="site-nav-link" href="../8/index.html">Minimal program</a>      <a class="site-nav-link" href="../9/index.html">Event loop &amp; threading</a>      <a class="site-nav-link" href="../10/index.html">Structure (outer → inner)</a>      <a class="site-nav-link" href="../11/index.html">Suggested reading path</a>      <a class="site-nav-link" href="../12/index.html">Color</a>      <a class="site-nav-link" href="../13/index.html">Rect</a>      <a class="site-nav-link" href="../14/index.html">Thickness</a>      <a class="site-nav-link" href="../15/index.html">Size</a>      <a class="site-nav-link" href="../16/index.html">When to use signals</a>      <a class="site-nav-link" href="../17/index.html">ConnectionThread</a>      <a class="site-nav-link" href="../18/index.html">Connection (Qt-style passive handle)</a>      <a class="site-nav-link" href="../19/index.html">ConnectionGroup</a>      <a class="site-nav-link" href="../20/index.html">ZSignal</a>      <a class="site-nav-link" href="../21/index.html">Receiver context and ConnectWeak</a>      <a class="site-nav-link" href="../22/index.html">Async tasks / RunAsync</a>      <a class="site-nav-link" href="../23/index.html">ViewCore / virtual view scaffolding</a>      <a class="site-nav-link" href="../24/index.html">Global signals UIZSignals</a>      <a class="site-nav-link" href="../25/index.html">FontSpec</a>      <a class="site-nav-link" href="../26/index.html">FontManager (singleton, text-layout cache)</a>      <a class="site-nav-link" href="../27/index.html">Icon (font glyphs)</a>      <a class="site-nav-link" href="../28/index.html">Layout properties</a>      <a class="site-nav-link" href="../29/index.html">Drawing / children / clipping / cache</a>      <a class="site-nav-link" href="../30/index.html">Visibility / enabled / tooltip / cursor</a>      <a class="site-nav-link" href="../31/index.html">Context menu / drag regions / layout participation</a>      <a class="site-nav-link" href="../32/index.html">Event virtuals &amp; element signals</a>      <a class="site-nav-link" href="../33/index.html">Accessibility (UIA) — v1.17.0</a>      <a class="site-nav-link" href="../34/index.html">Fonts (element-level)</a>      <a class="site-nav-link" href="../35/index.html">Shadow</a>      <a class="site-nav-link" href="../36/index.html">Debug counters (per element)</a>      <a class="site-nav-link" href="../37/index.html">Layout (base)</a>      <a class="site-nav-link" href="../38/index.html">ColumnBox (vertical) / RowBox (horizontal)</a>      <a class="site-nav-link" href="../39/index.html">GridLayout</a>      <a class="site-nav-link" href="../40/index.html">LayoutHost / Card / Page</a>      <a class="site-nav-link" href="../41/index.html">PageHost (page host / transitions)</a>      <a class="site-nav-link" href="../42/index.html">TabView</a>      <a class="site-nav-link" href="../43/index.html">Nested public types</a>      <a class="site-nav-link" href="../44/index.html">Static configuration</a>      <a class="site-nav-link" href="../45/index.html">Render driver (v1.27.0)</a>      <a class="site-nav-link" href="../46/index.html">Creation / lifecycle</a>      <a class="site-nav-link" href="../47/index.html">Window privacy and borderless fullscreen (v2.0.1)</a>      <a class="site-nav-link" href="../48/index.html">Temporary key handlers (v1.25.0)</a>      <a class="site-nav-link" href="../49/index.html">Three ways to create a window (which to pick)</a>      <a class="site-nav-link" href="../50/index.html">Ownership / multi-window / size</a>      <a class="site-nav-link" href="../51/index.html">Root content / capture</a>      <a class="site-nav-link" href="../52/index.html">Appearance / backdrop</a>      <a class="site-nav-link" href="../53/index.html">Custom title bar</a>      <a class="site-nav-link" href="../54/index.html">Taskbar / thumbnails / jump list</a>      <a class="site-nav-link" href="../55/index.html">DPI</a>      <a class="site-nav-link" href="../56/index.html">Accessibility / signals</a>      <a class="site-nav-link" href="../57/index.html">Popup window behavior (v1.27.3)</a>      <a class="site-nav-link" href="../58/index.html">Basic controls</a>      <a class="site-nav-link" href="../59/index.html">Label</a>      <a class="site-nav-link" href="../60/index.html">Button</a>      <a class="site-nav-link" href="../61/index.html">TextBox (single-line)</a>      <a class="site-nav-link" href="../62/index.html">TextEdit (multi-line editor / viewer) — v1.18.0</a>      <a class="site-nav-link" href="../63/index.html">ComboBox</a>      <a class="site-nav-link" href="../64/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../65/index.html">CheckBox</a>      <a class="site-nav-link" href="../66/index.html">RadioButton / RadioGroup</a>      <a class="site-nav-link" href="../67/index.html">ToggleSwitch</a>      <a class="site-nav-link" href="../68/index.html">Slider</a>      <a class="site-nav-link" href="../69/index.html">NumberBox (with internal SpinButton)</a>      <a class="site-nav-link" href="../70/index.html">ProgressBar</a>      <a class="site-nav-link" href="../71/index.html">ProgressRing</a>      <a class="site-nav-link" href="../72/index.html">ScrollViewer</a>      <a class="site-nav-link" href="../73/index.html">ScrollBar (standalone, reusable)</a>      <a class="site-nav-link" href="../74/index.html">SplitView</a>      <a class="site-nav-link" href="../75/index.html">Drawer (v1.25.0)</a>      <a class="site-nav-link" href="../76/index.html">TabView</a>      <a class="site-nav-link" href="../77/index.html">MenuItem</a>      <a class="site-nav-link" href="../78/index.html">Menu</a>      <a class="site-nav-link" href="../79/index.html">MenuWindowBase / MenuWindow</a>      <a class="site-nav-link" href="../80/index.html">MenuBar / StatusBar (v1.19.2)</a>      <a class="site-nav-link" href="../81/index.html">MessageBox / FastButton</a>      <a class="site-nav-link" href="../82/index.html">Data views</a>      <a class="site-nav-link" href="../83/index.html">ListView</a>      <a class="site-nav-link" href="../84/index.html">ListView arbitrary content (v2.3.0)</a>      <a class="site-nav-link" href="../85/index.html">TableView</a>      <a class="site-nav-link" href="../86/index.html">TreeNode (plain struct)</a>      <a class="site-nav-link" href="../87/index.html">TreeView</a>      <a class="site-nav-link" href="../88/index.html">Data-control Flyout editing (v2.3.0)</a>      <a class="site-nav-link" href="../89/index.html">Charts</a>      <a class="site-nav-link" href="../90/index.html">ChartBase</a>      <a class="site-nav-link" href="../91/index.html">BarChart</a>      <a class="site-nav-link" href="../92/index.html">LineChart</a>      <a class="site-nav-link" href="../93/index.html">PieChart (standalone UIElement)</a>      <a class="site-nav-link" href="../94/index.html">Image / ImageManager / ImageDeviceCache</a>      <a class="site-nav-link" href="../95/index.html">TrayIcon</a>      <a class="site-nav-link" href="../96/index.html">System dialogs — FileDialog / ColorDialog (v1.16.0)</a>      <a class="site-nav-link" href="../97/index.html">App registration — AppInfo / RegisterApp</a>      <a class="site-nav-link" href="../98/index.html">Native window host — `HwndView` (v1.23.0)</a>      <a class="site-nav-link" href="../99/index.html">External visual attachment — `Window::CreateExternalVisual` (v1.23.0)</a>      <a class="site-nav-link" href="../100/index.html">Drag &amp; Drop</a>      <a class="site-nav-link" href="../101/index.html">Expander</a>      <a class="site-nav-link" href="index.html" aria-current="page">SettingsList</a>      <a class="site-nav-link" href="../103/index.html">Theme system</a>      <a class="site-nav-link" href="../104/index.html">Style Provider</a>      <a class="site-nav-link" href="../105/index.html">Flyout / RichToolTip</a>      <a class="site-nav-link" href="../106/index.html">Input hit shapes and layers</a>      <a class="site-nav-link" href="../107/index.html">DataGrid / ViewDataSource</a>      <a class="site-nav-link" href="../108/index.html">Common form and navigation controls</a>      <a class="site-nav-link" href="../109/index.html">InfoBar / Notification</a>      <a class="site-nav-link" href="../110/index.html">Breadcrumb</a>      <a class="site-nav-link" href="../111/index.html">PathPicker</a>      <a class="site-nav-link" href="../112/index.html">DatePicker</a>      <a class="site-nav-link" href="../113/index.html">TimePicker</a>      <a class="site-nav-link" href="../114/index.html">ColorPicker / TagInput</a>      <a class="site-nav-link" href="../115/index.html">TextEdit / CodeEditor</a>      <a class="site-nav-link" href="../116/index.html">Professional data and document controls</a>      <a class="site-nav-link" href="../117/index.html">MarkdownView / DiagramCanvas</a>      <a class="site-nav-link" href="../118/index.html">DrawSurface</a>      <a class="site-nav-link" href="../119/index.html">VectorGeometry</a>      <a class="site-nav-link" href="../120/index.html">DSL</a>      <a class="site-nav-link" href="../121/index.html">Minimal runnable example</a>      <a class="site-nav-link" href="../122/index.html">Variables, handles and `Ref&lt;T&gt;`</a>      <a class="site-nav-link" href="../123/index.html">Event binding</a>      <a class="site-nav-link" href="../124/index.html">Two ways to use `WindowApp`</a>      <a class="site-nav-link" href="../125/index.html">Common mistakes</a>      <a class="site-nav-link" href="../126/index.html">API summary</a>      <a class="site-nav-link" href="../127/index.html">Accessibility (UIA)</a>      <a class="site-nav-link" href="../128/index.html">Debug / automation channel</a>    </div>    </section>    <section class="site-nav-group"><h2>Appendix</h2>    <a class="site-nav-link" href="../../appendix/index.html">Quick-reference manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../appendix/1/index.html">Version digest</a>      <a class="site-nav-link" href="../../appendix/2/index.html">Pitfall index</a>      <a class="site-nav-link" href="../../appendix/3/index.html">Common defaults</a>      <a class="site-nav-link" href="../../appendix/4/index.html">Signal index</a>    </div>    </section>    <section class="site-nav-group"><h2>Third-party contributions</h2>    <a class="site-nav-link" href="../../contributors/index.html">Community reference and thanks</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../contributors/1/index.html">Contribution overview and audit baseline</a>      <a class="site-nav-link" href="../../contributors/2/index.html">Early contribution: window popup behaviour (v1.27.3)</a>      <a class="site-nav-link" href="../../contributors/3/index.html">The eight-layer adoption plan</a>      <a class="site-nav-link" href="../../contributors/4/index.html">Modular engineering direction (v2.2.0)</a>      <a class="site-nav-link" href="../../contributors/5/index.html">Flyout / RichToolTip: ideas and lifecycle improvements</a>      <a class="site-nav-link" href="../../contributors/6/index.html">HitShape / InputLayers: a more accurate input model</a>      <a class="site-nav-link" href="../../contributors/7/index.html">DataGrid / ViewDataSource: data-layer adoption</a>      <a class="site-nav-link" href="../../contributors/8/index.html">Theme ideas: from StyleManager to official StyleProvider</a>      <a class="site-nav-link" href="../../contributors/9/index.html">Common and form controls: adopt scenarios, rebuild quality</a>      <a class="site-nav-link" href="../../contributors/10/index.html">PathPicker / FileDropZone: real Shell and specific validation</a>      <a class="site-nav-link" href="../../contributors/11/index.html">Breadcrumb: a generic path language from the address-bar idea</a>      <a class="site-nav-link" href="../../contributors/12/index.html">DatePicker / TimePicker: from basic controls to complete interaction</a>      <a class="site-nav-link" href="../../contributors/13/index.html">DrawSurface / VectorGeometry: drawing and vector resources</a>      <a class="site-nav-link" href="../../contributors/14/index.html">Professional controls: keep general capabilities, remove private composites</a>      <a class="site-nav-link" href="../../contributors/15/index.html">Community directions explicitly not adopted</a>      <a class="site-nav-link" href="../../contributors/16/index.html">Quality improvements and giving back</a>      <a class="site-nav-link" href="../../contributors/17/index.html">Sources, licence and acknowledgement</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-meta-row"><div class="site-sidebar-version"><span>Version</span><strong>2.3.0</strong></div><a class="site-source-button site-sidebar-source" href="../../source.md" target="_blank" rel="noreferrer" title="Open the complete Markdown source in a new tab">Source</a></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Style Provider</span>
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">SettingsList</span>
                 </div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
@@ -53,301 +53,41 @@
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
             </header>
             <main class="site-main">
-<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Style Provider</h1><p class="site-doc-lead">resources, templates, states and custom paint (v2.0.0; expanded in v2.1.0)</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>###block_green_start
+<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>SettingsList</h1><p class="site-doc-lead">Settings row list</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>###block_green_start
 **Recommended**
 
-- Start from the default Fluent fast path and override only needed tokens; add gradients, bitmaps, custom brushes or PaintOverride when required.
+- Give each row an icon, title, subtitle and click callback through `AddRow`; pass a stable id when needed and observe `RowClicked`.
 ###block_green_end
 
-###block_orange_start
-**Warning**
-
-- Cascade: defaults → app provider → window provider → element → part. More specific rules win; later rules break ties.
-###block_orange_end
-
-###block_red_start
-**Error**
-
-- A provider must not expand rounded bounds, alter clipping/hit/layout, or create a two-stage brighten-then-darken state animation.
-###block_red_end
-
-&gt; A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
-
 ```cpp
-enum class StyleState : uint32_t {
-    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
-    Expanded, Dragging, Indeterminate, Invalid
+// ---- SettingsList: settings row list ----
+class SettingsList : public UIElement {
+    void AddRow(Icon, const std::wstring&amp; text, const std::wstring&amp; subtitle, std::function&lt;void()&gt; onClick, const std::wstring&amp; id = {});
+    ZSignal&lt;int&gt; RowClicked;
 };
-struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient,
-                      RadialGradient, Bitmap, Custom };
-    static StyleFill None();
-    static StyleFill Solid(Color);
-    static StyleFill Linear(float x1, float y1, float x2, float y2,
-                            std::vector&lt;StyleGradientStop&gt;);
-    static StyleFill Radial(float cx, float cy, float rx, float ry,
-                            std::vector&lt;StyleGradientStop&gt;);
-    static StyleFill Bitmap(std::function&lt;ComPtr&lt;ID2D1Bitmap&gt;(ID2D1RenderTarget*)&gt;,
-                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
-    static StyleFill Custom(std::function&lt;ComPtr&lt;ID2D1Brush&gt;(ID2D1RenderTarget*, const Rect&amp;)&gt;);
-};
-enum class StylePaintLayer { Background, Content, Overlay };
-struct StylePaintContext {
-    StyleQuery query;
-    ID2D1RenderTarget* renderTarget;
-    Rect bounds;
-    StyleCorners corners;
-};
-enum class StyleValueOrigin { Default, Provider, Element, Part };
-struct StyleCorners {
-    StyleCorners(); explicit StyleCorners(float uniform);
-    StyleCorners(float tl, float tr, float br, float bl);
-};
-using StyleValue = std::variant&lt;Color, float, bool, Thickness,
-                                FontSpec, StyleFill, StyleCorners&gt;;
-
-class StyleProvider {
-public:
-    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
-    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
-    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
-    virtual bool PaintOverride(const StylePaintContext&amp;, StylePaintLayer) const;
-    virtual std::shared_ptr&lt;const ControlTemplate&gt;
-        ResolveTemplate(const TemplateQuery&amp;) const;
-};
-class StyleSheetProvider : public StyleProvider {
-public:
-    StyleRule&amp; AddRule(std::wstring controlType = {});
-    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
-    void Clear();
-};
-void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void Window::ClearStyleProvider();
-void Window::RefreshStyle();
-void Window::SetUseAppStyleProvider(bool = true);
-StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
-    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
-    int subItem = -1, std::wstring_view controlType = {});
-std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
-    const UIElement*, std::wstring_view region, StyleState,
-    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
-    int item = -1, int subItem = -1,
-    std::wstring_view controlType = {});
-void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
-void UIElement::AddStyleClass(const std::wstring&amp;);
-void UIElement::SetStyleValue(uint64_t, StyleValue);
-void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
-void UIElement::ResetStyle();
-StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
-StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
-void UIElement::SetHitShape(HitShape::Test);
-void UIElement::SetHitTestVisible(bool);
-```
-
-- **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
-- **Rule order**: `AddResourceRule` runs before state rules. In the same layer, more `controlType`, `part` and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.
-- `StyleTokens` covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use `StyleFill::None()` to let the window Acrylic/Mica backdrop show through a control.
-- Control types and parts are semantic names such as `Button/root`, `TextBox/root`, `ListView/row`, `ComboBox/dropdown.item`, `Menu/item` and `Tooltip/root`. Providers never receive layout internals; they receive a `StyleQuery`.
-- `ControlTemplate` / `TemplateNode` replace part structure, spacing and indicator metrics. When no template is returned, the control keeps its Fluent template.
-- With no provider, a window uses the default Fluent fast path and does not build rule queries. A custom provider changes paint values only and must not change animation, hit-testing, scrolling or clipping.
-###block_red_start
-**Pitfall**
-
-- Do not use a provider to expand a rounded visual beyond the control rectangle. Rounded fills are inset from the control bounds and must stay inside parent/list geometry.
-- State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.
-###block_red_end
-
-- `ResolveResources/ResolveState` can return radial-gradient, bitmap or custom brushes; `PaintOverride` takes over arbitrary Direct2D drawing at `Background / Content / Overlay`. Returning `true` from `Background` replaces default background drawing without duplicate painting.
-- Template `measure / arrange / paint` callbacks enter the real layout and composition paths. `StyleSnapshot` and elements separately track `Default / Provider / Element / Part` origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.
-- `DrawSurface` is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.
-- **`Version`**: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage `PaintOverride`, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through `StyleFill::Bitmap/Custom`; a provider never changes the control's clipping bounds behind its back.</pre></div></div><div class="site-prose"><div class="green">
+```</pre></div></div><div class="site-prose"><div class="green">
 <p><strong>Recommended</strong></p>
 <ul>
-<li>Start from the default Fluent fast path and override only needed tokens; add gradients, bitmaps, custom brushes or PaintOverride when required.</li>
+<li>Give each row an icon, title, subtitle and click callback through <code>AddRow</code>; pass a stable id when needed and observe <code>RowClicked</code>.</li>
 </ul>
 </div>
-<div class="orange">
-<p><strong>Warning</strong></p>
-<ul>
-<li>Cascade: defaults → app provider → window provider → element → part. More specific rules win; later rules break ties.</li>
-</ul>
-</div>
-<div class="red">
-<p><strong>Error</strong></p>
-<ul>
-<li>A provider must not expand rounded bounds, alter clipping/hit/layout, or create a two-stage brighten-then-darken state animation.</li>
-</ul>
-</div>
-<blockquote>
-<p>A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.</p>
-</blockquote>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-47ad51aa', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-9f38ab18', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
-<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleState</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">Normal</span><span class="p">,</span><span class="w"> </span><span class="n">Hover</span><span class="p">,</span><span class="w"> </span><span class="n">Pressed</span><span class="p">,</span><span class="w"> </span><span class="n">Selected</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="p">,</span><span class="w"> </span><span class="n">Focused</span><span class="p">,</span><span class="w"> </span><span class="n">Disabled</span><span class="p">,</span>
-<span class="w">    </span><span class="n">Expanded</span><span class="p">,</span><span class="w"> </span><span class="n">Dragging</span><span class="p">,</span><span class="w"> </span><span class="n">Indeterminate</span><span class="p">,</span><span class="w"> </span><span class="n">Invalid</span>
+<div class="highlight"><pre><span></span><span class="c1">// ---- SettingsList: settings row list ----</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SettingsList</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">UIElement</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">AddRow</span><span class="p">(</span><span class="n">Icon</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">subtitle</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onClick</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">RowClicked</span><span class="p">;</span>
 <span class="p">};</span>
-<span class="k">struct</span><span class="w"> </span><span class="nc">StyleFill</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Kind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Inherit</span><span class="p">,</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Solid</span><span class="p">,</span><span class="w"> </span><span class="n">LinearGradient</span><span class="p">,</span>
-<span class="w">                      </span><span class="n">RadialGradient</span><span class="p">,</span><span class="w"> </span><span class="n">Bitmap</span><span class="p">,</span><span class="w"> </span><span class="n">Custom</span><span class="w"> </span><span class="p">};</span>
-<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">None</span><span class="p">();</span>
-<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Solid</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
-<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Linear</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">x1</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">y1</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">y2</span><span class="p">,</span>
-<span class="w">                            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">StyleGradientStop</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Radial</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">cx</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">cy</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">rx</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">ry</span><span class="p">,</span>
-<span class="w">                            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">StyleGradientStop</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Bitmap</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">ComPtr</span><span class="o">&lt;</span><span class="n">ID2D1Bitmap</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ID2D1RenderTarget</span><span class="o">*</span><span class="p">)</span><span class="o">&gt;</span><span class="p">,</span>
-<span class="w">                            </span><span class="n">D2D1_BITMAP_BRUSH_PROPERTIES</span><span class="p">,</span><span class="w"> </span><span class="n">D2D1_EXTEND_MODE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">D2D1_EXTEND_MODE_CLAMP</span><span class="p">);</span>
-<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">StyleFill</span><span class="w"> </span><span class="nf">Custom</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">ComPtr</span><span class="o">&lt;</span><span class="n">ID2D1Brush</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ID2D1RenderTarget</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Rect</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="p">};</span>
-<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StylePaintLayer</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Background</span><span class="p">,</span><span class="w"> </span><span class="n">Content</span><span class="p">,</span><span class="w"> </span><span class="n">Overlay</span><span class="w"> </span><span class="p">};</span>
-<span class="k">struct</span><span class="w"> </span><span class="nc">StylePaintContext</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">StyleQuery</span><span class="w"> </span><span class="n">query</span><span class="p">;</span>
-<span class="w">    </span><span class="n">ID2D1RenderTarget</span><span class="o">*</span><span class="w"> </span><span class="n">renderTarget</span><span class="p">;</span>
-<span class="w">    </span><span class="n">Rect</span><span class="w"> </span><span class="n">bounds</span><span class="p">;</span>
-<span class="w">    </span><span class="n">StyleCorners</span><span class="w"> </span><span class="n">corners</span><span class="p">;</span>
-<span class="p">};</span>
-<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleValueOrigin</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Default</span><span class="p">,</span><span class="w"> </span><span class="n">Provider</span><span class="p">,</span><span class="w"> </span><span class="n">Element</span><span class="p">,</span><span class="w"> </span><span class="n">Part</span><span class="w"> </span><span class="p">};</span>
-<span class="k">struct</span><span class="w"> </span><span class="nc">StyleCorners</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">StyleCorners</span><span class="p">();</span><span class="w"> </span><span class="k">explicit</span><span class="w"> </span><span class="n">StyleCorners</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">uniform</span><span class="p">);</span>
-<span class="w">    </span><span class="n">StyleCorners</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">tl</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">tr</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">br</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bl</span><span class="p">);</span>
-<span class="p">};</span>
-<span class="k">using</span><span class="w"> </span><span class="n">StyleValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Color</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="n">Thickness</span><span class="p">,</span>
-<span class="w">                                </span><span class="n">FontSpec</span><span class="p">,</span><span class="w"> </span><span class="n">StyleFill</span><span class="p">,</span><span class="w"> </span><span class="n">StyleCorners</span><span class="o">&gt;</span><span class="p">;</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">StyleProvider</span><span class="w"> </span><span class="p">{</span>
-<span class="k">public</span><span class="o">:</span>
-<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="n">ResolveBase</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="o">&amp;</span><span class="p">);</span>
-<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">ResolveResources</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">ResolveState</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StyleQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">PaintOverride</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StylePaintContext</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="n">StylePaintLayer</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span>
-<span class="w">        </span><span class="n">ResolveTemplate</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TemplateQuery</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="p">};</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">StyleSheetProvider</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">StyleProvider</span><span class="w"> </span><span class="p">{</span>
-<span class="k">public</span><span class="o">:</span>
-<span class="w">    </span><span class="n">StyleRule</span><span class="o">&amp;</span><span class="w"> </span><span class="n">AddRule</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
-<span class="w">    </span><span class="n">StyleRule</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">AddResourceRule</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
-<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">Clear</span><span class="p">();</span>
-<span class="p">};</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">Window::SetStyleProvider</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">StyleProvider</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">Window::ClearStyleProvider</span><span class="p">();</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">Window::RefreshStyle</span><span class="p">();</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">Window::SetUseAppStyleProvider</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
-<span class="n">StyleSnapshot</span><span class="w"> </span><span class="nf">Window::ResolveStyle</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">UIElement</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">part</span><span class="p">,</span>
-<span class="w">    </span><span class="n">StyleState</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">StyleSnapshot</span><span class="o">&amp;</span><span class="w"> </span><span class="n">fluentDefaults</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
-<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">subItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
-<span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Window</span><span class="o">::</span><span class="n">ResolveTemplate</span><span class="p">(</span>
-<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">UIElement</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">region</span><span class="p">,</span><span class="w"> </span><span class="n">StyleState</span><span class="p">,</span>
-<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">ControlTemplate</span><span class="o">&gt;</span><span class="w"> </span><span class="n">fluentDefault</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span>
-<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">subItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
-<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">wstring_view</span><span class="w"> </span><span class="n">controlType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">StyleManager::SetAppProvider</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">StyleProvider</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">StyleManager::ClearAppProvider</span><span class="p">();</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">StyleManager::Invalidate</span><span class="p">();</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::AddStyleClass</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetStyleValue</span><span class="p">(</span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">StyleValue</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetStyleValueForPart</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">StyleValue</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::ResetStyle</span><span class="p">();</span>
-<span class="n">StyleValueOrigin</span><span class="w"> </span><span class="nf">StyleSnapshot::GetOrigin</span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="n">StyleValueOrigin</span><span class="w"> </span><span class="nf">UIElement::GetStyleValueOrigin</span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitShape</span><span class="p">(</span><span class="n">HitShape</span><span class="o">::</span><span class="n">Test</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitTestVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 </pre></div>
-<pre id="code-47ad51aa" style="display: none;">enum class StyleState : uint32_t {
-    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
-    Expanded, Dragging, Indeterminate, Invalid
-};
-struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient,
-                      RadialGradient, Bitmap, Custom };
-    static StyleFill None();
-    static StyleFill Solid(Color);
-    static StyleFill Linear(float x1, float y1, float x2, float y2,
-                            std::vector&lt;StyleGradientStop&gt;);
-    static StyleFill Radial(float cx, float cy, float rx, float ry,
-                            std::vector&lt;StyleGradientStop&gt;);
-    static StyleFill Bitmap(std::function&lt;ComPtr&lt;ID2D1Bitmap&gt;(ID2D1RenderTarget*)&gt;,
-                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
-    static StyleFill Custom(std::function&lt;ComPtr&lt;ID2D1Brush&gt;(ID2D1RenderTarget*, const Rect&amp;)&gt;);
-};
-enum class StylePaintLayer { Background, Content, Overlay };
-struct StylePaintContext {
-    StyleQuery query;
-    ID2D1RenderTarget* renderTarget;
-    Rect bounds;
-    StyleCorners corners;
-};
-enum class StyleValueOrigin { Default, Provider, Element, Part };
-struct StyleCorners {
-    StyleCorners(); explicit StyleCorners(float uniform);
-    StyleCorners(float tl, float tr, float br, float bl);
-};
-using StyleValue = std::variant&lt;Color, float, bool, Thickness,
-                                FontSpec, StyleFill, StyleCorners&gt;;
-
-class StyleProvider {
-public:
-    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
-    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
-    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
-    virtual bool PaintOverride(const StylePaintContext&amp;, StylePaintLayer) const;
-    virtual std::shared_ptr&lt;const ControlTemplate&gt;
-        ResolveTemplate(const TemplateQuery&amp;) const;
-};
-class StyleSheetProvider : public StyleProvider {
-public:
-    StyleRule&amp; AddRule(std::wstring controlType = {});
-    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
-    void Clear();
-};
-void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void Window::ClearStyleProvider();
-void Window::RefreshStyle();
-void Window::SetUseAppStyleProvider(bool = true);
-StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
-    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
-    int subItem = -1, std::wstring_view controlType = {});
-std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
-    const UIElement*, std::wstring_view region, StyleState,
-    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
-    int item = -1, int subItem = -1,
-    std::wstring_view controlType = {});
-void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
-void UIElement::AddStyleClass(const std::wstring&amp;);
-void UIElement::SetStyleValue(uint64_t, StyleValue);
-void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
-void UIElement::ResetStyle();
-StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
-StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
-void UIElement::SetHitShape(HitShape::Test);
-void UIElement::SetHitTestVisible(bool);</pre>
-</div>
-<ul>
-<li><strong>Cascade order</strong>: the control's existing Fluent defaults → app provider → window provider → element values (<code>SetStyleValue</code>) → element part values (<code>SetStyleValueForPart</code>). A later write wins, so the built-in Fluent appearance remains the exact baseline.</li>
-<li><strong>Rule order</strong>: <code>AddResourceRule</code> runs before state rules. In the same layer, more <code>controlType</code>, <code>part</code> and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.</li>
-<li><code>StyleTokens</code> covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use <code>StyleFill::None()</code> to let the window Acrylic/Mica backdrop show through a control.</li>
-<li>Control types and parts are semantic names such as <code>Button/root</code>, <code>TextBox/root</code>, <code>ListView/row</code>, <code>ComboBox/dropdown.item</code>, <code>Menu/item</code> and <code>Tooltip/root</code>. Providers never receive layout internals; they receive a <code>StyleQuery</code>.</li>
-<li><code>ControlTemplate</code> / <code>TemplateNode</code> replace part structure, spacing and indicator metrics. When no template is returned, the control keeps its Fluent template.</li>
-<li>With no provider, a window uses the default Fluent fast path and does not build rule queries. A custom provider changes paint values only and must not change animation, hit-testing, scrolling or clipping.</li>
-</ul>
-<div class="red">
-<p><strong>Pitfall</strong></p>
-<ul>
-<li>Do not use a provider to expand a rounded visual beyond the control rectangle. Rounded fills are inset from the control bounds and must stay inside parent/list geometry.</li>
-<li>State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.</li>
-</ul>
-</div>
-<ul>
-<li><code>ResolveResources/ResolveState</code> can return radial-gradient, bitmap or custom brushes; <code>PaintOverride</code> takes over arbitrary Direct2D drawing at <code>Background / Content / Overlay</code>. Returning <code>true</code> from <code>Background</code> replaces default background drawing without duplicate painting.</li>
-<li>Template <code>measure / arrange / paint</code> callbacks enter the real layout and composition paths. <code>StyleSnapshot</code> and elements separately track <code>Default / Provider / Element / Part</code> origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.</li>
-<li><code>DrawSurface</code> is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.</li>
-<li><strong><code>Version</code></strong>: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage <code>PaintOverride</code>, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through <code>StyleFill::Bitmap/Custom</code>; a provider never changes the control's clipping bounds behind its back.</li>
-</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../101/index.html"><small>&#8592; Previous</small><strong>Theme system</strong></a><a class="next" href="../103/index.html"><small>Next &#8594;</small><strong>Flyout / RichToolTip</strong></a></nav></div></div></article>
+<pre id="code-9f38ab18" style="display: none;">// ---- SettingsList: settings row list ----
+class SettingsList : public UIElement {
+    void AddRow(Icon, const std::wstring&amp; text, const std::wstring&amp; subtitle, std::function&lt;void()&gt; onClick, const std::wstring&amp; id = {});
+    ZSignal&lt;int&gt; RowClicked;
+};</pre>
+</div></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../101/index.html"><small>&#8592; Previous</small><strong>Expander</strong></a><a class="next" href="../103/index.html"><small>Next &#8594;</small><strong>Theme system</strong></a></nav></div></div></article>
             </main>
             <footer class="site-footer">
                 <span>ZufyUI Documentation</span>
@@ -359,113 +99,17 @@ void UIElement::SetHitTestVisible(bool);</pre>
 <pre class="site-raw-source" id="siteRawSource">###block_green_start
 **Recommended**
 
-- Start from the default Fluent fast path and override only needed tokens; add gradients, bitmaps, custom brushes or PaintOverride when required.
+- Give each row an icon, title, subtitle and click callback through `AddRow`; pass a stable id when needed and observe `RowClicked`.
 ###block_green_end
 
-###block_orange_start
-**Warning**
-
-- Cascade: defaults → app provider → window provider → element → part. More specific rules win; later rules break ties.
-###block_orange_end
-
-###block_red_start
-**Error**
-
-- A provider must not expand rounded bounds, alter clipping/hit/layout, or create a two-stage brighten-then-darken state animation.
-###block_red_end
-
-&gt; A theme does not rewrite a control. It connects the control's existing paint logic to replaceable visual values. Animation, hit-testing, layout, scrolling and clipping remain the control's responsibility; the provider decides colors, fills, corners, borders, fonts and part templates.
-
 ```cpp
-enum class StyleState : uint32_t {
-    Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
-    Expanded, Dragging, Indeterminate, Invalid
+// ---- SettingsList: settings row list ----
+class SettingsList : public UIElement {
+    void AddRow(Icon, const std::wstring&amp; text, const std::wstring&amp; subtitle, std::function&lt;void()&gt; onClick, const std::wstring&amp; id = {});
+    ZSignal&lt;int&gt; RowClicked;
 };
-struct StyleFill {
-    enum class Kind { Inherit, None, Solid, LinearGradient,
-                      RadialGradient, Bitmap, Custom };
-    static StyleFill None();
-    static StyleFill Solid(Color);
-    static StyleFill Linear(float x1, float y1, float x2, float y2,
-                            std::vector&lt;StyleGradientStop&gt;);
-    static StyleFill Radial(float cx, float cy, float rx, float ry,
-                            std::vector&lt;StyleGradientStop&gt;);
-    static StyleFill Bitmap(std::function&lt;ComPtr&lt;ID2D1Bitmap&gt;(ID2D1RenderTarget*)&gt;,
-                            D2D1_BITMAP_BRUSH_PROPERTIES, D2D1_EXTEND_MODE = D2D1_EXTEND_MODE_CLAMP);
-    static StyleFill Custom(std::function&lt;ComPtr&lt;ID2D1Brush&gt;(ID2D1RenderTarget*, const Rect&amp;)&gt;);
-};
-enum class StylePaintLayer { Background, Content, Overlay };
-struct StylePaintContext {
-    StyleQuery query;
-    ID2D1RenderTarget* renderTarget;
-    Rect bounds;
-    StyleCorners corners;
-};
-enum class StyleValueOrigin { Default, Provider, Element, Part };
-struct StyleCorners {
-    StyleCorners(); explicit StyleCorners(float uniform);
-    StyleCorners(float tl, float tr, float br, float bl);
-};
-using StyleValue = std::variant&lt;Color, float, bool, Thickness,
-                                FontSpec, StyleFill, StyleCorners&gt;;
-
-class StyleProvider {
-public:
-    virtual StyleSnapshot ResolveBase(const StyleQuery&amp;, const StyleSnapshot&amp;);
-    virtual StyleSnapshot ResolveResources(const StyleQuery&amp;) const;
-    virtual StyleSnapshot ResolveState(const StyleQuery&amp;) const;
-    virtual bool PaintOverride(const StylePaintContext&amp;, StylePaintLayer) const;
-    virtual std::shared_ptr&lt;const ControlTemplate&gt;
-        ResolveTemplate(const TemplateQuery&amp;) const;
-};
-class StyleSheetProvider : public StyleProvider {
-public:
-    StyleRule&amp; AddRule(std::wstring controlType = {});
-    StyleRule&amp; AddResourceRule(std::wstring controlType = {});
-    void Clear();
-};
-void Window::SetStyleProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void Window::ClearStyleProvider();
-void Window::RefreshStyle();
-void Window::SetUseAppStyleProvider(bool = true);
-StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
-    StyleState, const StyleSnapshot&amp; fluentDefaults, int item = -1,
-    int subItem = -1, std::wstring_view controlType = {});
-std::shared_ptr&lt;const ControlTemplate&gt; Window::ResolveTemplate(
-    const UIElement*, std::wstring_view region, StyleState,
-    std::shared_ptr&lt;const ControlTemplate&gt; fluentDefault = nullptr,
-    int item = -1, int subItem = -1,
-    std::wstring_view controlType = {});
-void StyleManager::SetAppProvider(std::shared_ptr&lt;const StyleProvider&gt;);
-void StyleManager::ClearAppProvider();   void StyleManager::Invalidate();
-void UIElement::AddStyleClass(const std::wstring&amp;);
-void UIElement::SetStyleValue(uint64_t, StyleValue);
-void UIElement::SetStyleValueForPart(const std::wstring&amp;, uint64_t, StyleValue);
-void UIElement::ResetStyle();
-StyleValueOrigin StyleSnapshot::GetOrigin(uint64_t key) const;
-StyleValueOrigin UIElement::GetStyleValueOrigin(uint64_t key) const;
-void UIElement::SetHitShape(HitShape::Test);
-void UIElement::SetHitTestVisible(bool);
-```
-
-- **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
-- **Rule order**: `AddResourceRule` runs before state rules. In the same layer, more `controlType`, `part` and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.
-- `StyleTokens` covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use `StyleFill::None()` to let the window Acrylic/Mica backdrop show through a control.
-- Control types and parts are semantic names such as `Button/root`, `TextBox/root`, `ListView/row`, `ComboBox/dropdown.item`, `Menu/item` and `Tooltip/root`. Providers never receive layout internals; they receive a `StyleQuery`.
-- `ControlTemplate` / `TemplateNode` replace part structure, spacing and indicator metrics. When no template is returned, the control keeps its Fluent template.
-- With no provider, a window uses the default Fluent fast path and does not build rule queries. A custom provider changes paint values only and must not change animation, hit-testing, scrolling or clipping.
-###block_red_start
-**Pitfall**
-
-- Do not use a provider to expand a rounded visual beyond the control rectangle. Rounded fills are inset from the control bounds and must stay inside parent/list geometry.
-- State animation must not darken before it lightens. Blend directly from the current visual value to the target value; apply this to buttons, dropdown rows and caption buttons as well.
-###block_red_end
-
-- `ResolveResources/ResolveState` can return radial-gradient, bitmap or custom brushes; `PaintOverride` takes over arbitrary Direct2D drawing at `Background / Content / Overlay`. Returning `true` from `Background` replaces default background drawing without duplicate painting.
-- Template `measure / arrange / paint` callbacks enter the real layout and composition paths. `StyleSnapshot` and elements separately track `Default / Provider / Element / Part` origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.
-- `DrawSurface` is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.
-- **`Version`**: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage `PaintOverride`, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through `StyleFill::Bitmap/Custom`; a provider never changes the control's clipping bounds behind its back.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-9a9be1824d.js";</script>
+```</pre>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-296bd6793d.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

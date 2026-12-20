@@ -1,21 +1,22 @@
-Chain directly into `.run()`:
+- `auto nameBox = ZTxt();` returns `Ref<TextBox>` holding a real `std::shared_ptr<TextBox>`; `auto` hides the type, and normal use never needs to spell `Ref`.
+- `Ref<T>()` is an **empty handle**, not a factory: it creates no control, `ZRow` / `ZCol` ignore it, and dereferencing it gives a null pointer. Normal UI code does not need it.
+- Only use a default-constructed `Ref` for a class member assigned later or for an explicitly nullable reference; even then `std::shared_ptr<T>` with a member initializer is usually clearer.
+- If you do not want the `Ref` fluent sugar, DSL containers also accept `shared_ptr`; use the core `Connect` for events:
 
 ```cpp
-return ZApp()
-    .title(L"ZufyUI DSL example")
-    .size(760, 520)
-    .root(ZCol(ZLbl(L"Hello")))
-    .run();
+auto nameBox = std::make_shared<TextBox>();
+nameBox->SetPlaceholder(L"Type here...");
+
+auto root = ZCol(
+    ZRow(ZLbl(L"Your name:"), nameBox).spacing(12)
+);
+
+nameBox->Connect(nameBox->TextChanged, [](const std::wstring&) {});
 ```
 
-To keep the builder, construct it first and call methods as statements:
+- Class-member example (do not treat an empty Ref as ordinary construction):
 
 ```cpp
-WindowApp app = ZApp();
-app.title(L"ZufyUI DSL example");
-app.size(760, 520);
-app.root(ZCol(ZLbl(L"Hello")));
-return app.run();
+dsl::Ref<Label> status_;          // empty handle; wait for assignment
+status_ = dsl::ZLbl(L"Ready");    // now points at a real control
 ```
-
-Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&`, and `WindowApp` has a deleted copy constructor, so that fails to compile. `WindowApp` is movable but not copyable; chain directly into `.run()`, or start with `WindowApp app = ZApp();`.

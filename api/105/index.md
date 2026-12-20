@@ -1,43 +1,56 @@
 ###block_green_start
 **推荐**
 
-- 同步/异步行都通过 ViewDataSource 或显式 provider 注入；列顺序、筛选、编辑历史由数据层组合。
+- 普通浮层用 `SetContent` + Trigger/Placement；需要常驻就 Pin，RichToolTip 用结构体配置。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 异步页返回前检查请求 revision/对象生命周期；过期批次不能覆盖新数据。
+- Flyout 的窗口和宿主元素可能在不同消息循环中被销毁；调用方用 shared_ptr/weak 管理生命周期。
 ###block_orange_end
 
 ###block_red_start
 **错误**
 
-- 这是纯指令式数据源，不绑定 ViewModel，也不解析声明式列定义。
+- 不要在按钮回调里假设旧 Flyout 消息栈已经结束；Windows 消息处理场景必须由 Window 消息保活收尾。
 ###block_red_end
 
-- 数据层以 `ViewDataSource` 或显式 provider 提供行；DataGrid 提供列顺序、排序筛选、编辑历史、CSV 导入导出与 Flyout 单元格编辑。
+- `Flyout` 是从社区普通窗口路径移植的小型应用浮层，支持 `Hover / Click / RightClick / Manual`、自动翻转、嵌套、拖动、Pin、外部点击、Esc 逐层关闭和焦点恢复。
+- `FlyoutFrame` 以 `ThemeRole::Backdrop` 绘制完整不透明表面；`SetBackgroundColor` 可显式覆盖。`RichToolTip` 本身就是被动、点击透明的 Flyout，默认 450 ms 打开、6 s 持续。
+- `HoverTick` 是窗口级 16 ms 生命周期节拍；无激活弹出层通过 `WM_WINDOWPOSCHANGED` 补同步定时器，不能依赖 `WM_SHOWWINDOW` 必然送达。
 
 ```cpp
-struct ViewDataSource {
-    int rows = 0, columns = 1;
-    std::function<std::wstring(int,int)> read;
-    std::function<void(int,int,const std::wstring&)> write;
-    std::function<int(int)> parent;
-    std::function<std::wstring(int)> header;
+enum class FlyoutTrigger { Hover, Click, RightClick, Manual };
+enum class FlyoutPlacement { Bottom, Top, Left, Right };
+enum class FlyoutAlignment { Start, Center, End };
+struct RichToolTip {
+    std::wstring title, description, shortcut;
+    std::shared_ptr<Image> image;
+    float maxWidth = 320.0f, imageSize = 32.0f;
+    int openDelay = 450, closeDelay = 120, duration = 6000, fadeDuration = 100;
+    FlyoutPlacement placement = FlyoutPlacement::Top;
 };
-class DataGrid : public TableView {
+class Flyout {
 public:
-    void SetSource(std::shared_ptr<ViewDataSource>);
-    bool SetServerSource(GridFetcher, GridQuery = {});
-    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
-    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
-    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
-    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
-    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
-    bool EditCell(int row, int column, const std::wstring&);
-    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
-    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
-    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
+    void SetContent(std::shared_ptr<UIElement>);
+    std::shared_ptr<UIElement> GetContent() const;
+    void SetTrigger(FlyoutTrigger);
+    void SetOpenOnClick(bool);
+    void SetPlacement(FlyoutPlacement);
+    void SetAlignment(FlyoutAlignment);
+    void SetOpenDelay(int); void SetCloseDelay(int);
+    void SetMinSize(float, float); void SetMaxSize(float, float);
+    void SetPadding(float, float, float, float);
+    void SetCornerRadius(float);
+    void SetPinnable(bool); void SetDraggable(bool); void SetSnapDistance(int);
+    void SetArrowVisible(bool); void SetShadow(bool);
+    void SetBackgroundColor(Color); void SetOpacity(float);
+    bool Show(); bool ShowInteractive(); void Hide(); bool IsOpen() const;
+    void SetPinned(bool); bool IsPinned() const; HWND GetHwnd() const;
+    ZSignal<> Opened, Closed; ZSignal<bool> PinnedChanged;
 };
+void UIElement::SetFlyout(std::shared_ptr<Flyout>);
+void UIElement::SetRichToolTip(const RichToolTip&);
+void UIElement::ClearRichToolTip();
 ```

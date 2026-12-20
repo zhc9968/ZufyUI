@@ -1,13 +1,13 @@
 ###block_green_start
 **Recommended**
 
-- Include `ZufyUIProfessional.h` and choose only the needed LogViewer, CodeEditor, Hex/JsonViewer, Markdown, ImageViewer, Dock, Ribbon or Diagram.
+- Use ColorPicker swatches/HEX/channels for colour and the TagInput grid for tags; observe explicit value signals.
 ###block_green_end
 
-###block_red_start
-**Error**
+###block_orange_start
+**Warning**
 
-- PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are outside the official API; FileExplorer is a separately planned extension.
-###block_red_end
+- Both must measure within finite parent width and must not expand the form or scroll area on X.
+###block_orange_end
 
-- `ZufyUIProfessional.h` supplies log, code, terminal, hex, JSON, Markdown, image, docking, Ribbon, diagram and WebView2 host adapters; private composite controls stay out of the main library.
+- `ColorPicker` swatches, HEX/channel rows and the `TagInput` grid obey finite parent width and never widen a form into horizontal scrolling.

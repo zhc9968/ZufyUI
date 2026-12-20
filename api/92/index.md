@@ -1,12 +1,18 @@
+###block_green_start
+**推荐**
+
+- 用系列数据、标记、面积填充与坐标轴 API 组合折线图；数据更新和样式更新分开。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 颜色/标记/面积 alpha 都是显式状态，主题切换后不要在绘制内部保留旧颜色。
+###block_orange_end
+
 ```cpp
-class Image { int Width() const; int Height() const; bool IsNull() const; ... };
-static std::shared_ptr<Image> Image::FromHBITMAP(HBITMAP, bool premultipliedAlpha = true);   // 从文件/资源/HICON/流加载
-class ImageDeviceCache { /* 按渲染目标缓存的设备位图 */ };
+enum class Marker { None, Circle, Square };
+void SetLineWidth(float);  void SetSmooth(bool);  void SetDashed(bool);
+void SetShowMarkers(bool);  void SetMarkerSize(float);  void SetMarker(Marker);
+void SetAreaFill(bool on, float alpha=0.25f);
 ```
-- 设备丢失时（`UIZSignals::DeviceReset`）应释放与渲染目标绑定的位图缓存。
-- `Image::FromHBITMAP(hbmp, premultipliedAlpha = true)` 默认按 **HBITMAP 的 alpha 通道处理**；Shell 图标或 GDI+ 生成的 alpha 位图可传 `false`；32bpp 无 alpha 的位图按不透明处理。
-
-###block_red_start
-**易错**
-
-###block_red_end

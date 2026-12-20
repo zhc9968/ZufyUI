@@ -1,17 +1,18 @@
-###block_green_start
-**推荐**
-
-- 只有确实需要任务栏身份/通知归属时才注册 AUMID，并显式提供身份信息。
-###block_green_end
-
-###block_orange_start
-**警告**
-
-- 应用注册涉及用户级注册表和图标缓存；必须尊重显式授权宏，退出时清理自己写入的内容。
-###block_orange_end
-
 ```cpp
-struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
-bool RegisterApp(const AppInfo&);     // 或 Application::Instance().RegisterApp(info)
+bool Add(HICON icon, const std::wstring& tooltip, UINT id=1);
+void SetIcon(HICON);  void SetToolTip(const std::wstring&);  void SetMenu(std::shared_ptr<Menu>);
+void SetClickImmediate(bool);   bool IsClickImmediate() const;
+void SetBadge(Color = ...);   void ClearBadge();
+enum class BalloonIcon : DWORD { None, Info, Warning, Error, Custom };
+void ShowBalloon(const std::wstring& title, const std::wstring& text, BalloonIcon = BalloonIcon::Custom, HICON = nullptr, ...);
+ZSignal<> Clicked, DoubleClicked, RightClicked, HoverEnter, HoverLeave, BalloonClicked, ...;
 ```
-- 默认只设 AUMID（零文件/注册表副作用）；定义 `ZUFYUI_ALLOW_APP_REGISTRATION` 才会写 `%LOCALAPPDATA%\ZufyUI\AppReg\...` 与 `HKCU\...\AppUserModelId`（让 Win10/11 toast 显示应用名/图标），退出自动清理。
+- 相同 `id` 再次 `Add` 变 `NIM_MODIFY`；Explorer 重启后自动重加。
+
+###block_red_start
+**易错**
+
+- NOTIFYICON_VERSION_4 下右键以 `WM_CONTEXTMENU` 在回调里到达，**双击需手动计时**（没有 `WM_LBUTTONDBLCLK`）。自定义回调消息 `WM_APP+0x400`。
+###block_red_end
+
+- **`版本`**：`v1.16.0` 修回调消息撞号。

@@ -1,23 +1,13 @@
 ###block_green_start
 **Recommended**
 
-- Update MarkdownView through its text setter; tune DiagramCanvas node text with padding/alignment APIs.
+- Reuse TextEdit/CodeEditor for multiline editing and code display; hand wheel scrolling to an outer ScrollViewer at the boundary.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Inline code is syntax-coloured only; embedding a read-only selectable control remains deferred.
+- Current line and selection must stay visibly distinct, syntax colours must follow theme changes, and code must not be painted one flat blue.
 ###block_orange_end
 
-- MarkdownView parses common inline/block syntax and fenced code; DiagramCanvas exposes node text padding and alignment APIs.
-
-```cpp
-class DiagramCanvas : public UIElement {
-public:
-    void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
-    void SetNodeTextAlignment(Label::HAlign); Label::HAlign GetNodeTextAlignment() const;
-    int AddNode(std::wstring title, float x, float y);
-    bool Link(int from, int to); bool Selected(int index) const;
-};
-```
+- TextEdit hands the wheel to an outer viewer at its scroll boundary; CodeEditor separates keywords, strings, numbers, comments, current line and selection.
