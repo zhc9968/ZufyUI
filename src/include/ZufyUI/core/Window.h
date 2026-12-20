@@ -509,6 +509,12 @@ namespace ZufyUI {
         enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
         enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
         enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
+    private:
+        struct StyleCacheEntry {
+            StyleSnapshot snapshot;
+            std::list<StyleCacheKey>::iterator orderIt;
+        };
+    public:
         inline static std::function<void(Window&)> DefaultWindowSetup;
         inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
         inline static Backdrop DefaultBackdrop = Backdrop::None;
@@ -635,13 +641,23 @@ namespace ZufyUI {
 
         // A3：帧率上限 —— 不限时跟随显示器 vblank；>0 限制动画平均出帧率（降 GPU/CPU）。
         //   每窗口覆盖进程默认；SetFrameRateLimit(0) 显式取消上限（不再走默认）。
-        void SetFrameRateLimit(int fps) { frameRateLimit_.store((fps < 0) ? 0 : fps, std::memory_order_relaxed); }
+        void SetFrameRateLimit(int fps) {
+            const int next = (fps < 0) ? 0 : fps;
+            if (frameRateLimit_.exchange(next, std::memory_order_relaxed) == next) return;
+            if (displayClock_.Running()) {
+                displayClock_.SetLimit(GetFrameRateLimit());
+                displayClock_.Cancel();
+            }
+            UpdateTimerState();
+            RequestNextFrameWakeIfNeeded();
+        }
         // Opt in to Present1(0, DXGI_PRESENT_DO_NOT_WAIT). A busy queue is retried
         // by the existing timer / display clock; the UI thread never waits in Present.
         void SetNonBlockingPresent(bool enabled) {
             nonBlockingPresent_ = enabled;
             if (!enabled) displayClock_.Stop();
             UpdateTimerState();
+            RequestNextFrameWakeIfNeeded();
         }
         bool GetNonBlockingPresent() const { return nonBlockingPresent_; }
         // Opt in to high-resolution pacing for the nonblocking path. Without this,
@@ -650,6 +666,7 @@ namespace ZufyUI {
             displayFramePacing_ = enabled;
             if (!enabled) displayClock_.Stop();
             UpdateTimerState();
+            RequestNextFrameWakeIfNeeded();
         }
         bool GetDisplayFramePacing() const { return displayFramePacing_; }
         double GetDisplayRefreshHz() const { return displayClock_.RefreshHz(); }
@@ -1375,6 +1392,23 @@ namespace ZufyUI {
             }
             OnStyleChanged();
         }
+        // 0 表示禁用通用 StyleProvider 缓存；默认 512。超限时按最近最少使用逐项淘汰。
+        void SetStyleCacheCapacity(size_t capacity) {
+            std::lock_guard<std::mutex> lock(styleCacheMutex_);
+            styleCacheCapacity_ = capacity;
+            while (styleCache_.size() > styleCacheCapacity_ && !styleCacheOrder_.empty()) {
+                styleCache_.erase(styleCacheOrder_.back());
+                styleCacheOrder_.pop_back();
+            }
+        }
+        size_t GetStyleCacheCapacity() const {
+            std::lock_guard<std::mutex> lock(styleCacheMutex_);
+            return styleCacheCapacity_;
+        }
+        size_t GetStyleCacheSize() const {
+            std::lock_guard<std::mutex> lock(styleCacheMutex_);
+            return styleCache_.size();
+        }
 
         StyleSnapshot ResolveStyle(
             const UIElement* element, std::wstring_view part,
@@ -1429,12 +1463,21 @@ namespace ZufyUI {
                 for (const auto& cls : source) query.classes.emplace_back(cls);
             }
             query.state = state;
-            query.stateProgress = element ? element->DebugAnimationProgress() : 0.0f;
+            const float stateProgress = element ? element->DebugAnimationProgress() : 0.0f;
+            query.stateProgress = stateProgress;
             query.itemIndex = itemIndex;
             query.subItemIndex = subItemIndex;
             query.dark = GetTheme().isDark;
             query.backdrop = backdrop_;
             query.dpi = static_cast<float>(dpi_);
+
+            // 连续动画进度可能是任意浮点值。逐值缓存会让每一项只命中一次并膨胀 map；
+            // 不缓存动态区间，静止态（0/1）仍进入 LRU 缓存。
+            const bool dynamicProgress = !std::isfinite(stateProgress) ||
+                (stateProgress > 0.0f && stateProgress < 1.0f);
+            const bool cacheable = !dynamicProgress;
+            uint32_t progressBits = 0;
+            std::memcpy(&progressBits, &stateProgress, sizeof(progressBits));
 
             StyleCacheKey cacheKey;
             cacheKey.elementId = element ? element->GetStyleIdentity() : 0;
@@ -1449,10 +1492,16 @@ namespace ZufyUI {
             cacheKey.itemIndex = itemIndex;
             cacheKey.subItemIndex = subItemIndex;
             cacheKey.dark = query.dark;
-            {
+            cacheKey.stateProgressBits = progressBits;
+            cacheKey.backdrop = static_cast<uint32_t>(query.backdrop);
+            cacheKey.dpi = static_cast<uint32_t>(dpi_);
+            if (cacheable) {
                 std::lock_guard<std::mutex> lock(styleCacheMutex_);
                 auto cached = styleCache_.find(cacheKey);
-                if (cached != styleCache_.end()) return cached->second;
+                if (cached != styleCache_.end()) {
+                    styleCacheOrder_.splice(styleCacheOrder_.begin(), styleCacheOrder_, cached->second.orderIt);
+                    return cached->second.snapshot;
+                }
             }
 
             StyleSnapshot result = BuiltinFluentStyleProvider()->ResolveBase(query, fluentDefaults);
@@ -1484,10 +1533,22 @@ namespace ZufyUI {
                         result.Set(key, value, StyleValueOrigin::Part);
                 }
             }
-            {
+            if (cacheable) {
                 std::lock_guard<std::mutex> lock(styleCacheMutex_);
-                if (styleCache_.size() >= 512) styleCache_.clear();
-                styleCache_[std::move(cacheKey)] = result;
+                auto existing = styleCache_.find(cacheKey);
+                if (existing != styleCache_.end()) {
+                    styleCacheOrder_.splice(styleCacheOrder_.begin(), styleCacheOrder_, existing->second.orderIt);
+                    return existing->second.snapshot;
+                }
+                if (styleCacheCapacity_ > 0) {
+                    while (styleCache_.size() >= styleCacheCapacity_ && !styleCacheOrder_.empty()) {
+                        styleCache_.erase(styleCacheOrder_.back());
+                        styleCacheOrder_.pop_back();
+                    }
+                    styleCacheOrder_.push_front(cacheKey);
+                    auto orderIt = styleCacheOrder_.begin();
+                    styleCache_.emplace(std::move(cacheKey), StyleCacheEntry{ result, orderIt });
+                }
             }
             return result;
         }
@@ -1544,6 +1605,7 @@ namespace ZufyUI {
             {
                 std::lock_guard<std::mutex> lock(styleCacheMutex_);
                 styleCache_.clear();
+                styleCacheOrder_.clear();
             }
             if (rootElement_) rootElement_->ReleaseDeviceResourcesRecursive();
             if (customTitleBar_) customTitleBar_->ReleaseDeviceResourcesRecursive();
@@ -1559,6 +1621,7 @@ namespace ZufyUI {
             {
                 std::lock_guard<std::mutex> lock(styleCacheMutex_);
                 styleCache_.clear();
+                styleCacheOrder_.clear();
             }
             ClearAllCaches();
             if (rootElement_) rootElement_->ReleaseDeviceResourcesRecursive();
@@ -3621,7 +3684,11 @@ namespace ZufyUI {
             // 钳制 deltaTime：空闲/最小化/断点恢复后首帧可能得到很大的 dt，
             // 会让线性累加型动画（Button hover、PageHost 切页、CheckBox 等）一帧跳到终点。
             // 上限取 ~2 帧（0.033s），最坏也只表现为一次轻微卡顿。
-            if (deltaTime > 0.033f) deltaTime = 0.033f;
+            float maxDelta = 0.033f;
+            const int frameLimit = GetFrameRateLimit();
+            if (frameLimit > 0)
+                maxDelta = max(maxDelta, 2.0f / static_cast<float>(max(1, frameLimit)));
+            if (deltaTime > maxDelta) deltaTime = maxDelta;
             if (deltaTime < 0.0f) deltaTime = 0.0f;
 
             // 2. 布局检查
@@ -3745,7 +3812,8 @@ namespace ZufyUI {
             // 立刻排队下一帧，让节拍由 vblank 决定（而不是定时器 ~15.6ms vs vblank 16.67ms 的错位）。
             // 注意：只在"确实有动画在跑"时这样做 —— 用 HasRenderWork() 会因"悬停在带 tooltip 的元素"
             // 恒为 true 而变成自持死循环，把 WM_TIMER（UpdateTooltip/标题轮询）饿死。
-            if (!nonBlockingPresent_ && SUCCEEDED(hr) && !activeAnimScratch_.empty()) {
+            if (!nonBlockingPresent_ && !displayClock_.Running() &&
+                SUCCEEDED(hr) && !activeAnimScratch_.empty()) {
                 // present 驱动下一帧。前提：Present1(1) 已同步到 vblank，所以"立刻再排一帧"能贴住 vblank ——
                 // 这正是它比纯 WM_TIMER 驱动流畅的原因，不能退化成定时器驱动。
                 // 但"排下一帧"= 让本窗无效 = 合成一个本窗的 WM_PAINT；而合成消息里 WM_PAINT 是"谁有未处理区域就先给谁"。
@@ -4534,11 +4602,23 @@ namespace ZufyUI {
             if (hwnd_ && IsWindow(hwnd_)) {
                 shouldRun = IsWindowVisible(hwnd_) && !IsIconic(hwnd_);
             }
-            if (shouldRun && displayFramePacing_ && nonBlockingPresent_) {
+            if (shouldRun) displayClock_.UpdateMonitor(false);
+            const int limit = GetFrameRateLimit();
+            const bool limitNeedsPacing = limit > 0 &&
+                static_cast<double>(limit) + 0.5 < displayClock_.RefreshHz();
+            const bool clockNeeded = shouldRun &&
+                ((displayFramePacing_ && nonBlockingPresent_) || limitNeedsPacing);
+            if (clockNeeded) {
                 displayClock_.Start(hwnd_);
-                displayClock_.SetLimit(GetFrameRateLimit());
+                displayClock_.SetLimit(limit);
             }
-            else displayClock_.Cancel();
+            else {
+                // Cancel() 只撤销当前 deadline，timer_ 仍存在，Running() 会继续为 true。
+                // 若从限速切回 0 后仍保留 clock 对象，OnPaint 会把它当节拍驱动并立即
+                // Request，形成 WM_APP/Present 紧循环并饿死 WM_TIMER。这里必须真正
+                // 停止等待线程；后续重新限速时 Start() 会重新创建。
+                displayClock_.Stop();
+            }
             if (shouldRun && !timerRunning_) {
                 SetTimer(hwnd_, 1, 16, nullptr);
                 timerRunning_ = true;
@@ -4547,6 +4627,20 @@ namespace ZufyUI {
                 KillTimer(hwnd_, 1);
                 timerRunning_ = false;
             }
+        }
+        // A clock stop cancels the pending pacing wake. If an animation was running,
+        // the previous OnPaint skipped its present-driven self-invalidation because
+        // the clock owned the next frame. Seed exactly one repaint so the blocking
+        // present/vblank path can take ownership again without a WM_APP spin loop.
+        void RequestNextFrameWakeIfNeeded() {
+            if (!hwnd_ || !IsWindow(hwnd_) || !IsWindowVisible(hwnd_) || IsIconic(hwnd_)) return;
+            if (!HasRenderWork()) return;
+            if (displayClock_.Running()) {
+                displayClock_.Request();
+                return;
+            }
+            if (!HasSiblingWindowNeedingPaint())
+                InvalidateRect(hwnd_, nullptr, FALSE);
         }
 
         float PixelToDipX(int pixelX) const { return pixelX * 96.0f / dpi_; }
@@ -4831,7 +4925,9 @@ namespace ZufyUI {
         uint64_t styleRevision_ = 0;
         std::atomic<uint64_t> styleEpoch_{ 1 };
         mutable std::mutex styleCacheMutex_;
-        mutable std::unordered_map<StyleCacheKey, StyleSnapshot, StyleCacheKeyHash> styleCache_;
+        mutable std::unordered_map<StyleCacheKey, StyleCacheEntry, StyleCacheKeyHash> styleCache_;
+        mutable std::list<StyleCacheKey> styleCacheOrder_;   // front = MRU, back = LRU
+        size_t styleCacheCapacity_ = 512;
         bool  backdropUserTinted_ = false;   // 应用显式设过背景 tint → 主题不覆盖
         bool  backdropAlphaExplicit_ = false; // 是否显式设过叠加色 alpha（SetBackdrop 两参数 / SetDefaultBackdrop）
         DWORD backdropFollowAlpha_ = (DefaultBackdropColor >> 24) & 0xFF;   // "跟随主题"时使用的 alpha

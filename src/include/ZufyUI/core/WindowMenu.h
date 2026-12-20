@@ -357,13 +357,33 @@ namespace ZufyUI {
         std::vector<RowLayout> rows_;
 
         float TextWidthFor(const std::wstring& text, IDWriteTextFormat* fmt) const {
-            if (!fmt || text.empty() || !sharedDWriteFactory_) return text.empty() ? 0.0f : 8.0f;
+            if (text.empty()) return 0.0f;
+            const float fontSize = (menu_ && menu_->font.size > 0.0f) ? menu_->font.size : 14.0f;
+            auto fallback = [&]() {
+                float units = 0.0f;
+                for (wchar_t ch : text) {
+                    // Measurement failure must bias toward extra room rather than
+                    // under-estimating: an unconstrained menu must never collapse
+                    // every label to an ellipsis.
+                    units += (ch == L' ') ? 0.5f : 1.0f;
+                }
+                return max(fontSize, units * fontSize + 4.0f);
+            };
+            if (!fmt || !sharedDWriteFactory_) return fallback();
             ComPtr<IDWriteTextLayout> layout;
             if (FAILED(sharedDWriteFactory_->CreateTextLayout(text.c_str(), (UINT32)text.length(),
-                    fmt, 10000.0f, 10000.0f, &layout)) || !layout) return 8.0f;
+                    fmt, 10000.0f, 10000.0f, &layout)) || !layout) return fallback();
             DWRITE_TEXT_METRICS m{};
             layout->GetMetrics(&m);
-            return m.width;
+            return m.width > 0.0f ? m.width : fallback();
+        }
+
+        float ShortcutWidth(const MenuItem& item) const {
+            if (item.shortcut.empty()) return 0.0f;
+            return TextWidthFor(item.shortcut, shortcutFormat_ ? shortcutFormat_ : textFormat_);
+        }
+        float ShortcutReserve(const MenuItem& item) const {
+            return item.shortcut.empty() ? 0.0f : ShortcutWidth(item) + 12.0f;
         }
 
         float RowHeightFor(const MenuItem& row) const {
@@ -384,11 +404,20 @@ namespace ZufyUI {
             if (row.children.empty()) return 0.0f;
             const auto& o = row.rowOptions;
             float total = 0.0f;
+            float maxNormal = 0.0f;
+            int normalCount = 0;
             for (const auto& c : row.children) {
                 if (!c) continue;
                 if (c->type == MenuItem::Type::Separator) total += RowDividerWidth();
-                else total += clamp(CellContentWidth(*c), o.minItemWidth, o.maxItemWidth);
+                else {
+                    const float cell = clamp(CellContentWidth(*c), o.minItemWidth, o.maxItemWidth);
+                    total += cell;
+                    maxNormal = max(maxNormal, cell);
+                    ++normalCount;
+                }
             }
+            if (o.width == MenuRowWidth::Equal && normalCount > 0)
+                total = max(total, maxNormal * (float)normalCount);
             total += max(0.0f, o.gap) * max(0.0f, (float)row.children.size() - 1.0f);
             return total;
         }
@@ -471,7 +500,7 @@ namespace ZufyUI {
 
         void CalculateWindowSizeDip() {
             EnsureTextFormats();
-            float maxTextWidth = 0.0f, maxShortcutWidth = 0.0f, maxRowWidth = 0.0f;
+            float maxTextWidth = 0.0f, maxShortcutReserve = 0.0f, maxRowWidth = 0.0f;
             bool hasCheck = false;
             for (auto& item : menu_->items) {
                 if (!item || item->type == MenuItem::Type::Separator) continue;
@@ -480,16 +509,21 @@ namespace ZufyUI {
                     continue;
                 }
                 if (item->checkable) hasCheck = true;
-                float w = TextWidthFor(item->text, textFormat_);
+                IDWriteTextFormat* measureFormat =
+                    (item->isDefault && boldFormat_) ? boldFormat_ : textFormat_;
+                float w = TextWidthFor(item->text, measureFormat);
                 if (item->icon) w += 26.0f;
                 if (item->type == MenuItem::Type::Submenu) w += arrowWidthDip_;
                 maxTextWidth = max(maxTextWidth, w);
                 if (!item->shortcut.empty())
-                    maxShortcutWidth = max(maxShortcutWidth, TextWidthFor(item->shortcut, shortcutFormat_));
+                    maxShortcutReserve = max(maxShortcutReserve, ShortcutReserve(*item));
             }
             checkWidthDip_ = hasCheck ? 33 : 0;
+            // Leave a real 10 DIP safety margin beyond the measured text. The old
+            // 2 DIP margin made DirectWrite trimming trigger on some DPI/font
+            // combinations even though the menu had no caller width constraint.
             float normalWidth = (float)paddingDip_ * 2 + checkWidthDip_ + maxTextWidth
-                + (maxShortcutWidth > 0 ? maxShortcutWidth + 28 : 0) + 24;
+                + maxShortcutReserve + 32;
             windowWidthDip_ = max(60, (int)ceil(max(normalWidth, maxRowWidth + paddingDip_ * 2 + 4)));
             BuildLayout();
         }
@@ -699,7 +733,8 @@ namespace ZufyUI {
                 textX += 4.0f;
             }
             if (item.type == MenuItem::Type::Submenu) textRight -= (rowCell ? 24.0f : arrowWidthDip_);
-            if (!rowCell && showShortcut && !item.shortcut.empty()) textRight -= 104.0f;
+            const float shortcutReserve = (showShortcut ? ShortcutReserve(item) : 0.0f);
+            if (!rowCell && shortcutReserve > 0.0f) textRight -= shortcutReserve;
             if (rowCell && showShortcut && !item.shortcut.empty()) textH = max(8.0f, textH - 12.0f);
             Color tcol = item.checked
                 ? cellStyle.GetColor(StyleTokens::TextColorSelected,
@@ -720,14 +755,15 @@ namespace ZufyUI {
                 textBrush_->SetColor(cellStyle.GetColor(
                     StyleTokens::TextColorSecondary,
                     th.Get(ThemeRole::TextSecondary)).ToD2D());
+                const float shortcutLeft = cell.right - max(20.0f, ShortcutWidth(item) + 8.0f);
                 if (rowCell) {
                     rt->DrawText(item.shortcut.c_str(), (UINT32)item.shortcut.length(), shortcutFormat_,
-                                 D2D1::RectF(cell.left + 8.0f, cell.bottom - 12.0f, cell.right - 4.0f, cell.bottom - 1.0f),
+                                 D2D1::RectF(shortcutLeft, cell.bottom - 12.0f, cell.right - 4.0f, cell.bottom - 1.0f),
                                  textBrush_);
                 }
                 else {
                     rt->DrawText(item.shortcut.c_str(), (UINT32)item.shortcut.length(), shortcutFormat_,
-                                 D2D1::RectF(cell.right - 108.0f, cell.top, cell.right - 8.0f, cell.bottom), textBrush_);
+                                 D2D1::RectF(shortcutLeft, cell.top, cell.right - 6.0f, cell.bottom), textBrush_);
                 }
             }
             if (!rowCell && item.type == MenuItem::Type::Submenu) {

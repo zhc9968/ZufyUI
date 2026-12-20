@@ -70,6 +70,9 @@ void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
 void Window::ClearStyleProvider();
 void Window::RefreshStyle();
 void Window::SetUseAppStyleProvider(bool = true);
+void Window::SetStyleCacheCapacity(size_t capacity);
+size_t Window::GetStyleCacheCapacity() const;
+size_t Window::GetStyleCacheSize() const;
 StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
     StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
     int subItem = -1, std::wstring_view controlType = {});
@@ -91,6 +94,7 @@ void UIElement::SetHitTestVisible(bool);
 ```
 
 - **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
+- StyleProvider 通用缓存键包含动画进度、背景类型与 DPI；连续动画进度不缓存，静止态进入逐项 LRU（默认 512，可设 0 禁用或调整容量）。
 - **规则顺序**：`AddResourceRule` 先于状态规则；同一层中 `controlType`、`part`、class 越多越具体，状态位越多越具体，相同具体度按添加顺序后者覆盖前者。
 - `StyleTokens` 提供颜色、填充、字体、边框、圆角、透明度、行/表头/指示器/滚动条等 token。`StyleFill::None()` 可用于让控件透出窗口的 Acrylic/Mica 背景。
 - 控件类型和 part 是语义名，例如 `Button/root`、`TextBox/root`、`ListView/row`、`ComboBox/dropdown.item`、`Menu/item`、`Tooltip/root`。Provider 不知道控件内部指针或布局，只接收 `StyleQuery`。

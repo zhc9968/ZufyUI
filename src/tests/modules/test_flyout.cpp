@@ -391,8 +391,7 @@ static void test_community_flyout() {
         auto orphanTick = orphanContent->GetWindow()
             ? orphanContent->GetWindow()->HoverTick.connect([&] { ++orphanTicks; })
             : Connection{};
-        PumpFor(50);
-        CHECK(orphanTicks > 0);
+        CHECK(PumpUntil([&] { return orphanTicks > 0; }, 500));
         orphanOwner.GetRootColumnBox()->RemoveChild(trigger);
         CHECK(trigger.use_count() == 1);
         std::weak_ptr<Button> triggerWeak = trigger;

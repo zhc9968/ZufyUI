@@ -839,13 +839,14 @@ void SetInputBlocked(bool);  bool IsInputBlocked() const;
 std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
+void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
 PresentationState GetPresentationState() const;  float GetPresentationProgress() const;  bool IsTransitionActive() const;
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
-- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; pacing is effective only with nonblocking Present. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
+- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; `SetFrameRateLimit` independently constrains default blocking and non-blocking Present and supports runtime changes back to 0 or to a new limit. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
 
 ###block_red_start
 **Pitfall**
@@ -1785,6 +1786,7 @@ class MenuWindow : public MenuWindowBase {
 };
 ```
 - Popups use `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`, no DWM frame, return `MA_NOACTIVATE` so they never steal focus.
+- An unconstrained menu measures every label, bold default item and shortcut column at full width instead of collapsing readable text to ellipses.
 
 ###block_red_start
 **Pitfall**
@@ -2655,6 +2657,9 @@ void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
 void Window::ClearStyleProvider();
 void Window::RefreshStyle();
 void Window::SetUseAppStyleProvider(bool = true);
+void Window::SetStyleCacheCapacity(size_t capacity);
+size_t Window::GetStyleCacheCapacity() const;
+size_t Window::GetStyleCacheSize() const;
 StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
     StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
     int subItem = -1, std::wstring_view controlType = {});
@@ -2676,6 +2681,7 @@ void UIElement::SetHitTestVisible(bool);
 ```
 
 - **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
+- The generic StyleProvider cache key includes animation progress, backdrop type and DPI; continuous progress is not cached and settled states use a per-entry LRU (512 by default, adjustable or disabled with 0).
 - **Rule order**: `AddResourceRule` runs before state rules. In the same layer, more `controlType`, `part` and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.
 - `StyleTokens` covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use `StyleFill::None()` to let the window Acrylic/Mica backdrop show through a control.
 - Control types and parts are semantic names such as `Button/root`, `TextBox/root`, `ListView/row`, `ComboBox/dropdown.item`, `Menu/item` and `Tooltip/root`. Providers never receive layout internals; they receive a `StyleQuery`.

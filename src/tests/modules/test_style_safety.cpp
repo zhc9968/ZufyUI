@@ -1001,10 +1001,153 @@ static void test_style_layers_v2() {
     CHECK(std::fabs(caption.DebugAnimationProgress() - 0.48f) < 0.002f);
 }
 
+static void test_style_cache_correctness_and_lru() {
+    std::printf("StyleProvider cache: progress / backdrop / LRU correctness\n");
+
+    struct ProgressElement final : Label {
+        float progress = 0.0f;
+        float DebugAnimationProgress() const override { return progress; }
+    };
+    struct DynamicProvider final : StyleProvider {
+        mutable int resources = 0;
+        StyleSnapshot ResolveResources(const StyleQuery& query) const override {
+            ++resources;
+            StyleSnapshot out;
+            const float progress = std::isfinite(query.stateProgress)
+                ? clamp(query.stateProgress, 0.0f, 1.0f) : 0.0f;
+            const float backdrop = static_cast<float>(
+                static_cast<unsigned>(query.backdrop) % 16u) / 16.0f;
+            out.Set(StyleTokens::TextColor,
+                Color(progress, backdrop, query.dpi / 1000.0f, 1.0f));
+            return out;
+        }
+    };
+
+    StyleSnapshot defaults;
+    defaults.Set(StyleTokens::TextColor, Color(0, 0, 0, 1));
+
+    auto dynamicProvider = std::make_shared<DynamicProvider>();
+    Window animatedWindow;
+    animatedWindow.SetStyleProvider(dynamicProvider);
+    ProgressElement animated;
+    animated.progress = 0.1f;
+    auto low = animatedWindow.ResolveStyle(&animated, L"root", StyleState::Hover, defaults);
+    CHECK(dynamicProvider->resources == 1);
+    CHECK(std::fabs(low.GetColor(StyleTokens::TextColor, Color()).r - 0.1f) < 0.002f);
+    CHECK(animatedWindow.GetStyleCacheSize() == 0);   // continuous progress is never cached
+
+    animated.progress = 0.8f;
+    auto high = animatedWindow.ResolveStyle(&animated, L"root", StyleState::Hover, defaults);
+    CHECK(dynamicProvider->resources == 2);
+    CHECK(std::fabs(high.GetColor(StyleTokens::TextColor, Color()).r - 0.8f) < 0.002f);
+
+    animated.progress = 1.0f;
+    auto settledA = animatedWindow.ResolveStyle(&animated, L"root", StyleState::Normal, defaults);
+    auto settledB = animatedWindow.ResolveStyle(&animated, L"root", StyleState::Normal, defaults);
+    CHECK(dynamicProvider->resources == 3);
+    CHECK(animatedWindow.GetStyleCacheSize() == 1);
+    CHECK(settledA.GetColor(StyleTokens::TextColor, Color()).r ==
+        settledB.GetColor(StyleTokens::TextColor, Color()).r);
+
+    animatedWindow.SetBackdrop(Backdrop::Mica, 0x80FFFFFF);
+    auto mica = animatedWindow.ResolveStyle(&animated, L"root", StyleState::Normal, defaults);
+    CHECK(dynamicProvider->resources == 4);   // backdrop is part of the cache key
+    CHECK(std::fabs(mica.GetColor(StyleTokens::TextColor, Color()).g -
+        settledA.GetColor(StyleTokens::TextColor, Color()).g) > 0.001f);
+
+    StyleCacheKey keyA;
+    StyleCacheKey keyB;
+    keyB.dpi = 144;
+    CHECK(!(keyA == keyB));
+    CHECK(StyleCacheKeyHash{}(keyA) != StyleCacheKeyHash{}(keyB));
+    keyB = keyA;
+    keyB.stateProgressBits = 0x3F000000u;   // 0.5f
+    CHECK(!(keyA == keyB));
+    keyB = keyA;
+    keyB.backdrop = static_cast<uint32_t>(Backdrop::Acrylic);
+    CHECK(!(keyA == keyB));
+
+    auto dpiProvider = std::make_shared<DynamicProvider>();
+    Window dpiWindow;
+    const bool dpiCreated = dpiWindow.Create(220, 140, L"style-cache-dpi");
+    CHECK(dpiCreated);
+    if (dpiCreated) {
+        dpiWindow.SetStyleProvider(dpiProvider);
+        Label dpiElement(L"dpi");
+        auto firstDpi = dpiWindow.ResolveStyle(&dpiElement, L"root", StyleState::Normal, defaults);
+        const int callsAtFirstDpi = dpiProvider->resources;
+        const int oldDpi = lround(firstDpi.GetColor(StyleTokens::TextColor, Color()).b * 1000.0f);
+        const UINT newDpi = (abs(oldDpi - 144) < 2) ? 192u : 144u;
+        SendMessageW(dpiWindow.GetHwnd(), WM_DPICHANGED,
+            MAKEWPARAM(newDpi, newDpi), 0);
+        auto secondDpi = dpiWindow.ResolveStyle(&dpiElement, L"root", StyleState::Normal, defaults);
+        CHECK(dpiProvider->resources == callsAtFirstDpi + 1);
+        CHECK(lround(secondDpi.GetColor(StyleTokens::TextColor, Color()).b * 1000.0f) ==
+            static_cast<int>(newDpi));
+    }
+
+    struct CountingProvider final : StyleProvider {
+        mutable int resources = 0;
+        StyleSnapshot ResolveResources(const StyleQuery&) const override {
+            ++resources;
+            StyleSnapshot out;
+            out.Set(StyleTokens::TextColor, Color(0.2f, 0.3f, 0.4f, 1.0f));
+            return out;
+        }
+    };
+
+    auto lruProvider = std::make_shared<CountingProvider>();
+    Window lruWindow;
+    lruWindow.SetStyleProvider(lruProvider);
+    std::vector<std::unique_ptr<Label>> items;
+    items.reserve(513);
+    for (int i = 0; i < 513; ++i) {
+        items.push_back(std::make_unique<Label>(L"cache item"));
+        lruWindow.ResolveStyle(items.back().get(), L"root", StyleState::Normal, defaults);
+    }
+    CHECK(lruProvider->resources == 513);
+    CHECK(lruWindow.GetStyleCacheSize() == 512);
+    lruWindow.ResolveStyle(items[1].get(), L"root", StyleState::Normal, defaults);
+    CHECK(lruProvider->resources == 513);   // near-recent item survived the 512 threshold
+
+    lruWindow.ResolveStyle(items[0].get(), L"root", StyleState::Normal, defaults);
+    CHECK(lruProvider->resources == 514);   // only the LRU item was evicted
+    CHECK(lruWindow.GetStyleCacheSize() == 512);
+
+    auto smallProvider = std::make_shared<CountingProvider>();
+    Window smallWindow;
+    smallWindow.SetStyleProvider(smallProvider);
+    smallWindow.SetStyleCacheCapacity(2);
+    Label a(L"a"), b(L"b"), c(L"c");
+    smallWindow.ResolveStyle(&a, L"root", StyleState::Normal, defaults);
+    smallWindow.ResolveStyle(&b, L"root", StyleState::Normal, defaults);
+    smallWindow.ResolveStyle(&a, L"root", StyleState::Normal, defaults);
+    CHECK(smallProvider->resources == 2);
+    smallWindow.ResolveStyle(&c, L"root", StyleState::Normal, defaults);
+    CHECK(smallProvider->resources == 3);
+    smallWindow.ResolveStyle(&a, L"root", StyleState::Normal, defaults);
+    CHECK(smallProvider->resources == 3);
+    smallWindow.ResolveStyle(&b, L"root", StyleState::Normal, defaults);
+    CHECK(smallProvider->resources == 4);
+    CHECK(smallWindow.GetStyleCacheSize() == 2);
+
+    smallWindow.SetStyleCacheCapacity(0);
+    smallWindow.ResolveStyle(&a, L"root", StyleState::Normal, defaults);
+    smallWindow.ResolveStyle(&a, L"root", StyleState::Normal, defaults);
+    CHECK(smallWindow.GetStyleCacheSize() == 0);
+
+    Window fluentWindow;
+    Label fluentElement(L"fluent");
+    fluentWindow.ResolveStyle(&fluentElement, L"root", StyleState::Normal, defaults);
+    fluentWindow.ResolveStyle(&fluentElement, L"root", StyleState::Normal, defaults);
+    CHECK(fluentWindow.GetStyleCacheSize() == 0);   // default Fluent fast path
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "community-safety", test_community_safety_layer },
         { "style-v2", test_style_layers_v2 },
+        { "style-cache-correctness", test_style_cache_correctness_and_lru },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "style-safety");
 }

@@ -56,9 +56,11 @@
 #include <mmsystem.h>
 #include <unordered_set>
 #include <unordered_map>
+#include <list>
 #include <deque>
 #include <array>
 #include <variant>
+#include <cstring>
 #include <cstdio>
 #include "ZufyUI/platform/FrameClock.h"
 #include "ZufyUI/platform/Acrylic.h"   // 手写 DComp 效果类 + 官方亚克力/云母配方（需放在 namespace ZufyUI 之前）
@@ -93,8 +95,8 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 // ---------- ZufyUI 版本 ----------
 #define ZufyUI_VERSION_MAJOR 2
 #define ZufyUI_VERSION_MINOR 3
-#define ZufyUI_VERSION_PATCH 0
-#define ZufyUI_VERSION_STRING L"2.3.0"
+#define ZufyUI_VERSION_PATCH 1
+#define ZufyUI_VERSION_STRING L"2.3.1"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入

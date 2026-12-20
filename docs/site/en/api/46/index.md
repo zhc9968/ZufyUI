@@ -7,13 +7,14 @@ void SetInputBlocked(bool);  bool IsInputBlocked() const;
 std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
+void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
 PresentationState GetPresentationState() const;  float GetPresentationProgress() const;  bool IsTransitionActive() const;
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
-- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; pacing is effective only with nonblocking Present. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
+- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; `SetFrameRateLimit` independently constrains default blocking and non-blocking Present and supports runtime changes back to 0 or to a new limit. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
 
 ###block_red_start
 **Pitfall**

@@ -843,13 +843,14 @@ void SetInputBlocked(bool);  bool IsInputBlocked() const;
 std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
+void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
 PresentationState GetPresentationState() const;  float GetPresentationProgress() const;  bool IsTransitionActive() const;
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
-- `SetNonBlockingPresent` / `SetDisplayFramePacing` 默认关，菜单默认开；`SetDisplayFramePacing` 仅在非阻塞 Present 下生效。`GetDisplayRefreshHz()` 返回当前显示器刷新率（未知时为 60）。
+- `SetNonBlockingPresent` / `SetDisplayFramePacing` 默认关，菜单默认开；`SetFrameRateLimit` 独立约束默认阻塞与非阻塞 Present，并支持运行时切回 0 或重新限速。`GetDisplayRefreshHz()` 返回当前显示器刷新率（未知时为 60）。
 
 ###block_red_start
 **易错**
@@ -1780,6 +1781,7 @@ class MenuWindow : public MenuWindowBase {
 };
 ```
 - 弹出窗口用 `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`、无 DWM 边框，`WM_MOUSEACTIVATE` 返回 `MA_NOACTIVATE` 不抢焦点。
+- 菜单未限宽时按全部项目文字、粗体默认项与快捷键列完整测量宽度，不把可读标签压缩为省略号。
 
 ###block_red_start
 **易错**
@@ -2652,6 +2654,9 @@ void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
 void Window::ClearStyleProvider();
 void Window::RefreshStyle();
 void Window::SetUseAppStyleProvider(bool = true);
+void Window::SetStyleCacheCapacity(size_t capacity);
+size_t Window::GetStyleCacheCapacity() const;
+size_t Window::GetStyleCacheSize() const;
 StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
     StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
     int subItem = -1, std::wstring_view controlType = {});
@@ -2673,6 +2678,7 @@ void UIElement::SetHitTestVisible(bool);
 ```
 
 - **级联顺序**：控件原有 Fluent 默认值 → 应用 Provider → 窗口 Provider → 元素值（`SetStyleValue`）→ 元素 part 值（`SetStyleValueForPart`）。后写入者覆盖前写入者；这保证默认 Fluent 始终可原样返回。
+- StyleProvider 通用缓存键包含动画进度、背景类型与 DPI；连续动画进度不缓存，静止态进入逐项 LRU（默认 512，可设 0 禁用或调整容量）。
 - **规则顺序**：`AddResourceRule` 先于状态规则；同一层中 `controlType`、`part`、class 越多越具体，状态位越多越具体，相同具体度按添加顺序后者覆盖前者。
 - `StyleTokens` 提供颜色、填充、字体、边框、圆角、透明度、行/表头/指示器/滚动条等 token。`StyleFill::None()` 可用于让控件透出窗口的 Acrylic/Mica 背景。
 - 控件类型和 part 是语义名，例如 `Button/root`、`TextBox/root`、`ListView/row`、`ComboBox/dropdown.item`、`Menu/item`、`Tooltip/root`。Provider 不知道控件内部指针或布局，只接收 `StyleQuery`。

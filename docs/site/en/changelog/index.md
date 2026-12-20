@@ -2,7 +2,14 @@
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.0** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.1** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-20 — StyleProvider cache correctness, unified frame pacing and complete menu sizing (v2.3.1)
+- **StyleProvider cache correctness and LRU**: `StyleCacheKey` now includes `stateProgress`, `backdrop` and `dpi`; continuous animation progress bypasses the generic cache while settled states remain cached. Capacity overflow evicts one LRU entry instead of clearing the whole map; added `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`.
+- **Unified frame-rate limit**: `SetFrameRateLimit` now works on the default blocking Present path, non-blocking Present and runtime transitions. Fixed stopped-clock state and stale deadlines so `limit → 0 → limit` cannot stall or starve framework timers, and low-FPS delta clamping no longer slows animation.
+- **Complete menu measurement**: `MenuBar` measures its real intrinsic entry width instead of treating the parent's available width as its own. `MenuWindow` uses a conservative fallback, reserves the actual shortcut width and keeps a safe horizontal margin, so unconstrained menus no longer truncate labels such as "打开… / 撤销 / 重做" to ellipses.
+- **Regression tests**: added cache key/LRU/dynamic-progress/DPI coverage, real-message-loop blocking/non-blocking frame pacing plus runtime reset/heartbeat coverage, and menu intrinsic/popup width regressions; full release-matrix results are recorded at the end of this version entry.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,653 self-test assertions with 0 failures** across nine modules (66,612 total across four configurations); `test_controls` runs 271 and `test_style_safety` 8,368. CMake Core/Data/All smokes, multi-TU x64 Release/Debug plus x86 Release, and x64 Release C++20 named modules passed. x64 Release build benchmark: 825 ms warm test-cache preparation, 11.29 s PCH-backed single-module compile, 19.65 s clean Core probe and 30.12 s aggregate Widgets probe (34.8% lower focused-include compile time).
 
 ### 2026-12-20 — user-editable data controls, custom Flyout content and arbitrary ListView content (v2.3.0)
 - **Data-control Flyout editing**: added the shared imperative `DataEditing.h` layer. ListView / TableView / DataGrid / TreeView open an independent Flyout on double-click, F2 or configured Enter; the library owns anchoring, lifetime, validation, errors, commit/cancel and default Text/Number/Choice/Boolean panels without mutating caller data.
@@ -288,7 +295,7 @@
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.0`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.1`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)

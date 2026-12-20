@@ -51,8 +51,15 @@ namespace ZufyUI {
         int OpenIndex() const { return openIndex_; }
 
         Size MeasureOverride(const Size& avail) override {
-            float w = (width_ > 0.0f) ? width_ : ((avail.width != FLT_MAX && avail.width > 0.0f) ? avail.width : 0.0f);
-            return Size(w, height_);
+            float natural = 0.0f;
+            for (const auto& entry : entries_) natural += EntryWidth(entry.title);
+            float offered = natural;
+            if (avail.width != FLT_MAX && avail.width >= 0.0f)
+                offered = min(natural, avail.width);
+            float w = (width_ > 0.0f) ? width_ : offered;
+            w = clamp(w, minWidth_, maxWidth_);
+            float h = clamp(height_, minHeight_, maxHeight_);
+            return Size(w, h);
         }
         void ArrangeOverride(const Rect& r) override { UIElement::ArrangeOverride(r); UpdateEntryRects(); }
         void Draw(ID2D1RenderTarget* rt) override {
@@ -129,15 +136,18 @@ namespace ZufyUI {
             for (size_t i = 0; i < entries_.size(); ++i) if (lx >= entries_[i].x && lx < entries_[i].x + entries_[i].w) return (int)i;
             return -1;
         }
-        float TextW(const std::wstring& s) {
+        float TextW(const std::wstring& s) const {
             IDWriteFactory* f = FontManager::Instance().GetFactory();
             IDWriteTextFormat* fmt = FontManager::Instance().GetFormat(font_);
             if (f && fmt && !s.empty()) { ComPtr<IDWriteTextLayout> lay; if (SUCCEEDED(f->CreateTextLayout(s.c_str(), (UINT32)s.size(), fmt, 1e5f, 1e5f, &lay)) && lay) { DWRITE_TEXT_METRICS m{}; lay->GetMetrics(&m); return m.width; } }
             return 40.0f;
         }
+        float EntryWidth(const std::wstring& title) const {
+            return ceilf(TextW(title)) + 18.0f;
+        }
         void UpdateEntryRects() {
             float cx = 0.0f;
-            for (auto& e : entries_) { e.x = cx; e.w = ceilf(TextW(e.title)) + 18.0f; cx += e.w; }
+            for (auto& e : entries_) { e.x = cx; e.w = EntryWidth(e.title); cx += e.w; }
         }
         void OpenIndex(int idx) {
             hoverIndex_ = idx;

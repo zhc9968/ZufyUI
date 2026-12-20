@@ -302,9 +302,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.1** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
 - **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.

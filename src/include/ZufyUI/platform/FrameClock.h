@@ -57,6 +57,7 @@ public:
         if (stop_) CloseHandle(stop_);
         timer_ = stop_ = nullptr;
         scheduled_.store(false);
+        deadline_ = 0.0;
         window_ = nullptr;
     }
 
@@ -107,6 +108,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         ++generation_;
         scheduled_.store(false);
+        deadline_ = 0.0;
         if (timer_) CancelWaitableTimer(timer_);
     }
 

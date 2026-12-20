@@ -22,6 +22,7 @@ class MenuWindow : public MenuWindowBase {
 };
 ```
 - Popups use `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`, no DWM frame, return `MA_NOACTIVATE` so they never steal focus.
+- An unconstrained menu measures every label, bold default item and shortcut column at full width instead of collapsing readable text to ellipses.
 
 ###block_red_start
 **Pitfall**

@@ -520,6 +520,167 @@ static void test_detached_subtree_window_references() {
     w.RenderNowSync();
 }
 
+static void test_frame_rate_limit_pacing() {
+    std::printf("Frame rate limit: blocking and non-blocking paths are paced\n");
+    const bool oldDebug = IsDebugEnabled();
+    SetDebugEnabled(true);
+
+    Window w;
+    CHECK(w.Create(420, 260, L"frame-rate-limit-pacing"));
+    auto root = std::make_shared<ColumnBox>();
+    auto ring = std::make_shared<ProgressRing>(32.0f);
+    ring->SetIndeterminate(true);
+    root->AddChild(ring);
+    w.SetRootLayout(root);
+    w.SetFrameRateLimit(10);
+    auto heartbeat = w.CreateTimer(50);
+    int heartbeatTicks = 0;
+    heartbeat->Tick.connect([&] { ++heartbeatTicks; });
+    w.Show();
+    w.RenderNowSync();
+    PumpFor(180);
+
+    auto measureRate = [&](int milliseconds) {
+        const unsigned long long first = w.DebugStats().frame;
+        const ULONGLONG start = GetTickCount64();
+        PumpFor(milliseconds);
+        const unsigned long long frames = w.DebugStats().frame - first;
+        const ULONGLONG rawElapsed = GetTickCount64() - start;
+        const double elapsed = static_cast<double>(rawElapsed ? rawElapsed : 1);
+        return static_cast<double>(frames) * 1000.0 / elapsed;
+    };
+
+    const double blockingRate = measureRate(1250);
+    std::printf("frame pacing rates: blocking10=%.2f", blockingRate);
+    CHECK(blockingRate >= 5.0);     // slow CI machines may miss a few ticks
+    CHECK(blockingRate <= 18.0);    // old code ignored 10 FPS and ran at 60/120 Hz
+
+    w.SetFrameRateLimit(20);
+    PumpFor(180);
+    const double blocking20 = measureRate(1000);
+    std::printf(" blocking20=%.2f", blocking20);
+    CHECK(blocking20 >= 9.0);
+    CHECK(blocking20 <= 32.0);
+
+    // Runtime reset must drop back to the present/vblank path and must not starve
+    // framework timers behind an immediately re-armed WM_APP pacing loop.
+    w.SetFrameRateLimit(0);
+    const int heartbeatBeforeUnlimited = heartbeatTicks;
+    const double unlimitedRate = measureRate(650);
+    std::printf(" unlimited=%.2f", unlimitedRate);
+    CHECK(unlimitedRate >= 14.0);   // occluded DWM windows may cap near 25 FPS
+    CHECK(heartbeatTicks > heartbeatBeforeUnlimited + 4);
+
+    // Use 10 FPS as the low-rate reference for runtime reset. A 30 FPS limit
+    // can be capped by DWM when parallel test windows occlude each other.
+    w.SetFrameRateLimit(10);
+    PumpFor(180);
+    const double blocking10Again = measureRate(750);
+    std::printf(" blocking10again=%.2f", blocking10Again);
+    CHECK(blocking10Again >= 5.0);
+    CHECK(blocking10Again <= 15.0);
+
+    const int heartbeatBeforeReset = heartbeatTicks;
+    w.SetFrameRateLimit(0);
+    const double resetRate = measureRate(650);
+    std::printf(" reset0=%.2f", resetRate);
+    CHECK(resetRate >= 14.0);
+    CHECK(resetRate > blocking10Again * 1.4);
+    CHECK(heartbeatTicks > heartbeatBeforeReset + 4);
+
+    w.SetNonBlockingPresent(true);
+    w.SetFrameRateLimit(10);
+    PumpFor(180);
+    const double nonBlockingRate = measureRate(1250);
+    std::printf(" nonblocking10=%.2f\n", nonBlockingRate);
+    CHECK(nonBlockingRate >= 5.0);
+    CHECK(nonBlockingRate <= 18.0);
+
+    SetDebugEnabled(oldDebug);
+}
+
+static void test_menu_intrinsic_sizing() {
+    std::printf("MenuBar: intrinsic width is not collapsed by parent constraints\n");
+    MenuBar bar;
+    bar.AddMenu(L"文件(F)");
+    bar.AddMenu(L"编辑(E)");
+    bar.AddMenu(L"视图(V)");
+    bar.AddMenu(L"主题(T)");
+    bar.AddMenu(L"工具(O)");
+    bar.AddMenu(L"帮助(H)");
+
+    const Size unbounded = bar.Measure(Size(FLT_MAX, FLT_MAX));
+    CHECK(unbounded.width > 240.0f);
+    CHECK(unbounded.width < 600.0f);
+    CHECK(std::fabs(unbounded.height - MenuBar::DefaultHeight) < 0.01f);
+
+    // A finite but generous offer must not make the menu claim the entire
+    // parent width; otherwise Row layouts either shrink it to zero or give it
+    // disproportionate remaining-width allocation.
+    const Size generous = bar.Measure(Size(1200.0f, FLT_MAX));
+    CHECK(std::fabs(generous.width - unbounded.width) < 0.01f);
+
+    bar.Arrange(Rect(0.0f, 0.0f, 1000.0f, unbounded.height));
+    int first = -1, last = -1;
+    for (int x = 0; x <= 1000; ++x) {
+        if (bar.HitTest((float)x + 0.25f, unbounded.height * 0.5f) == &bar) {
+            if (first < 0) first = x;
+            last = x;
+        }
+    }
+    CHECK(first == 0);
+    CHECK(last >= 0);
+    CHECK(std::fabs((float)(last + 1) - unbounded.width) < 1.5f);
+
+    auto row = std::make_shared<RowBox>();
+    auto barRef = std::make_shared<MenuBar>();
+    barRef->AddMenu(L"文件(F)");
+    barRef->AddMenu(L"编辑(E)");
+    auto spacer = std::make_shared<Label>(L"spacer");
+    spacer->SetWidth(180.0f);
+    row->AddChild(spacer);
+    row->AddChild(barRef);
+    const Size rowMeasured = row->Measure(Size(800.0f, FLT_MAX));
+    CHECK(rowMeasured.width > 240.0f);   // 180 spacer + menu intrinsic width
+
+    FontSpec larger = MenuBar::DefaultFont;
+    larger.size = 22.0f;
+    bar.SetFont(larger);
+    const Size largerWidth = bar.Measure(Size(FLT_MAX, FLT_MAX));
+    CHECK(largerWidth.width > unbounded.width + 30.0f);
+
+    auto menu = std::make_shared<Menu>();
+    menu->AddItem(L"新建");
+    menu->AddItem(L"打开…");
+    menu->AddItem(L"保存");
+    struct MenuWidthProbe final : MenuWindow {
+        using MenuWindow::MenuWindow;
+        int ContentWidth() const { return ContentWidthDip(); }
+    };
+    auto popup = std::make_unique<MenuWidthProbe>(menu, nullptr, 100, 100);
+    CHECK(popup->WasCreated());
+    RECT popupRect{};
+    CHECK(popup->GetHwnd() && GetWindowRect(popup->GetHwnd(), &popupRect));
+    DWRITE_TEXT_METRICS menuMetrics{};
+    if (IDWriteFactory* factory = FontManager::Instance().GetFactory()) {
+        IDWriteTextFormat* fmt = FontManager::Instance().GetFormat(Menu::DefaultFont);
+        ComPtr<IDWriteTextLayout> layout;
+        const std::wstring longest = L"打开…";
+        if (fmt && SUCCEEDED(factory->CreateTextLayout(longest.c_str(), (UINT32)longest.size(),
+                fmt, 10000.0f, 10000.0f, &layout)) && layout)
+            layout->GetMetrics(&menuMetrics);
+    }
+    CHECK(popup->ContentWidth() >= (int)ceilf(menuMetrics.width) + 40);
+    CHECK(popupRect.right - popupRect.left > 160);   // shadow + content, not the 60 DIP fallback
+
+    auto shortcutMenu = std::make_shared<Menu>();
+    shortcutMenu->AddItem(L"打开一个很长的测试菜单项目");
+    shortcutMenu->items.back()->shortcut = L"F5";
+    auto shortcutPopup = std::make_unique<MenuWidthProbe>(shortcutMenu, nullptr, 100, 100);
+    CHECK(shortcutPopup->WasCreated());
+    CHECK(shortcutPopup->ContentWidth() >= 220);
+}
+
 static void test_tableview_column_resize() {
     TableView tv;
     tv.SetColumnCount(3);
@@ -1011,6 +1172,8 @@ int main(int argc, char** argv) {
         { "quick-patches", test_quick_patches },
         { "overlay-card", test_overlay_and_card_hover },
         { "detached-subtree-references", test_detached_subtree_window_references },
+        { "frame-rate-limit", test_frame_rate_limit_pacing },
+        { "menu-intrinsic-sizing", test_menu_intrinsic_sizing },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },
         { "menu-rows", test_menu_rows_api },

@@ -70,6 +70,9 @@ void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
 void Window::ClearStyleProvider();
 void Window::RefreshStyle();
 void Window::SetUseAppStyleProvider(bool = true);
+void Window::SetStyleCacheCapacity(size_t capacity);
+size_t Window::GetStyleCacheCapacity() const;
+size_t Window::GetStyleCacheSize() const;
 StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
     StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
     int subItem = -1, std::wstring_view controlType = {});
@@ -91,6 +94,7 @@ void UIElement::SetHitTestVisible(bool);
 ```
 
 - **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
+- The generic StyleProvider cache key includes animation progress, backdrop type and DPI; continuous progress is not cached and settled states use a per-entry LRU (512 by default, adjustable or disabled with 0).
 - **Rule order**: `AddResourceRule` runs before state rules. In the same layer, more `controlType`, `part` and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.
 - `StyleTokens` covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use `StyleFill::None()` to let the window Acrylic/Mica backdrop show through a control.
 - Control types and parts are semantic names such as `Button/root`, `TextBox/root`, `ListView/row`, `ComboBox/dropdown.item`, `Menu/item` and `Tooltip/root`. Providers never receive layout internals; they receive a `StyleQuery`.

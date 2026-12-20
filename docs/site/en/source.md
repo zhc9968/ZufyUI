@@ -308,9 +308,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.1** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
 - **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.
@@ -511,7 +512,14 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.0** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.1** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-20 — StyleProvider cache correctness, unified frame pacing and complete menu sizing (v2.3.1)
+- **StyleProvider cache correctness and LRU**: `StyleCacheKey` now includes `stateProgress`, `backdrop` and `dpi`; continuous animation progress bypasses the generic cache while settled states remain cached. Capacity overflow evicts one LRU entry instead of clearing the whole map; added `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`.
+- **Unified frame-rate limit**: `SetFrameRateLimit` now works on the default blocking Present path, non-blocking Present and runtime transitions. Fixed stopped-clock state and stale deadlines so `limit → 0 → limit` cannot stall or starve framework timers, and low-FPS delta clamping no longer slows animation.
+- **Complete menu measurement**: `MenuBar` measures its real intrinsic entry width instead of treating the parent's available width as its own. `MenuWindow` uses a conservative fallback, reserves the actual shortcut width and keeps a safe horizontal margin, so unconstrained menus no longer truncate labels such as "打开… / 撤销 / 重做" to ellipses.
+- **Regression tests**: added cache key/LRU/dynamic-progress/DPI coverage, real-message-loop blocking/non-blocking frame pacing plus runtime reset/heartbeat coverage, and menu intrinsic/popup width regressions; full release-matrix results are recorded at the end of this version entry.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,653 self-test assertions with 0 failures** across nine modules (66,612 total across four configurations); `test_controls` runs 271 and `test_style_safety` 8,368. CMake Core/Data/All smokes, multi-TU x64 Release/Debug plus x86 Release, and x64 Release C++20 named modules passed. x64 Release build benchmark: 825 ms warm test-cache preparation, 11.29 s PCH-backed single-module compile, 19.65 s clean Core probe and 30.12 s aggregate Widgets probe (34.8% lower focused-include compile time).
 
 ### 2026-12-20 — user-editable data controls, custom Flyout content and arbitrary ListView content (v2.3.0)
 - **Data-control Flyout editing**: added the shared imperative `DataEditing.h` layer. ListView / TableView / DataGrid / TreeView open an independent Flyout on double-click, F2 or configured Enter; the library owns anchoring, lifetime, validation, errors, commit/cancel and default Text/Number/Choice/Boolean panels without mutating caller data.
@@ -797,7 +805,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.0`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.1`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1249,7 +1257,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.0**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.1**.
 
 ---
 
@@ -2166,13 +2174,14 @@ void SetInputBlocked(bool);  bool IsInputBlocked() const;
 std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
+void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
 PresentationState GetPresentationState() const;  float GetPresentationProgress() const;  bool IsTransitionActive() const;
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
-- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; pacing is effective only with nonblocking Present. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
+- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; `SetFrameRateLimit` independently constrains default blocking and non-blocking Present and supports runtime changes back to 0 or to a new limit. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
 
 ###block_red_start
 **Pitfall**
@@ -3159,6 +3168,7 @@ class MenuWindow : public MenuWindowBase {
 };
 ```
 - Popups use `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`, no DWM frame, return `MA_NOACTIVATE` so they never steal focus.
+- An unconstrained menu measures every label, bold default item and shortcut column at full width instead of collapsing readable text to ellipses.
 
 ###block_red_start
 **Pitfall**
@@ -4065,6 +4075,9 @@ void Window::SetStyleProvider(std::shared_ptr<const StyleProvider>);
 void Window::ClearStyleProvider();
 void Window::RefreshStyle();
 void Window::SetUseAppStyleProvider(bool = true);
+void Window::SetStyleCacheCapacity(size_t capacity);
+size_t Window::GetStyleCacheCapacity() const;
+size_t Window::GetStyleCacheSize() const;
 StyleSnapshot Window::ResolveStyle(const UIElement*, std::wstring_view part,
     StyleState, const StyleSnapshot& fluentDefaults, int item = -1,
     int subItem = -1, std::wstring_view controlType = {});
@@ -4086,6 +4099,7 @@ void UIElement::SetHitTestVisible(bool);
 ```
 
 - **Cascade order**: the control's existing Fluent defaults → app provider → window provider → element values (`SetStyleValue`) → element part values (`SetStyleValueForPart`). A later write wins, so the built-in Fluent appearance remains the exact baseline.
+- The generic StyleProvider cache key includes animation progress, backdrop type and DPI; continuous progress is not cached and settled states use a per-entry LRU (512 by default, adjustable or disabled with 0).
 - **Rule order**: `AddResourceRule` runs before state rules. In the same layer, more `controlType`, `part` and class constraints become more specific, and more required state bits also become more specific. Equal specificity follows insertion order, with the later rule winning.
 - `StyleTokens` covers colors, fills, fonts, borders, corners, opacity, rows, headers, indicators and scrollbars. Use `StyleFill::None()` to let the window Acrylic/Mica backdrop show through a control.
 - Control types and parts are semantic names such as `Button/root`, `TextBox/root`, `ListView/row`, `ComboBox/dropdown.item`, `Menu/item` and `Tooltip/root`. Providers never receive layout internals; they receive a `StyleQuery`.
@@ -4955,7 +4969,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.0`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.1`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

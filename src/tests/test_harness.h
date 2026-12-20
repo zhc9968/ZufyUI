@@ -86,6 +86,10 @@ static void PumpFor(int milliseconds) {
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+            // A self-invalidating animation (notably the unlocked blocking present
+            // path) can keep posting WM_PAINT forever. Time-bounded pumps must still
+            // honor their deadline instead of draining into an infinite inner loop.
+            if ((int)(GetTickCount() - start) >= milliseconds) return;
         }
         const int elapsed = (int)(GetTickCount() - start);
         if (elapsed >= milliseconds) break;

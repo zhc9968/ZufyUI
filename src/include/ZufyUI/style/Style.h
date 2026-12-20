@@ -1005,6 +1005,9 @@ struct StyleCacheKey {
     int itemIndex = -1;
     int subItemIndex = -1;
     bool dark = false;
+    uint32_t stateProgressBits = 0;
+    uint32_t backdrop = 0;
+    uint32_t dpi = 0;
 
     bool operator==(const StyleCacheKey& other) const {
         return elementId == other.elementId && appRevision == other.appRevision &&
@@ -1013,7 +1016,8 @@ struct StyleCacheKey {
             defaultsHash == other.defaultsHash && controlType == other.controlType &&
             part == other.part && state == other.state &&
             itemIndex == other.itemIndex && subItemIndex == other.subItemIndex &&
-            dark == other.dark;
+            dark == other.dark && stateProgressBits == other.stateProgressBits &&
+            backdrop == other.backdrop && dpi == other.dpi;
     }
 };
 
@@ -1031,6 +1035,9 @@ struct StyleCacheKeyHash {
         hash = HashStyleCombine(hash, static_cast<uint64_t>(key.itemIndex + 1));
         hash = HashStyleCombine(hash, static_cast<uint64_t>(key.subItemIndex + 1));
         hash = HashStyleCombine(hash, key.dark ? 1u : 0u);
+        hash = HashStyleCombine(hash, key.stateProgressBits);
+        hash = HashStyleCombine(hash, key.backdrop);
+        hash = HashStyleCombine(hash, key.dpi);
         return static_cast<size_t>(hash);
     }
 };
