@@ -2,7 +2,24 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-25 — 缓存/动画/背景资源与诊断稳定性补丁（v2.3.2）
+- **视口感知的离屏缓存**：缓存预通道与正式合成共用 `PaintTraversal`（累计裁剪与子元素变换）；完全离屏元素不再分配逐元素 GPU 位图。未消费脏标记转入延迟队列，不驱动空帧，滚回/重新可见时同帧重建；阴影 bleed、变换入屏与离屏改色均有真实分配/重绘断言。
+- **裁剪感知动画**：`UIElement::TickAnimation()` / `IsAnimationTickEligible()` 统一容器转发；被祖先裁剪或滚出视口的动画子树不推进、不计入活跃集，重新进入时只恢复一个钳制帧步长。新增 `Window::SetAnimationsPaused()` 暂停整个窗口动画且不丢失交互/静态绘制。
+- **永动控件与隐藏页成本**：`ProgressRing` 按半径与 1° sweep 桶复用不可变 D2D 几何并旋转摆放；`Skeleton` 关闭静态 Label 位图缓存改走直绘；空 TreeView 指示器重置后不再假活跃；PageHost 通过窗口 deadline 在隐藏 grace 到期时主动释放资源。
+- **FrameStats 与性能诊断**：FrameStats 分项记录 `frameIntervalMs / advanceMs / cacheMs / composeMs / presentMs / frameMs`，兼容 `renderMs = cacheMs + composeMs` 且不含阻塞 Present；每帧重置 `visibleCount`。Debugger 分开采样 App GPU、DWM GPU、System GPU、Working Set、Private、GPU Dedicated/Shared。
+- **进程级 Mica 共享**：同进程多个 Mica 窗口共享一份烘焙壁纸交换链/合成表面，每窗口只保留 SpriteVisual 与偏移；壁纸文件时间戳/大小、虚拟屏范围或 Mica 参数变化时只重建一次。Acrylic 仍使用共享系统噪点 brush 与各窗口独立的 HostBackdrop 效果链。
+- **UIA STA 契约**：`Window::Create` 在创建 HWND 前明确拒绝 MTA 线程；跨进程 STA/MTA 客户端回归覆盖 Invoke、Toggle、Value、RangeValue、SetFocus、并发 UI 修改与嵌套消息循环重入，实测 provider 回调回到 STA UI 线程。修正 Slider / ScrollBar 的 RangeValue 只读错误。
+- **Demo 资源基线**：30 个页面槽位保持稳定索引，仅首页启动预构造，其余页面首次访问时运行原 builder；状态栏显示元素/可缓存/永动叶子计数；新增 `--verify-lazy-pages` 验收入口。视图菜单新增“暂停演示动画”。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,921 项自测 / 0 失败**（四配置合计 67,684 项）；其中 `test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 28。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 608 ms、共享 PCH 单模块 7.82 s、干净 Core 9.32 s、聚合 Widgets 14.84 s（聚焦包含耗时降低 37.2%）。
+
+### 2026-12-20 — StyleProvider 缓存正确性、统一帧率节拍与菜单完整量宽（v2.3.1）
+- **StyleProvider 缓存正确性与 LRU**：`StyleCacheKey` 现在包含 `stateProgress`、`backdrop` 与 `dpi`；连续动画进度不进入通用缓存，静止态仍命中。达到容量后由整表清空改为逐项 LRU 淘汰，并新增 `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`。
+- **统一帧率上限**：`SetFrameRateLimit` 在默认阻塞 Present、非阻塞 Present 和运行时切换中都真正生效；修正 `DisplayFrameClock` 停用状态与旧 deadline 残留，运行时 `limit → 0 → limit` 不再停摆或饿死框架 Timer，低帧率下 `deltaTime` 上限不再拖慢动画。
+- **菜单完整量宽**：`MenuBar` 按真实条目内容计算自身期望宽度，不再把父级可用宽度误作内容宽度；`MenuWindow` 使用保守测量兜底、按实际快捷键宽度预留并增加安全水平空间，未限宽菜单不再把“打开… / 撤销 / 重做”等错误截成省略号。
+- **回归测试**：新增缓存 key/LRU/动态进度/DPI 回归、真实消息循环阻塞/非阻塞帧率与运行时 reset/心跳回归、菜单自然宽度与弹窗宽度回归；完整发布矩阵结果见本版本末尾。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 9 个模块的 **16,653 项自测 / 0 失败**（四配置合计 66,612 项）；`test_controls` 271 项、`test_style_safety` 8,368 项。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 均通过。x64 Release 编译基准：热测试缓存准备 825 ms、共享 PCH 单模块 11.29 s、干净 Core 19.65 s、聚合 Widgets 30.12 s（聚焦包含耗时降低 34.8%）。
 
 ### 2026-12-20 — 可编辑数据控件、Flyout 内容定制与 ListView 任意内容（v2.3.0）
 - **数据控件 Flyout 编辑**：新增共享 `DataEditing.h` 指令式编辑层，ListView / TableView / DataGrid / TreeView 统一双击、F2 或配置后的 Enter 打开独立 Flyout 编辑；库只提供定位、生命周期、校验、错误态、提交/取消与默认 Text/Number/Choice/Boolean 面板，不修改调用方数据模型。
@@ -288,7 +305,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.0`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.2`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

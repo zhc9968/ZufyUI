@@ -7,10 +7,10 @@
 ###block_orange_start
 **警告**
 
-- UIA 回调可来自 COM/RPC 线程；provider/context/元素缓存必须锁保护，窗口释放前 detach。
+- Window 只能在 STA UI 线程创建；`ProviderOptions_UseComThreading` 使外部 STA/MTA 客户端调用经 COM 封送回该 STA。嵌套消息循环重入仍发生在同一 UI 线程，不得把 provider 改成依赖任意 RPC 线程直接访问 UIElement。
 ###block_orange_end
 
-- 由 `ZufyUIWindowTool.h` 提供 UI Automation 提供程序；元素侧 API 见「元素基类」。
+- UI Automation 提供程序实现在核心 `core/WindowAccessibility.inl`；元素侧 API 见「元素基类」。
 - 窗口侧：`SetAccessibilityEnabled(bool)`（默认开）、`FocusElement`、`GetFocused/Hovered/PressedElement`。
 
 ###block_red_start

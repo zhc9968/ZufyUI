@@ -22,6 +22,7 @@ class MenuWindow : public MenuWindowBase {
 };
 ```
 - 弹出窗口用 `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`、无 DWM 边框，`WM_MOUSEACTIVATE` 返回 `MA_NOACTIVATE` 不抢焦点。
+- 菜单未限宽时按全部项目文字、粗体默认项与快捷键列完整测量宽度，不把可读标签压缩为省略号。
 
 ###block_red_start
 **易错**

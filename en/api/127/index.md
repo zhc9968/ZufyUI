@@ -7,10 +7,10 @@
 ###block_orange_start
 **Warning**
 
-- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
+- A Window can only be created on an STA UI thread. `ProviderOptions_UseComThreading` makes external STA/MTA calls marshal through COM back to that STA. Nested message-loop reentry also stays on the same UI thread; do not make the provider depend on arbitrary RPC threads accessing UIElement directly.
 ###block_orange_end
 
-- The provider comes from `ZufyUIWindowTool.h`; element APIs are in the "Element base" chapter.
+- The UI Automation provider is implemented in core `core/WindowAccessibility.inl`; element APIs are in the "Element base" chapter.
 - Window APIs: `SetAccessibilityEnabled(bool)` (on by default), `FocusElement`, `GetFocused/Hovered/PressedElement`.
 
 ###block_red_start

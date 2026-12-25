@@ -122,14 +122,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - **Header-only / zero third-party dependencies**: just include the `.h` files — no library `.cpp` to build, no Qt / MFC / third-party dependency; all system libraries are linked via in-library `#pragma comment(lib, ...)` (complete list under Requirements).
 - **Direct2D 1.1 + DirectWrite + DirectComposition**: DXGI flip-model composition; the main window uses `WS_EX_NOREDIRECTIONBITMAP`; geometry, text and images are drawn on the GPU.
 - **Selectable render driver**: `Auto` (hardware first, fall back to WARP) / `Hardware` / `WARP`, chosen before device creation. WARP reduces application-side driver memory, but DWM/Compositor may still use the GPU.
-- **Backdrops**: none / **Acrylic** (several presets, with adjustable blur/saturation/brightness/noise) / **Mica**, with optional `tint`; window corners follow the system (DWM rounding on Windows 11, square on Windows 10), with no public corner API.
-- **Per-element offscreen caching**: on by default, can be disabled per element; bleed keeps shadows/borders from being clipped; `ReleaseDeviceResourcesRecursive()` releases a whole subtree; automatic recovery after device loss.
+- **Backdrops**: none / **Acrylic** (several presets, with adjustable blur/saturation/brightness/noise) / **Mica**, with optional `tint`; multiple Mica windows in one process share a single baked wallpaper composition surface; window corners follow the system.
+- **Per-element offscreen caching**: viewport/transform culling prevents GPU bitmaps for never-visible elements; offscreen dirty marks are deferred and rebuilt on the first visible frame. Bleed preserves shadows/borders, and caches rebuild after device loss.
 - **High DPI**: Per-Monitor V2, `WM_DPICHANGED`, DIP coordinates, `Snap()` to physical pixels; cursor/hover/IME candidate geometry use the same scale.
 - **Frame-rate limit**: per-window `SetFrameRateLimit` plus a global default.
+- **Clip-aware animation**: perpetual controls outside the viewport neither advance nor drive window frames; `SetAnimationsPaused()` pauses/resumes UI animation; ProgressRing reuses cached geometry.
 
 - **Nonblocking Present / high-refresh pacing**: `SetNonBlockingPresent` + `SetDisplayFramePacing`; off by default, on for menus by default.
 - **Private fonts**: `FontManager::SetAppFontCollection` installs a DirectWrite collection before any format/layout is created.
-- **Built-in diagnostics**: frame stats, repaint / layout / cache / draw TopN, unified `detail::Log`, `UIZSignals::Error`.
+- **Built-in diagnostics**: FrameStats separates advance/cache/compose/present/total frame time; Debugger separately samples App GPU, DWM GPU, System GPU, Working Set, Private and GPU Dedicated/Shared memory.
 
 ### Layout
 
@@ -302,9 +303,11 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.0** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics.
+- **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
 - **2.1.2**: moved the engineering folder guide, every script description and build/test/cache notes into a standalone Engineering page alongside README and Changelog under Project Documentation; no runtime behavior change.
