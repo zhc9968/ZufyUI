@@ -978,7 +978,14 @@ namespace ZufyUI {
                     int x = CW_USEDEFAULT, int y = CW_USEDEFAULT) {
             // 兜底：正常情况下 DPI 感知已在静态初始化阶段设置（早于任何窗口）；此处重复调用是幂等的。
             detail::EnsureProcessDpiAwareness();
-            OleInitialize(nullptr);   // OLE 拖放（阶段1：接收拖入）；同线程幂等（已在 Compositor 处同栈 STA）
+            // Window 的布局、绘制、输入、UIA provider 与 OLE 拖放共同依赖单一 STA UI 线程。
+            // 若调用方已把该线程初始化成 MTA，后续 Compositor 会失败，且 UIA COM 封送前提也会被破坏；
+            // 在创建 HWND 前明确拒绝，避免留下半创建窗口和竞态。
+            const HRESULT oleHr = OleInitialize(nullptr);
+            if (FAILED(oleHr)) {
+                detail::ReportError(L"Window::Create requires a Single-Threaded Apartment (STA) UI thread");
+                return false;
+            }
 
             UINT sysDpi = GetDpiForSystem();
             if (sysDpi == 0) sysDpi = 96;

@@ -56,7 +56,10 @@ namespace ZufyUI {
 
         class ZufyUIElementProvider;
 
-        // UIA 的 provider 方法会在 COM/RPC 线程调用；context、缓存、elem_ 都必须与 UI 线程串行访问。
+        // 线程归属契约：Window 只能在 STA UI 线程创建，provider 也在该 STA 线程创建/返回。
+        // ProviderOptions_UseComThreading 让外部 STA/MTA 客户端调用经 COM 封送回此 STA；
+        // 嵌套消息循环（Click、模态框）中的重入也发生在同一递归 UI 线程，因此不跨用户回调持锁等待。
+        // UiaMutex 用于保护 context/provider 映射、析构与通知辅助路径，禁止依赖 COM/RPC 线程直接读控件。
         inline std::recursive_mutex& UiaMutex() {
             static std::recursive_mutex* m = new std::recursive_mutex();
             return *m;
@@ -64,6 +67,7 @@ namespace ZufyUI {
 
         struct UiaWindowContext {
             Window* window = nullptr;
+            DWORD uiThreadId = 0;                 // provider 创建/归属的 STA UI 线程
             ComPtr<IRawElementProviderSimple> root;                            // 根 provider
             std::unordered_map<UIElement*, ZufyUIElementProvider*> elements;   // 元素缓存（元素销毁时移除）
         };
@@ -131,6 +135,8 @@ namespace ZufyUI {
             // ---- IRawElementProviderSimple ----
             HRESULT STDMETHODCALLTYPE get_ProviderOptions(ProviderOptions* p) override {
                 if (!p) return E_INVALIDARG;
+                // 经 COM 封送到 provider 所属的 STA 后再访问 UIElement；跨进程 STA/MTA 客户端回归见
+                // src/tests/modules/test_uia_threading.cpp（含并发 UI 修改与嵌套消息循环重入）。
                 *p = ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading;
                 return S_OK;
             }
@@ -441,6 +447,7 @@ namespace ZufyUI {
             if (!slot) slot = std::make_shared<UiaWindowContext>();
             auto& ctx = *slot;
             ctx.window = w;
+            if (!ctx.uiThreadId) ctx.uiThreadId = GetCurrentThreadId();
             if (ctx.root) return ctx.root.Get();
             auto* root = new ZufyUIElementProvider(slot, w->GetRootLayout().get(), true);
             ctx.root.Attach(root);   // ref=1

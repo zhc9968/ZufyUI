@@ -1226,6 +1226,7 @@ namespace ZufyUI {
         float DebugAnimationProgress() const override { return hoverProgress_; }
         double GetAccessibleRangeValue() const override { return value_; }              // UIA RangeValue
         void   SetAccessibleRangeValue(double v) override { SetValue((float)v); }
+        bool   IsAccessibleReadOnly() const override { return false; }
         double GetAccessibleRangeMin() const override { return min_; }
         double GetAccessibleRangeMax() const override { return max_; }
         double GetAccessibleRangeStep() const override { return step_; }
@@ -1528,6 +1529,7 @@ namespace ZufyUI {
         void SetAccessibleRangeValue(double value) override {
             SetValue((float)value, high_, true);
         }
+        bool IsAccessibleReadOnly() const override { return false; }
         double GetAccessibleRangeMin() const override { return min_; }
         double GetAccessibleRangeMax() const override { return max_; }
         double GetAccessibleRangeStep() const override { return step_; }
