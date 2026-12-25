@@ -130,6 +130,13 @@ static void test_community_input_and_data_layers() {
     CHECK(tree.GetColumnCount() == 1 && !tree.IsHeaderVisible() &&
         !tree.IsGridVisible() && tree.IsButtonMode() && !tree.IsMarqueeEnabled());
     {
+        TreeView emptyTree;
+        CHECK(!emptyTree.HasActiveAnimation());
+        emptyTree.Measure(Size(300.0f, 200.0f));
+        emptyTree.Arrange(Rect(0.0f, 0.0f, 300.0f, 200.0f));
+        emptyTree.UpdateAnimation(0.016f);
+        CHECK(!emptyTree.HasActiveAnimation());
+
         TreeView indicatorTree;
         auto first = indicatorTree.AddRoot(L"First");
         auto second = indicatorTree.AddRoot(L"Second");
@@ -144,6 +151,10 @@ static void test_community_input_and_data_layers() {
         indicatorTree.SetSelectedNode(child);                  // 跨层级：Y 对齐，X 从左侧进入
         CHECK(indicatorTree.HasActiveAnimation());
         indicatorTree.UpdateAnimation(1.0f);
+        CHECK(!indicatorTree.HasActiveAnimation());
+        indicatorTree.RemoveNode(child);
+        CHECK(!indicatorTree.HasActiveAnimation());
+        indicatorTree.Clear();
         CHECK(!indicatorTree.HasActiveAnimation());
     }
     BindSource(list, nullptr);

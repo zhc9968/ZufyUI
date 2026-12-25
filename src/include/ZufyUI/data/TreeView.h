@@ -133,7 +133,7 @@ namespace ZufyUI {
             isResizingColumn_(false), resizeColumnIndex_(-1),
             resizeStartMouseX_(0.0f), resizeStartColumnWidth_(0.0f),
             selectedNode_(nullptr), hoveredNode_(nullptr),
-            indicatorY_(-1.0f), targetIndicatorY_(0.0f),
+            indicatorY_(0.0f), targetIndicatorY_(0.0f),
             indicatorX_(0.0f), targetIndicatorX_(0.0f),
             rowHeight_(DefaultRowHeight),
             indent_(DefaultIndent),
@@ -421,7 +421,10 @@ namespace ZufyUI {
             else {
                 roots_.erase(std::remove(roots_.begin(), roots_.end(), node), roots_.end());
             }
-            if (selectedNode_ == node) selectedNode_ = nullptr;
+            if (selectedNode_ == node) {
+                selectedNode_ = nullptr;
+                ResetIndicator();
+            }
             if (hoveredNode_ == node) hoveredNode_ = nullptr;
             BuildVisibleList();
             InvalidateLayout();
@@ -441,11 +444,7 @@ namespace ZufyUI {
             expandAnimationActive_ = false;
             selectedNode_ = nullptr;
             hoveredNode_ = nullptr;
-            indicatorInitialized_ = false;
-            indicatorDepth_ = -1;
-            indicatorMotion_ = IndicatorMotion::Snap;
-            indicatorHorizontalElapsed_ = 0.0f;
-            indicatorHorizontalProgress_ = 1.0f;
+            ResetIndicator();
             scrollOffsetX_ = 0.0f;
             scrollOffsetY_ = 0.0f;
             targetScrollOffsetX_ = 0.0f;
@@ -2031,8 +2030,9 @@ namespace ZufyUI {
         bool HasActiveAnimation() const override {
             return fabs(targetScrollOffsetX_ - scrollOffsetX_) > 0.1f ||
                 fabs(targetScrollOffsetY_ - scrollOffsetY_) > 0.1f ||
-                fabs(indicatorY_ - targetIndicatorY_) > 0.01f ||
-                fabs(indicatorX_ - targetIndicatorX_) > 0.01f ||
+                (indicatorInitialized_ &&
+                    (fabs(indicatorY_ - targetIndicatorY_) > 0.01f ||
+                     fabs(indicatorX_ - targetIndicatorX_) > 0.01f)) ||
                 AnyCheckAnimActive() ||
                 (isVerticalHovered_ && verticalScrollHoverProgress_ < 1.0f) ||
                 (!isVerticalHovered_ && verticalScrollHoverProgress_ > 0.0f) ||
@@ -2551,15 +2551,14 @@ namespace ZufyUI {
 
         void UpdateIndicatorTarget() {
             if (!selectedNode_) {
-                indicatorInitialized_ = false;
-                indicatorDepth_ = -1;
-                indicatorMotion_ = IndicatorMotion::Snap;
-                indicatorHorizontalElapsed_ = 0.0f;
-                indicatorHorizontalProgress_ = 1.0f;
+                ResetIndicator();
                 return;
             }
             int idx = GetVisibleIndex(selectedNode_);
-            if (idx < 0) return;
+            if (idx < 0) {
+                ResetIndicator();
+                return;
+            }
             const float nextY = GetRowTop(idx);
             // 按钮模式与 ListView 一致：X 固定在内缩按钮左边界。
             const float nextX = buttonMode_
@@ -2603,6 +2602,17 @@ namespace ZufyUI {
                 indicatorMotion_ = IndicatorMotion::Horizontal;
             }
             indicatorDepth_ = nextDepth;
+        }
+
+        void ResetIndicator() {
+            indicatorInitialized_ = false;
+            indicatorDepth_ = -1;
+            indicatorMotion_ = IndicatorMotion::Snap;
+            indicatorY_ = targetIndicatorY_ = 0.0f;
+            indicatorX_ = targetIndicatorX_ = 0.0f;
+            indicatorHorizontalStart_ = 0.0f;
+            indicatorHorizontalElapsed_ = 0.0f;
+            indicatorHorizontalProgress_ = 1.0f;
         }
 
         void HandleVerticalScrollDrag(float mouseY) {
