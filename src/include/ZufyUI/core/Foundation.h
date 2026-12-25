@@ -547,6 +547,10 @@ class DragDataBuilder;
     namespace detail { class WindowDropTarget; }
 namespace detail { LRESULT HandleDebugCopyData(HWND, WPARAM, LPARAM); }   // 调试/自动化通道（定义在 core/WindowAccessibility.inl）
 namespace detail { inline bool DebugEnabled(); }                          // 前向声明（定义在本文件后部，供调度窗口使用）
+    namespace detail {
+        uint64_t RegisterWindowDeadline(Window* window, uint64_t dueTickMs, std::function<void()> callback);
+        void CancelWindowDeadline(Window* window, uint64_t token);
+    }
     class Timer;   // 基于信号的框架定时器
 
 

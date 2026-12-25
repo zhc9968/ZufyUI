@@ -614,6 +614,7 @@ namespace ZufyUI {
             detail::ReleaseAccessibility(this);   // 释放 UIA 根 provider / 元素缓存（定义在 core/WindowAccessibility.inl）
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与显式 LockRender 临界区串行
             ClearFrameworkTimers();   // 通知框架定时器：窗口将亡（让 Timer 与窗口解绑）
+            deadlines_.clear();
             if (rootElement_) rootElement_->AttachWindowRecursive(nullptr);
             if (customTitleBar_) customTitleBar_->AttachWindowRecursive(nullptr); if (menuBar_) menuBar_->AttachWindowRecursive(nullptr); if (statusBar_) statusBar_->AttachWindowRecursive(nullptr);   // 析构路径同样清归属
             UnregisterDropTarget();
@@ -705,7 +706,24 @@ namespace ZufyUI {
         // 用法：auto t = CreateTimer(500); t->Tick.connect([this]{ ... });
         std::shared_ptr<Timer> CreateTimer(int intervalMs = 1000);
 
+        // One-shot UI-thread deadline without starting a frame/animation loop.
+        // The existing WM_TIMER(1) tick checks the small deadline map and fires
+        // due callbacks once; no rendering or Present is requested by this API.
+        uint64_t RegisterDeadline(uint64_t dueTickMs, std::function<void()> callback) {
+            if (!callback) return 0;
+            const uint64_t token = nextDeadlineToken_++;
+            deadlines_[token] = DeadlineEntry{ dueTickMs, std::move(callback) };
+            return token;
+        }
+        void CancelDeadline(uint64_t token) {
+            if (token) deadlines_.erase(token);
+        }
+
     private:
+        struct DeadlineEntry {
+            uint64_t dueTickMs = 0;
+            std::function<void()> callback;
+        };
         friend class Timer;
         bool ApplyDisplayAffinity() {
             displayAffinityApplied_ = false;
@@ -741,6 +759,8 @@ namespace ZufyUI {
         void ClearFrameworkTimers();
         std::unordered_map<UINT_PTR, Timer*> frameworkTimers_;
         UINT_PTR nextFrameworkTimerId_ = 0x7F00;   // 框架定时器 id 段（避开库内部 1/应用自定义）
+        std::unordered_map<uint64_t, DeadlineEntry> deadlines_;
+        uint64_t nextDeadlineToken_ = 1;
         std::vector<std::pair<int, std::function<void()>>> overlaySync_;   // 外部浮窗同步回调（HwndView）
         int nextOverlaySyncId_ = 0;
         std::vector<std::pair<int, KeyHandler>> keyHandlers_;
@@ -2719,6 +2739,7 @@ namespace ZufyUI {
                 if (OnWindowTimer((int)wParam)) return 0;
                 if (frameworkTimers_.count((UINT_PTR)wParam)) { FireFrameworkTimer((UINT_PTR)wParam); return 0; }
                 if (wParam == 1) {
+                    FireDueDeadlines();
 #ifdef ZufyUI_DEBUG
                     // ---- 调试输出开始 ----
                     bool hasLayout = layoutInvalidated_;
@@ -3064,6 +3085,20 @@ namespace ZufyUI {
             if (tooltipTarget_ || tooltipProgress_ > 0.0f) return true;
             // 注意：不要加"鼠标停在任何带 tooltip 的元素上就恒为 true" —— 会让定时器每 16ms 全窗重绘一次，白烧 CPU。
             return false;
+        }
+        void FireDueDeadlines() {
+            if (deadlines_.empty()) return;
+            const uint64_t now = GetTickCount64();
+            std::vector<std::function<void()>> due;
+            for (auto it = deadlines_.begin(); it != deadlines_.end();) {
+                if (it->second.dueTickMs <= now) {
+                    due.push_back(std::move(it->second.callback));
+                    it = deadlines_.erase(it);
+                }
+                else ++it;
+            }
+            for (auto& callback : due)
+                detail::InvokeGuarded(L"Deadline", L"window deadline callback threw", callback);
         }
 
         // 本线程里（除本窗口外）是否还有"可见且有待处理更新区"的窗口（弹窗 / 对话框 / MessageBox）在等着出画。
@@ -4995,6 +5030,16 @@ namespace ZufyUI {
     };
 
     // ---------- UIElement 路由实现（需 Window 完整类型） ----------
+    namespace detail {
+        inline uint64_t RegisterWindowDeadline(
+            Window* window, uint64_t dueTickMs, std::function<void()> callback) {
+            return window ? window->RegisterDeadline(dueTickMs, std::move(callback)) : 0;
+        }
+        inline void CancelWindowDeadline(Window* window, uint64_t token) {
+            if (window && token) window->CancelDeadline(token);
+        }
+    }
+
     inline StyleSnapshot ResolveElementStyle(
         const UIElement* element, std::wstring_view part,
         StyleState state, const StyleSnapshot& fluentDefaults,

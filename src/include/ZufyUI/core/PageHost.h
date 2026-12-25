@@ -23,6 +23,7 @@ namespace ZufyUI {
             fillHeight_ = true;
         }
         ~PageHost() override {
+            CancelHiddenReleaseTimers();
             for (auto& page : pages_)
                 if (page && page->GetParent() == this) page->SetParent(nullptr);
         }
@@ -32,6 +33,7 @@ namespace ZufyUI {
             if (!CanAdoptChild(page.get())) return;
             pages_.push_back(page);
             hiddenAt_.push_back(0.0);
+            hiddenReleaseTokens_.push_back(0);
             page->SetParent(this);
             if (currentIndex_ == -1) currentIndex_ = 0;
             SyncPages();
@@ -44,8 +46,10 @@ namespace ZufyUI {
                 pages_[(size_t)index]->SetParent(nullptr);
             const bool wasAnimating = animating_;
             int oldFrom = fromIndex_, oldTo = toIndex_;
+            CancelHiddenReleaseTimers();
             pages_.erase(pages_.begin() + index);
             if (index < (int)hiddenAt_.size()) hiddenAt_.erase(hiddenAt_.begin() + index);
+            hiddenReleaseTokens_.assign(pages_.size(), 0);
             if (pages_.empty()) {
                 currentIndex_ = -1;
                 animating_ = false; fromIndex_ = toIndex_ = -1; animProgress_ = 0.0f;
@@ -63,14 +67,16 @@ namespace ZufyUI {
                 }
             }
             SyncPages();
+            RescheduleHiddenReleaseTimers();
             InvalidateLayout();
             RequestRepaint();
         }
         void ClearPages() {
             auto _rg = GuardRender();
+            CancelHiddenReleaseTimers();
             for (auto& page : pages_)
                 if (page && page->GetParent() == this) page->SetParent(nullptr);
-            pages_.clear(); hiddenAt_.clear(); currentIndex_ = -1;
+            pages_.clear(); hiddenAt_.clear(); hiddenReleaseTokens_.clear(); currentIndex_ = -1;
             animating_ = false; fromIndex_ = -1; toIndex_ = -1;
             SyncPages();
             InvalidateLayout();
@@ -186,8 +192,10 @@ namespace ZufyUI {
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
 
         void AttachWindowRecursive(Window* w) override {
+            if (Window* old = GetWindow(); old && old != w) CancelHiddenReleaseTimers(old);
             windowId_.store(WindowIdOf(w));
             for (auto& p : pages_) if (p) p->AttachWindowRecursive(w);
+            if (w) RescheduleHiddenReleaseTimers();
         }
 
         std::optional<D2D1_RECT_F> GetClipRect() const override {
@@ -277,12 +285,15 @@ namespace ZufyUI {
                 if (hiddenAt_.size() != pages_.size()) hiddenAt_.resize(pages_.size(), 0.0);
                 if (shouldBeVisible) {
                     hiddenAt_[i] = 0.0;
+                    CancelHiddenReleaseTimer(i);
                 }
                 else if (hiddenAt_[i] == 0.0) {
                     hiddenAt_[i] = (double)GetTickCount64();
+                    ScheduleHiddenRelease(i);
                 }
                 else if (hiddenAt_[i] > 0.0 && (double)GetTickCount64() - hiddenAt_[i] > 1200.0) {
                     pages_[i]->ReleaseDeviceResourcesRecursive();
+                    CancelHiddenReleaseTimer(i);
                     hiddenAt_[i] = -1.0;   // 标记已释放；下次可见时重置为 0 重建
                 }
             }
@@ -341,6 +352,7 @@ namespace ZufyUI {
         friend class TabView;
         void ReplacePages(std::vector<std::shared_ptr<Page>> pages, int selected) {
             auto guard = GuardRender();
+            CancelHiddenReleaseTimers();
             std::unordered_set<Page*> retained;
             for (const auto& page : pages) retained.insert(page.get());
             childrenView_.clear();
@@ -349,6 +361,7 @@ namespace ZufyUI {
                     page->SetParent(nullptr);
             pages_ = std::move(pages);
             hiddenAt_.assign(pages_.size(), 0.0);
+            hiddenReleaseTokens_.assign(pages_.size(), 0);
             for (const auto& page : pages_)
                 if (page && page->GetParent() != this) page->SetParent(this);
             if (pages_.empty()) {
@@ -360,6 +373,40 @@ namespace ZufyUI {
             }
         }
         void SyncPages();
+        void CancelHiddenReleaseTimer(size_t i, Window* window = nullptr) {
+            if (i >= hiddenReleaseTokens_.size() || hiddenReleaseTokens_[i] == 0) return;
+            Window* w = window ? window : GetWindow();
+            detail::CancelWindowDeadline(w, hiddenReleaseTokens_[i]);
+            hiddenReleaseTokens_[i] = 0;
+        }
+        void CancelHiddenReleaseTimers(Window* window = nullptr) {
+            Window* w = window ? window : GetWindow();
+            for (size_t i = 0; i < hiddenReleaseTokens_.size(); ++i)
+                if (hiddenReleaseTokens_[i]) detail::CancelWindowDeadline(w, hiddenReleaseTokens_[i]);
+            hiddenReleaseTokens_.assign(pages_.size(), 0);
+        }
+        void ScheduleHiddenRelease(size_t i) {
+            if (i >= pages_.size() || i >= hiddenAt_.size() || hiddenAt_[i] <= 0.0) return;
+            if (hiddenReleaseTokens_.size() < pages_.size()) hiddenReleaseTokens_.resize(pages_.size(), 0);
+            if (hiddenReleaseTokens_[i] != 0) return;
+            Window* w = GetWindow();
+            if (!w) return;
+            const uint64_t due = static_cast<uint64_t>(hiddenAt_[i]) + 1200ull;
+            hiddenReleaseTokens_[i] = detail::RegisterWindowDeadline(w, due, [this, i] {
+                if (i >= hiddenAt_.size() || i >= pages_.size()) return;
+                if (i < hiddenReleaseTokens_.size()) hiddenReleaseTokens_[i] = 0;
+                if (!pages_[i] || hiddenAt_[i] <= 0.0) return;
+                if ((double)GetTickCount64() - hiddenAt_[i] < 1200.0) return;
+                pages_[i]->ReleaseDeviceResourcesRecursive();
+                hiddenAt_[i] = -1.0;
+            });
+        }
+        void RescheduleHiddenReleaseTimers() {
+            if (hiddenReleaseTokens_.size() != pages_.size())
+                hiddenReleaseTokens_.assign(pages_.size(), 0);
+            for (size_t i = 0; i < pages_.size(); ++i)
+                if (i < hiddenAt_.size() && hiddenAt_[i] > 0.0) ScheduleHiddenRelease(i);
+        }
         float EasedProgress() const {
             float t = clamp(animProgress_, 0.0f, 1.0f);
             switch (easing_) {
@@ -371,6 +418,7 @@ namespace ZufyUI {
         }
         std::vector<std::shared_ptr<Page>> pages_;
         std::vector<double> hiddenAt_;   // 每页隐藏时刻(ms)：0=可见，>0=隐藏计时中，-1=已释放
+        std::vector<uint64_t> hiddenReleaseTokens_;
         int currentIndex_;
         bool animating_;
         float animProgress_;

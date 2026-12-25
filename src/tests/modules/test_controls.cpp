@@ -869,6 +869,54 @@ static void test_pagehost_animation() {
     CHECK(host.GetCurrentIndex() == 0);
 }
 
+static void test_pagehost_hidden_release_deadline() {
+    struct ReleaseProbePage final : Page {
+        int releases = 0;
+        void ReleaseDeviceResources() override {
+            ++releases;
+            Page::ReleaseDeviceResources();
+        }
+    };
+
+    Window w;
+    CHECK(w.Create(420, 260, L"pagehost-release-deadline"));
+    auto root = std::make_shared<ColumnBox>();
+    auto host = std::make_shared<PageHost>();
+    host->SetAnimationDuration(0.05f);
+    auto first = std::make_shared<ReleaseProbePage>();
+    auto second = std::make_shared<ReleaseProbePage>();
+    first->SetContent(std::make_shared<Label>(L"heavy"));
+    second->SetContent(std::make_shared<Label>(L"empty"));
+    host->AddPage(first);
+    host->AddPage(second);
+    root->AddChild(host);
+    w.SetRootLayout(root);
+    w.Show();
+    w.RenderNowSync();
+
+    host->NavigateTo(1);
+    PumpFor(300);   // transition completes; first page becomes hidden and arms a deadline
+    const int beforeDeadline = first->releases;
+    PumpFor(1350);  // no input/animation: the window timer must still wake the deadline
+    CHECK(first->releases > beforeDeadline);
+    CHECK(second->releases == 0);
+
+    // Re-entering within grace cancels the pending release and keeps the page resources.
+    host->NavigateTo(0);
+    PumpFor(250);
+    host->NavigateTo(1);
+    PumpFor(250);
+    const int secondBeforeGrace = second->releases;
+    host->NavigateTo(0);       // second is hidden for <1200 ms, then shown again
+    PumpFor(300);
+    CHECK(second->releases == secondBeforeGrace);
+    host->NavigateTo(1);
+    PumpFor(300);
+    const int firstBeforeSecondGrace = first->releases;
+    PumpFor(1350);
+    CHECK(first->releases > firstBeforeSecondGrace);
+}
+
 static void test_animation_primitives() {
     FloatAnimation to;
     to.Snap(0.0f);
@@ -1179,6 +1227,7 @@ int main(int argc, char** argv) {
         { "menu-rows", test_menu_rows_api },
         { "combo-geometry", test_combo_dropdown_geometry },
         { "pagehost", test_pagehost_animation },
+        { "pagehost-release-deadline", test_pagehost_hidden_release_deadline },
         { "animation-primitives", test_animation_primitives },
         { "button-animations", test_button_animations },
         { "drawer", test_drawer },
