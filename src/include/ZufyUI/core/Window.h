@@ -3587,16 +3587,21 @@ namespace ZufyUI {
             // OLE DoDragDrop 会分发本线程的 WM_PAINT。此时继续在嵌套消息循环里
             // EndDraw 会让部分显卡驱动的资源回收路径触发堆损坏；拖拽影像由系统负责，
             // 源窗口保持上一帧，松开后下一帧统一补绘即可。
-            const bool _dbg = detail::DebugEnabled(); const double _t0 = _dbg ? detail::NowMs() : 0.0;
+            const bool _dbg = detail::DebugEnabled();
+            const double _t0 = _dbg ? detail::NowMs() : 0.0;
+            double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
+            const double _cacheStart = _dbg ? detail::NowMs() : 0.0;
             DrawDirtyCaches(rootElement_.get());
             for (auto* e : npBefore_) DrawDirtyCaches(e);
             for (auto* e : npAfter_) DrawDirtyCaches(e);
+            if (_dbg) cacheMs = detail::NowMs() - _cacheStart;
             HRESULT hr = E_FAIL;
             if (SUCCEEDED(EnsureSwapBackBuffer())) {
                 renderTarget_->SetTarget(swapBackBuffer_);
                 renderTarget_->SetDpi((FLOAT)dpi_, (FLOAT)dpi_);
+                const double _composeStart = _dbg ? detail::NowMs() : 0.0;
                 renderTarget_->BeginDraw();
                 {
                     // 背景色 = 叠加在“背景（空 / 亚克力 / 云母）之上”的颜色。
@@ -3628,11 +3633,22 @@ namespace ZufyUI {
                     }
                 }
                 hr = renderTarget_->EndDraw();
+                if (_dbg) composeMs = detail::NowMs() - _composeStart;
                 renderTarget_->SetTarget(nullptr);
-                if (SUCCEEDED(hr)) hr = PresentFrame();
+                if (SUCCEEDED(hr)) {
+                    const double _presentStart = _dbg ? detail::NowMs() : 0.0;
+                    hr = PresentFrame();
+                    if (_dbg) presentMs = detail::NowMs() - _presentStart;
+                }
             }
             pendingRepaint_.clear();
-            if (_dbg) debugStats_.renderMs = detail::NowMs() - _t0;
+            if (_dbg) {
+                debugStats_.cacheMs = cacheMs;
+                debugStats_.composeMs = composeMs;
+                debugStats_.presentMs = presentMs;
+                debugStats_.renderMs = cacheMs + composeMs;
+                debugStats_.frameMs = detail::NowMs() - _t0;
+            }
             return hr;
         }
         // 只做 Present（持 gpuLock_，与建/弃设备串行），由 UI 线程的 RenderFrame 调用。
@@ -3716,6 +3732,7 @@ namespace ZufyUI {
             auto now = std::chrono::steady_clock::now();
             float deltaTime = std::chrono::duration<float>(now - lastTime_).count();
             lastTime_ = now;
+            const float frameInterval = deltaTime;
             // 钳制 deltaTime：空闲/最小化/断点恢复后首帧可能得到很大的 dt，
             // 会让线性累加型动画（Button hover、PageHost 切页、CheckBox 等）一帧跳到终点。
             // 上限取 ~2 帧（0.033s），最坏也只表现为一次轻微卡顿。
@@ -3823,10 +3840,13 @@ namespace ZufyUI {
             if (_dbg) {
                 auto& s = debugStats_;
                 s.advanceMs = detail::NowMs() - _t0;
+                s.frameIntervalMs = frameInterval * 1000.0;
                 s.deltaTimeMs = deltaTime * 1000.0;
                 s.pendingRepaint = (int)pendingRepaint_.size();
                 s.activeAnims = (int)activeAnimScratch_.size();
-                s.elementCount = detail::CountElements(rootElement_.get(), &s.visibleCount);
+                int visibleCount = 0;
+                s.elementCount = detail::CountElements(rootElement_.get(), &visibleCount);
+                s.visibleCount = visibleCount;
                 s.frame++;
             }
         }

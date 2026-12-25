@@ -212,7 +212,16 @@ Rect ApplyStyleTemplateArrange(const Window* window, const UIElement* element,
         // ---------- 调试 / 自动化（默认关；只返回"当前这一帧"；库不做文件读写）----------
         struct FrameStats {
             unsigned long long frame = 0;
-            double deltaTimeMs = 0.0, advanceMs = 0.0, renderMs = 0.0, composeMs = 0.0, presentMs = 0.0;
+            // deltaTimeMs：本帧 AdvanceFrame 实际喂给动画的钳制后时间差。
+            // frameIntervalMs：相邻两次 AdvanceFrame 的未钳制墙钟间隔。
+            // advanceMs：布局、动画推进与活跃动画收集耗时。
+            // cacheMs：逐元素缓存预通道耗时。
+            // renderMs：兼容字段；现在表示纯 UI 线程绘制提交耗时（cacheMs + composeMs），不含 Present 等待。
+            // composeMs：交换链目标 BeginDraw → 内容/覆盖层绘制 → EndDraw。
+            // presentMs：PresentFrame 调用墙钟，包含阻塞等待 vblank 的时间。
+            // frameMs：RenderFrame 整帧墙钟，包含缓存、合成与 Present。
+            double deltaTimeMs = 0.0, frameIntervalMs = 0.0, advanceMs = 0.0;
+            double renderMs = 0.0, cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0, frameMs = 0.0;
             int elementCount = 0, visibleCount = 0, pendingRepaint = 0, activeAnims = 0;
         };
         inline std::atomic<bool>& DebugEnabledFlag() { static std::atomic<bool> flag{ false }; return flag; }

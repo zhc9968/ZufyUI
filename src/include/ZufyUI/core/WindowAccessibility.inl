@@ -697,9 +697,10 @@ namespace ZufyUI {
         inline std::wstring DumpFrameStats(Window* w) {
             if (!w) return std::wstring();
             const FrameStats& s = w->DebugStats();
-            wchar_t b[512];
-            swprintf(b, 512, L"hwnd=0x%llX frame=%llu dt=%.2fms advance=%.2fms render=%.2fms elems=%d vis=%d pending=%d anims=%d\n",
-                (unsigned long long)(uintptr_t)w->GetHwnd(), s.frame, s.deltaTimeMs, s.advanceMs, s.renderMs,
+            wchar_t b[768];
+            swprintf(b, 768, L"hwnd=0x%llX frame=%llu interval=%.2fms dt=%.2fms advance=%.2fms render=%.2fms cache=%.2fms compose=%.2fms present=%.2fms frameWall=%.2fms elems=%d vis=%d pending=%d anims=%d\n",
+                (unsigned long long)(uintptr_t)w->GetHwnd(), s.frame, s.frameIntervalMs, s.deltaTimeMs,
+                s.advanceMs, s.renderMs, s.cacheMs, s.composeMs, s.presentMs, s.frameMs,
                 s.elementCount, s.visibleCount, s.pendingRepaint, s.activeAnims);
             return b;
         }

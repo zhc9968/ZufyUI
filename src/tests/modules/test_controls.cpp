@@ -599,6 +599,52 @@ static void test_frame_rate_limit_pacing() {
     SetDebugEnabled(oldDebug);
 }
 
+static void test_frame_stats_semantics() {
+    std::printf("Frame stats: per-frame counts and phase timings stay separated\n");
+    const bool oldDebug = IsDebugEnabled();
+    SetDebugEnabled(true);
+
+    Window w;
+    CHECK(w.Create(420, 260, L"frame-stats-semantics"));
+    auto root = std::make_shared<ColumnBox>();
+    for (int i = 0; i < 4; ++i) {
+        root->AddChild(std::make_shared<Label>(L"frame-stat-child"));
+    }
+    w.SetRootLayout(root);
+
+    const unsigned long long firstFrame = w.DebugStats().frame;
+    for (int pass = 0; pass < 2; ++pass) {
+        w.SetNonBlockingPresent(pass != 0);
+        for (int i = 0; i < 6; ++i) {
+            Sleep(2);
+            w.RenderNowSync();
+            const detail::FrameStats& s = w.DebugStats();
+            CHECK(s.frame > firstFrame);
+            CHECK(s.elementCount == 5);
+            CHECK(s.visibleCount == 5);   // old code accumulated 5 per frame
+            CHECK(s.visibleCount <= s.elementCount);
+            CHECK(s.deltaTimeMs >= 0.0);
+            CHECK(s.frameIntervalMs + 0.01 >= s.deltaTimeMs);
+            CHECK(s.advanceMs >= 0.0);
+            CHECK(s.cacheMs >= 0.0);
+            CHECK(s.composeMs >= 0.0);
+            CHECK(s.presentMs >= 0.0);
+            CHECK(std::fabs(s.renderMs - (s.cacheMs + s.composeMs)) < 0.0001);
+            CHECK(s.frameMs + 0.0001 >= s.renderMs + s.presentMs);
+            CHECK(s.frameMs > 0.0);
+            CHECK(s.composeMs > 0.0);
+        }
+    }
+    const std::wstring dump = detail::DumpFrameStats(&w);
+    CHECK(dump.find(L"interval=") != std::wstring::npos);
+    CHECK(dump.find(L"cache=") != std::wstring::npos);
+    CHECK(dump.find(L"compose=") != std::wstring::npos);
+    CHECK(dump.find(L"present=") != std::wstring::npos);
+    CHECK(dump.find(L"frameWall=") != std::wstring::npos);
+
+    SetDebugEnabled(oldDebug);
+}
+
 static void test_menu_intrinsic_sizing() {
     std::printf("MenuBar: intrinsic width is not collapsed by parent constraints\n");
     MenuBar bar;
@@ -1221,6 +1267,7 @@ int main(int argc, char** argv) {
         { "overlay-card", test_overlay_and_card_hover },
         { "detached-subtree-references", test_detached_subtree_window_references },
         { "frame-rate-limit", test_frame_rate_limit_pacing },
+        { "frame-stats", test_frame_stats_semantics },
         { "menu-intrinsic-sizing", test_menu_intrinsic_sizing },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },
