@@ -11,7 +11,13 @@
 #include "ZufyUIVector.h"
 #include <cwctype>
 #include <dbghelp.h>
+#include <pdh.h>
+#include <pdhmsg.h>
+#include <psapi.h>
+#include <tlhelp32.h>
 #pragma comment(lib, "dbghelp.lib")
+#pragma comment(lib, "pdh.lib")
+#pragma comment(lib, "psapi.lib")
 
 using namespace ZufyUI;
 
@@ -676,6 +682,152 @@ namespace {
         }
         for (UIElement* child : element->GetChildren()) CollectDemoPageStats(child, stats);
     }
+
+    inline void AuditPumpFor(DWORD milliseconds) {
+        const ULONGLONG start = GetTickCount64();
+        for (;;) {
+            MSG msg{};
+            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+                if (GetTickCount64() - start >= milliseconds) return;
+            }
+            const ULONGLONG elapsed = GetTickCount64() - start;
+            if (elapsed >= milliseconds) return;
+            const DWORD wait = (DWORD)(std::max)(1, (int)(std::min<ULONGLONG>)(5, milliseconds - elapsed));
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, wait, QS_ALLINPUT);
+        }
+    }
+
+    struct DemoAuditSample {
+        double privateMB = 0, workingSetMB = 0;
+        double gpuDedicatedMB = 0, gpuSharedMB = 0;
+        double cpuCorePct = 0, appGpuPct = 0, dwmGpuPct = 0, systemGpuPct = 0;
+        double fps = 0, cacheMs = 0, composeMs = 0, presentMs = 0;
+        int activeAnims = 0;
+    };
+
+    class DemoResourceAuditSampler {
+    public:
+        DemoResourceAuditSampler() {
+            SYSTEM_INFO si{}; GetSystemInfo(&si);
+            nproc_ = si.dwNumberOfProcessors > 0 ? (int)si.dwNumberOfProcessors : 1;
+            if (PdhOpenQueryW(nullptr, 0, &query_) == ERROR_SUCCESS) {
+                if (PdhAddEnglishCounterW(query_, L"\\GPU Engine(*)\\Utilization Percentage", 0, &gpu_) != ERROR_SUCCESS)
+                    gpu_ = nullptr;
+                if (PdhAddEnglishCounterW(query_, L"\\GPU Process Memory(*)\\Dedicated Usage", 0, &gpuDedicated_) != ERROR_SUCCESS)
+                    gpuDedicated_ = nullptr;
+                if (PdhAddEnglishCounterW(query_, L"\\GPU Process Memory(*)\\Shared Usage", 0, &gpuShared_) != ERROR_SUCCESS)
+                    gpuShared_ = nullptr;
+                if (!gpu_ && !gpuDedicated_ && !gpuShared_) {
+                    PdhCloseQuery(query_); query_ = nullptr;
+                }
+                else {
+                    PdhCollectQueryData(query_);
+                }
+            }
+            dwmPid_ = FindDwmPid();
+        }
+        ~DemoResourceAuditSampler() { if (query_) PdhCloseQuery(query_); }
+
+        DemoAuditSample Sample(Window& window, DWORD milliseconds) {
+            DemoAuditSample out;
+            if (query_) PdhCollectQueryData(query_);
+            FILETIME creation{}, exitTime{}, kernelStart{}, userStart{}, kernelEnd{}, userEnd{};
+            GetProcessTimes(GetCurrentProcess(), &creation, &exitTime, &kernelStart, &userStart);
+            const ULONGLONG wallStart = GetTickCount64();
+            const unsigned long long frameStart = window.DebugStats().frame;
+            AuditPumpFor(milliseconds);
+            const unsigned long long frameEnd = window.DebugStats().frame;
+            const ULONGLONG wallEnd = GetTickCount64();
+            GetProcessTimes(GetCurrentProcess(), &creation, &exitTime, &kernelEnd, &userEnd);
+            if (query_) PdhCollectQueryData(query_);
+
+            auto fileTime = [](const FILETIME& ft) -> uint64_t {
+                return ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+            };
+            const double elapsedMs = (double)(std::max<ULONGLONG>)(1, wallEnd - wallStart);
+            const double dCpu = (double)((fileTime(kernelEnd) - fileTime(kernelStart)) +
+                (fileTime(userEnd) - fileTime(userStart)));
+            out.cpuCorePct = (std::max)(0.0, dCpu / (elapsedMs * 10000.0) * 100.0);
+            out.fps = (double)(frameEnd - frameStart) * 1000.0 / elapsedMs;
+            const detail::FrameStats& stats = window.DebugStats();
+            out.activeAnims = stats.activeAnims;
+            out.cacheMs = stats.cacheMs; out.composeMs = stats.composeMs; out.presentMs = stats.presentMs;
+
+            PROCESS_MEMORY_COUNTERS_EX memory{};
+            memory.cb = sizeof(memory);
+            if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory))) {
+                out.privateMB = (double)memory.PrivateUsage / 1048576.0;
+                out.workingSetMB = (double)memory.WorkingSetSize / 1048576.0;
+            }
+
+            wchar_t appTag[32]{}; swprintf(appTag, 32, L"pid_%lu_", (unsigned long)GetCurrentProcessId());
+            wchar_t dwmTag[32]{}; if (dwmPid_) swprintf(dwmTag, 32, L"pid_%lu_", (unsigned long)dwmPid_);
+            std::vector<BYTE> buf;
+            PDH_FMT_COUNTERVALUE_ITEM_W* items = nullptr;
+            DWORD count = 0;
+            if (ReadArray(gpu_, buf, items, count)) {
+                std::unordered_map<std::wstring, double> perEngine;
+                for (DWORD i = 0; i < count; ++i) {
+                    if (!items[i].szName) continue;
+                    const double v = CounterValue(items[i]);
+                    const wchar_t* eng = wcsstr(items[i].szName, L"_eng_");
+                    perEngine[eng ? eng : items[i].szName] += v;
+                    if (wcsstr(items[i].szName, appTag)) out.appGpuPct += v;
+                    if (dwmTag[0] && wcsstr(items[i].szName, dwmTag)) out.dwmGpuPct += v;
+                }
+                for (const auto& kv : perEngine) out.systemGpuPct = (std::max)(out.systemGpuPct, kv.second);
+            }
+            auto readMemoryCounter = [&](PDH_HCOUNTER counter, double& result) {
+                std::vector<BYTE> mbuf; PDH_FMT_COUNTERVALUE_ITEM_W* mi = nullptr; DWORD mc = 0;
+                if (!ReadArray(counter, mbuf, mi, mc)) return;
+                double bytes = 0;
+                for (DWORD i = 0; i < mc; ++i)
+                    if (mi[i].szName && wcsstr(mi[i].szName, appTag)) bytes += CounterValue(mi[i]);
+                result = bytes / 1048576.0;
+            };
+            readMemoryCounter(gpuDedicated_, out.gpuDedicatedMB);
+            readMemoryCounter(gpuShared_, out.gpuSharedMB);
+            return out;
+        }
+
+    private:
+        static double CounterValue(const PDH_FMT_COUNTERVALUE_ITEM_W& item) {
+            const DWORD status = item.FmtValue.CStatus;
+            return (status == PDH_CSTATUS_VALID_DATA || status == PDH_CSTATUS_NEW_DATA)
+                ? item.FmtValue.doubleValue : 0.0;
+        }
+        static DWORD FindDwmPid() {
+            HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+            if (snap == INVALID_HANDLE_VALUE) return 0;
+            PROCESSENTRY32W pe{}; pe.dwSize = sizeof(pe);
+            DWORD result = 0;
+            if (Process32FirstW(snap, &pe)) {
+                do {
+                    if (_wcsicmp(pe.szExeFile, L"dwm.exe") == 0) { result = pe.th32ProcessID; break; }
+                } while (Process32NextW(snap, &pe));
+            }
+            CloseHandle(snap);
+            return result;
+        }
+        bool ReadArray(PDH_HCOUNTER counter, std::vector<BYTE>& buf,
+                       PDH_FMT_COUNTERVALUE_ITEM_W*& items, DWORD& count) const {
+            items = nullptr; count = 0;
+            if (!counter) return false;
+            DWORD size = 0;
+            PDH_STATUS status = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &size, &count, nullptr);
+            if (status != PDH_MORE_DATA || size == 0) return false;
+            buf.resize(size);
+            items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buf.data());
+            return PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &size, &count, items) == ERROR_SUCCESS;
+        }
+
+        PDH_HQUERY query_ = nullptr;
+        PDH_HCOUNTER gpu_ = nullptr, gpuDedicated_ = nullptr, gpuShared_ = nullptr;
+        DWORD dwmPid_ = 0;
+        int nproc_ = 1;
+    };
 
     inline bool RestartWithRenderDriver(RenderDriver driver) {
         wchar_t exe[MAX_PATH]{};
@@ -6678,6 +6830,35 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         win.Close();
         std::fflush(stdout);
         return bad == 0 ? 0 : 2;
+    }
+
+    if (lpCmdLine && strstr(lpCmdLine, "--resource-audit")) {
+        SetDebugEnabled(true);
+        win.ShowNoActivate();
+        SetWindowPos(win.GetHwnd(), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        win.SetBackdrop(Backdrop::Acrylic, 0x80FFFFFF);
+        win.RenderNowSync();
+        AuditPumpFor(300);
+        DemoResourceAuditSampler sampler;
+        std::printf("page,elements,cacheable,perpetual,private_mb,working_set_mb,gpu_dedicated_mb,gpu_shared_mb,fps,cpu_core_pct,app_gpu_pct,dwm_gpu_pct,system_gpu_pct,active_anims\n");
+        for (int i = 0; i < kPageCount; ++i) {
+            ensureDemoPage(i);
+            mainHost->SetCurrentIndexInstant(i);
+            win.RenderNowSync();
+            AuditPumpFor(800);   // 预热并让上一隐藏页的 1.2 s grace 到期
+            DemoPageStats pageStats;
+            CollectDemoPageStats(demoPages[(size_t)i].get(), pageStats);
+            const DemoAuditSample sample = sampler.Sample(win, 700);
+            std::printf("%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.3f,%d\n",
+                i, pageStats.elements, pageStats.cacheable, pageStats.perpetual,
+                sample.privateMB, sample.workingSetMB, sample.gpuDedicatedMB, sample.gpuSharedMB,
+                sample.fps, sample.cpuCorePct, sample.appGpuPct, sample.dwmGpuPct,
+                sample.systemGpuPct, sample.activeAnims);
+            std::fflush(stdout);
+        }
+        win.Close();
+        SetDebugEnabled(false);
+        return 0;
     }
 
     // 主页面导航：记录当前索引，根据相对位置设置上下方向

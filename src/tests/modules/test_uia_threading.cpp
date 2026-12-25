@@ -69,6 +69,7 @@ static void PumpClientMessages() {
 
 static int RunUiaClientChild(const char* mode, HWND hwnd) {
     const bool mta = std::strcmp(mode, "mta") == 0;
+    const bool tolerateShutdown = std::strcmp(mode, "sta-close") == 0;
     HRESULT hr = CoInitializeEx(nullptr, mta ? COINIT_MULTITHREADED : COINIT_APARTMENTTHREADED);
     if (FAILED(hr)) return 10;
 
@@ -153,11 +154,20 @@ static int RunUiaClientChild(const char* mode, HWND hwnd) {
 
     if (!mta) {
         for (int i = 0; i < 30; ++i) {
-            if (!readOnce()) { CoUninitialize(); return 20; }
-            if (!toggleAndValue(i)) { CoUninitialize(); return 24; }
+            if (!readOnce()) {
+                if (tolerateShutdown) break;
+                CoUninitialize(); return 20;
+            }
+            if (!toggleAndValue(i)) {
+                if (tolerateShutdown) break;
+                CoUninitialize(); return 24;
+            }
             PumpClientMessages();
             hr = invoke->Invoke();
-            if (FAILED(hr)) { CoUninitialize(); return 21 + (i & 3); }
+            if (FAILED(hr)) {
+                if (tolerateShutdown) break;
+                CoUninitialize(); return 21 + (i & 3);
+            }
             PumpClientMessages();
         }
         CoUninitialize();
@@ -351,6 +361,47 @@ static void TestUiaWindowRequiresSta() {
     CHECK(rejected.load(std::memory_order_relaxed));
 }
 
+static void TestUiaCloseDuringInvoke() {
+    Window w;
+    CHECK(w.Create(420, 260, L"ZufyUI UIA close during invoke"));
+    auto root = std::make_shared<ColumnBox>();
+    auto probe = std::make_shared<UiaThreadReadProbe>();
+    auto button = std::make_shared<Button>(L"close during invoke");
+    auto toggle = std::make_shared<ToggleSwitch>();
+    auto value = std::make_shared<TextBox>();
+    auto focus = std::make_shared<UiaThreadFocusProbe>();
+    auto range = std::make_shared<Slider>();
+    probe->SetAutomationId(L"uia.probe");
+    button->SetAutomationId(L"uia.invoke");
+    toggle->SetAutomationId(L"uia.toggle");
+    value->SetAutomationId(L"uia.value");
+    focus->SetAutomationId(L"uia.focus");
+    range->SetAutomationId(L"uia.range");
+    root->AddChild(probe);
+    root->AddChild(button);
+    root->AddChild(toggle);
+    root->AddChild(value);
+    root->AddChild(focus);
+    root->AddChild(range);
+    w.SetRootLayout(root);
+    auto replacement = std::make_shared<ColumnBox>();
+    std::atomic<int> clicks{ 0 };
+    std::atomic<bool> closed{ false };
+    button->Clicked.connect([&, replacement]() {
+        const int n = clicks.fetch_add(1, std::memory_order_relaxed);
+        if (n == 0 && !closed.exchange(true)) {
+            w.SetRootLayout(replacement);   // detach every provider while Invoke is still on the stack
+            w.Close();
+        }
+    });
+    w.Show();
+    w.RenderNowSync();
+    const DWORD result = RunChildAndPump(w, nullptr, button.get(), "sta-close", 15000);
+    CHECK(result == 0);
+    CHECK(clicks.load(std::memory_order_relaxed) >= 1);
+    CHECK(closed.load(std::memory_order_relaxed));
+}
+
 int main(int argc, char** argv) {
     if (argc == 4 && std::strcmp(argv[1], "--uia-child") == 0) {
         HWND hwnd = (HWND)(uintptr_t)_wcstoui64(
@@ -360,6 +411,7 @@ int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "uia-process-sta", TestUiaProcessStaClient },
         { "uia-process-mta-reentrant", TestUiaProcessMtaClientReentrant },
+        { "uia-process-close-during-invoke", TestUiaCloseDuringInvoke },
         { "uia-window-sta-contract", TestUiaWindowRequiresSta },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "uia-threading");
