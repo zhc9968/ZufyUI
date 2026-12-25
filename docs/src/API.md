@@ -438,6 +438,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // 同理 Vertical
 **易错**
 
 - `SetWidth/SetHeight` 是**固定尺寸**；`SetFillWidth/Height` 是**填满父轴**；两者与拉伸权值叠加，行为要分清。
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` 在 `Measure()` 末统一夹取 `DesiredSize`；如果某条边由内容自然撑开，父容器拿到的已经是约束后的尺寸，不依赖 `Arrange` 二次修正。
 - `GetDesiredSize()` 是上一次 `Measure` 的结果；未测量过/刚改内容时可能是旧值。
 ###block_red_end
 
@@ -1326,8 +1327,10 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal<bool> Toggled;   ZSignal<State> StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用）
 ```
+- `SetSize()` 只设置勾选框本体；带标签时整控件自然宽度为“本体 + 6px + 文本”，需要限制整块外框时使用 `SetWidth / SetHeight`。
 - **`版本`**：早期加入（`1d886f5`，v1.6.0 之前）。
 
 ###chapter: RadioButton / RadioGroup
@@ -1381,9 +1384,11 @@ class RadioGroup  { enum class Orientation { Vertical, Horizontal };
 ```cpp
 ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
 void SetIndeterminate(bool);   // 半选外观
+void SetSize(float w, float h);  void SetTrackSize(float w, float h);  Rect GetTrackRect() const;
 inline static float DefaultAnimationDuration;   // 一次完整动画时长(秒)，默认 0.18
 ```
 - 默认 50×24。
+- `SetSize / SetWidth / SetHeight` 定义整个控件外框；轨道默认保持 50×24，需要单独改轨道时用 `SetTrackSize()`。带标签时标签占用轨道右侧剩余宽度。
 - 点击在**松开时**切换；按住左右拖动时 knob 跟随鼠标，松开按拖动进度 >= 0.5 决定开/关。拖动期间轨道颜色同步变化。
 - **`版本`**：`v1.21.0` 起滑块/底色/悬停改为**时长驱动 ease-in-out**；`v1.26.0` 支持 WinUI3 风格按住拖动，默认时长调为 0.18s。`SetAnimationSpeed` 仍保留"越大越快"（换算成时长倍率）。
 

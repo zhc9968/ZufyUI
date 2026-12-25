@@ -105,7 +105,7 @@ const std::wstring&amp; GetEditError() const;
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-64c1b008', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-c791b48b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DataEditKind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">,</span><span class="w"> </span><span class="n">Number</span><span class="p">,</span><span class="w"> </span><span class="n">Choice</span><span class="p">,</span><span class="w"> </span><span class="n">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">Custom</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DataEditTriggers</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">DoubleClick</span><span class="p">,</span><span class="w"> </span><span class="n">F2</span><span class="p">,</span><span class="w"> </span><span class="n">Enter</span><span class="p">,</span><span class="w"> </span><span class="n">Default</span><span class="w"> </span><span class="p">};</span>
@@ -134,7 +134,7 @@ const std::wstring&amp; GetEditError() const;
 <span class="kt">bool</span><span class="w"> </span><span class="nf">IsEditing</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">DataEditRequest</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CurrentEdit</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">GetEditError</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-64c1b008" style="display: none;">enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
+<pre id="code-c791b48b" style="display: none;">enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
 enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
 struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
 struct DataEditActions { std::function&lt;void()&gt; commit, cancel; std::function&lt;void(const std::wstring&amp;)&gt; setError; };
@@ -238,7 +238,7 @@ const std::wstring&amp; GetEditError() const;
 ###block_orange_end
 
 - **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

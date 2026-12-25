@@ -96,7 +96,7 @@ class StatusBar : public UIElement {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a3db750b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-b0210204', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MenuBar</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">UIElement</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">AddMenu</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Menu</span><span class="o">&gt;</span><span class="w"> </span><span class="n">menu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span><span class="w">   </span><span class="c1">// auto-created if omitted</span>
@@ -110,7 +110,7 @@ class StatusBar : public UIElement {
 <span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetFont</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">FontSpec</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetColors</span><span class="p">(</span><span class="n">Color</span><span class="w"> </span><span class="n">bg</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">border</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">text</span><span class="p">);</span>
 <span class="p">};</span>
 </pre></div>
-<pre id="code-a3db750b" style="display: none;">class MenuBar : public UIElement {
+<pre id="code-b0210204" style="display: none;">class MenuBar : public UIElement {
     int AddMenu(const std::wstring&amp; title, std::shared_ptr&lt;Menu&gt; menu = nullptr);   // auto-created if omitted
     std::shared_ptr&lt;Menu&gt; GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
     void SetFont(const FontSpec&amp;);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
@@ -164,7 +164,7 @@ class StatusBar : public UIElement {
 - Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
 
 ###block_orange_start</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

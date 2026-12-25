@@ -20,6 +20,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 **Pitfall**
 
 - `SetWidth/SetHeight` is a **fixed size**; `SetFillWidth/Height` **fills the parent axis**; they compose with stretch weights.
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` clamp the final `DesiredSize` at the end of `Measure()`. Content-sized edges therefore reach the parent already constrained instead of relying on an `Arrange` correction.
 - `GetDesiredSize()` is the result of the last `Measure`; may be stale right after changing content.
 ###block_red_end
 

@@ -435,6 +435,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 **Pitfall**
 
 - `SetWidth/SetHeight` is a **fixed size**; `SetFillWidth/Height` **fills the parent axis**; they compose with stretch weights.
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` clamp the final `DesiredSize` at the end of `Measure()`. Content-sized edges therefore reach the parent already constrained instead of relying on an `Arrange` correction.
 - `GetDesiredSize()` is the result of the last `Measure`; may be stale right after changing content.
 ###block_red_end
 
@@ -1319,8 +1320,10 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // defaul
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal<bool> Toggled;   ZSignal<State> StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);
 ```
+- `SetSize()` sizes only the checkbox mark. With a label, the natural control width is mark + 6 px + text; use `SetWidth / SetHeight` to constrain the whole outer bounds.
 
 ###chapter: RadioButton / RadioGroup
 
@@ -1373,9 +1376,11 @@ class RadioGroup  { enum class Orientation { Vertical, Horizontal };
 ```cpp
 ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
 void SetIndeterminate(bool);   // half-selected appearance
+void SetSize(float w, float h);  void SetTrackSize(float w, float h);  Rect GetTrackRect() const;
 inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18
 ```
 - Default 50×24.
+- `SetSize / SetWidth / SetHeight` define the whole control bounds; the track keeps its independent 50×24 size by default, adjustable with `SetTrackSize()`. A label uses the remaining width to the right of the track.
 - Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress >= 0.5. The track colour follows the drag progress.
 - **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
 

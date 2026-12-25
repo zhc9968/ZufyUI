@@ -71,7 +71,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;
 ###block_red_end</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-09197687', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-508c3549', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetRootLayout</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Layout</span><span class="o">&gt;</span><span class="p">);</span>
 <span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">ColumnBox</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetRootColumnBox</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// 默认根：ColumnBox margin(20) spacing 10</span>
@@ -81,7 +81,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;
 <span class="kt">void</span><span class="w"> </span><span class="nf">MarkRepaint</span><span class="p">(</span><span class="n">UIElement</span><span class="o">*</span><span class="p">);</span><span class="w">   </span><span class="c1">// 标脏；只记录，不定帧（帧由定时器/动画驱动）</span>
 <span class="kt">float</span><span class="w"> </span><span class="nf">GetDpiScale</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="n">GetClientWidthDip</span><span class="o">/</span><span class="n">HeightDip</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-09197687" style="display: none;">void SetRootLayout(std::shared_ptr&lt;Layout&gt;);
+<pre id="code-508c3549" style="display: none;">void SetRootLayout(std::shared_ptr&lt;Layout&gt;);
 std::shared_ptr&lt;ColumnBox&gt; GetRootColumnBox() const;   // 默认根：ColumnBox margin(20) spacing 10
 void SetContextMenu(std::shared_ptr&lt;Menu&gt;);  void CloseContextMenu();
 UIElement* HitTestElement(float x, float y);
@@ -120,7 +120,7 @@ float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;
 - `MarkRepaint` 存**裸指针**，元素析构会自动注销；不要跨销毁持有外部指针。
 - `RequestRepaint()` → `MarkRepaint` **不会**主动排一帧。帧由 16ms `WM_TIMER`（忙时）或动画续帧驱动。历史教训：曾在这里强制排帧，导致“每次重绘都出一帧”的持续重渲染（严重卡顿），**已回退**。
 ###block_red_end</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

@@ -79,6 +79,12 @@ namespace ZufyUI {
                 && avail.height == previousAvailableSize_.height) return desiredSize_;
             const double _t0 = detail::DebugEnabled() ? detail::NowMs() : 0.0;
             Size newSize = ApplyStyleTemplateMeasure(GetWindow(), this, avail, MeasureOverride(avail));
+            // Min/Max 是所有元素一致的测量约束。子类若在 Arrange 阶段才夹取，
+            // 父容器会先按未夹取的 desiredSize 汇总，最终出现 Card 高度算短、
+            // 子项排到边框外等问题。这里统一落到 DesiredSize，父布局和 Arrange
+            // 才能使用同一个尺寸契约。
+            newSize.width = clamp(newSize.width, minWidth_, maxWidth_);
+            newSize.height = clamp(newSize.height, minHeight_, maxHeight_);
             if (_t0 > 0.0) { dbgMeasureMs_ = detail::NowMs() - _t0; dbgMeasureCount_.fetch_add(1, std::memory_order_relaxed); }
             // 自身自然尺寸真的变了才作废缓存（祖先虽因冒泡也重测，但尺寸没变→不动缓存，避免"子变脏拖累祖先"）
             if (newSize.width != desiredSize_.width || newSize.height != desiredSize_.height)

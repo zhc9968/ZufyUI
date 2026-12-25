@@ -75,13 +75,14 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // 同理 Vertical
 **易错**
 
 - `SetWidth/SetHeight` 是**固定尺寸**；`SetFillWidth/Height` 是**填满父轴**；两者与拉伸权值叠加，行为要分清。
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` 在 `Measure()` 末统一夹取 `DesiredSize`；如果某条边由内容自然撑开，父容器拿到的已经是约束后的尺寸，不依赖 `Arrange` 二次修正。
 - `GetDesiredSize()` 是上一次 `Measure` 的结果；未测量过/刚改内容时可能是旧值。
 ###block_red_end
 
 - **`版本`**：`SetStretchWeights`/`GetDefault*` 自初版存在；**`ColumnBox`/`RowBox`/`GridLayout` 真正按显式权值分配剩余空间 = `v1.17.0`**。</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-68c7f082', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-10442d15', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">virtual</span><span class="w"> </span><span class="n">Size</span><span class="w"> </span><span class="nf">MeasureOverride</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Size</span><span class="o">&amp;</span><span class="w"> </span><span class="n">avail</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="n">Size</span><span class="w"> </span><span class="nf">Measure</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Size</span><span class="o">&amp;</span><span class="w"> </span><span class="n">avail</span><span class="p">);</span><span class="w">      </span><span class="n">Size</span><span class="w"> </span><span class="nf">GetDesiredSize</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -98,7 +99,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // 同理 Vertical
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetHorizontalStretchWeight</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetVerticalStretchWeight</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
 <span class="k">virtual</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetDefaultHorizontalStretchWeight</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// 同理 Vertical</span>
 </pre></div>
-<pre id="code-68c7f082" style="display: none;">virtual Size MeasureOverride(const Size&amp; avail) = 0;
+<pre id="code-10442d15" style="display: none;">virtual Size MeasureOverride(const Size&amp; avail) = 0;
 Size Measure(const Size&amp; avail);      Size GetDesiredSize() const;
 virtual void ArrangeOverride(const Rect&amp;);   void Arrange(const Rect&amp;);
 Rect GetArrangedRect() const;
@@ -120,6 +121,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // 同理 Vertical</p
 <p><strong>易错</strong></p>
 <ul>
 <li><code>SetWidth/SetHeight</code> 是<strong>固定尺寸</strong>；<code>SetFillWidth/Height</code> 是<strong>填满父轴</strong>；两者与拉伸权值叠加，行为要分清。</li>
+<li><code>MinWidth / MinHeight / MaxWidth / MaxHeight</code> 在 <code>Measure()</code> 末统一夹取 <code>DesiredSize</code>；如果某条边由内容自然撑开，父容器拿到的已经是约束后的尺寸，不依赖 <code>Arrange</code> 二次修正。</li>
 <li><code>GetDesiredSize()</code> 是上一次 <code>Measure</code> 的结果；未测量过/刚改内容时可能是旧值。</li>
 </ul>
 </div>
@@ -156,11 +158,12 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // 同理 Vertical
 **易错**
 
 - `SetWidth/SetHeight` 是**固定尺寸**；`SetFillWidth/Height` 是**填满父轴**；两者与拉伸权值叠加，行为要分清。
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` 在 `Measure()` 末统一夹取 `DesiredSize`；如果某条边由内容自然撑开，父容器拿到的已经是约束后的尺寸，不依赖 `Arrange` 二次修正。
 - `GetDesiredSize()` 是上一次 `Measure` 的结果；未测量过/刚改内容时可能是旧值。
 ###block_red_end
 
 - **`版本`**：`SetStretchWeights`/`GetDefault*` 自初版存在；**`ColumnBox`/`RowBox`/`GridLayout` 真正按显式权值分配剩余空间 = `v1.17.0`**。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

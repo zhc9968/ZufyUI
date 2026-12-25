@@ -75,13 +75,14 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 **Pitfall**
 
 - `SetWidth/SetHeight` is a **fixed size**; `SetFillWidth/Height` **fills the parent axis**; they compose with stretch weights.
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` clamp the final `DesiredSize` at the end of `Measure()`. Content-sized edges therefore reach the parent already constrained instead of relying on an `Arrange` correction.
 - `GetDesiredSize()` is the result of the last `Measure`; may be stale right after changing content.
 ###block_red_end
 
 - **`Version`**: `SetStretchWeights`/`GetDefault*` existed since the first release; **actual leftover distribution by explicit weights = `v1.17.0`**.</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-81174b4c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-ff57b59d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">virtual</span><span class="w"> </span><span class="n">Size</span><span class="w"> </span><span class="nf">MeasureOverride</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Size</span><span class="o">&amp;</span><span class="w"> </span><span class="n">avail</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="n">Size</span><span class="w"> </span><span class="nf">Measure</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Size</span><span class="o">&amp;</span><span class="w"> </span><span class="n">avail</span><span class="p">);</span><span class="w">   </span><span class="n">Size</span><span class="w"> </span><span class="nf">GetDesiredSize</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
@@ -98,7 +99,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetHorizontalStretchWeight</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetVerticalStretchWeight</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span>
 <span class="k">virtual</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetDefaultHorizontalStretchWeight</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// and Vertical</span>
 </pre></div>
-<pre id="code-81174b4c" style="display: none;">virtual Size MeasureOverride(const Size&amp; avail) = 0;
+<pre id="code-ff57b59d" style="display: none;">virtual Size MeasureOverride(const Size&amp; avail) = 0;
 Size Measure(const Size&amp; avail);   Size GetDesiredSize() const;
 virtual void ArrangeOverride(const Rect&amp;);   void Arrange(const Rect&amp;);
 Rect GetArrangedRect() const;
@@ -120,6 +121,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical</pre>
 <p><strong>Pitfall</strong></p>
 <ul>
 <li><code>SetWidth/SetHeight</code> is a <strong>fixed size</strong>; <code>SetFillWidth/Height</code> <strong>fills the parent axis</strong>; they compose with stretch weights.</li>
+<li><code>MinWidth / MinHeight / MaxWidth / MaxHeight</code> clamp the final <code>DesiredSize</code> at the end of <code>Measure()</code>. Content-sized edges therefore reach the parent already constrained instead of relying on an <code>Arrange</code> correction.</li>
 <li><code>GetDesiredSize()</code> is the result of the last <code>Measure</code>; may be stale right after changing content.</li>
 </ul>
 </div>
@@ -156,11 +158,12 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 **Pitfall**
 
 - `SetWidth/SetHeight` is a **fixed size**; `SetFillWidth/Height` **fills the parent axis**; they compose with stretch weights.
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` clamp the final `DesiredSize` at the end of `Measure()`. Content-sized edges therefore reach the parent already constrained instead of relying on an `Arrange` correction.
 - `GetDesiredSize()` is the result of the last `Measure`; may be stale right after changing content.
 ###block_red_end
 
 - **`Version`**: `SetStretchWeights`/`GetDefault*` existed since the first release; **actual leftover distribution by explicit weights = `v1.17.0`**.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

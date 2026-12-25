@@ -1381,9 +1381,7 @@ namespace ZufyUI {
 
         ToggleSwitch(bool initialState = false) : isOn_(initialState), hovered_(false), hoverProgress_(0.0f), toggleProgress_(initialState ? 1.0f : 0.0f),
             onColor_(DefaultOnColor), offColor_(DefaultOffColor), knobColor_(DefaultKnobColor),
-            animSpeed_(DefaultAnimationSpeed) {
-            width_ = DefaultWidth; height_ = DefaultHeight;
-        }
+            animSpeed_(DefaultAnimationSpeed), trackWidth_(DefaultWidth), trackHeight_(DefaultHeight) {}
 
         void SetOn(bool on) {
             if (isOn_ != on) {
@@ -1408,7 +1406,17 @@ namespace ZufyUI {
             RequestRepaint();
         }
         void SetAnimationSpeed(float speed) { animSpeed_ = speed; }
+        // SetSize/SetWidth/SetHeight 定义的是整个控件参与布局后的外框；
+        // 无标签时外框就是轨道，带标签时文字使用轨道右侧剩余空间。
+        // 需要单独调整带标签开关的轨道大小时使用 SetTrackSize。
         void SetSize(float w, float h) { width_ = w; height_ = h; InvalidateLayout(); RequestRepaint(); }
+        void SetTrackSize(float w, float h) {
+            trackWidth_ = max(1.0f, w);
+            trackHeight_ = max(1.0f, h);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        Rect GetTrackRect() const { return trackRect_; }
         void SetIndeterminate(bool ind) { indeterminate_ = ind; animFrom_ = toggleProgress_; animT_ = 0.0f; RequestRepaint(); }
         bool IsIndeterminate() const { return indeterminate_; }
         void SetLabel(const std::wstring& text) { label_ = text; InvalidateLayout(); RequestRepaint(); }
@@ -1431,23 +1439,33 @@ namespace ZufyUI {
         float GetDefaultVerticalStretchWeight() const override { return DefaultVerticalStretchWeight; }
 
         void ArrangeOverride(const Rect& finalRect) override {
-            float tw = width_, th = height_;
-            float w = label_.empty() ? tw : finalRect.width;
-            float h = max(th, finalRect.height);
-            UIElement::ArrangeOverride(Rect(finalRect.x, finalRect.y, w, h));
-            float ty = finalRect.y + (h - th) / 2.0f;
+            UIElement::ArrangeOverride(finalRect);
+            // 轨道保持自然尺寸并垂直居中；外框由父布局按显式尺寸或自然宽度分配。
+            // 不能把外框宽度直接当轨道宽度，否则带标签时会再次得到“大空胶囊”。
+            const float tw = min(trackWidth_, max(0.0f, finalRect.width));
+            const float th = min(trackHeight_, max(0.0f, finalRect.height));
+            const float ty = finalRect.y + (finalRect.height - th) / 2.0f;
             trackRect_ = Rect(finalRect.x, ty, tw, th);
         }
 
-        Size MeasureOverride(const Size& availableSize) override {
-            float tw = width_, th = height_;
-            if (label_.empty()) return Size(tw, th);
-            auto fmt = FontManager::Instance().GetFormat(GetEffectiveFontSpec());
-            ComPtr<IDWriteTextLayout> layout;
-            if (fmt) FontManager::Instance().GetFactory()->CreateTextLayout(label_.c_str(), (UINT32)label_.length(), fmt, 10000.0f, 100.0f, &layout);
-            DWRITE_TEXT_METRICS tm{};
-            if (layout) layout->GetMetrics(&tm);
-            return Size(tw + 6.0f + tm.width, max(th, tm.height));
+        Size MeasureOverride(const Size&) override {
+            float tw = trackWidth_;
+            float th = trackHeight_;
+            float labelW = 0.0f, labelH = 0.0f;
+            if (!label_.empty()) {
+                auto fmt = FontManager::Instance().GetFormat(GetEffectiveFontSpec());
+                ComPtr<IDWriteTextLayout> layout;
+                if (fmt) FontManager::Instance().GetFactory()->CreateTextLayout(
+                    label_.c_str(), (UINT32)label_.length(), fmt, 10000.0f, 100.0f, &layout);
+                DWRITE_TEXT_METRICS tm{};
+                if (layout) layout->GetMetrics(&tm);
+                labelW = tm.width;
+                labelH = tm.height;
+            }
+            const float naturalW = label_.empty() ? tw : tw + 6.0f + labelW;
+            const float naturalH = max(th, labelH);
+            return Size(width_ > 0.0f ? width_ : naturalW,
+                        height_ > 0.0f ? height_ : naturalH);
         }
 
         void Draw(ID2D1RenderTarget* rt) override {
@@ -1462,7 +1480,7 @@ namespace ZufyUI {
             defaults.values[StyleTokens::ThumbFillHover] = knobColor_;
             defaults.values[StyleTokens::TextColor] = Color::FromD2D(labelColor_);
             defaults.values[StyleTokens::CornerRadius] =
-                StyleCorners(height_ * 0.5f);
+                StyleCorners(tr.height * 0.5f);
             defaults.values[StyleTokens::Opacity] = 1.0f;
             StyleSnapshot style = ResolveElementStyle(
                 this, L"track", GetStyleState(), defaults);
@@ -1633,6 +1651,8 @@ namespace ZufyUI {
         std::wstring label_;
         D2D1_COLOR_F labelColor_ = D2D1::ColorF(0.15f, 0.15f, 0.15f, 1.0f);
         D2D1_RECT_F trackRectD2D_ = D2D1::RectF(0, 0, 0, 0);
+        float trackWidth_ = DefaultWidth;
+        float trackHeight_ = DefaultHeight;
         Rect trackRect_;
         ComPtr<ID2D1SolidColorBrush> trackBrush_;
         ComPtr<ID2D1SolidColorBrush> knobBrush_;

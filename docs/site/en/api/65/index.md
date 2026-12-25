@@ -14,5 +14,7 @@
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal<bool> Toggled;   ZSignal<State> StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);
 ```
+- `SetSize()` sizes only the checkbox mark. With a label, the natural control width is mark + 6 px + text; use `SetWidth / SetHeight` to constrain the whole outer bounds.

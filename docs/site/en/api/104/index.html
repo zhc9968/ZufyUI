@@ -189,7 +189,7 @@ void UIElement::SetHitTestVisible(bool);
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-b5488b18', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-b45705f3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleState</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">Normal</span><span class="p">,</span><span class="w"> </span><span class="n">Hover</span><span class="p">,</span><span class="w"> </span><span class="n">Pressed</span><span class="p">,</span><span class="w"> </span><span class="n">Selected</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="p">,</span><span class="w"> </span><span class="n">Focused</span><span class="p">,</span><span class="w"> </span><span class="n">Disabled</span><span class="p">,</span>
@@ -264,7 +264,7 @@ void UIElement::SetHitTestVisible(bool);
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitShape</span><span class="p">(</span><span class="n">HitShape</span><span class="o">::</span><span class="n">Test</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitTestVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 </pre></div>
-<pre id="code-b5488b18" style="display: none;">enum class StyleState : uint32_t {
+<pre id="code-b45705f3" style="display: none;">enum class StyleState : uint32_t {
     Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
     Expanded, Dragging, Indeterminate, Invalid
 };
@@ -480,7 +480,7 @@ void UIElement::SetHitTestVisible(bool);
 - Template `measure / arrange / paint` callbacks enter the real layout and composition paths. `StyleSnapshot` and elements separately track `Default / Provider / Element / Part` origins. Resolution caches invalidate by Provider revision, stable element identity and style revision, class, part, state, item and default-value fingerprint.
 - `DrawSurface` is a standalone imperative C++ layer surface: rectangle, rounded rectangle, ellipse, line, polyline, polygon, path, text, image and custom callbacks share one state-transition and hit-test model. It is not JSON or a declarative node.
 - **`Version`**: v2.0.0 introduced resource/template/state providers; v2.1.0 adds radial/bitmap/custom brushes, three-stage `PaintOverride`, template callbacks, origin tracking and caching. Control-internal Acrylic composition can be supplied through `StyleFill::Bitmap/Custom`; a provider never changes the control's clipping bounds behind its back.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

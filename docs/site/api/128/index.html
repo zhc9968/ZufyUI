@@ -70,7 +70,7 @@ struct detail::FrameStats {
 - `DumpFrameStats()` 输出 `interval / dt / advance / render / cache / compose / present / frameWall` 与元素计数。</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-d8c03e22', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-4b4dd677', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">const</span><span class="w"> </span><span class="n">detail</span><span class="o">::</span><span class="n">FrameStats</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">DebugStats</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">detail::DumpFrameStats</span><span class="p">(</span><span class="n">Window</span><span class="o">*</span><span class="p">);</span>
@@ -82,7 +82,7 @@ struct detail::FrameStats {
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">elementCount</span><span class="p">,</span><span class="w"> </span><span class="n">visibleCount</span><span class="p">,</span><span class="w"> </span><span class="n">pendingRepaint</span><span class="p">,</span><span class="w"> </span><span class="n">activeAnims</span><span class="p">;</span>
 <span class="p">};</span>
 </pre></div>
-<pre id="code-d8c03e22" style="display: none;">const detail::FrameStats&amp; DebugStats() const;
+<pre id="code-4b4dd677" style="display: none;">const detail::FrameStats&amp; DebugStats() const;
 std::wstring detail::DumpFrameStats(Window*);
 
 struct detail::FrameStats {
@@ -121,7 +121,7 @@ struct detail::FrameStats {
 - `advanceMs` 为布局/动画/收集，`cacheMs` 为缓存预通道，`composeMs` 为交换链目标 `BeginDraw → EndDraw`，`presentMs` 包含阻塞等待，`frameMs` 为整次 `RenderFrame` 墙钟。
 - 兼容字段 `renderMs = cacheMs + composeMs`，不再包含 Present 等待；所有计数都是当前帧快照，`visibleCount` 不跨帧累计。
 - `DumpFrameStats()` 输出 `interval / dt / advance / render / cache / compose / present / frameWall` 与元素计数。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

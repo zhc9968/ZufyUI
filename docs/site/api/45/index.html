@@ -69,7 +69,7 @@ std::wstring GetRenderDeviceName();
 - **`版本`**：`v1.27.0`。</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-abdd0b24', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-801222ba', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RenderDriver</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Auto</span><span class="p">,</span><span class="w"> </span><span class="n">Hardware</span><span class="p">,</span><span class="w"> </span><span class="n">WARP</span><span class="p">,</span><span class="w"> </span><span class="n">Unknown</span><span class="w"> </span><span class="p">};</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetRenderDriver</span><span class="p">(</span><span class="n">RenderDriver</span><span class="p">);</span>
@@ -78,7 +78,7 @@ std::wstring GetRenderDeviceName();
 <span class="kt">bool</span><span class="w"> </span><span class="nf">IsRenderDriverReady</span><span class="p">();</span>
 <span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="nf">GetRenderDeviceName</span><span class="p">();</span>
 </pre></div>
-<pre id="code-abdd0b24" style="display: none;">enum class RenderDriver { Auto, Hardware, WARP, Unknown };
+<pre id="code-801222ba" style="display: none;">enum class RenderDriver { Auto, Hardware, WARP, Unknown };
 void SetRenderDriver(RenderDriver);
 RenderDriver GetRequestedRenderDriver();
 RenderDriver GetActiveRenderDriver();
@@ -115,7 +115,7 @@ std::wstring GetRenderDeviceName();
 - **`注意`**：WARP 只改变 ZufyUI 自己的 D3D11/D2D 内容渲染；WinRT Compositor、DWM 合成和 Acrylic 效果仍可能使用 GPU。Win10 无 GPU 虚拟机中 DWM 整体软件化时，GPU 才接近 0。
 - demo 支持 `--warp` / `--gpu`，首页底部也有重启进程的切换按钮。
 - **`版本`**：`v1.27.0`。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

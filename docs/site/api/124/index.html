@@ -77,7 +77,7 @@ return app.run();
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-8a1df95f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-16a37a5f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">return</span><span class="w"> </span><span class="n">ZApp</span><span class="p">()</span>
 <span class="w">    </span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL 示例"</span><span class="p">)</span>
@@ -85,7 +85,7 @@ return app.run();
 <span class="w">    </span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"你好"</span><span class="p">)))</span>
 <span class="w">    </span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-8a1df95f" style="display: none;">return ZApp()
+<pre id="code-16a37a5f" style="display: none;">return ZApp()
     .title(L"ZufyUI DSL 示例")
     .size(760, 520)
     .root(ZCol(ZLbl(L"你好")))
@@ -95,7 +95,7 @@ return app.run();
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-e23d8cd1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-7e798b22', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">WindowApp</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZApp</span><span class="p">();</span>
 <span class="n">app</span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL 示例"</span><span class="p">);</span>
@@ -103,7 +103,7 @@ return app.run();
 <span class="n">app</span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"你好"</span><span class="p">)));</span>
 <span class="k">return</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-e23d8cd1" style="display: none;">WindowApp app = ZApp();
+<pre id="code-7e798b22" style="display: none;">WindowApp app = ZApp();
 app.title(L"ZufyUI DSL 示例");
 app.size(760, 520);
 app.root(ZCol(ZLbl(L"你好")));
@@ -139,7 +139,7 @@ return app.run();
 ```
 
 不要写 `auto app = ZApp().title(...)`：链式方法返回 `WindowApp&amp;`，而 `WindowApp` 拷贝构造被删除，所以这条会编译失败。`WindowApp` 可移动但不可拷贝；直接链到 `.run()`，或先 `WindowApp app = ZApp();` 是正确写法。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

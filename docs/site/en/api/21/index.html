@@ -82,7 +82,7 @@ ConnectWeak(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a31d9909', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-c94e0d9d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">panel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">Panel</span><span class="o">&gt;</span><span class="p">();</span>
 
@@ -93,7 +93,7 @@ ConnectWeak(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
 <span class="n">ConnectWeak</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span><span class="w"> </span><span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="n">Panel</span><span class="o">*</span><span class="w"> </span><span class="n">self</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">self</span><span class="o">-&gt;</span><span class="n">Refresh</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
 <span class="n">ConnectWeak</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span><span class="w"> </span><span class="n">btn</span><span class="o">-&gt;</span><span class="n">Clicked</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Panel</span><span class="o">::</span><span class="n">OnClick</span><span class="p">);</span>
 </pre></div>
-<pre id="code-a31d9909" style="display: none;">auto panel = std::make_shared&lt;Panel&gt;();
+<pre id="code-c94e0d9d" style="display: none;">auto panel = std::make_shared&lt;Panel&gt;();
 
 panel-&gt;Connect(btn-&gt;Clicked, [this] { Refresh(); });
 Connect(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
@@ -139,7 +139,7 @@ ConnectWeak(panel, btn-&gt;Clicked, &amp;Panel::OnClick);
 
 - do not capture `self`'s `shared_ptr` by value inside a `ConnectWeak` slot — that creates a signal → slot → self → signal strong cycle.
 ###block_red_end</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

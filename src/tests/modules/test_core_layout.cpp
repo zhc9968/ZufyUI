@@ -1118,6 +1118,153 @@ static void test_layout_rfc() {
         card.Measure(Size(400.0f, 400.0f));
         CHECK(fabs(card.GetDesiredSize().height - 200.0f) < 0.01f);
     }
+
+    // MinHeight 必须进入 DesiredSize，不能 Measure 按 36、Arrange 再按 42；
+    // 否则 Card 会按偏小的高度分配，最后一行直接穿过卡片底边。
+    {
+        auto card = std::make_shared<Card>();
+        card->SetFillWidth(true);
+        card->SetPadding(18.0f);
+        auto column = std::make_shared<ColumnBox>();
+        column->SetSpacing(8.0f);
+
+        auto title = std::make_shared<Label>(L"确认与单次能力策略");
+        title->SetFontSize(17.0f);
+        column->AddChild(title);
+
+        std::vector<std::shared_ptr<RowBox>> rows;
+        for (int i = 0; i < 5; ++i) {
+            auto row = std::make_shared<RowBox>();
+            row->SetSpacing(12.0f);
+            row->SetMinHeight(42.0f);
+            auto text = std::make_shared<ColumnBox>();
+            text->SetSpacing(2.0f);
+            text->SetFillWidth(true);
+            auto name = std::make_shared<Label>(L"策略开关");
+            name->SetFontSize(14.0f);
+            auto description = std::make_shared<Label>(L"说明文字");
+            description->SetFontSize(11.5f);
+            text->AddChild(name);
+            text->AddChild(description);
+            row->AddChild(text);
+            auto toggle = std::make_shared<ToggleSwitch>(false);
+            toggle->SetSize(48.0f, 24.0f);
+            row->AddChild(toggle);
+            column->AddChild(row);
+            rows.push_back(row);
+        }
+        card->SetContent(column);
+
+        const Size desired = card->Measure(Size(900.0f, FLT_MAX));
+        card->Arrange(Rect(0.0f, 0.0f, 900.0f, desired.height));
+        for (const auto& row : rows) {
+            CHECK(fabs(row->GetDesiredSize().height - 42.0f) < 0.01f);
+            CHECK(fabs(row->GetArrangedRect().height - 42.0f) < 0.01f);
+        }
+        const Rect last = rows.back()->GetArrangedRect();
+        const Rect cardBounds = card->GetArrangedRect();
+        CHECK(last.y + last.height <= cardBounds.y + cardBounds.height - 18.0f + 0.01f);
+        CHECK(fabs(card->GetDesiredSize().height - (column->GetDesiredSize().height + 36.0f)) < 0.01f);
+    }
+
+    // 带标签 ToggleSwitch：SetSize 定义整个控件的外框，轨道保持独立尺寸；
+    // RowBox 不能把外框宽度误当轨道宽度，挤掉标签或覆盖后续状态文本。
+    {
+        auto actions = std::make_shared<RowBox>();
+        actions->SetSpacing(8.0f);
+        actions->SetHeight(36.0f);
+        auto run = std::make_shared<Button>(L"以所选权限运行");
+        run->SetWidth(152.0f);
+        run->SetHeight(36.0f);
+        run->SetHorizontalStretchWeight(0.0f);
+        auto clear = std::make_shared<Button>(L"清空结果");
+        clear->SetWidth(104.0f);
+        clear->SetHeight(36.0f);
+        clear->SetHorizontalStretchWeight(0.0f);
+        auto capture = std::make_shared<ToggleSwitch>(false);
+        capture->SetSize(156.0f, 28.0f);
+        capture->SetLabel(L"捕获 stdout/stderr");
+        auto console = std::make_shared<ToggleSwitch>(false);
+        console->SetSize(126.0f, 28.0f);
+        console->SetLabel(L"弹出控制台");
+        auto status = std::make_shared<Label>(L"选择权限并输入命令。");
+        status->SetFillWidth(true);
+        actions->AddChild(run);
+        actions->AddChild(clear);
+        actions->AddChild(capture);
+        actions->AddChild(console);
+        actions->AddChild(status);
+
+        actions->Measure(Size(1000.0f, 36.0f));
+        actions->Arrange(Rect(0.0f, 0.0f, 1000.0f, 36.0f));
+        CHECK(fabs(capture->GetDesiredSize().width - 156.0f) < 0.01f);
+        CHECK(fabs(capture->GetArrangedRect().width - 156.0f) < 0.01f);
+        CHECK(fabs(capture->GetTrackRect().width - 50.0f) < 0.01f);
+        CHECK(fabs(capture->GetTrackRect().height - 24.0f) < 0.01f);
+        CHECK(capture->GetTrackRect().x + capture->GetTrackRect().width + 6.0f <
+            capture->GetArrangedRect().x + capture->GetArrangedRect().width - 1.0f);
+        CHECK(fabs(console->GetDesiredSize().width - 126.0f) < 0.01f);
+        CHECK(fabs(console->GetTrackRect().width - 50.0f) < 0.01f);
+        CHECK(console->GetTrackRect().x + console->GetTrackRect().width + 6.0f <
+            console->GetArrangedRect().x + console->GetArrangedRect().width - 1.0f);
+        CHECK(console->GetArrangedRect().x + 0.01f >= capture->GetArrangedRect().x +
+            capture->GetArrangedRect().width + actions->GetSpacing());
+        CHECK(status->GetArrangedRect().x + 0.01f >= console->GetArrangedRect().x +
+            console->GetArrangedRect().width + actions->GetSpacing());
+
+        // 未显式指定总宽时，带标签开关按自然宽度进入 Row。
+        auto naturalRow = std::make_shared<RowBox>();
+        auto natural = std::make_shared<ToggleSwitch>(false);
+        natural->SetLabel(L"捕获 stdout/stderr");
+        naturalRow->AddChild(natural);
+        naturalRow->Measure(Size(FLT_MAX, 36.0f));
+        naturalRow->Arrange(Rect(0.0f, 0.0f, naturalRow->GetDesiredSize().width, 36.0f));
+        CHECK(natural->GetDesiredSize().width > 56.0f);
+        CHECK(natural->GetArrangedRect().width > 56.0f);
+        CHECK(fabs(natural->GetTrackRect().width - 50.0f) < 0.01f);
+
+        auto customTrack = std::make_shared<ToggleSwitch>(false);
+        customTrack->SetTrackSize(72.0f, 20.0f);
+        customTrack->SetLabel(L"自定义轨道");
+        customTrack->Measure(Size(FLT_MAX, FLT_MAX));
+        customTrack->Arrange(Rect(0.0f, 0.0f, customTrack->GetDesiredSize().width,
+            customTrack->GetDesiredSize().height));
+        CHECK(fabs(customTrack->GetTrackRect().width - 72.0f) < 0.01f);
+        CHECK(fabs(customTrack->GetTrackRect().height - 20.0f) < 0.01f);
+    }
+
+    // CheckBox 的 SetSize 同样只定义勾选框，不能被父布局误当成带标签控件的外框宽度。
+    {
+        auto row = std::make_shared<RowBox>();
+        row->SetSpacing(8.0f);
+        auto check = std::make_shared<CheckBox>(false);
+        check->SetSize(20.0f);
+        check->SetLabel(L"启用严格校验");
+        auto status = std::make_shared<Label>(L"状态");
+        status->SetFillWidth(true);
+        row->AddChild(check);
+        row->AddChild(status);
+
+        row->Measure(Size(600.0f, 36.0f));
+        row->Arrange(Rect(0.0f, 0.0f, 600.0f, 36.0f));
+        CHECK(check->GetDesiredSize().width > 26.0f);
+        CHECK(check->GetArrangedRect().width > 26.0f);
+        CHECK(fabs(check->GetBoxSize() - 20.0f) < 0.01f);
+        CHECK(fabs(check->GetBoxRect().width - 20.0f) < 0.01f);
+        CHECK(status->GetArrangedRect().x + 0.01f >= check->GetArrangedRect().x +
+            check->GetArrangedRect().width + row->GetSpacing());
+
+        auto sized = std::make_shared<CheckBox>(true);
+        sized->SetSize(18.0f);
+        sized->SetWidth(140.0f);
+        sized->SetHeight(28.0f);
+        sized->SetLabel(L"限定外框宽度");
+        sized->Measure(Size(500.0f, 100.0f));
+        sized->Arrange(Rect(0.0f, 0.0f, 140.0f, 28.0f));
+        CHECK(fabs(sized->GetDesiredSize().width - 140.0f) < 0.01f);
+        CHECK(fabs(sized->GetDesiredSize().height - 28.0f) < 0.01f);
+        CHECK(fabs(sized->GetBoxRect().width - 18.0f) < 0.01f);
+    }
 }
 
 int main(int argc, char** argv) {

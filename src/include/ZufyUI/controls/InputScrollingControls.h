@@ -1844,7 +1844,18 @@ namespace ZufyUI {
 
         void SetTriState(bool tri) { triState_ = tri; }
         bool IsTriState() const { return triState_; }
-        void SetSize(float size) { width_ = size; height_ = size; InvalidateLayout(); RequestRepaint(); }
+        // SetSize 只定义勾选框本体，不能占用 UIElement 的显式外框宽度；
+        // 带标签时外框按“勾选框 + 间距 + 文本”自然测量，需要限制整块宽度时使用 SetWidth/SetHeight。
+        void SetSize(float size) {
+            boxSize_ = max(1.0f, size);
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        float GetBoxSize() const { return boxSize_; }
+        Rect GetBoxRect() const {
+            return Rect(boxRect_.left, boxRect_.top,
+                boxRect_.right - boxRect_.left, boxRect_.bottom - boxRect_.top);
+        }
         void SetCornerRadius(float r) {
             cornerRadius_ = r;
             if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::CornerRadius, StyleCorners(r));
@@ -1932,21 +1943,28 @@ namespace ZufyUI {
         }
 
         Size MeasureOverride(const Size&) override {
-            float box = (width_ > 0.0f ? width_ : DefaultSize);
-            if (label_.empty()) return Size(box, box);
-            auto fmt = FontManager::Instance().GetFormat(GetEffectiveFontSpec());
-            ComPtr<IDWriteTextLayout> layout;
-            if (fmt) FontManager::Instance().GetFactory()->CreateTextLayout(label_.c_str(), (UINT32)label_.length(), fmt, 10000.0f, 100.0f, &layout);
-            DWRITE_TEXT_METRICS tm{};
-            if (layout) layout->GetMetrics(&tm);
-            return Size(box + 6.0f + tm.width, max(box, tm.height));
+            const float box = boxSize_;
+            float labelW = 0.0f, labelH = 0.0f;
+            if (!label_.empty()) {
+                auto fmt = FontManager::Instance().GetFormat(GetEffectiveFontSpec());
+                ComPtr<IDWriteTextLayout> layout;
+                if (fmt) FontManager::Instance().GetFactory()->CreateTextLayout(
+                    label_.c_str(), (UINT32)label_.length(), fmt, 10000.0f, 100.0f, &layout);
+                DWRITE_TEXT_METRICS tm{};
+                if (layout) layout->GetMetrics(&tm);
+                labelW = tm.width;
+                labelH = tm.height;
+            }
+            const float naturalW = label_.empty() ? box : box + 6.0f + labelW;
+            const float naturalH = label_.empty() ? box : max(box, labelH);
+            return Size(width_ > 0.0f ? width_ : naturalW,
+                        height_ > 0.0f ? height_ : naturalH);
         }
         void ArrangeOverride(const Rect& finalRect) override {
-            float box = (width_ > 0.0f && height_ > 0.0f) ? (width_ < height_ ? width_ : height_) : DefaultSize;
-            float w = label_.empty() ? box : finalRect.width;
-            float h = max(box, finalRect.height);
-            UIElement::ArrangeOverride(Rect(finalRect.x, finalRect.y, w, h));
-            float by = finalRect.y + (h - box) / 2.0f;
+            UIElement::ArrangeOverride(finalRect);
+            const float box = min(boxSize_, min(max(0.0f, finalRect.width),
+                max(0.0f, finalRect.height)));
+            const float by = finalRect.y + (finalRect.height - box) * 0.5f;
             boxRect_ = D2D1::RectF(finalRect.x, by, finalRect.x + box, by + box);
         }
         void Draw(ID2D1RenderTarget* rt) override {
@@ -2063,6 +2081,7 @@ namespace ZufyUI {
         D2D1_COLOR_F boxColor_, borderColor_, checkColor_;
         bool hovered_ = false;
         bool triState_ = false;
+        float boxSize_ = DefaultSize;
         ComPtr<ID2D1SolidColorBrush> brush_;
         D2D1_RECT_F boxRect_ = D2D1::RectF(0, 0, 0, 0);
         std::wstring label_;

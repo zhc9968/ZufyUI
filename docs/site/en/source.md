@@ -312,7 +312,7 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 > Current version: **2.3.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
-- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics.
+- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed `DesiredSize` so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.
 - **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
@@ -524,7 +524,9 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **Process-level Mica reuse**: Mica windows in the same process share one baked wallpaper swap chain/composition surface; each window keeps only its SpriteVisual and offset. Wallpaper timestamp/size, virtual-screen bounds or Mica parameter changes rebuild once. Acrylic keeps the shared system-noise brush and per-window HostBackdrop chains.
 - **UIA STA contract**: `Window::Create` explicitly rejects MTA threads before creating an HWND. Cross-process STA/MTA client coverage exercises Invoke, Toggle, Value, RangeValue, SetFocus, concurrent UI mutation and nested message-loop reentry; observed provider calls return on the STA UI thread. Fixed Slider / ScrollBar RangeValue being incorrectly read-only.
 - **Demo resource baseline**: all 30 page slots retain stable indices, only the home page is prebuilt, and other original builders run on first visit; the status bar reports element/cacheable/perpetual counts and `--verify-lazy-pages` validates the catalog. View menu adds “Pause demo animations”.
-- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,921 assertions with 0 failures** across 10 modules (67,684 total across four configurations); `test_controls` runs 507, `test_style_safety` 8,368 and `test_uia_threading` 28. Demo `--verify-lazy-pages` passed 30/30 pages (only the 96-element home page is prebuilt; all pages total 1,985 elements). CMake Core/Data/All smokes, multi-TU x64 Release/Debug plus x86 Release, and x64 Release C++20 named modules passed. The x64 Release build benchmark recorded 608 ms warm test-cache preparation, 7.82 s PCH-backed single-module compile, 9.32 s clean Core probe and 14.84 s aggregate Widgets probe (37.2% lower focused-include time).
+- **Layout measurement contract**: `MinWidth / MinHeight / MaxWidth / MaxHeight` now clamp the final `DesiredSize` returned by `UIElement::Measure()`, so parents and `Arrange` no longer operate from different sizes. This fixes `RowBox::SetMinHeight()` affecting arrangement but not Card measurement inside `ColumnBox → Card`, which previously drew the last row through the card border.
+- **Sized labelled selection controls**: `ToggleSwitch::SetSize()` and `CheckBox::SetSize()` now size only the track/box; the whole control is measured from content or constrained with `SetWidth / SetHeight`. Added `SetTrackSize / GetTrackRect` (ToggleSwitch) and `GetBoxSize / GetBoxRect` (CheckBox). This fixes labelled controls inside a `RowBox` treating the indicator width as the whole-control width, collapsing label space and overlapping following text.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,960 assertions with 0 failures** across 10 modules (67,840 total across four configurations); `test_controls` runs 507, `test_core_layout` 266, `test_style_safety` 8,368 and `test_uia_threading` 32. Demo `--verify-lazy-pages` passed 30/30 pages (only the 96-element home page is prebuilt; all pages total 1,985 elements). CMake Core/Data/All smokes, multi-TU x64 Release/Debug plus x86 Release, and x64 Release C++20 named modules passed. The x64 Release build benchmark recorded 677 ms warm test-cache preparation, 9.16 s PCH-backed single-module compile, 12.08 s clean Core probe and 20.85 s aggregate Widgets probe (42.1% lower focused-include time).
 
 ### 2026-12-20 — StyleProvider cache correctness, unified frame pacing and complete menu sizing (v2.3.1)
 - **StyleProvider cache correctness and LRU**: `StyleCacheKey` now includes `stateProgress`, `backdrop` and `dpi`; continuous animation progress bypasses the generic cache while settled states remain cached. Capacity overflow evicts one LRU entry instead of clearing the whole map; added `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`.
@@ -1753,6 +1755,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 **Pitfall**
 
 - `SetWidth/SetHeight` is a **fixed size**; `SetFillWidth/Height` **fills the parent axis**; they compose with stretch weights.
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` clamp the final `DesiredSize` at the end of `Measure()`. Content-sized edges therefore reach the parent already constrained instead of relying on an `Arrange` correction.
 - `GetDesiredSize()` is the result of the last `Measure`; may be stale right after changing content.
 ###block_red_end
 
@@ -2697,8 +2700,10 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // defaul
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal<bool> Toggled;   ZSignal<State> StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);
 ```
+- `SetSize()` sizes only the checkbox mark. With a label, the natural control width is mark + 6 px + text; use `SetWidth / SetHeight` to constrain the whole outer bounds.
 
 ---
 
@@ -2753,9 +2758,11 @@ class RadioGroup  { enum class Orientation { Vertical, Horizontal };
 ```cpp
 ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
 void SetIndeterminate(bool);   // half-selected appearance
+void SetSize(float w, float h);  void SetTrackSize(float w, float h);  Rect GetTrackRect() const;
 inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18
 ```
 - Default 50×24.
+- `SetSize / SetWidth / SetHeight` define the whole control bounds; the track keeps its independent 50×24 size by default, adjustable with `SetTrackSize()`. A label uses the remaining width to the right of the track.
 - Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress >= 0.5. The track colour follows the drag progress.
 - **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
 
