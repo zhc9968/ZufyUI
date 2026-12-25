@@ -893,6 +893,36 @@ static void test_mica_process_cache_reuse() {
     Window::MicaParams = oldMica;
 }
 
+static void test_window_animation_pause_api() {
+    std::printf("Window animation pause: stable phase, zero active work, clamped resume\n");
+    const bool oldDebug = IsDebugEnabled();
+    SetDebugEnabled(true);
+    Window w;
+    CHECK(w.Create(320, 200, L"animation-pause-api"));
+    auto root = std::make_shared<ColumnBox>();
+    auto ring = std::make_shared<ProgressRing>(40.0f);
+    ring->SetIndeterminate(true);
+    ring->SetAnimationSpeed(0.1f);
+    root->AddChild(ring);
+    w.SetRootLayout(root);
+    w.RenderNowSync();
+    const float beforePause = ring->DebugIndeterminateT();
+    CHECK(!w.AreAnimationsPaused());
+    w.SetAnimationsPaused(true);
+    CHECK(w.AreAnimationsPaused());
+    Sleep(120);
+    w.RenderNowSync();
+    CHECK(ring->DebugIndeterminateT() == beforePause);
+    CHECK(w.DebugStats().activeAnims == 0);
+    w.SetAnimationsPaused(false);
+    CHECK(!w.AreAnimationsPaused());
+    Sleep(10);
+    w.RenderNowSync();
+    CHECK(ring->DebugIndeterminateT() > beforePause);
+    CHECK(ring->DebugIndeterminateT() - beforePause < 0.0019f);  // 0.1x speed, one clamped frame, no catch-up
+    SetDebugEnabled(oldDebug);
+}
+
 static void test_menu_intrinsic_sizing() {
     std::printf("MenuBar: intrinsic width is not collapsed by parent constraints\n");
     MenuBar bar;
@@ -1519,6 +1549,7 @@ int main(int argc, char** argv) {
         { "offscreen-cache-culling", test_offscreen_cache_culling },
         { "clip-aware-animation", test_clip_aware_animation },
         { "mica-process-cache", test_mica_process_cache_reuse },
+        { "animation-pause-api", test_window_animation_pause_api },
         { "menu-intrinsic-sizing", test_menu_intrinsic_sizing },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },

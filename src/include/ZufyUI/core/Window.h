@@ -685,6 +685,22 @@ namespace ZufyUI {
             UpdateTimerState();
             RequestNextFrameWakeIfNeeded();
         }
+        // 进程内演示/诊断用：暂停时所有 UI 动画保持当前相位并停止续帧；输入与静态重绘仍正常。
+        void SetAnimationsPaused(bool paused) {
+            if (animationsPaused_ == paused) return;
+            animationsPaused_ = paused;
+            if (paused) {
+                activeAnimScratch_.clear();
+                lastActiveAnimElements_.clear();
+                uiAnimating_.store(false, std::memory_order_relaxed);
+                if (displayClock_.Running()) displayClock_.Cancel();
+            }
+            else {
+                lastTime_ = std::chrono::steady_clock::now();   // 恢复时首帧不按暂停时长跳相位
+            }
+            if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
+        }
+        bool AreAnimationsPaused() const { return animationsPaused_; }
         // Opt in to Present1(0, DXGI_PRESENT_DO_NOT_WAIT). A busy queue is retried
         // by the existing timer / display clock; the UI thread never waits in Present.
         void SetNonBlockingPresent(bool enabled) {
@@ -3923,7 +3939,8 @@ namespace ZufyUI {
             // 拖动/缩放窗口时暂停动画：Windows 的 modal move/size 循环本身会持续发
             // WM_MOVE/WM_SIZE，虚拟机上 DWM 已经很吃力；再按 vblank 重绘整窗会让拖动明显卡顿。
             // 松开标题栏（WM_EXITSIZEMOVE）后下一帧继续，动画不会跳变。
-            const bool updateAnimations = !(inSizeMove_ && suspendAnimationsWhileResizing_);
+            const bool updateAnimations = !animationsPaused_ &&
+                !(inSizeMove_ && suspendAnimationsWhileResizing_);
             AnimationTickScope tickScope(this, updateAnimations);
             if (updateAnimations) {
                 animationCulledScratch_.clear();
@@ -5243,6 +5260,7 @@ namespace ZufyUI {
         bool suppressCaptureCancel_ = false;
         bool accessibilityEnabled_ = true;   // 无障碍（UIA）：默认开启
         bool nonBlockingPresent_ = false;
+        bool animationsPaused_ = false;
         bool displayFramePacing_ = false;
         detail::DisplayFrameClock displayClock_;
         bool presentRetry_ = false;

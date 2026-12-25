@@ -658,6 +658,25 @@ namespace {
         }
     };
 
+    struct DemoPageStats {
+        int elements = 0;
+        int cacheable = 0;
+        int perpetual = 0;
+    };
+    inline void CollectDemoPageStats(UIElement* element, DemoPageStats& stats) {
+        if (!element) return;
+        element->RefreshChildren();
+        ++stats.elements;
+        if (element->UseCache()) ++stats.cacheable;
+        if (auto ring = dynamic_cast<ProgressRing*>(element)) {
+            if (ring->IsIndeterminate()) ++stats.perpetual;
+        }
+        else if (dynamic_cast<Skeleton*>(element)) {
+            ++stats.perpetual;
+        }
+        for (UIElement* child : element->GetChildren()) CollectDemoPageStats(child, stats);
+    }
+
     inline bool RestartWithRenderDriver(RenderDriver driver) {
         wchar_t exe[MAX_PATH]{};
         if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) return false;
@@ -1075,6 +1094,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     mainHost->SetFillHeight(true);
     mainRow->AddChild(mainHost);
     mainHost->SetUseCache(false);  // PageHost 本身也不应缓存
+    // 页面槽位一次性建立，保证导航索引/转场顺序稳定；内容由首次访问对应的 builder 构造。
+    std::vector<std::shared_ptr<Page>> demoPages;
+    std::vector<std::function<void()>> demoPageBuilders(kPageCount);
+    std::vector<bool> demoPageBuilt(kPageCount, false);
+    demoPages.reserve(kPageCount);
+    for (int i = 0; i < kPageCount; ++i) {
+        auto page = std::make_shared<Page>();
+        page->SetAutomationId(L"Demo.Page." + std::to_wstring(i));
+        demoPages.push_back(page);
+        mainHost->AddPage(page);
+    }
+    auto ensureDemoPage = [&](int index) {
+        if (index < 0 || index >= kPageCount || demoPageBuilt[(size_t)index]) return;
+        demoPageBuilt[(size_t)index] = true;
+        if (demoPageBuilders[(size_t)index]) demoPageBuilders[(size_t)index]();
+    };
     // ---------- 底部状态栏：实时反映窗口/内容状态（切主题/背景/页面/激活/设备丢失都会变）----------
     auto status = std::make_shared<DemoStatus>();
     {
@@ -1168,6 +1203,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             mFps->AddItem(L"120 FPS", [&win]() { win.SetFrameRateLimit(120); });
             mView->AddSubmenu(L"帧率上限", mFps);
         }
+        mView->AddCheckItemCb(L"暂停演示动画", false, [&win, status](bool on) {
+            win.SetAnimationsPaused(on);
+            status->state = on ? L"演示动画已暂停" : L"演示动画已恢复";
+            status->Refresh();
+        });
         menuBar->AddMenu(L"视图(V)", mView);
 
         // 主题
@@ -1204,7 +1244,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
     // ---------- 首页：分类展厅 ----------
-    auto pageHome = std::make_shared<Page>();
+    demoPageBuilders[0] = [&]() {
+    auto pageHome = demoPages[0];
     {
         using namespace ::ZufyUI::dsl;
         auto go = [navList, search](int index) {
@@ -1486,11 +1527,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(pageHome, body.shared(), Thickness(20, 16, 20, 24));
     }
-    mainHost->AddPage(pageHome);
+    };
     // ---------- 页面1：基础控件（DSL 重排）----------
     // 排版约定（后续页面沿用）：外层 Scroll 包一个 Col；页内按"功能小节"分组，
     // 每节一个标题 Label + 一行/多行控件；统一 spacing / margin；颜色一律交给主题，不显式设色。
-    auto page1 = std::make_shared<Page>();
+    demoPageBuilders[1] = [&]() {
+    auto page1 = demoPages[1];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -1667,10 +1709,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         // （原页面1上的「新控件」——TabView / RadioGroup / ProgressRing / SplitView——已拆到
         //   单独一页「新控件」，便于二分定位"持续更新"来源；见下方 pageNew）
     }
+    };
 
     // ---------- 页面2：输入与滚动（DSL 重排）----------
     // 颜色一律取自主题角色（不要硬编码）：显式设色会让该实例退出主题管理，深色主题下就不会再变。
-    auto page2 = std::make_shared<Page>();
+    demoPageBuilders[2] = [&]() {
+    auto page2 = demoPages[2];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -1837,10 +1881,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page2, col.shared());
     }
+    };
 
     // ---------- 页面3：嵌套与联动（DSL 重排）----------
     // 三个嵌套子页各自用 DSL 独立构建，子页内容用 SetLayout(ZCol(...)) 直接给，不再走 GetLayoutAs<GridLayout>()。
-    auto page3 = std::make_shared<Page>();
+    demoPageBuilders[3] = [&]() {
+    auto page3 = demoPages[3];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -1932,9 +1978,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page3, col.shared());
     }
+    };
 
     // ---------- 页面4：列表视图（DSL 重排）----------
-    auto page4 = std::make_shared<Page>();
+    demoPageBuilders[4] = [&]() {
+    auto page4 = demoPages[4];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -2046,9 +2094,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page4, col.shared());
     }
+    };
 
     // ---------- 页面5：表格视图（DSL 重排）----------
-    auto page5 = std::make_shared<Page>();
+    demoPageBuilders[5] = [&]() {
+    auto page5 = demoPages[5];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -2178,9 +2228,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page5, col.shared());
     }
+    };
 
     // ---------- 页面6：树形视图（DSL 重排）----------
-    auto page6 = std::make_shared<Page>();
+    demoPageBuilders[6] = [&]() {
+    auto page6 = demoPages[6];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -2360,9 +2412,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page6, col.shared());
     }
+    };
 
     // ---------- 页面7：树形视图增强（DSL 重排）----------
-    auto page7 = std::make_shared<Page>();
+    demoPageBuilders[7] = [&]() {
+    auto page7 = demoPages[7];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -2462,10 +2516,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page7, col.shared());
     }
+    };
 
     // ---------- 页面8：图像与图标（DSL 重排）----------
     // 图标色一律取主题角色（原来硬编码 → 切深色主题后不变）
-    auto page8 = std::make_shared<Page>();
+    demoPageBuilders[8] = [&]() {
+    auto page8 = demoPages[8];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -2547,9 +2603,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page8, col.shared());
     }
+    };
 
     // ---------- 页面9：多窗口 / 托盘 / 任务栏（DSL 重排）----------
-    auto page9 = std::make_shared<Page>();
+    demoPageBuilders[9] = [&]() {
+    auto page9 = demoPages[9];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -2981,9 +3039,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page9, col.shared());
     }
+    };
 
     // ---------- 页面10：窗口属性（DSL 重排）----------
-    auto page10 = std::make_shared<Page>();
+    demoPageBuilders[10] = [&]() {
+    auto page10 = demoPages[10];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -3115,10 +3175,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(page10, col.shared());
     }
+    };
 
     // 所有页面加入 PageHost
     // ---------- 新控件页 A：TabView + RadioGroup（DSL 重排）----------
-    auto pageNewA = std::make_shared<Page>();
+    demoPageBuilders[11] = [&]() {
+    auto pageNewA = demoPages[11];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -3159,9 +3221,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(pageNewA, col.shared());
     }
+    };
 
     // ---------- 新控件页 B：ProgressRing + SplitView（DSL 重排）----------
-    auto pageNewB = std::make_shared<Page>();
+    demoPageBuilders[12] = [&]() {
+    auto pageNewB = demoPages[12];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -3236,9 +3300,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(pageNewB, col.shared());
     }
+    };
 
     // ---------- 多行文本 TextEdit 演示（DSL 重排）----------
-    auto pageText = std::make_shared<Page>();
+    demoPageBuilders[13] = [&]() {
+    auto pageText = demoPages[13];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -3371,19 +3437,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                     .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
+    };
 
-    mainHost->AddPage(page1);
-    mainHost->AddPage(page2);
-    mainHost->AddPage(page3);
-    mainHost->AddPage(page4);
-    mainHost->AddPage(page5);
-    mainHost->AddPage(page6);
-    mainHost->AddPage(page7);
-    mainHost->AddPage(page8);
-    mainHost->AddPage(page9);
-    mainHost->AddPage(page10);
     // ---------- 条形图 BarChart 演示（DSL 重排）----------
-    auto pageChart = std::make_shared<Page>();
+    demoPageBuilders[14] = [&]() {
+    auto pageChart = demoPages[14];
     {
         using namespace ::ZufyUI::dsl;
         auto showVal = std::make_shared<bool>(false), showGrid = std::make_shared<bool>(true);
@@ -3427,9 +3485,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                      .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                      .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
+    };
 
     // ---------- 折线图 LineChart 演示（DSL 重排）----------
-    auto pageLine = std::make_shared<Page>();
+    demoPageBuilders[15] = [&]() {
+    auto pageLine = demoPages[15];
     {
         using namespace ::ZufyUI::dsl;
         auto s1 = std::make_shared<bool>(false), s2 = std::make_shared<bool>(false), s3 = std::make_shared<bool>(true);
@@ -3469,13 +3529,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                     .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
+    };
 
-    mainHost->AddPage(pageNewA);
-    mainHost->AddPage(pageNewB);
-    mainHost->AddPage(pageText);
     // ---------- 饼图 PieChart 演示（DSL 重排）----------
     // PieChart 已改为继承 ChartBase：滚轮缩放、拖拽平移、双向滚动条
-    auto pagePie = std::make_shared<Page>();
+    demoPageBuilders[16] = [&]() {
+    auto pagePie = demoPages[16];
     {
         using namespace ::ZufyUI::dsl;
         auto d = std::make_shared<bool>(false), cw = std::make_shared<bool>(true), gp = std::make_shared<bool>(false);
@@ -3515,13 +3574,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                    .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                    .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
+    };
 
-    mainHost->AddPage(pageChart);
-    mainHost->AddPage(pageLine);
-    mainHost->AddPage(pagePie);
 
     // ---------- 拖放（阶段 1：接收拖入）—— DSL 重排 ----------
-    auto pageDragPage = std::make_shared<Page>();
+    demoPageBuilders[17] = [&]() {
+    auto pageDragPage = demoPages[17];
     {
         using namespace ::ZufyUI::dsl;
         // 拖放高亮色取主题角色（原为硬编码浅蓝灰 / 浅蓝）
@@ -3591,10 +3649,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
             .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
-    mainHost->AddPage(pageDragPage);
+    };
 
     // ---------- 设置卡片（折叠 / 展开）—— DSL 重排 ----------
-    auto pageCardPage = std::make_shared<Page>();
+    demoPageBuilders[18] = [&]() {
+    auto pageCardPage = demoPages[18];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -3631,10 +3690,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
             .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
-    mainHost->AddPage(pageCardPage);
+    };
 
     // ---------- 主题测试页（DSL 重排）----------
-    auto pageTheme = std::make_shared<Page>();
+    demoPageBuilders[19] = [&]() {
+    auto pageTheme = demoPages[19];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -4033,10 +4093,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                      .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                      .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
-    mainHost->AddPage(pageTheme);
+    };
 
     // ---------- DSL 综合演示页（原"复杂构造测试页"）----------
-    auto pageDsl = std::make_shared<Page>();
+    demoPageBuilders[20] = [&]() {
+    auto pageDsl = demoPages[20];
     {
         using namespace ::ZufyUI::dsl;
         auto clicks = std::make_shared<int>(0);
@@ -4106,11 +4167,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                                   .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
                                   .with(&ScrollViewer::SetContent, col.shared()).shared());
     }
-    mainHost->AddPage(pageDsl);
+    };
 
     // ---------- 环境与组合矩阵（主题 × 背景 × 嵌套 × 尺寸边界）----------
     // 目的：把"单独看没问题、组合起来才暴露"的情况放进同一页，方便切换后一眼对比。
-    auto pageEnv = std::make_shared<Page>();
+    demoPageBuilders[21] = [&]() {
+    auto pageEnv = demoPages[21];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -4242,10 +4304,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(pageEnv, col.shared());
     }
-    mainHost->AddPage(pageEnv);
+    };
 
     // ---------- 页面：原生 HWND 子控件（HwndView）—— 全色图 + 复杂布局测试 ----------
-    auto pageHwnd = std::make_shared<Page>();
+    demoPageBuilders[22] = [&]() {
+    auto pageHwnd = demoPages[22];
     {
         using namespace ::ZufyUI::dsl;
         auto views = std::make_shared<std::vector<std::shared_ptr<ZufyUI::HwndView>>>();
@@ -4333,10 +4396,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         pageHwnd->SetLayout(col.shared());
     }
-    mainHost->AddPage(pageHwnd);
+    };
 
     // ---------- 抽屉（Drawer）----------
-    auto pageDrawer = std::make_shared<Page>();
+    demoPageBuilders[23] = [&]() {
+    auto pageDrawer = demoPages[23];
     {
         using namespace ::ZufyUI::dsl;
 
@@ -4477,12 +4541,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         pageDrawer->SetLayout(drawer.shared());
     }
-    mainHost->AddPage(pageDrawer);
+    };
 
     // ===================== 布局实验室：5 个超级复杂页 =====================
     // 每个 tab 都不是单一 demo，而是 5~6 组布局/控件组合；内容使用真实 TextBox/Button/
     // ComboBox/ListView/TableView/TreeView/Chart/Expander/SplitView，而不是只放色块。
-    {
+    demoPageBuilders[24] = [&]() {
         auto tint = [](ThemeRole role, float alpha = 0.20f) {
             Color c = ThemeColor(role);
             c.a = alpha;
@@ -5114,7 +5178,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             addTab(L"05 神秘乱摆", L"五组高压组合：5×5 跨格、三层嵌套、Expander+SplitView、Page 居中、22 行滚动、右对齐收尾。", body);
         }
 
-        auto labPage = std::make_shared<Page>();
+        auto labPage = demoPages[24];
         auto labRoot = std::make_shared<ColumnBox>();
         labRoot->SetSpacing(8.0f);
         labRoot->SetMargin(Thickness(12, 12, 12, 12));
@@ -5125,11 +5189,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         labRoot->AddChild(labTitle);
         labRoot->AddChild(tabs);
         labPage->SetLayout(labRoot);
-        mainHost->AddPage(labPage);
-    }
+    };
 
     // ---------- 弹窗行为完整测试页 ----------
-    auto pagePopup = std::make_shared<Page>();
+    demoPageBuilders[25] = [&]() {
+    auto pagePopup = demoPages[25];
     {
         auto col = std::make_shared<ColumnBox>();
         col->SetSpacing(8.0f);
@@ -5440,10 +5504,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         SetScrollablePage(pagePopup, col);
     }
+    };
 
-    mainHost->AddPage(pagePopup);
 
-    auto pageDateTime = std::make_shared<Page>();
+    demoPageBuilders[27] = [&]() {
+    auto pageDateTime = demoPages[27];
     {
         auto col = std::make_shared<ColumnBox>();
         col->SetSpacing(12.0f);
@@ -5528,8 +5593,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(timeGrid);
         SetScrollablePage(pageDateTime, col);
     }
+    };
 
-    auto pageExtended = std::make_shared<Page>();
+    demoPageBuilders[28] = [&]() {
+    auto pageExtended = demoPages[28];
     {
         auto outer = std::make_shared<ColumnBox>();
         outer->SetSpacing(12.0f);
@@ -5976,8 +6043,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         outer->AddChild(tabs);
         SetScrollablePage(pageExtended, outer);
     }
+    };
 
-    auto pageAll = std::make_shared<Page>();
+    demoPageBuilders[29] = [&]() {
+    auto pageAll = demoPages[29];
     {
         auto col = std::make_shared<ColumnBox>();
         col->SetSpacing(12.0f);
@@ -6380,8 +6449,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         allOuter->AddChild(allScroll, 0, 0);
         pageAll->SetLayout(allOuter);
     }
+    };
     // ---------- 右键菜单横向行压力测试页 ----------
-    auto pageMenuRows = std::make_shared<Page>();
+    demoPageBuilders[26] = [&]() {
+    auto pageMenuRows = demoPages[26];
     {
         using namespace ::ZufyUI::dsl;
         auto col = ZCol().spacing(8.0f).margin(Thickness(16, 16, 16, 16));
@@ -6573,14 +6644,54 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(rightCard);
         SetScrollablePage(pageMenuRows, col.shared());
     }
-    mainHost->AddPage(pageMenuRows);
-    mainHost->AddPage(pageDateTime);
-    mainHost->AddPage(pageExtended);
-    mainHost->AddPage(pageAll);
+    };
+
+    // 首次访问才构造页面内容；首页在 Show 前预热，其它页面在导航选择时懒构造。
+    ensureDemoPage(0);
+    {
+        DemoPageStats initialStats;
+        CollectDemoPageStats(demoPages[0].get(), initialStats);
+        status->state = L"元素 " + std::to_wstring(initialStats.elements) +
+            L" · 可缓存 " + std::to_wstring(initialStats.cacheable) +
+            L" · 永动 " + std::to_wstring(initialStats.perpetual);
+        status->Refresh();
+    }
+
+    // 自动化验收：正常启动必须只有首页预构造；随后逐个执行 builder，确认 30 个页面均可构造且非空。
+    if (lpCmdLine && strstr(lpCmdLine, "--verify-lazy-pages")) {
+        int bad = 0;
+        int prebuilt = 0;
+        for (int i = 0; i < kPageCount; ++i)
+            if (demoPages[(size_t)i]->GetContent()) ++prebuilt;
+        if (prebuilt != 1) {
+            ++bad;
+            std::wprintf(L"lazy-page check: expected only home prebuilt, got %d\n", prebuilt);
+        }
+        for (int i = 0; i < kPageCount; ++i) {
+            ensureDemoPage(i);
+            DemoPageStats stats;
+            CollectDemoPageStats(demoPages[(size_t)i].get(), stats);
+            std::wprintf(L"page %02d: elements=%d cacheable=%d perpetual=%d\n",
+                i, stats.elements, stats.cacheable, stats.perpetual);
+            if (!demoPageBuilders[(size_t)i] || stats.elements <= 1) ++bad;
+        }
+        win.Close();
+        std::fflush(stdout);
+        return bad == 0 ? 0 : 2;
+    }
 
     // 主页面导航：记录当前索引，根据相对位置设置上下方向
     auto currentMainIndex = std::make_shared<int>(0);
-    navList->Connect(navList->SelectionChanged, [mainHost, currentMainIndex](int index) {
+    navList->Connect(navList->SelectionChanged, [mainHost, currentMainIndex, &ensureDemoPage, &demoPages, status](int index) {
+        ensureDemoPage(index);
+        if (index >= 0 && index < (int)demoPages.size()) {
+            DemoPageStats stats;
+            CollectDemoPageStats(demoPages[(size_t)index].get(), stats);
+            status->state = L"元素 " + std::to_wstring(stats.elements) +
+                L" · 可缓存 " + std::to_wstring(stats.cacheable) +
+                L" · 永动 " + std::to_wstring(stats.perpetual);
+            status->Refresh();
+        }
         int oldIndex = *currentMainIndex;
         if (index > oldIndex) {
             mainHost->SetTransitionDirection(PageHost::TransitionDirection::Up);
