@@ -3,6 +3,12 @@
 
 namespace ZufyUI {
 
+    class Window;
+    namespace detail {
+        // 仅在 UI 线程同步动画推进期间有效；遵循单一 UI 线程契约，不引入可析构 thread_local。
+        inline std::atomic<Window*> g_animationTickWindow{ nullptr };
+    }
+
     // ============================================================================
     // 渲染驱动选择（进程级）
     //   Auto     : 默认，HARDWARE 优先，失败回退 WARP
@@ -725,6 +731,21 @@ namespace ZufyUI {
             std::function<void()> callback;
         };
         friend class Timer;
+        friend class UIElement;
+        struct AnimationTickScope {
+            Window* previous = nullptr;
+            bool active = false;
+            AnimationTickScope(Window* self, bool enable) : active(enable) {
+                if (active)
+                    previous = detail::g_animationTickWindow.exchange(self, std::memory_order_relaxed);
+            }
+            ~AnimationTickScope() { Reset(); }
+            void Reset() {
+                if (!active) return;
+                detail::g_animationTickWindow.store(previous, std::memory_order_relaxed);
+                active = false;
+            }
+        };
         bool ApplyDisplayAffinity() {
             displayAffinityApplied_ = false;
             if (!hwnd_) return true;
@@ -3861,15 +3882,27 @@ namespace ZufyUI {
             // WM_MOVE/WM_SIZE，虚拟机上 DWM 已经很吃力；再按 vblank 重绘整窗会让拖动明显卡顿。
             // 松开标题栏（WM_EXITSIZEMOVE）后下一帧继续，动画不会跳变。
             const bool updateAnimations = !(inSizeMove_ && suspendAnimationsWhileResizing_);
+            AnimationTickScope tickScope(this, updateAnimations);
             if (updateAnimations) {
+                animationCulledScratch_.clear();
+                const PaintTraversal rootPaint{
+                    D2D1::RectF(0.0f, 0.0f, clientWidthDip, clientHeightDip), true,
+                    D2D1::Matrix3x2F::Identity()
+                };
+                CollectAnimationCulled(rootElement_.get(), rootPaint, animationCulledScratch_);
+                CollectAnimationCulled(customTitleBar_.get(), rootPaint, animationCulledScratch_);
+                CollectAnimationCulled(menuBar_.get(), rootPaint, animationCulledScratch_);
+                CollectAnimationCulled(statusBar_.get(), rootPaint, animationCulledScratch_);
+                for (auto* e : npBefore_) CollectAnimationCulled(e, rootPaint, animationCulledScratch_);
+                for (auto* e : npAfter_) CollectAnimationCulled(e, rootPaint, animationCulledScratch_);
                 if (rootElement_) {
-                    rootElement_->UpdateAnimation(deltaTime);
+                    rootElement_->TickAnimation(deltaTime);
                 }
                 if (customTitleBar_) {
-                    customTitleBar_->UpdateAnimation(deltaTime);
+                    customTitleBar_->TickAnimation(deltaTime);
                 }
-                if (menuBar_) menuBar_->UpdateAnimation(deltaTime);
-                if (statusBar_) statusBar_->UpdateAnimation(deltaTime);
+                if (menuBar_) menuBar_->TickAnimation(deltaTime);
+                if (statusBar_) statusBar_->TickAnimation(deltaTime);
             }
 
             // 3.5 更新阶段重建容器"可见子元素列表"（把池化/rebind 从 render 的 Compose 热路径挪到这里）
@@ -3884,6 +3917,7 @@ namespace ZufyUI {
                 if (customTitleBar_) CollectActiveAnimations(customTitleBar_.get(), activeAnimScratch_);
                 if (menuBar_) CollectActiveAnimations(menuBar_.get(), activeAnimScratch_);
                 if (statusBar_) CollectActiveAnimations(statusBar_.get(), activeAnimScratch_);
+                tickScope.Reset();   // 后续悬停/外部查询恢复完整 HasActiveAnimation 语义
                 if (mouseInside_ && !mouseCaptureElement_ && !pressedElement_ &&
                     (layoutWasUpdated || !activeAnimScratch_.empty())) {
                     UpdateHover(mouseX_, mouseY_);
@@ -4710,8 +4744,28 @@ namespace ZufyUI {
             ImmReleaseContext(hwnd_, hIMC);
             imePosUpdating_ = false;
         }
+        bool AnimationTickAllows(const UIElement* elem) const {
+            return elem && animationCulledScratch_.find(const_cast<UIElement*>(elem)) == animationCulledScratch_.end();
+        }
+        // 只记录“被裁剪掉的子树根”而不是构建整棵可见白名单：不参与布局的独立浮层与
+        // 容器内部转发但不暴露在 GetChildren() 的辅助元素仍可安全推进，不会被误暂停。
+        void CollectAnimationCulled(UIElement* elem, const PaintTraversal& parentState,
+                                    std::unordered_set<UIElement*>& culledSet) {
+            PaintTraversal state;
+            if (!ResolvePaintTraversal(elem, parentState, state)) {
+                if (elem) culledSet.insert(elem);
+                return;
+            }
+            for (auto* child : elem->GetChildren()) {
+                if (!child || !child->ParticipatesInLayout()) continue;
+                PaintTraversal childState = state;
+                childState.transform = state.transform * elem->GetChildRenderTransform(child);
+                CollectAnimationCulled(child, childState, culledSet);
+            }
+        }
+
         void CollectActiveAnimations(UIElement* elem, std::unordered_set<UIElement*>& activeSet) {
-            if (!elem || !elem->IsVisible()) return;
+            if (!elem || !elem->IsVisible() || !elem->IsAnimationTickEligible()) return;
 
             if (elem->HasActiveAnimation()) {
                 activeSet.insert(elem);
@@ -5111,6 +5165,7 @@ namespace ZufyUI {
         std::atomic<bool> uiAnimating_{ false };      // UI 线程发布：本帧是否有活跃动画（供计时器与 present 续帧协调）
         std::unordered_set<UIElement*> pendingRepaint_;
         std::unordered_set<UIElement*> deferredRepaints_;   // 离屏/不可见元素的未消费重绘，不驱动续帧
+        std::unordered_set<UIElement*> animationCulledScratch_;   // 本帧被裁剪的动画子树根
         bool layoutInvalidated_;
         // 用于记录上一帧活跃动画元素
         std::unordered_set<UIElement*> lastActiveAnimElements_;
@@ -5144,6 +5199,15 @@ namespace ZufyUI {
     inline int UIElement::WindowIdOf(Window* w) { return w ? w->GetId() : 0; }
     inline Window* UIElement::GetWindow() const {
         return detail::AppCore::Instance().GetWindowById(windowId_.load());
+    }
+    inline void UIElement::TickAnimation(float deltaTime) {
+        Window* active = detail::g_animationTickWindow.load(std::memory_order_relaxed);
+        if (active && !active->AnimationTickAllows(this)) return;
+        UpdateAnimation(deltaTime);
+    }
+    inline bool UIElement::IsAnimationTickEligible() const {
+        Window* active = detail::g_animationTickWindow.load(std::memory_order_relaxed);
+        return !active || active->AnimationTickAllows(this);
     }
     inline std::wstring UIElement::GetAutomationIdOrAuto() const {
         if (!automationId_.empty()) return automationId_;

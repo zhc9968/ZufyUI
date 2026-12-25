@@ -166,10 +166,14 @@ namespace ZufyUI {
         }
         void UpdateAnimation(float dt) override {
             if (animProg_ < 1.0f) { animProg_ = min(1.0f, animProg_ + dt / max(0.05f, animSeconds_)); RequestRepaint(); }
-            if (vBar_) vBar_->UpdateAnimation(dt);
-            if (hBar_) hBar_->UpdateAnimation(dt);
+            if (vBar_) vBar_->TickAnimation(dt);
+            if (hBar_) hBar_->TickAnimation(dt);
         }
-        bool HasActiveAnimation() const override { return animProg_ < 1.0f || (vBar_ && vBar_->HasActiveAnimation()) || (hBar_ && hBar_->HasActiveAnimation()); }
+        bool HasActiveAnimation() const override {
+            return animProg_ < 1.0f ||
+                (vBar_ && vBar_->IsAnimationTickEligible() && vBar_->HasActiveAnimation()) ||
+                (hBar_ && hBar_->IsAnimationTickEligible() && hBar_->HasActiveAnimation());
+        }
         void ReleaseDeviceResources() override {
             bgBrush_.Reset(); gridBrush_.Reset(); axisBrush_.Reset(); textBrush_.Reset(); legendBrush_.Reset(); refBrush_.Reset(); vRefBrush_.Reset();
             if (vBar_) vBar_->ReleaseDeviceResources();

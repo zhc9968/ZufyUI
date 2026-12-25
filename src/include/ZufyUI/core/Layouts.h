@@ -203,12 +203,12 @@ namespace ZufyUI {
         }
 
         void UpdateAnimation(float deltaTime) override {
-            for (auto& child : children_) child->UpdateAnimation(deltaTime);
+            for (auto& child : children_) child->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
             for (const auto& child : children_) {
-                if (child->HasActiveAnimation()) return true;
+                if (child->IsAnimationTickEligible() && child->HasActiveAnimation()) return true;
             }
             return false;
         }
@@ -427,12 +427,12 @@ namespace ZufyUI {
         }
 
         void UpdateAnimation(float deltaTime) override {
-            for (auto& child : children_) child->UpdateAnimation(deltaTime);
+            for (auto& child : children_) child->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
             for (const auto& child : children_) {
-                if (child->HasActiveAnimation()) return true;
+                if (child->IsAnimationTickEligible() && child->HasActiveAnimation()) return true;
             }
             return false;
         }
@@ -849,12 +849,12 @@ namespace ZufyUI {
         }
 
         void UpdateAnimation(float deltaTime) override {
-            for (auto& item : items_) item.element->UpdateAnimation(deltaTime);
+            for (auto& item : items_) item.element->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
             for (const auto& item : items_) {
-                if (item.element->HasActiveAnimation()) return true;
+                if (item.element->IsAnimationTickEligible() && item.element->HasActiveAnimation()) return true;
             }
             return false;
         }
@@ -942,8 +942,10 @@ namespace ZufyUI {
         }
 
         // 容器基类：把动画递归下发给自己的布局子元素（否则子控件动画不跑）
-        void UpdateAnimation(float deltaTime) override { if (layout_) layout_->UpdateAnimation(deltaTime); }
-        bool HasActiveAnimation() const override { return layout_ ? layout_->HasActiveAnimation() : false; }
+        void UpdateAnimation(float deltaTime) override { if (layout_) layout_->TickAnimation(deltaTime); }
+        bool HasActiveAnimation() const override {
+            return layout_ && layout_->IsAnimationTickEligible() && layout_->HasActiveAnimation();
+        }
 
         void Draw(ID2D1RenderTarget* rt) override {
             if (!visible_ || !rt) return;
@@ -1246,7 +1248,7 @@ namespace ZufyUI {
             else {
                 pressProgress_ = 0.0f;
             }
-            if (layout_) layout_->UpdateAnimation(deltaTime);
+            if (layout_) layout_->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
@@ -1254,7 +1256,8 @@ namespace ZufyUI {
                 (hovered_ ? (hoverProgress_ < 0.999f) : (hoverProgress_ > 0.001f));
             bool pressAnim = clickEnabled_ &&
                 (pressed_ ? (pressProgress_ < 0.999f) : (pressProgress_ > 0.001f));
-            return hoverAnim || pressAnim || (layout_ ? layout_->HasActiveAnimation() : false);
+            return hoverAnim || pressAnim ||
+                (layout_ && layout_->IsAnimationTickEligible() && layout_->HasActiveAnimation());
         }
 
         void ReleaseDeviceResources() override {
@@ -1389,11 +1392,11 @@ namespace ZufyUI {
         }
 
         void UpdateAnimation(float deltaTime) override {
-            if (layout_) layout_->UpdateAnimation(deltaTime);
+            if (layout_) layout_->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
-            return layout_ ? layout_->HasActiveAnimation() : false;
+            return layout_ && layout_->IsAnimationTickEligible() && layout_->HasActiveAnimation();
         }
 
         void ReleaseDeviceResources() override {

@@ -198,12 +198,12 @@ namespace ZufyUI {
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         void UpdateAnimation(float deltaTime) override {
             UIElement::UpdateAnimation(deltaTime);
-            for (auto& child : children_) if (child) child->UpdateAnimation(deltaTime);
+            for (auto& child : children_) if (child) child->TickAnimation(deltaTime);
         }
         bool HasActiveAnimation() const override {
             if (UIElement::HasActiveAnimation()) return true;
             for (const auto& child : children_)
-                if (child && child->HasActiveAnimation()) return true;
+                if (child && child->IsAnimationTickEligible() && child->HasActiveAnimation()) return true;
             return false;
         }
         void AttachWindowRecursive(Window* w) override {
@@ -1105,8 +1105,8 @@ namespace ZufyUI {
 
         void UpdateAnimation(float deltaTime) override {
             UIElement::UpdateAnimation(deltaTime);   // ?? hover ???????? RequestRepaint
-            if (content_) content_->UpdateAnimation(deltaTime);
-            else if (label_) label_->UpdateAnimation(deltaTime);
+            if (content_) content_->TickAnimation(deltaTime);
+            else if (label_) label_->TickAnimation(deltaTime);
             if (autoRepeat_ && isPressed_ && autoRepeatInterval_ > 0.0f) {
                 DWORD now = GetTickCount();
                 if (now - lastRepeatTick_ >= (DWORD)autoRepeatInterval_) { lastRepeatTick_ = now; Clicked(); }
@@ -1114,7 +1114,9 @@ namespace ZufyUI {
         }
 
         bool HasActiveAnimation() const override {
-            bool childAnim = content_ ? content_->HasActiveAnimation() : (label_ ? label_->HasActiveAnimation() : false);
+            bool childAnim = content_
+                ? (content_->IsAnimationTickEligible() && content_->HasActiveAnimation())
+                : (label_ && label_->IsAnimationTickEligible() && label_->HasActiveAnimation());
             return UIElement::HasActiveAnimation() || childAnim ||
                 (autoRepeat_ && isPressed_ && autoRepeatInterval_ > 0.0f);
         }

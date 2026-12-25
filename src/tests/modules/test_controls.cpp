@@ -770,6 +770,89 @@ static void test_offscreen_cache_culling() {
     SetDebugEnabled(oldDebug);
 }
 
+static void test_clip_aware_animation() {
+    std::printf("Animation tick: offscreen perpetual controls pause and reuse D2D resources\n");
+    const bool oldDebug = IsDebugEnabled();
+    SetDebugEnabled(true);
+    {
+        Window w;
+        CHECK(w.Create(360, 220, L"visible-ring-resource-reuse"));
+        auto root = std::make_shared<ColumnBox>();
+        auto ring = std::make_shared<ProgressRing>(40.0f);
+        ring->SetIndeterminate(true);
+        ring->SetAnimationSpeed(0.1f);
+        root->AddChild(ring);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        CHECK(ring->DebugArcGeometryCreations() == 1);
+        CHECK(w.DebugStats().activeAnims > 0);
+        for (int i = 0; i < 8; ++i) {
+            Sleep(2);
+            w.RenderNowSync();
+        }
+        CHECK(ring->DebugArcGeometryCreations() == 1);
+        CHECK(ring->DebugIndeterminateT() > 0.0f);
+    }
+    {
+        Window w;
+        CHECK(w.Create(480, 300, L"offscreen-perpetual-animation"));
+        auto viewer = std::make_shared<ScrollViewer>();
+        viewer->SetVerticalScrollBarVisibility(ScrollViewer::ScrollBarVisibility::Always);
+        viewer->SetVerticalStretchWeight(1.0f);
+        auto content = std::make_shared<ColumnBox>();
+        for (int i = 0; i < 100; ++i) {
+            auto label = std::make_shared<Label>(L"filler " + std::to_wstring(i));
+            label->SetHeight(36.0f);
+            content->AddChild(label);
+        }
+        auto ring = std::make_shared<ProgressRing>(40.0f);
+        ring->SetIndeterminate(true);
+        ring->SetAnimationSpeed(0.1f);
+        auto skeleton = std::make_shared<Skeleton>();
+        CHECK(!skeleton->UseCache());
+        const Color skeletonInitial = skeleton->GetBackgroundColor();
+        content->AddChild(ring);
+        content->AddChild(skeleton);
+        for (int i = 0; i < 40; ++i) {
+            auto label = std::make_shared<Label>(L"tail " + std::to_wstring(i));
+            label->SetHeight(36.0f);
+            content->AddChild(label);
+        }
+        viewer->SetContent(content);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(viewer);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        CHECK(ring->DebugIndeterminateT() == 0.0f);
+        CHECK(ring->DebugArcGeometryCreations() == 0);
+        CHECK(w.DebugStats().activeAnims == 0);
+        CHECK(skeleton->GetBackgroundColor().a == skeletonInitial.a);
+
+        Sleep(120);
+        w.RenderNowSync();
+        CHECK(ring->DebugIndeterminateT() == 0.0f);   // paused, not wall-clock catch-up
+        CHECK(w.DebugStats().activeAnims == 0);
+        CHECK(skeleton->GetBackgroundColor().a == skeletonInitial.a);
+
+        const float ringOffset = max(0.0f, ring->GetArrangedRect().y - 80.0f);
+        viewer->ScrollTo(0.0f, ringOffset, false);
+        Sleep(10);
+        w.RenderNowSync();
+        CHECK(ring->DebugIndeterminateT() > 0.0f);
+        CHECK(ring->DebugIndeterminateT() < 0.03f);   // clamped resume step, no jump
+        CHECK(ring->DebugArcGeometryCreations() == 1);
+        CHECK(w.DebugStats().activeAnims > 0);
+        for (int i = 0; i < 10; ++i) {
+            Sleep(8);
+            w.RenderNowSync();
+        }
+        CHECK(skeleton->GetBackgroundColor().a != skeletonInitial.a);
+        CHECK(skeleton->DebugCacheBytes() == 0);      // dedicated direct path, never a Label cache
+        CHECK(ring->DebugArcGeometryCreations() == 1);
+    }
+    SetDebugEnabled(oldDebug);
+}
+
 static void test_menu_intrinsic_sizing() {
     std::printf("MenuBar: intrinsic width is not collapsed by parent constraints\n");
     MenuBar bar;
@@ -1394,6 +1477,7 @@ int main(int argc, char** argv) {
         { "frame-rate-limit", test_frame_rate_limit_pacing },
         { "frame-stats", test_frame_stats_semantics },
         { "offscreen-cache-culling", test_offscreen_cache_culling },
+        { "clip-aware-animation", test_clip_aware_animation },
         { "menu-intrinsic-sizing", test_menu_intrinsic_sizing },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },

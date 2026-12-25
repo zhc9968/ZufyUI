@@ -804,7 +804,8 @@ namespace ZufyUI {
             SetBackgroundCornerRadius(6.0f);
             SetBackgroundColor(Color::FromArgb(50, 128, 140, 153));
         }
-        bool HasActiveAnimation() const override { return IsVisible(); }
+        bool UseCache() const override { return false; }
+        bool HasActiveAnimation() const override { return IsVisible() && IsAnimationTickEligible(); }
         void UpdateAnimation(float dt) override {
             if (!HasActiveAnimation()) return;
             phase_ = fmodf(phase_ + dt * 4.0f, 6.283185f);

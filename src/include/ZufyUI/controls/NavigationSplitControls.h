@@ -710,9 +710,9 @@ namespace ZufyUI {
                     RequestRepaint();
                 }
             }
-            if (hBar_) hBar_->UpdateAnimation(deltaTime);
+            if (hBar_) hBar_->TickAnimation(deltaTime);
             ArrangeTabLabels();   // 页签位置在动画中变化；标签布局放更新阶段，不放在 Draw
-            if (contentHost_) contentHost_->UpdateAnimation(deltaTime);
+            if (contentHost_) contentHost_->TickAnimation(deltaTime);
         }
         bool HasActiveAnimation() const override {
             if (fabs(indicatorX_ - targetIndicatorX_) > 0.1f || fabs(indicatorW_ - targetIndicatorW_) > 0.1f) return true;
@@ -720,7 +720,7 @@ namespace ZufyUI {
             if (fabs(stripScroll_ - stripScrollTarget_) > 0.5f) return true;
             for (int i = 0; i < (int)tabs_.size() && i < (int)tabTargetX_.size(); ++i)
                 if (fabs(tabs_[i].x - tabTargetX_[i]) > 0.5f) return true;
-            if (contentHost_) return contentHost_->HasActiveAnimation();
+            if (contentHost_ && contentHost_->IsAnimationTickEligible() && contentHost_->HasActiveAnimation()) return true;
             return false;
         }
 
@@ -917,6 +917,8 @@ namespace ZufyUI {
         float GetValue() const { return value_; }
         void SetIndeterminate(bool on) { if (on != indeterminate_) { indeterminate_ = on; RequestRepaint(); } }
         bool IsIndeterminate() const { return indeterminate_; }
+        float DebugIndeterminateT() const { return indT_; }
+        unsigned long long DebugArcGeometryCreations() const { return arcGeometryCreations_; }
         void SetColor(Color c) {
             color_ = c;
             if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::IndicatorFill, c);
@@ -986,6 +988,7 @@ namespace ZufyUI {
             }
         }
         void UpdateAnimation(float dt) override {
+            if (!IsAnimationTickEligible()) return;
             if (indeterminate_) {
                 indT_ += dt * animSpeed_ / indPeriod_;
                 while (indT_ >= 1.0f) indT_ -= 1.0f;
@@ -999,11 +1002,13 @@ namespace ZufyUI {
             }
         }
         bool HasActiveAnimation() const override {
+            if (!IsAnimationTickEligible()) return false;
             if (indeterminate_) return true;
             return fabs(displayValue_ - value_) > 0.001f;
         }
         void ReleaseDeviceResources() override {
             brush_.Reset(); solidBrush_.Reset(); trackBrush_.Reset();
+            arcGeometryCache_.clear(); arcGeometryRadius_ = -1.0f;
             UIElement::ReleaseDeviceResources();
         }
 
@@ -1017,32 +1022,54 @@ namespace ZufyUI {
             }
             return ss.Get();
         }
-        static void DrawArc(ID2D1RenderTarget* rt, float cx, float cy, float r, float startDeg, float sweepDeg,
+        void DrawArc(ID2D1RenderTarget* rt, float cx, float cy, float r, float startDeg, float sweepDeg,
             float thickness, ID2D1Brush* brush, ID2D1StrokeStyle* ss) {
-            sweepDeg = clamp(sweepDeg, -359.9f, 359.9f);
-            if (fabs(sweepDeg) < 0.05f) return;
+            // ID2D1PathGeometry 是不可变的，不能重复 Open；按 1° 弧长桶缓存并用旋转矩阵
+            // 复用几何，避免永动进度环每帧分配 PathGeometry/Sink，同时端点误差 < 0.2 DIP@r=18。
+            sweepDeg = clamp(sweepDeg, -359.0f, 359.0f);
+            const int sweepBucket = (int)std::lround(sweepDeg);
+            if (sweepBucket == 0) return;
+            if (fabs(r - arcGeometryRadius_) > 0.01f) {
+                arcGeometryCache_.clear();
+                arcGeometryRadius_ = r;
+            }
             const float kPi = 3.14159265358979f;
-            float a0 = startDeg * kPi / 180.0f;
-            float a1 = (startDeg + sweepDeg) * kPi / 180.0f;
-            D2D1_POINT_2F p0 = D2D1::Point2F(cx + r * cosf(a0), cy + r * sinf(a0));
-            D2D1_POINT_2F p1 = D2D1::Point2F(cx + r * cosf(a1), cy + r * sinf(a1));
-            ComPtr<ID2D1Factory> f; rt->GetFactory(&f);
-            if (!f) return;
-            ComPtr<ID2D1PathGeometry> path;
-            if (FAILED(f->CreatePathGeometry(&path)) || !path) return;
-            ComPtr<ID2D1GeometrySink> sink;
-            if (FAILED(path->Open(&sink)) || !sink) return;
-            sink->BeginFigure(p0, D2D1_FIGURE_BEGIN_HOLLOW);
-            D2D1_ARC_SEGMENT arc;
-            arc.point = p1;
-            arc.size = D2D1::SizeF(r, r);
-            arc.rotationAngle = 0.0f;
-            arc.sweepDirection = (sweepDeg >= 0.0f) ? D2D1_SWEEP_DIRECTION_CLOCKWISE : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE;
-            arc.arcSize = (fabs(sweepDeg) > 180.0f) ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL;
-            sink->AddArc(arc);
-            sink->EndFigure(D2D1_FIGURE_END_OPEN);
-            sink->Close();
-            rt->DrawGeometry(path.Get(), brush, thickness, ss);
+            auto it = arcGeometryCache_.find(sweepBucket);
+            if (it == arcGeometryCache_.end()) {
+                const float sweep = (float)sweepBucket;
+                const float a1 = sweep * kPi / 180.0f;
+                const D2D1_POINT_2F p0 = D2D1::Point2F(r, 0.0f);
+                const D2D1_POINT_2F p1 = D2D1::Point2F(r * cosf(a1), r * sinf(a1));
+                ComPtr<ID2D1Factory> f; rt->GetFactory(&f);
+                ComPtr<ID2D1PathGeometry> path;
+                ComPtr<ID2D1GeometrySink> sink;
+                if (!f || FAILED(f->CreatePathGeometry(&path)) || !path ||
+                    FAILED(path->Open(&sink)) || !sink) {
+                    return;
+                }
+                sink->BeginFigure(p0, D2D1_FIGURE_BEGIN_HOLLOW);
+                D2D1_ARC_SEGMENT arc;
+                arc.point = p1;
+                arc.size = D2D1::SizeF(r, r);
+                arc.rotationAngle = 0.0f;
+                arc.sweepDirection = (sweep >= 0.0f)
+                    ? D2D1_SWEEP_DIRECTION_CLOCKWISE
+                    : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE;
+                arc.arcSize = (fabs(sweep) > 180.0f) ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL;
+                sink->AddArc(arc);
+                sink->EndFigure(D2D1_FIGURE_END_OPEN);
+                sink->Close();
+                sink.Reset();
+                it = arcGeometryCache_.emplace(sweepBucket, std::move(path)).first;
+                ++arcGeometryCreations_;
+            }
+            D2D1::Matrix3x2F oldTransform;
+            rt->GetTransform(&oldTransform);
+            const D2D1::Matrix3x2F localTransform =
+                D2D1::Matrix3x2F::Rotation(startDeg) * D2D1::Matrix3x2F::Translation(cx, cy);
+            rt->SetTransform(oldTransform * localTransform);
+            rt->DrawGeometry(it->second.Get(), brush, thickness, ss);
+            rt->SetTransform(oldTransform);
         }
         static ComPtr<ID2D1Brush> CreateFillBrush(
             ID2D1RenderTarget* rt, const Rect& bounds, const StyleFill& fill) {
@@ -1085,6 +1112,9 @@ namespace ZufyUI {
         ComPtr<ID2D1Brush> brush_;
         ComPtr<ID2D1SolidColorBrush> solidBrush_;
         ComPtr<ID2D1SolidColorBrush> trackBrush_;
+        std::unordered_map<int, ComPtr<ID2D1PathGeometry>> arcGeometryCache_;
+        float arcGeometryRadius_ = -1.0f;
+        unsigned long long arcGeometryCreations_ = 0;
     };
 
     // ============================================================================
@@ -1460,15 +1490,16 @@ namespace ZufyUI {
                 if (fabs(ht - btnHover_) < 0.001f) btnHover_ = ht;
                 RequestRepaint();
             }
-            if (clearBtn_) clearBtn_->UpdateAnimation(dt);
-            if (upBtn_) upBtn_->UpdateAnimation(dt);
-            if (downBtn_) downBtn_->UpdateAnimation(dt);
-            if (text_) text_->UpdateAnimation(dt);
+            if (clearBtn_) clearBtn_->TickAnimation(dt);
+            if (upBtn_) upBtn_->TickAnimation(dt);
+            if (downBtn_) downBtn_->TickAnimation(dt);
+            if (text_) text_->TickAnimation(dt);
         }
         bool HasActiveAnimation() const override {
-            if ((clearBtn_ && clearBtn_->HasActiveAnimation()) || (upBtn_ && upBtn_->HasActiveAnimation()) ||
-                (downBtn_ && downBtn_->HasActiveAnimation())) return true;
-            return text_ ? text_->HasActiveAnimation() : false;
+            if ((clearBtn_ && clearBtn_->IsAnimationTickEligible() && clearBtn_->HasActiveAnimation()) ||
+                (upBtn_ && upBtn_->IsAnimationTickEligible() && upBtn_->HasActiveAnimation()) ||
+                (downBtn_ && downBtn_->IsAnimationTickEligible() && downBtn_->HasActiveAnimation())) return true;
+            return text_ && text_->IsAnimationTickEligible() && text_->HasActiveAnimation();
         }
         void ReleaseDeviceResources() override { spinBrush_.Reset(); arrowBrush_.Reset(); hoverBtnBrush_.Reset(); if (text_) text_->ReleaseDeviceResources(); UIElement::ReleaseDeviceResources(); }
 
@@ -1894,13 +1925,13 @@ namespace ZufyUI {
                 switchT_ += dt;
                 switchProgress_ = min(1.0f, switchT_ / switchDuration_);
                 if (switchProgress_ >= 1.0f) ApplyPaneState(switchToSide_);
-                if (first_) first_->UpdateAnimation(dt);
-                if (second_) second_->UpdateAnimation(dt);
+                if (first_) first_->TickAnimation(dt);
+                if (second_) second_->TickAnimation(dt);
                 if (HasActiveAnimation()) RequestRepaint();
                 return;
             }
-            if (first_) first_->UpdateAnimation(dt);
-            if (second_) second_->UpdateAnimation(dt);
+            if (first_) first_->TickAnimation(dt);
+            if (second_) second_->TickAnimation(dt);
             // 提示覆盖层：alpha 渐入渐出
             const float hintTarget = (collapseEnabled_ && collapseHint_ != 0) ? 1.0f : 0.0f;
             if (hintTarget != hintTarget_) { hintTarget_ = hintTarget; hintFrom_ = hintProgress_; hintT_ = 0.0f; }
@@ -1935,7 +1966,8 @@ namespace ZufyUI {
             if (hintT_ < DefaultHintDuration) return true;
             if (collapseT_ < DefaultCollapseDuration) return true;
             if (btnT_ < DefaultExpandBtnHoverDuration) return true;
-            return (first_ && first_->HasActiveAnimation()) || (second_ && second_->HasActiveAnimation());
+            return (first_ && first_->IsAnimationTickEligible() && first_->HasActiveAnimation()) ||
+                (second_ && second_->IsAnimationTickEligible() && second_->HasActiveAnimation());
         }
         UIElement* HitTest(float x, float y) override {
             if (!visible_ || !arrangedRect_.Contains(x, y)) return nullptr;

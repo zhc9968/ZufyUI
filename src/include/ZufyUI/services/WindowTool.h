@@ -441,7 +441,8 @@ namespace ZufyUI {
         }
 
         bool HasActiveAnimation() const override {
-            for (auto& b : buttons_) if (b && b->HasActiveAnimation()) return true;
+            for (auto& b : buttons_)
+                if (b && b->IsAnimationTickEligible() && b->HasActiveAnimation()) return true;
             return false;
         }
 
@@ -543,7 +544,7 @@ namespace ZufyUI {
                 }
             }
         }
-        void UpdateAnimation(float deltaTime) override { for (auto& b : buttons_) b->UpdateAnimation(deltaTime); }
+        void UpdateAnimation(float deltaTime) override { for (auto& b : buttons_) b->TickAnimation(deltaTime); }
         void ReleaseDeviceResources() override {
             bgBrush_.Reset(); textBrush_.Reset();
             badgeBrush_.Reset(); ringBrush_.Reset(); ringBgBrush_.Reset();

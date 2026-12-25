@@ -266,12 +266,12 @@ namespace ZufyUI {
             // 注意：动画期间 currentIndex_ == fromIndex_，若三条路径都走会导致同一页每帧被更新两次、速度翻倍。
             if (animating_) {
                 if (fromIndex_ >= 0 && fromIndex_ < (int)pages_.size())
-                    pages_[fromIndex_]->UpdateAnimation(deltaTime);
+                    pages_[fromIndex_]->TickAnimation(deltaTime);
                 if (toIndex_ >= 0 && toIndex_ < (int)pages_.size())
-                    pages_[toIndex_]->UpdateAnimation(deltaTime);
+                    pages_[toIndex_]->TickAnimation(deltaTime);
             }
             else if (currentIndex_ >= 0 && currentIndex_ < (int)pages_.size()) {
-                pages_[currentIndex_]->UpdateAnimation(deltaTime);
+                pages_[currentIndex_]->TickAnimation(deltaTime);
             }
 
             // 同步页面可见性：非当前、非过渡页设为不可见（可让其中的展开控件自动收起，且不参与绘制）
@@ -304,7 +304,8 @@ namespace ZufyUI {
 
             // 检查当前页面
             if (currentIndex_ >= 0 && currentIndex_ < (int)pages_.size()) {
-                if (pages_[currentIndex_]->HasActiveAnimation()) return true;
+                if (pages_[currentIndex_]->IsAnimationTickEligible() &&
+                    pages_[currentIndex_]->HasActiveAnimation()) return true;
             }
 
             return false;

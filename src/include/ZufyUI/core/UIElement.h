@@ -210,6 +210,10 @@ namespace ZufyUI {
             OnAnimationUpdate(deltaTime);
             if (moved) RequestRepaint();
         }
+        // 容器转发动画时必须走该入口：窗口会把被祖先裁剪/滚出视口的子树排除本帧动画推进。
+        // 没有窗口动画帧上下文（单元测试或独立控件）时等价于直接调用 UpdateAnimation。
+        void TickAnimation(float deltaTime);
+        bool IsAnimationTickEligible() const;
         virtual void OnAnimationUpdate(float /*deltaTime*/) {}
         virtual bool OnMouseWheel(float deltaX, float deltaY) { return false; }
         // 滚轮路由携带窗口 DIP 坐标。默认保持旧 API；滚动容器可据此判断

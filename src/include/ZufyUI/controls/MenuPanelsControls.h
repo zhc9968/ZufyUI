@@ -465,10 +465,13 @@ namespace ZufyUI {
                 content_->SetVisible(false);   // 收拢完成 → 隐藏内容
                 MarkChildrenDirty();
             }
-            if (header_) header_->UpdateAnimation(dt);
-            if (content_) content_->UpdateAnimation(dt);
+            if (header_) header_->TickAnimation(dt);
+            if (content_) content_->TickAnimation(dt);
         }
-        bool HasActiveAnimation() const override { return fabs(animT_ - (expanded_ ? 1.0f : 0.0f)) > 0.001f || (content_ ? content_->HasActiveAnimation() : false); }
+        bool HasActiveAnimation() const override {
+            return fabs(animT_ - (expanded_ ? 1.0f : 0.0f)) > 0.001f ||
+                (content_ && content_->IsAnimationTickEligible() && content_->HasActiveAnimation());
+        }
         void Draw(ID2D1RenderTarget* rt) override {
             const Rect& r = arrangedRect_;
             if (r.width <= 0 || r.height <= 0) return;

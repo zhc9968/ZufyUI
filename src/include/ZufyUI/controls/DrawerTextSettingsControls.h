@@ -87,8 +87,10 @@ namespace ZufyUI {
                 windowId_ = WindowIdOf(w);
                 if (content_) content_->AttachWindowRecursive(w);
             }
-            void UpdateAnimation(float dt) override { if (content_) content_->UpdateAnimation(dt); }
-            bool HasActiveAnimation() const override { return content_ && content_->HasActiveAnimation(); }
+            void UpdateAnimation(float dt) override { if (content_) content_->TickAnimation(dt); }
+            bool HasActiveAnimation() const override {
+                return content_ && content_->IsAnimationTickEligible() && content_->HasActiveAnimation();
+            }
         private:
             Drawer* owner_ = nullptr;
             std::shared_ptr<UIElement> content_;
@@ -485,13 +487,13 @@ namespace ZufyUI {
         void OnAnimationUpdate(float) override { ApplyArrange(arrangedRect_); }
         void UpdateAnimation(float dt) override {
             UIElement::UpdateAnimation(dt);
-            if (content_) content_->UpdateAnimation(dt);
-            if (panelHost_) panelHost_->UpdateAnimation(dt);
+            if (content_) content_->TickAnimation(dt);
+            if (panelHost_) panelHost_->TickAnimation(dt);
         }
         bool HasActiveAnimation() const override {
             return UIElement::HasActiveAnimation() ||
-                (content_ && content_->HasActiveAnimation()) ||
-                (panelHost_ && panelHost_->HasActiveAnimation());
+                (content_ && content_->IsAnimationTickEligible() && content_->HasActiveAnimation()) ||
+                (panelHost_ && panelHost_->IsAnimationTickEligible() && panelHost_->HasActiveAnimation());
         }
         UIElement* HitTest(float x, float y) override {
             if (!visible_ || !arrangedRect_.Contains(x, y)) return nullptr;
@@ -1357,15 +1359,16 @@ namespace ZufyUI {
             else if (!dropCaret_) { if (showCursor_) RequestRepaint(); showCursor_ = false; blinkTime_ = 0; }
             if (EnsureVisible_) { EnsureVisible_ = false; DoEnsureVisible(); }
             if (dragging_) ScrollForDrag();
-            if (vBar_) vBar_->UpdateAnimation(dt);
-            if (hBar_) hBar_->UpdateAnimation(dt);
+            if (vBar_) vBar_->TickAnimation(dt);
+            if (hBar_) hBar_->TickAnimation(dt);
             if (fabs(scrollY_ - targetScrollY_) > 0.3f) { scrollY_ += (targetScrollY_ - scrollY_) * min(1.0f, dt * 14.0f); RequestRepaint(); } else scrollY_ = targetScrollY_;
             if (fabs(scrollX_ - targetScrollX_) > 0.3f) { scrollX_ += (targetScrollX_ - scrollX_) * min(1.0f, dt * 14.0f); RequestRepaint(); } else scrollX_ = targetScrollX_;
         }
         bool HasActiveAnimation() const override {
             return (focused_ && blinkInterval_ > 0)
                 || fabs(scrollY_ - targetScrollY_) > 0.3f || fabs(scrollX_ - targetScrollX_) > 0.3f
-                || (vBar_ && vBar_->HasActiveAnimation()) || (hBar_ && hBar_->HasActiveAnimation());
+                || (vBar_ && vBar_->IsAnimationTickEligible() && vBar_->HasActiveAnimation())
+                || (hBar_ && hBar_->IsAnimationTickEligible() && hBar_->HasActiveAnimation());
         }
         void ReleaseDeviceResources() override {
             bgBrush_.Reset(); gutterBrush_.Reset(); selectionBrush_.Reset(); curLineBrush_.Reset();

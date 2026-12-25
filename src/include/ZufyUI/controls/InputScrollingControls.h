@@ -789,8 +789,8 @@ namespace ZufyUI {
         }
 
         void UpdateAnimation(float deltaTime) override {
-            if (vScrollBar_) vScrollBar_->UpdateAnimation(deltaTime);   // 滚动条自身动画（悬停/缩小）由父级转发
-            if (hScrollBar_) hScrollBar_->UpdateAnimation(deltaTime);
+            if (vScrollBar_) vScrollBar_->TickAnimation(deltaTime);   // 滚动条自身动画（悬停/缩小）由父级转发
+            if (hScrollBar_) hScrollBar_->TickAnimation(deltaTime);
             if (!content_) return;
             bool moved = false;
             const float factor = min(1.0f, animationSpeed_ * max(0.0f, deltaTime));
@@ -830,16 +830,16 @@ namespace ZufyUI {
                 arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f));
 
             // 更新子元素动画
-            content_->UpdateAnimation(deltaTime);
+            content_->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
             const float epsilon = 0.1f;
             bool scrollAnim = (fabs(targetScrollOffsetX_ - scrollOffsetX_) > epsilon) ||
                 (fabs(targetScrollOffsetY_ - scrollOffsetY_) > epsilon);
-            bool contentAnim = content_ ? content_->HasActiveAnimation() : false;
-            bool barAnim = (vScrollBar_ && vScrollBar_->HasActiveAnimation()) ||
-                           (hScrollBar_ && hScrollBar_->HasActiveAnimation());
+            bool contentAnim = content_ && content_->IsAnimationTickEligible() && content_->HasActiveAnimation();
+            bool barAnim = (vScrollBar_ && vScrollBar_->IsAnimationTickEligible() && vScrollBar_->HasActiveAnimation()) ||
+                           (hScrollBar_ && hScrollBar_->IsAnimationTickEligible() && hScrollBar_->HasActiveAnimation());
             return scrollAnim || contentAnim || barAnim;
         }
 
@@ -2433,8 +2433,10 @@ namespace ZufyUI {
             if (layout_) { if (UIElement* h = layout_->HitTest(x, y)) return h; }
             return this;
         }
-        void UpdateAnimation(float dt) override { if (layout_) layout_->UpdateAnimation(dt); }
-        bool HasActiveAnimation() const override { return layout_ ? layout_->HasActiveAnimation() : false; }
+        void UpdateAnimation(float dt) override { if (layout_) layout_->TickAnimation(dt); }
+        bool HasActiveAnimation() const override {
+            return layout_ && layout_->IsAnimationTickEligible() && layout_->HasActiveAnimation();
+        }
         bool UseCache() const override { return false; }
 
     private:
