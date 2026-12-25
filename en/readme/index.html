@@ -361,7 +361,7 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 &gt; Current version: **2.3.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 &gt; Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
-- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics.
+- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed `DesiredSize` so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.
 - **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
@@ -460,7 +460,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3b7a4fb7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-ca05af17', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -496,7 +496,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-3b7a4fb7" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-ca05af17" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -545,18 +545,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-c52b184e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-55fe148d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// Mica + fully transparent tint</span>
 </pre></div>
-<pre id="code-c52b184e" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
+<pre id="code-55fe148d" style="display: none;">win.SetBackdrop(Backdrop::Mica, 0x00000000);   // Mica + fully transparent tint</pre>
 </div>
 <p><img alt="Backdrop: manual Mica" src="../../images/backdrop-mica.png"/></p>
 <p><strong>Step 3: a custom title bar.</strong> Swap the title bar (plus switch to Mica so it stands out):</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-accacb29', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-86128fb6', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWindowTool.h"</span><span class="w">   </span><span class="c1">// DefaultTitleBar lives here</span>
 
@@ -564,7 +564,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <span class="n">win</span><span class="p">.</span><span class="n">SetCustomTitleBar</span><span class="p">(</span><span class="n">bar</span><span class="p">);</span>
 <span class="n">win</span><span class="p">.</span><span class="n">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="o">::</span><span class="n">Mica</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00000000</span><span class="p">);</span><span class="w">   </span><span class="c1">// also switch to Mica</span>
 </pre></div>
-<pre id="code-accacb29" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
+<pre id="code-86128fb6" style="display: none;">#include "ZufyUIWindowTool.h"   // DefaultTitleBar lives here
 
 auto bar = std::make_shared&lt;DefaultTitleBar&gt;();
 win.SetCustomTitleBar(bar);
@@ -772,11 +772,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">bash</span>
-<button class="copy-btn" onclick="copyCode('code-1f972def', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-3cc653d1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>msbuild<span class="w"> </span>src/ZufyUI.slnx<span class="w"> </span>/p:Configuration<span class="o">=</span>Release<span class="w"> </span>/p:Platform<span class="o">=</span>x64
 </pre></div>
-<pre id="code-1f972def" style="display: none;">msbuild src/ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
+<pre id="code-3cc653d1" style="display: none;">msbuild src/ZufyUI.slnx /p:Configuration=Release /p:Platform=x64</pre>
 </div>
 <blockquote>
 <p><code>src/demo/ZufyUI.cpp</code> is a comprehensive demo program (left-side navigation + multiple test pages) that also serves as the framework's "smoke test". When building your own application, you only need to include the headers and write your own <code>WinMain</code>.</p>
@@ -786,11 +786,11 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-dd99b6ce', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-42ac7152', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-dd99b6ce" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-42ac7152" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <ul>
 <li>Output goes to <code>temp/ascii/</code> (the whole <code>temp/</code> tree is excluded by <code>.gitignore</code>, never committed).</li>
@@ -808,7 +808,7 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica</pre>
 Only "roughly what changed/fixed" (noun level); full per-item details are in <a href="../changelog/index.html">CHANGELOG.en.md</a>.</p>
 </blockquote>
 <ul>
-<li><strong>2.3.2</strong>: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics.</li>
+<li><strong>2.3.2</strong>: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed <code>DesiredSize</code> so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.</li>
 <li><strong>2.3.1</strong>: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.</li>
 <li><strong>2.3.0</strong>: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary <code>UIElement</code> rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.</li>
 <li><strong>2.2.0</strong>: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.</li>
@@ -1192,7 +1192,7 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 &gt; Current version: **2.3.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 &gt; Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
-- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics.
+- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed `DesiredSize` so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.
 - **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
@@ -1267,7 +1267,7 @@ ZufyUI was originally named `ZUI` (to avoid clashes with other projects of the s
 
 This project is licensed under the **MIT** License; see [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE) for details.
 </pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

@@ -12,7 +12,9 @@
 - **进程级 Mica 共享**：同进程多个 Mica 窗口共享一份烘焙壁纸交换链/合成表面，每窗口只保留 SpriteVisual 与偏移；壁纸文件时间戳/大小、虚拟屏范围或 Mica 参数变化时只重建一次。Acrylic 仍使用共享系统噪点 brush 与各窗口独立的 HostBackdrop 效果链。
 - **UIA STA 契约**：`Window::Create` 在创建 HWND 前明确拒绝 MTA 线程；跨进程 STA/MTA 客户端回归覆盖 Invoke、Toggle、Value、RangeValue、SetFocus、并发 UI 修改与嵌套消息循环重入，实测 provider 回调回到 STA UI 线程。修正 Slider / ScrollBar 的 RangeValue 只读错误。
 - **Demo 资源基线**：30 个页面槽位保持稳定索引，仅首页启动预构造，其余页面首次访问时运行原 builder；状态栏显示元素/可缓存/永动叶子计数；新增 `--verify-lazy-pages` 验收入口。视图菜单新增“暂停演示动画”。
-- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,921 项自测 / 0 失败**（四配置合计 67,684 项）；其中 `test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 28。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 608 ms、共享 PCH 单模块 7.82 s、干净 Core 9.32 s、聚合 Widgets 14.84 s（聚焦包含耗时降低 37.2%）。
+- **布局测量契约收口**：`MinWidth / MinHeight / MaxWidth / MaxHeight` 现在统一夹取 `UIElement::Measure()` 的最终 `DesiredSize`，父容器与 `Arrange` 不再分别使用不同尺寸。修复 `RowBox::SetMinHeight()` 在 `ColumnBox → Card` 中只影响排列高度、却未计入 Card 测量，导致卡片底边穿过最后一行的问题。
+- **带标签选择控件尺寸**：`ToggleSwitch` 与 `CheckBox` 的 `SetSize()` 只定义轨道/勾选框本体，整控件外框由自然内容或 `SetWidth / SetHeight` 控制；新增 `SetTrackSize / GetTrackRect`（ToggleSwitch）与 `GetBoxSize / GetBoxRect`（CheckBox）。修复二者带标签进入 `RowBox` 时把本体宽度误当整控件宽度、标签空间归零、后续文本被覆盖的问题。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,960 项自测 / 0 失败**（四配置合计 67,840 项）；其中 `test_controls` 507、`test_core_layout` 266、`test_style_safety` 8,368、`test_uia_threading` 32。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 677 ms、共享 PCH 单模块 9.16 s、干净 Core 12.08 s、聚合 Widgets 20.85 s（聚焦包含耗时降低 42.1%）。
 
 ### 2026-12-20 — StyleProvider 缓存正确性、统一帧率节拍与菜单完整量宽（v2.3.1）
 - **StyleProvider 缓存正确性与 LRU**：`StyleCacheKey` 现在包含 `stateProgress`、`backdrop` 与 `dpi`；连续动画进度不进入通用缓存，静止态仍命中。达到容量后由整表清空改为逐项 LRU 淘汰，并新增 `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`。

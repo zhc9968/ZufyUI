@@ -67,7 +67,7 @@ template&lt;class T, class Work&gt; std::shared_ptr&lt;AsyncTask&lt;T&gt;&gt; Ru
 - **v1.27.2 async:** `RunAsync&lt;T&gt;` runs on a worker, `AsyncCancelToken` cancels cooperatively, `AsyncProgress::Report` coalesces to the UI thread; completion/failure/cancel callbacks are delivered on the UI thread and dropped once `AsyncOwner` expires.</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-7cd25204', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-aa12aa12', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">AsyncTaskStatus</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Pending</span><span class="p">,</span><span class="w"> </span><span class="n">Running</span><span class="p">,</span><span class="w"> </span><span class="n">Completed</span><span class="p">,</span><span class="w"> </span><span class="n">Canceled</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="p">};</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">AsyncOwner</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* weak owner: callbacks are dropped after it dies */</span><span class="w"> </span><span class="p">};</span>
@@ -78,7 +78,7 @@ template&lt;class T, class Work&gt; std::shared_ptr&lt;AsyncTask&lt;T&gt;&gt; Ru
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onCompleted</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">exception_ptr</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onFailed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">(</span><span class="kt">float</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onProgress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="n">onCanceled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
 </pre></div>
-<pre id="code-7cd25204" style="display: none;">enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
+<pre id="code-aa12aa12" style="display: none;">enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
 class AsyncOwner { /* weak owner: callbacks are dropped after it dies */ };
 class AsyncCancelToken { bool IsCancellationRequested() const; void ThrowIfCancellationRequested() const; };
 class AsyncProgress { void Report(float value, const std::wstring&amp; message = {}); };
@@ -110,7 +110,7 @@ template&lt;class T, class Work&gt; std::shared_ptr&lt;AsyncTask&lt;T&gt;&gt; Ru
 ```
 
 - **v1.27.2 async:** `RunAsync&lt;T&gt;` runs on a worker, `AsyncCancelToken` cancels cooperatively, `AsyncProgress::Report` coalesces to the UI thread; completion/failure/cancel callbacks are delivered on the UI thread and dropped once `AsyncOwner` expires.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

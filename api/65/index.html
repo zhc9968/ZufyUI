@@ -69,8 +69,10 @@
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用）
 ```
+- `SetSize()` 只设置勾选框本体；带标签时整控件自然宽度为“本体 + 6px + 文本”，需要限制整块外框时使用 `SetWidth / SetHeight`。
 - **`版本`**：早期加入（`1d886f5`，v1.6.0 之前）。</pre></div></div><div class="site-prose"><div class="green">
 <p><strong>推荐</strong></p>
 <ul>
@@ -86,19 +88,22 @@ static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用�
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-2969d0e9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-97c4f7de', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unchecked</span><span class="p">,</span><span class="w"> </span><span class="n">PartiallyChecked</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="w"> </span><span class="p">};</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">State</span><span class="o">&gt;</span><span class="w"> </span><span class="n">StateChanged</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetChecked</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetState</span><span class="p">(</span><span class="n">State</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">Toggle</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetTriState</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetSize</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetBoxSize</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="n">Rect</span><span class="w"> </span><span class="nf">GetBoxRect</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">DrawBox</span><span class="p">(...);</span><span class="w">   </span><span class="c1">// 可复用的勾选框绘制（数据视图也用）</span>
 </pre></div>
-<pre id="code-2969d0e9" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
+<pre id="code-97c4f7de" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用）</pre>
 </div>
 <ul>
+<li><code>SetSize()</code> 只设置勾选框本体；带标签时整控件自然宽度为“本体 + 6px + 文本”，需要限制整块外框时使用 <code>SetWidth / SetHeight</code>。</li>
 <li><strong><code>版本</code></strong>：早期加入（<code>1d886f5</code>，v1.6.0 之前）。</li>
 </ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../64/index.html"><small>&#8592; 上一篇</small><strong>选择与输入</strong></a><a class="next" href="../66/index.html"><small>下一篇 &#8594;</small><strong>RadioButton / RadioGroup</strong></a></nav></div></div></article>
             </main>
@@ -125,10 +130,12 @@ static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用�
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用）
 ```
+- `SetSize()` 只设置勾选框本体；带标签时整控件自然宽度为“本体 + 6px + 文本”，需要限制整块外框时使用 `SetWidth / SetHeight`。
 - **`版本`**：早期加入（`1d886f5`，v1.6.0 之前）。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

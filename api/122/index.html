@@ -83,7 +83,7 @@ status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-7a0ed5a4', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-2f8a196f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">nameBox</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">TextBox</span><span class="o">&gt;</span><span class="p">();</span>
 <span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">SetPlaceholder</span><span class="p">(</span><span class="sa">L</span><span class="s">"在这里输入..."</span><span class="p">);</span>
@@ -94,7 +94,7 @@ status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件
 
 <span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">Connect</span><span class="p">(</span><span class="n">nameBox</span><span class="o">-&gt;</span><span class="n">TextChanged</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{});</span>
 </pre></div>
-<pre id="code-7a0ed5a4" style="display: none;">auto nameBox = std::make_shared&lt;TextBox&gt;();
+<pre id="code-2f8a196f" style="display: none;">auto nameBox = std::make_shared&lt;TextBox&gt;();
 nameBox-&gt;SetPlaceholder(L"在这里输入...");
 
 auto root = ZCol(
@@ -109,12 +109,12 @@ nameBox-&gt;Connect(nameBox-&gt;TextChanged, [](const std::wstring&amp;) {});</p
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-44b59532', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-1280a023', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">dsl</span><span class="o">::</span><span class="n">Ref</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="w"> </span><span class="n">status_</span><span class="p">;</span><span class="w">          </span><span class="c1">// 空句柄，等待赋值</span>
 <span class="n">status_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dsl</span><span class="o">::</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"就绪"</span><span class="p">);</span><span class="w">     </span><span class="c1">// 赋值后才指向真实控件</span>
 </pre></div>
-<pre id="code-44b59532" style="display: none;">dsl::Ref&lt;Label&gt; status_;          // 空句柄，等待赋值
+<pre id="code-1280a023" style="display: none;">dsl::Ref&lt;Label&gt; status_;          // 空句柄，等待赋值
 status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件</pre>
 </div></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../121/index.html"><small>&#8592; 上一篇</small><strong>最小可运行示例</strong></a><a class="next" href="../123/index.html"><small>下一篇 &#8594;</small><strong>事件绑定</strong></a></nav></div></div></article>
             </main>
@@ -147,7 +147,7 @@ nameBox-&gt;Connect(nameBox-&gt;TextChanged, [](const std::wstring&amp;) {});
 dsl::Ref&lt;Label&gt; status_;          // 空句柄，等待赋值
 status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件
 ```</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

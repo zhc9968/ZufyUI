@@ -125,7 +125,7 @@
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
 - CMake 目标为 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`；`Drawing` 只含低层图片/矢量，`Draw.h` 随依赖放入 `Controls`。可选 C++20 named modules 导出 `ZufyUI.Core / Widgets / Data / Professional`，用 `tools/build_modules.ps1` 启用，不改变默认 header-only 构建。
 - **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交；详见 README「纯 ASCII 导出」）。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

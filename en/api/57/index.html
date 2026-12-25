@@ -75,7 +75,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 - The first `Show` advances a frame before showing, reducing blank first popup frames.</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-4d592e4e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-f3d29bf1', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Placement</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SystemDefault</span><span class="p">,</span><span class="w"> </span><span class="n">CenterOwner</span><span class="p">,</span><span class="w"> </span><span class="n">CenterScreen</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MoveBounds</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unrestricted</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerClient</span><span class="p">,</span><span class="w"> </span><span class="n">MonitorWorkArea</span><span class="w"> </span><span class="p">};</span>
@@ -91,7 +91,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 <span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Opening</span><span class="p">,</span><span class="w"> </span><span class="n">Opened</span><span class="p">,</span><span class="w"> </span><span class="n">BehaviorChanged</span><span class="p">;</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">CloseRequested</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CloseAccepted</span><span class="p">,</span><span class="w"> </span><span class="n">CloseCancelled</span><span class="p">;</span>
 </pre></div>
-<pre id="code-4d592e4e" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
+<pre id="code-f3d29bf1" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
 enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
 enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
 void SetPlacement(Placement);   Placement GetPlacement() const;
@@ -139,7 +139,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 - `FollowOwner` moves owned child windows with the owner; `MoveBounds` constrains drag and monitor/owner-client bounds.
 - `CloseRequested` can veto; `ForceClose` bypasses veto but still performs normal HWND cleanup.
 - The first `Show` advances a frame before showing, reducing blank first popup frames.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

@@ -73,13 +73,13 @@ void RemoveKeyHandler(int id);
 ###block_red_end</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-cb60c941', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-e5c8e7c8', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">KeyHandler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">bool</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="o">&gt;</span><span class="p">;</span>
 <span class="kt">int</span><span class="w">  </span><span class="nf">AddKeyHandler</span><span class="p">(</span><span class="n">KeyHandler</span><span class="w"> </span><span class="n">handler</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">RemoveKeyHandler</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
 </pre></div>
-<pre id="code-cb60c941" style="display: none;">using KeyHandler = std::function&lt;bool(int)&gt;;
+<pre id="code-e5c8e7c8" style="display: none;">using KeyHandler = std::function&lt;bool(int)&gt;;
 int  AddKeyHandler(KeyHandler handler);
 void RemoveKeyHandler(int id);</pre>
 </div>
@@ -124,7 +124,7 @@ void RemoveKeyHandler(int id);
 - handlers usually capture a raw `this`; the owner must remove them before destruction, otherwise a live window can call back into a dangling object (`Drawer` handles this automatically).
 - handlers run on the UI thread; do not block for long and do not add/remove them from other threads.
 ###block_red_end</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

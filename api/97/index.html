@@ -84,12 +84,12 @@ bool RegisterApp(const AppInfo&amp;);     // 或 Application::Instance().Registe
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-137dc1ac', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-f7ff9e9c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">AppInfo</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">displayName</span><span class="p">,</span><span class="w"> </span><span class="n">aumid</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">Image</span><span class="o">&gt;</span><span class="w"> </span><span class="n">icon</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">RegisterApp</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">AppInfo</span><span class="o">&amp;</span><span class="p">);</span><span class="w">     </span><span class="c1">// 或 Application::Instance().RegisterApp(info)</span>
 </pre></div>
-<pre id="code-137dc1ac" style="display: none;">struct AppInfo { std::wstring displayName, aumid; std::shared_ptr&lt;Image&gt; icon; };
+<pre id="code-f7ff9e9c" style="display: none;">struct AppInfo { std::wstring displayName, aumid; std::shared_ptr&lt;Image&gt; icon; };
 bool RegisterApp(const AppInfo&amp;);     // 或 Application::Instance().RegisterApp(info)</pre>
 </div>
 <ul>
@@ -120,7 +120,7 @@ struct AppInfo { std::wstring displayName, aumid; std::shared_ptr&lt;Image&gt; i
 bool RegisterApp(const AppInfo&amp;);     // 或 Application::Instance().RegisterApp(info)
 ```
 - 默认只设 AUMID（零文件/注册表副作用）；定义 `ZUFYUI_ALLOW_APP_REGISTRATION` 才会写 `%LOCALAPPDATA%\ZufyUI\AppReg\...` 与 `HKCU\...\AppUserModelId`（让 Win10/11 toast 显示应用名/图标），退出自动清理。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

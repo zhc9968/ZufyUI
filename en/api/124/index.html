@@ -77,7 +77,7 @@ Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&amp
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-480132d7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-11d92a19', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">return</span><span class="w"> </span><span class="n">ZApp</span><span class="p">()</span>
 <span class="w">    </span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL example"</span><span class="p">)</span>
@@ -85,7 +85,7 @@ Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&amp
 <span class="w">    </span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"Hello"</span><span class="p">)))</span>
 <span class="w">    </span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-480132d7" style="display: none;">return ZApp()
+<pre id="code-11d92a19" style="display: none;">return ZApp()
     .title(L"ZufyUI DSL example")
     .size(760, 520)
     .root(ZCol(ZLbl(L"Hello")))
@@ -95,7 +95,7 @@ Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&amp
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-436648b9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-ab0f01fa', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">WindowApp</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZApp</span><span class="p">();</span>
 <span class="n">app</span><span class="p">.</span><span class="n">title</span><span class="p">(</span><span class="sa">L</span><span class="s">"ZufyUI DSL example"</span><span class="p">);</span>
@@ -103,7 +103,7 @@ Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&amp
 <span class="n">app</span><span class="p">.</span><span class="n">root</span><span class="p">(</span><span class="n">ZCol</span><span class="p">(</span><span class="n">ZLbl</span><span class="p">(</span><span class="sa">L</span><span class="s">"Hello"</span><span class="p">)));</span>
 <span class="k">return</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">run</span><span class="p">();</span>
 </pre></div>
-<pre id="code-436648b9" style="display: none;">WindowApp app = ZApp();
+<pre id="code-ab0f01fa" style="display: none;">WindowApp app = ZApp();
 app.title(L"ZufyUI DSL example");
 app.size(760, 520);
 app.root(ZCol(ZLbl(L"Hello")));
@@ -139,7 +139,7 @@ return app.run();
 ```
 
 Do not write `auto app = ZApp().title(...)`: chain methods return `WindowApp&amp;`, and `WindowApp` has a deleted copy constructor, so that fails to compile. `WindowApp` is movable but not copyable; chain directly into `.run()`, or start with `WindowApp app = ZApp();`.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

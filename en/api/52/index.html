@@ -70,7 +70,7 @@ struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheSta
 - **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`; process-level Mica cache statistics `v2.3.2`.</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-80409d55', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-b9f56662', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">SetBackdrop</span><span class="p">(</span><span class="n">Backdrop</span><span class="p">,</span><span class="w"> </span><span class="n">DWORD</span><span class="w"> </span><span class="n">tint</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">Backdrop</span><span class="w"> </span><span class="nf">GetBackdrop</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetBackgroundColor</span><span class="p">(</span><span class="n">Color</span><span class="p">);</span>
@@ -81,7 +81,7 @@ struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheSta
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetSuspendAnimationsWhileResizing</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span><span class="w">   </span><span class="kt">bool</span><span class="w"> </span><span class="nf">GetSuspendAnimationsWhileResizing</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">BackdropCacheStats</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">BackdropCacheStats</span><span class="w"> </span><span class="nf">GetBackdropCacheStats</span><span class="p">();</span>
 </pre></div>
-<pre id="code-80409d55" style="display: none;">void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
+<pre id="code-b9f56662" style="display: none;">void SetBackdrop(Backdrop, DWORD tint=0);  Backdrop GetBackdrop() const;
 void SetBackgroundColor(Color);
 void SetContentOpacity(float opacity);
 void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
@@ -120,7 +120,7 @@ struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheSta
 - Mica uses process-level sharing: windows with the same wallpaper path/timestamp/size, virtual-screen bounds and Mica parameters share one baked surface, while each window retains only its SpriteVisual and offset. `GetBackdropCacheStats()` reports build/reuse/invalidation counts for diagnostics.
 - Window corners are no longer a public API: Windows 10 keeps square corners to preserve DWM border/shadow, Windows 11 follows system rounding. Call Win32 DWM APIs yourself if you need custom corners, and handle Win10/Snap border/shadow risks yourself.
 - **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`; process-level Mica cache statistics `v2.3.2`.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

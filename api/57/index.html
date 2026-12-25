@@ -75,7 +75,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 - 首次 `Show` 前会推进一帧，减少弹窗首帧空白。</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-e424fcd4', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-18a6c5c2', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Placement</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SystemDefault</span><span class="p">,</span><span class="w"> </span><span class="n">CenterOwner</span><span class="p">,</span><span class="w"> </span><span class="n">CenterScreen</span><span class="w"> </span><span class="p">};</span>
 <span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MoveBounds</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unrestricted</span><span class="p">,</span><span class="w"> </span><span class="n">OwnerClient</span><span class="p">,</span><span class="w"> </span><span class="n">MonitorWorkArea</span><span class="w"> </span><span class="p">};</span>
@@ -91,7 +91,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 <span class="n">ZSignal</span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">Opening</span><span class="p">,</span><span class="w"> </span><span class="n">Opened</span><span class="p">,</span><span class="w"> </span><span class="n">BehaviorChanged</span><span class="p">;</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">*&gt;</span><span class="w"> </span><span class="n">CloseRequested</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">CloseReason</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CloseAccepted</span><span class="p">,</span><span class="w"> </span><span class="n">CloseCancelled</span><span class="p">;</span>
 </pre></div>
-<pre id="code-e424fcd4" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
+<pre id="code-18a6c5c2" style="display: none;">enum class Placement { SystemDefault, CenterOwner, CenterScreen };
 enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
 enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
 void SetPlacement(Placement);   Placement GetPlacement() const;
@@ -139,7 +139,7 @@ ZSignal&lt;CloseReason, bool*&gt; CloseRequested;   ZSignal&lt;CloseReason&gt; C
 - `FollowOwner` 让 owned 子窗口在 owner 移动时跟随；`MoveBounds` 同时用于拖动和屏幕/工作区裁剪。
 - 关闭优先级：`CloseRequested` 可拦截；`ForceClose` 跳过拦截但仍走正常 HWND 清理。
 - 首次 `Show` 前会推进一帧，减少弹窗首帧空白。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

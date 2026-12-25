@@ -312,7 +312,7 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 > 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
-- **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径。
+- **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径；Min/Max 统一进入 `DesiredSize`，修复卡片底边溢出；CheckBox/ToggleSwitch 带标签时本体尺寸与外框分离，修复标签被大轨道挤没。
 - **2.3.1**：修正 StyleProvider 缓存键与有界 LRU、统一阻塞/非阻塞及运行时切帧率上限，修复菜单栏和弹出菜单宽度计算，未限宽菜单完整显示文字。
 - **2.3.0**：数据控件用户可编辑化与 ListView 任意内容。ListView/TableView/DataGrid/TreeView 统一 Flyout 编辑（可自定义内容和 Flyout 参数）；ListView 支持任意 `UIElement` 行内容、按钮模式、懒加载 provider 和交互命中；同时修复同步关闭 Flyout 的嵌套悬停 UAF，并入渲染线程收口、消息循环错误处理、跨线程异常边界与 named-module 链接修复。
 - **2.2.0**：纯重构的模块化版本。把 11k/15k/7k 行的三个聚合实现拆成 43 个职责模块头 + 1 个 Window 续篇，按六层单向依赖收口；新增 CMake 模块目标与 smoke、5-TU 跨模块链接验收、可选 MSVC C++20 named modules（带增量缓存）、依赖图门禁、编译基准与工程文档；公共聚合头、API 签名、默认 Fluent 外观和运行行为均不变。
@@ -523,7 +523,9 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **进程级 Mica 共享**：同进程多个 Mica 窗口共享一份烘焙壁纸交换链/合成表面，每窗口只保留 SpriteVisual 与偏移；壁纸文件时间戳/大小、虚拟屏范围或 Mica 参数变化时只重建一次。Acrylic 仍使用共享系统噪点 brush 与各窗口独立的 HostBackdrop 效果链。
 - **UIA STA 契约**：`Window::Create` 在创建 HWND 前明确拒绝 MTA 线程；跨进程 STA/MTA 客户端回归覆盖 Invoke、Toggle、Value、RangeValue、SetFocus、并发 UI 修改与嵌套消息循环重入，实测 provider 回调回到 STA UI 线程。修正 Slider / ScrollBar 的 RangeValue 只读错误。
 - **Demo 资源基线**：30 个页面槽位保持稳定索引，仅首页启动预构造，其余页面首次访问时运行原 builder；状态栏显示元素/可缓存/永动叶子计数；新增 `--verify-lazy-pages` 验收入口。视图菜单新增“暂停演示动画”。
-- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,921 项自测 / 0 失败**（四配置合计 67,684 项）；其中 `test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 28。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 608 ms、共享 PCH 单模块 7.82 s、干净 Core 9.32 s、聚合 Widgets 14.84 s（聚焦包含耗时降低 37.2%）。
+- **布局测量契约收口**：`MinWidth / MinHeight / MaxWidth / MaxHeight` 现在统一夹取 `UIElement::Measure()` 的最终 `DesiredSize`，父容器与 `Arrange` 不再分别使用不同尺寸。修复 `RowBox::SetMinHeight()` 在 `ColumnBox → Card` 中只影响排列高度、却未计入 Card 测量，导致卡片底边穿过最后一行的问题。
+- **带标签选择控件尺寸**：`ToggleSwitch` 与 `CheckBox` 的 `SetSize()` 只定义轨道/勾选框本体，整控件外框由自然内容或 `SetWidth / SetHeight` 控制；新增 `SetTrackSize / GetTrackRect`（ToggleSwitch）与 `GetBoxSize / GetBoxRect`（CheckBox）。修复二者带标签进入 `RowBox` 时把本体宽度误当整控件宽度、标签空间归零、后续文本被覆盖的问题。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,960 项自测 / 0 失败**（四配置合计 67,840 项）；其中 `test_controls` 507、`test_core_layout` 266、`test_style_safety` 8,368、`test_uia_threading` 32。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 677 ms、共享 PCH 单模块 9.16 s、干净 Core 12.08 s、聚合 Widgets 20.85 s（聚焦包含耗时降低 42.1%）。
 
 ### 2026-12-20 — StyleProvider 缓存正确性、统一帧率节拍与菜单完整量宽（v2.3.1）
 - **StyleProvider 缓存正确性与 LRU**：`StyleCacheKey` 现在包含 `stateProgress`、`backdrop` 与 `dpi`；连续动画进度不进入通用缓存，静止态仍命中。达到容量后由整表清空改为逐项 LRU 淘汰，并新增 `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`。
@@ -1755,6 +1757,7 @@ virtual float GetDefaultHorizontalStretchWeight() const;   // 同理 Vertical
 **易错**
 
 - `SetWidth/SetHeight` 是**固定尺寸**；`SetFillWidth/Height` 是**填满父轴**；两者与拉伸权值叠加，行为要分清。
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` 在 `Measure()` 末统一夹取 `DesiredSize`；如果某条边由内容自然撑开，父容器拿到的已经是约束后的尺寸，不依赖 `Arrange` 二次修正。
 - `GetDesiredSize()` 是上一次 `Measure` 的结果；未测量过/刚改内容时可能是旧值。
 ###block_red_end
 
@@ -2703,8 +2706,10 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认
 enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal<bool> Toggled;   ZSignal<State> StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
+void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
 static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用）
 ```
+- `SetSize()` 只设置勾选框本体；带标签时整控件自然宽度为“本体 + 6px + 文本”，需要限制整块外框时使用 `SetWidth / SetHeight`。
 - **`版本`**：早期加入（`1d886f5`，v1.6.0 之前）。
 
 ---
@@ -2760,9 +2765,11 @@ class RadioGroup  { enum class Orientation { Vertical, Horizontal };
 ```cpp
 ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
 void SetIndeterminate(bool);   // 半选外观
+void SetSize(float w, float h);  void SetTrackSize(float w, float h);  Rect GetTrackRect() const;
 inline static float DefaultAnimationDuration;   // 一次完整动画时长(秒)，默认 0.18
 ```
 - 默认 50×24。
+- `SetSize / SetWidth / SetHeight` 定义整个控件外框；轨道默认保持 50×24，需要单独改轨道时用 `SetTrackSize()`。带标签时标签占用轨道右侧剩余宽度。
 - 点击在**松开时**切换；按住左右拖动时 knob 跟随鼠标，松开按拖动进度 >= 0.5 决定开/关。拖动期间轨道颜色同步变化。
 - **`版本`**：`v1.21.0` 起滑块/底色/悬停改为**时长驱动 ease-in-out**；`v1.26.0` 支持 WinUI3 风格按住拖动，默认时长调为 0.18s。`SetAnimationSpeed` 仍保留"越大越快"（换算成时长倍率）。
 

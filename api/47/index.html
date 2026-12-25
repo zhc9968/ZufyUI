@@ -79,7 +79,7 @@ ZSignal&lt;bool&gt; Window::FullscreenChanged;
 ###block_red_end</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a01d6ea8', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-d6b9ca5f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DisplayAffinity</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Allow</span><span class="p">,</span><span class="w"> </span><span class="n">ExcludeFromCapture</span><span class="p">,</span><span class="w"> </span><span class="n">MonitorOnly</span><span class="w"> </span><span class="p">};</span>
 <span class="kr">inline</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">DisplayAffinity</span><span class="w"> </span><span class="n">DefaultDisplayAffinity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DisplayAffinity</span><span class="o">::</span><span class="n">Allow</span><span class="p">;</span>
@@ -92,7 +92,7 @@ ZSignal&lt;bool&gt; Window::FullscreenChanged;
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">DisplayAffinity</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Window</span><span class="o">::</span><span class="n">DisplayAffinityChanged</span><span class="p">;</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Window</span><span class="o">::</span><span class="n">FullscreenChanged</span><span class="p">;</span>
 </pre></div>
-<pre id="code-a01d6ea8" style="display: none;">enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
+<pre id="code-d6b9ca5f" style="display: none;">enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
 inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
 bool Window::SetDisplayAffinity(DisplayAffinity);
 Window::DisplayAffinity Window::GetDisplayAffinity() const;
@@ -149,7 +149,7 @@ ZSignal&lt;bool&gt; Window::FullscreenChanged;
 - 截屏保护是 Win32 `SetWindowDisplayAffinity`，不是 DWM 圆角/材质属性；不同 Windows 版本与图形捕获后端支持程度不同，必须检查返回值。
 - 全屏 API 需要已创建的 HWND。不要在 `FullscreenChanged` 回调里重复调用同一个方向并假设不会重入；先查询 `IsFullscreen()`。
 ###block_red_end</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>

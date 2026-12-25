@@ -95,7 +95,7 @@ void ClearChildren();
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-fb98db90', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-272545f7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">Alignment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LayoutAlignment</span><span class="p">;</span><span class="w">   </span><span class="c1">// Start / Center / End / Stretch</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">AddChild</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">row</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">col</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">rowSpan</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">colSpan</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
@@ -107,7 +107,7 @@ void ClearChildren();
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetCellAlignment</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">row</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">col</span><span class="p">,</span><span class="w"> </span><span class="n">Alignment</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">Alignment</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">ClearChildren</span><span class="p">();</span>
 </pre></div>
-<pre id="code-fb98db90" style="display: none;">using Alignment = LayoutAlignment;   // Start / Center / End / Stretch
+<pre id="code-272545f7" style="display: none;">using Alignment = LayoutAlignment;   // Start / Center / End / Stretch
 void AddChild(std::shared_ptr&lt;UIElement&gt;, int row, int col, int rowSpan=1, int colSpan=1,
               Alignment hAlign=Alignment::Stretch, Alignment vAlign=Alignment::Stretch);
 void SetColumnCount(int);  void SetRowCount(int);
@@ -160,7 +160,7 @@ void ClearChildren();
 - A 1×1 grid can also use content alignment; `SetColumnStretch(2, ...)` creates a third column.
 - Without explicit row/col stretch, the cell weight is the **max** of spanned children's weights.
 - **`Version`**: since `v1.26.0`, an explicit `SetWidth/SetHeight` on the Grid is also used as the cell measurement scope; it no longer reports 260 while arranging rows at 274+.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-eb5a8884a2.js";</script>
     <script src="../../../assets/zufydocs/runtime-f64347b4cf.js"></script>
 </body>
 </html>

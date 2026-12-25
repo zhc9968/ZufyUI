@@ -71,7 +71,7 @@ using AsyncCellFetcher = std::function&lt;AsyncCellBatch(int, int, AsyncCancelTo
 ###block_red_end</pre></div></div><div class="site-prose"><div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-8771e112', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-cd1bc168', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">ViewLabelData</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="w"> </span><span class="n">text</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">LabelRun</span><span class="o">&gt;</span><span class="w"> </span><span class="n">runs</span><span class="p">;</span><span class="w"> </span><span class="n">Icon</span><span class="w"> </span><span class="n">icon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Icon</span><span class="o">::</span><span class="n">None</span><span class="p">;</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">iconSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">iconColor</span><span class="p">,</span><span class="w"> </span><span class="n">textColor</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">AsyncLabelBatch</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">ViewLabelData</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rows</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
@@ -79,7 +79,7 @@ using AsyncCellFetcher = std::function&lt;AsyncCellBatch(int, int, AsyncCancelTo
 <span class="k">using</span><span class="w"> </span><span class="n">AsyncLabelFetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">AsyncLabelBatch</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">AsyncCancelToken</span><span class="p">,</span><span class="w"> </span><span class="n">AsyncProgress</span><span class="p">)</span><span class="o">&gt;</span><span class="p">;</span>
 <span class="k">using</span><span class="w"> </span><span class="n">AsyncCellFetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">AsyncCellBatch</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">AsyncCancelToken</span><span class="p">,</span><span class="w"> </span><span class="n">AsyncProgress</span><span class="p">)</span><span class="o">&gt;</span><span class="p">;</span>
 </pre></div>
-<pre id="code-8771e112" style="display: none;">struct ViewLabelData { std::wstring text; std::vector&lt;LabelRun&gt; runs; Icon icon = Icon::None; float iconSize = 0; Color iconColor, textColor; };
+<pre id="code-cd1bc168" style="display: none;">struct ViewLabelData { std::wstring text; std::vector&lt;LabelRun&gt; runs; Icon icon = Icon::None; float iconSize = 0; Color iconColor, textColor; };
 struct AsyncLabelBatch { int first = 0; std::vector&lt;ViewLabelData&gt; rows; };
 struct AsyncCellBatch { int first = 0; int cols = 0; std::vector&lt;std::vector&lt;ViewLabelData&gt;&gt; rows; };
 using AsyncLabelFetcher = std::function&lt;AsyncLabelBatch(int, int, AsyncCancelToken, AsyncProgress)&gt;;
@@ -117,7 +117,7 @@ using AsyncCellFetcher = std::function&lt;AsyncCellBatch(int, int, AsyncCancelTo
 - 存在**两套坐标**：**源行号**（稳定，旧 API/信号用它）与**可见序**（隐藏/筛选/排序之后）。**混用是头号 bug 来源。**
 - 虚拟模式下每行没有持久 `Label`；`SetTextFast` 是池 rebind 路径。
 ###block_red_end</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-a08f46b784.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-eb5a8884a2.js";</script>
     <script src="../../assets/zufydocs/runtime-f4ad99b479.js"></script>
 </body>
 </html>
