@@ -502,58 +502,135 @@ static std::wstring FormatPerf(HWND target) {
     return b;
 }
 
-// CPU / GPU 占用采样（对目标进程）
+// CPU / GPU / DWM / 进程内存采样。口径分开保留：应用 GPU 与 DWM GPU 不相加，
+// System GPU 为各 engine 跨进程占用之和的最大值；内存同时给出 Working Set、Private 与 GPU Dedicated/Shared。
+struct UsageSample {
+    double cpuTotalPct = 0, cpuCorePct = 0;
+    double appGpuPct = 0, dwmGpuPct = 0, systemGpuPct = 0;
+    double workingSetMB = 0, privateMB = 0, gpuDedicatedMB = 0, gpuSharedMB = 0;
+};
 struct UsageSampler {
     DWORD pid = 0; HANDLE hProc = nullptr; int nproc = 1;
-    ULARGE_INTEGER lastK{}, lastU{}, lastT{}; bool init = false;
-    PDH_HQUERY gpuQuery = nullptr; PDH_HCOUNTER gpuCounter = nullptr; int gpuWarm = 0;
-    UsageSampler() { SYSTEM_INFO si{}; GetSystemInfo(&si); nproc = si.dwNumberOfProcessors > 0 ? (int)si.dwNumberOfProcessors : 1; }
+    ULARGE_INTEGER lastK{}, lastU{}; ULONGLONG lastTick = 0; bool cpuInit = false;
+    PDH_HQUERY gpuQuery = nullptr;
+    PDH_HCOUNTER gpuCounter = nullptr, gpuDedicatedCounter = nullptr, gpuSharedCounter = nullptr;
+    int gpuWarm = 0;
+    DWORD dwmPid = 0; ULONGLONG dwmPidScannedAt = 0;
+    UsageSampler() {
+        SYSTEM_INFO si{}; GetSystemInfo(&si);
+        nproc = si.dwNumberOfProcessors > 0 ? (int)si.dwNumberOfProcessors : 1;
+    }
+    ~UsageSampler() {
+        if (gpuQuery) PdhCloseQuery(gpuQuery);
+        if (hProc) CloseHandle(hProc);
+    }
     void SetTarget(HWND hwnd) {
         DWORD p = 0; if (hwnd) GetWindowThreadProcessId(hwnd, &p);
         if (p == pid) return;
-        pid = p; if (hProc) { CloseHandle(hProc); hProc = nullptr; } init = false;
+        pid = p; if (hProc) { CloseHandle(hProc); hProc = nullptr; } cpuInit = false;
         if (p) hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, p);
     }
-    double Cpu() {
-        if (!hProc) return 0;
-        FILETIME c, e, k, u; if (!GetProcessTimes(hProc, &c, &e, &k, &u)) return 0;
-        ULARGE_INTEGER K; K.LowPart = k.dwLowDateTime; K.HighPart = k.dwHighDateTime;
-        ULARGE_INTEGER U; U.LowPart = u.dwLowDateTime; U.HighPart = u.dwHighDateTime;
-        FILETIME now; GetSystemTimeAsFileTime(&now);
-        ULARGE_INTEGER T; T.LowPart = now.dwLowDateTime; T.HighPart = now.dwHighDateTime;
-        if (!init) { lastK = K; lastU = U; lastT = T; init = true; return 0; }
-        double dCpu = (double)((K.QuadPart - lastK.QuadPart) + (U.QuadPart - lastU.QuadPart));
-        double dT = (double)(T.QuadPart - lastT.QuadPart);
-        lastK = K; lastU = U; lastT = T;
-        if (dT <= 0) return 0;
-        double pct = dCpu / dT / (double)nproc * 100.0;
-        return pct < 0 ? 0 : pct;
+    static double CounterValue(const PDH_FMT_COUNTERVALUE_ITEM_W& item) {
+        const DWORD status = item.FmtValue.CStatus;
+        return (status == PDH_CSTATUS_VALID_DATA || status == PDH_CSTATUS_NEW_DATA)
+            ? item.FmtValue.doubleValue : 0.0;
     }
-    double Gpu() {
-        if (!pid) return 0;
+    bool ReadArray(PDH_HCOUNTER counter, std::vector<BYTE>& buf,
+                   PDH_FMT_COUNTERVALUE_ITEM_W*& items, DWORD& count) {
+        items = nullptr; count = 0;
+        if (!counter) return false;
+        DWORD size = 0;
+        PDH_STATUS st = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &size, &count, nullptr);
+        if (st != PDH_MORE_DATA || size == 0) return false;
+        buf.resize(size);
+        items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buf.data());
+        return PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &size, &count, items) == ERROR_SUCCESS;
+    }
+    DWORD FindDwmPid() {
+        const ULONGLONG now = GetTickCount64();
+        if (dwmPid && dwmPidScannedAt && now - dwmPidScannedAt < 5000) return dwmPid;
+        dwmPidScannedAt = now;
+        dwmPid = 0;
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snap == INVALID_HANDLE_VALUE) return 0;
+        PROCESSENTRY32W pe{}; pe.dwSize = sizeof(pe);
+        if (Process32FirstW(snap, &pe)) {
+            do {
+                if (_wcsicmp(pe.szExeFile, L"dwm.exe") == 0) { dwmPid = pe.th32ProcessID; break; }
+            } while (Process32NextW(snap, &pe));
+        }
+        CloseHandle(snap);
+        return dwmPid;
+    }
+    UsageSample Sample() {
+        UsageSample s;
+        if (hProc) {
+            FILETIME c, e, k, u;
+            if (GetProcessTimes(hProc, &c, &e, &k, &u)) {
+                ULARGE_INTEGER K, U;
+                K.LowPart = k.dwLowDateTime; K.HighPart = k.dwHighDateTime;
+                U.LowPart = u.dwLowDateTime; U.HighPart = u.dwHighDateTime;
+                const ULONGLONG ticks = GetTickCount64();
+                if (cpuInit && ticks > lastTick) {
+                    const double dCpu100ns = (double)((K.QuadPart - lastK.QuadPart) + (U.QuadPart - lastU.QuadPart));
+                    const double dMs = (double)(ticks - lastTick);
+                    const double corePct = dCpu100ns / (dMs * 10000.0) * 100.0;
+                    s.cpuCorePct = max(0.0, corePct);
+                    s.cpuTotalPct = s.cpuCorePct / (double)nproc;
+                }
+                lastK = K; lastU = U; lastTick = ticks; cpuInit = true;
+            }
+            PROCESS_MEMORY_COUNTERS_EX pmc{};
+            pmc.cb = sizeof(pmc);
+            if (GetProcessMemoryInfo(hProc, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc), sizeof(pmc))) {
+                s.workingSetMB = (double)pmc.WorkingSetSize / 1048576.0;
+                s.privateMB = (double)pmc.PrivateUsage / 1048576.0;
+            }
+        }
+        if (!pid) return s;
         if (!gpuQuery) {
-            if (PdhOpenQueryW(nullptr, 0, &gpuQuery) != ERROR_SUCCESS) { gpuQuery = nullptr; return 0; }
-            if (PdhAddEnglishCounterW(gpuQuery, L"\\GPU Engine(*)\\Utilization Percentage", 0, &gpuCounter) != ERROR_SUCCESS) { PdhCloseQuery(gpuQuery); gpuQuery = nullptr; return 0; }
-            PdhCollectQueryData(gpuQuery); gpuWarm = 1; return 0;
+            if (PdhOpenQueryW(nullptr, 0, &gpuQuery) != ERROR_SUCCESS) { gpuQuery = nullptr; return s; }
+            if (PdhAddEnglishCounterW(gpuQuery, L"\\GPU Engine(*)\\Utilization Percentage", 0, &gpuCounter) != ERROR_SUCCESS) {
+                PdhCloseQuery(gpuQuery); gpuQuery = nullptr; gpuCounter = nullptr; return s;
+            }
+            if (PdhAddEnglishCounterW(gpuQuery, L"\\GPU Process Memory(*)\\Dedicated Usage", 0, &gpuDedicatedCounter) != ERROR_SUCCESS)
+                gpuDedicatedCounter = nullptr;
+            if (PdhAddEnglishCounterW(gpuQuery, L"\\GPU Process Memory(*)\\Shared Usage", 0, &gpuSharedCounter) != ERROR_SUCCESS)
+                gpuSharedCounter = nullptr;
+            PdhCollectQueryData(gpuQuery); gpuWarm = 1;
+            return s;
         }
         PdhCollectQueryData(gpuQuery);
-        if (gpuWarm) { gpuWarm = 0; return 0; }
-        DWORD sz = 0, cnt = 0;
-        PdhGetFormattedCounterArrayW(gpuCounter, PDH_FMT_DOUBLE, &sz, &cnt, nullptr);
-        if (sz == 0) return 0;
-        std::vector<BYTE> buf(sz);
-        PDH_FMT_COUNTERVALUE_ITEM_W* items = (PDH_FMT_COUNTERVALUE_ITEM_W*)buf.data();
-        if (PdhGetFormattedCounterArrayW(gpuCounter, PDH_FMT_DOUBLE, &sz, &cnt, items) != ERROR_SUCCESS) return 0;
-        wchar_t tag[32]; swprintf(tag, 32, L"pid_%u_", pid);
-        double sum = 0;
-        for (DWORD i = 0; i < cnt; ++i) if (items[i].szName && wcsstr(items[i].szName, tag)) sum += items[i].FmtValue.doubleValue;
-        return sum;
-    }
-    double MemMB() {
-        if (!hProc) return 0;
-        PROCESS_MEMORY_COUNTERS pmc{}; pmc.cb = sizeof(pmc);
-        if (!GetProcessMemoryInfo(hProc, &pmc, sizeof(pmc))) return 0;
-        return (double)pmc.WorkingSetSize / 1048576.0;
+        if (gpuWarm) gpuWarm = 0;
+        const DWORD dwm = FindDwmPid();
+        wchar_t appTag[32]{}; swprintf(appTag, 32, L"pid_%u_", pid);
+        wchar_t dwmTag[32]{}; if (dwm) swprintf(dwmTag, 32, L"pid_%u_", dwm);
+        std::vector<BYTE> buf;
+        PDH_FMT_COUNTERVALUE_ITEM_W* items = nullptr;
+        DWORD count = 0;
+        if (ReadArray(gpuCounter, buf, items, count)) {
+            std::unordered_map<std::wstring, double> perEngine;
+            for (DWORD i = 0; i < count; ++i) {
+                if (!items[i].szName) continue;
+                const double v = CounterValue(items[i]);
+                const wchar_t* eng = wcsstr(items[i].szName, L"_eng_");
+                perEngine[eng ? eng : items[i].szName] += v;
+                if (wcsstr(items[i].szName, appTag)) s.appGpuPct += v;
+                if (dwm && dwmTag[0] && wcsstr(items[i].szName, dwmTag)) s.dwmGpuPct += v;
+            }
+            for (const auto& kv : perEngine) s.systemGpuPct = max(s.systemGpuPct, kv.second);
+        }
+        auto readMemory = [&](PDH_HCOUNTER counter, double& outMB) {
+            std::vector<BYTE> mbuf; PDH_FMT_COUNTERVALUE_ITEM_W* mi = nullptr; DWORD mc = 0;
+            if (!ReadArray(counter, mbuf, mi, mc)) return;
+            double bytes = 0;
+            for (DWORD i = 0; i < mc; ++i)
+                if (mi[i].szName && wcsstr(mi[i].szName, appTag)) bytes += CounterValue(mi[i]);
+            outMB = bytes / 1048576.0;
+        };
+        readMemory(gpuDedicatedCounter, s.gpuDedicatedMB);
+        readMemory(gpuSharedCounter, s.gpuSharedMB);
+        return s;
     }
 };
 
@@ -561,7 +638,7 @@ struct UsageSampler {
 struct PerfView {
     std::shared_ptr<Label> head;
     std::shared_ptr<LineChart> chart, chart2, chart3;
-    std::vector<double> advH, renH, cpuH, gpuH, memH;
+    std::vector<double> advH, renH, cpuH, gpuH, dwmGpuH, systemGpuH, memH, privateH, gpuMemH, gpuSharedH;
     double lastDt = 0, lastCpu = 0, lastGpu = 0, lastMem = 0; unsigned long long lastFrame = 0;
     UsageSampler usage;
     static std::shared_ptr<LineChart> MakeChart(const std::wstring& name, Color c, float weight) {
@@ -589,11 +666,21 @@ struct PerfView {
         chart->SetValueAxisRange(0.0, 20.0);
         col->AddChild(chart);
         chart2 = MakeChart(L"CPU", Color::FromArgb(255, 150, 90, 200), 1.0f);
-        chart2->AddSeries(L"GPU"); chart2->SetSeriesColor(1, Color::FromArgb(255, 90, 170, 90));
+        chart2->AddSeries(L"App GPU"); chart2->SetSeriesColor(1, Color::FromArgb(255, 90, 170, 90));
+        chart2->AddSeries(L"DWM GPU"); chart2->SetSeriesColor(2, Color::FromArgb(255, 220, 90, 80));
+        chart2->AddSeries(L"System GPU"); chart2->SetSeriesColor(3, Color::FromArgb(255, 230, 170, 40));
         chart2->SetValueFormat(0, L"", L" %");
+        chart2->SetValueFormat(1, L"", L" %");
+        chart2->SetValueFormat(2, L"", L" %");
+        chart2->SetValueFormat(3, L"", L" %");
         col->AddChild(chart2);
-        chart3 = MakeChart(L"内存", Color::FromArgb(255, 60, 160, 190), 1.0f);
+        chart3 = MakeChart(L"内存 WS", Color::FromArgb(255, 60, 160, 190), 1.0f);
+        chart3->AddSeries(L"Private"); chart3->SetSeriesColor(1, Color::FromArgb(255, 200, 110, 90));
+        chart3->AddSeries(L"GPU Ded"); chart3->SetSeriesColor(2, Color::FromArgb(255, 80, 180, 110));
+        chart3->AddSeries(L"GPU Shared"); chart3->SetSeriesColor(3, Color::FromArgb(255, 190, 150, 50));
         chart3->SetValueFormat(1, L"", L" MB");
+        chart3->SetValueFormat(2, L"", L" MB");
+        chart3->SetValueFormat(3, L"", L" MB");
         col->AddChild(chart3);
         Refresh(nullptr);
         return col;
@@ -605,17 +692,25 @@ struct PerfView {
         std::wstring r = SendDebugCmd(target, 3);
         double dt = 0, adv = 0, ren = 0, fr = 0;
         NumAfter(r, L"dt=", dt); NumAfter(r, L"advance=", adv); NumAfter(r, L"render=", ren); NumAfter(r, L"frame=", fr);
-        double cpu = usage.Cpu(), gpu = usage.Gpu(), mem = usage.MemMB();
+        const UsageSample u = usage.Sample();
+        const double cpu = u.cpuTotalPct, gpu = u.appGpuPct, mem = u.workingSetMB;
         if (dt > 0.0) {
             auto pushFront = [](std::vector<double>& v, double x) { v.insert(v.begin(), x); if (v.size() > 60) v.pop_back(); };
-            pushFront(advH, adv); pushFront(renH, ren); pushFront(cpuH, cpu); pushFront(gpuH, gpu); pushFront(memH, mem);   // 最新在左
+            pushFront(advH, adv); pushFront(renH, ren); pushFront(cpuH, cpu); pushFront(gpuH, gpu);
+            pushFront(dwmGpuH, u.dwmGpuPct); pushFront(systemGpuH, u.systemGpuPct);
+            pushFront(memH, mem); pushFront(privateH, u.privateMB);
+            pushFront(gpuMemH, u.gpuDedicatedMB); pushFront(gpuSharedH, u.gpuSharedMB);
             lastDt = dt; lastCpu = cpu; lastGpu = gpu; lastMem = mem; lastFrame = (unsigned long long)fr;
         }
         double fps = lastDt > 0.05 ? 1000.0 / lastDt : 0.0;
-        wchar_t b[360];
-        swprintf(b, 360,
-            L"FPS %.1f   dt %.2f ms   advance avg %.2f / max %.2f ms   render avg %.2f / max %.2f ms   CPU %.1f%%   GPU %.1f%%   内存 %.1f MB   frame %llu",
-            fps, lastDt, PerfAvg(advH), PerfMax(advH), PerfAvg(renH), PerfMax(renH), lastCpu, lastGpu, lastMem, lastFrame);
+        wchar_t b[900];
+        swprintf(b, 900,
+            L"FPS %.1f   dt %.2f ms   advance avg %.2f / max %.2f ms   render avg %.2f / max %.2f ms   frame %llu\r\n"
+            L"CPU %.1f%% (single-core %.1f%%)   App GPU %.1f%%   DWM GPU %.1f%%   System GPU %.1f%%\r\n"
+            L"Memory: WorkingSet %.1f MB   Private %.1f MB   GPU Dedicated %.1f MB   GPU Shared %.1f MB",
+            fps, lastDt, PerfAvg(advH), PerfMax(advH), PerfAvg(renH), PerfMax(renH), lastFrame,
+            lastCpu, lastCpu * (double)usage.nproc, lastGpu, u.dwmGpuPct, u.systemGpuPct,
+            lastMem, u.privateMB, u.gpuDedicatedMB, u.gpuSharedMB);
         head->SetText(b);
         auto pad60 = [](std::vector<double> v) { v.resize(60, 0.0); return v; };
         if (chart && !advH.empty()) {
@@ -630,16 +725,26 @@ struct PerfView {
             double mx = 5.0;
             for (double v : cpuH) mx = max(mx, v);
             for (double v : gpuH) mx = max(mx, v);
+            for (double v : dwmGpuH) mx = max(mx, v);
+            for (double v : systemGpuH) mx = max(mx, v);
             chart2->SetValueAxisRange(0.0, mx * 1.2);
             chart2->UpdateSeriesValues(0, pad60(cpuH));
             chart2->UpdateSeriesValues(1, pad60(gpuH));
+            chart2->UpdateSeriesValues(2, pad60(dwmGpuH));
+            chart2->UpdateSeriesValues(3, pad60(systemGpuH));
         }
         if (chart3 && !memH.empty()) {                         // 量程贴合数据（内存变化相对总量很小）
             double lo = memH[0], hi = memH[0];
             for (double v : memH) { lo = min(lo, v); hi = max(hi, v); }
+            for (double v : privateH) { lo = min(lo, v); hi = max(hi, v); }
+            for (double v : gpuMemH) { lo = min(lo, v); hi = max(hi, v); }
+            for (double v : gpuSharedH) { lo = min(lo, v); hi = max(hi, v); }
             double span = max(hi - lo, 0.5); lo -= span * 0.5; hi += span * 0.5;
             chart3->SetValueAxisRange(lo, hi);
             chart3->UpdateSeriesValues(0, pad60(memH));
+            chart3->UpdateSeriesValues(1, pad60(privateH));
+            chart3->UpdateSeriesValues(2, pad60(gpuMemH));
+            chart3->UpdateSeriesValues(3, pad60(gpuSharedH));
         }
     }
 };

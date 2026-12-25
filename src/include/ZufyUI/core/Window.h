@@ -546,6 +546,33 @@ namespace ZufyUI {
         // 云母纱层不透明度（主题深浅自动取；可覆盖）。深色用 1-0.875 才不会被白纱糊住。
         inline static float MicaVeilAlphaLight = 0.875f;
         inline static float MicaVeilAlphaDark = 0.125f;
+        struct BackdropCacheStats {
+            unsigned long long micaBuilds = 0;
+            unsigned long long micaReuses = 0;
+            unsigned long long micaInvalidations = 0;
+        };
+        static BackdropCacheStats GetBackdropCacheStats();
+    private:
+        struct SharedMicaCache {
+            ComPtr<ICompositionBrush> brush;
+            ComPtr<IDXGISwapChain1> swapChain;   // composition surface 的源；与 brush 同寿命
+            std::wstring wallpaperPath;
+            uint64_t wallpaperWriteStamp = 0;
+            uint64_t wallpaperFileSize = 0;
+            BackgroundParams params{};
+            ID2D1Device* d2dDevice = nullptr;
+            ICompositor* compositor = nullptr;
+            int virtX = 0, virtY = 0, width = 0, height = 0;
+            unsigned long long builds = 0;
+            unsigned long long reuses = 0;
+            unsigned long long invalidations = 0;
+        };
+        static SharedMicaCache& SharedMicaWallpaper() {
+            // 与 AppCore 同进程；故意不析构，避免进程退出阶段 COM/设备销毁顺序问题。
+            static SharedMicaCache* cache = new SharedMicaCache();
+            return *cache;
+        }
+    public:
         // ---------- 官方亚克力配方预设 ----------
         enum class AcrylicPreset {
             Legacy,      // Legacy / RS2：无 Luminosity 层（兼容 RS5 及更低）
@@ -2717,6 +2744,10 @@ namespace ZufyUI {
             case WM_SETTINGCHANGE:
                 ThemeManager::InvalidateSystemTheme();                 // 个性化设置变更（含 ImmersiveColorSet）
                 if (ThemeManager::IsFollowingSystem()) ThemeManager::ApplyResolved();
+                if (backdrop_ == Backdrop::Mica) {
+                    DestroyWallpaperLayer();   // 壁纸文件/显示参数可能变化；下一帧按新 key 走进程级共享缓存
+                    UpdateDCompBackdrop();
+                }
                 break;
             case WM_THEMECHANGED:
             case WM_DWMCOLORIZATIONCOLORCHANGED:                       // 强调色（DWM 取色）变化
@@ -2763,6 +2794,10 @@ namespace ZufyUI {
             case WM_DISPLAYCHANGE:
                 if (displayClock_.Running()) displayClock_.UpdateMonitor(true);
                 if (fullscreen_) FitFullscreenToMonitor();
+                if (backdrop_ == Backdrop::Mica) {
+                    DestroyWallpaperLayer();
+                    UpdateDCompBackdrop();
+                }
                 InvalidateRect(hwnd_, nullptr, FALSE); UpdateTimerState(); return 0;
             case WM_TIMER:
                 if (wParam == kPresentationTimer) { TickPresentation(); return 0; }
@@ -4294,90 +4329,71 @@ namespace ZufyUI {
             return backdrop_ == Backdrop::Mica;
         }
 
-        // 读取桌面壁纸 -> 缩放到虚拟屏幕 -> 高斯模糊 + 白纱，烘焙成一张位图
-        bool BuildWallpaperBitmap() {
-            if (wallpaperBitmap_) return true;
-            IWICImagingFactory* wic = core_ ? core_->GetWICFactory() : nullptr;
-            ID2D1Device* dev = core_ ? core_->GetD2DDevice() : nullptr;
-            if (!wic || !dev) return false;
-            WCHAR path[MAX_PATH] = {};
-            if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, MAX_PATH, path, 0) || !path[0]) return false;
+        // 读取桌面壁纸 -> 缩放虚拟屏幕 -> 高斯模糊/饱和/纱层/噪点，烘焙成共享位图。
+        static bool BuildMicaWallpaperBitmap(ID2D1Device* dev, IWICImagingFactory* wic,
+                                             const BackgroundParams& params,
+                                             const std::wstring& wallpaperPath,
+                                             int virtW, int virtH,
+                                             ComPtr<ID2D1Bitmap1>& outBitmap) {
+            if (!dev || !wic || wallpaperPath.empty() || virtW <= 0 || virtH <= 0) return false;
             ComPtr<IWICBitmapDecoder> dec;
-            if (FAILED(wic->CreateDecoderFromFilename(path, nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &dec))) return false;
+            if (FAILED(wic->CreateDecoderFromFilename(wallpaperPath.c_str(), nullptr, GENERIC_READ,
+                WICDecodeMetadataCacheOnDemand, &dec))) return false;
             ComPtr<IWICBitmapFrameDecode> frame;
             if (FAILED(dec->GetFrame(0, &frame))) return false;
             ComPtr<IWICFormatConverter> conv;
             if (FAILED(wic->CreateFormatConverter(&conv))) return false;
-            if (FAILED(conv->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) return false;
-
-            wallpaperVirtX_ = GetSystemMetrics(SM_XVIRTUALSCREEN);
-            wallpaperVirtY_ = GetSystemMetrics(SM_YVIRTUALSCREEN);
-            wallpaperVirtW_ = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-            wallpaperVirtH_ = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-            if (wallpaperVirtW_ <= 0 || wallpaperVirtH_ <= 0) return false;
+            if (FAILED(conv->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone,
+                nullptr, 0, WICBitmapPaletteTypeCustom))) return false;
 
             ComPtr<ID2D1DeviceContext> dc;
             if (FAILED(dev->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &dc))) return false;
             dc->SetDpi(96.0f, 96.0f);
-
             ComPtr<ID2D1Bitmap1> src;
             ComPtr<IWICBitmapScaler> scaler;
             if (SUCCEEDED(wic->CreateBitmapScaler(&scaler)) &&
-                SUCCEEDED(scaler->Initialize(conv.Get(), (UINT)wallpaperVirtW_, (UINT)wallpaperVirtH_, WICBitmapInterpolationModeFant))) {
+                SUCCEEDED(scaler->Initialize(conv.Get(), (UINT)virtW, (UINT)virtH,
+                    WICBitmapInterpolationModeFant))) {
                 if (FAILED(dc->CreateBitmapFromWicBitmap(scaler.Get(), nullptr, &src))) return false;
             }
-            else {
-                if (FAILED(dc->CreateBitmapFromWicBitmap(conv.Get(), nullptr, &src))) return false;
+            else if (FAILED(dc->CreateBitmapFromWicBitmap(conv.Get(), nullptr, &src))) {
+                return false;
             }
 
             D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(
                 D2D1_BITMAP_OPTIONS_TARGET,
                 D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.0f, 96.0f);
             ComPtr<ID2D1Bitmap1> out;
-            if (FAILED(dc->CreateBitmap(D2D1::SizeU((UINT32)wallpaperVirtW_, (UINT32)wallpaperVirtH_), nullptr, 0, &bp, &out))) return false;
-            const bool isMica = (backdrop_ == Backdrop::Mica);
-            const float sigma = isMica ? MicaParams.blurAmount : AcrylicParams.blurAmount;
-            const float saturation = isMica ? MicaParams.saturation : AcrylicParams.saturation;
-            const float noiseOpacity = isMica ? MicaParams.noiseOpacity : AcrylicParams.noiseOpacity;
-            const D2D1_COLOR_F veil = isMica ? MicaParams.tint : AcrylicParams.tint;
-            const D2D1_RECT_F full = D2D1::RectF(0, 0, (float)wallpaperVirtW_, (float)wallpaperVirtH_);
-
+            if (FAILED(dc->CreateBitmap(D2D1::SizeU((UINT32)virtW, (UINT32)virtH), nullptr, 0, &bp, &out))) return false;
+            const D2D1_RECT_F full = D2D1::RectF(0, 0, (float)virtW, (float)virtH);
             dc->SetTarget(out.Get());
             dc->BeginDraw();
-            dc->Clear(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f));   // 先铺一层白色底，再在上面算
+            dc->Clear(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f));
 
-            // 官方配方的步骤：
-            //   Luminosity(19H1+) : Blur -> Blend(Color, luminosity色) -> Blend(Luminosity, tint色) -> Noise
-            //   Legacy(RS2)       : Blur -> Saturation -> Blend(Exclusion) -> CompositeStep(tint) -> Noise
-            // 这里：Blur +（Legacy 的）Saturation + Tint 叠色 + Noise；不加官方没有的步骤。
             ID2D1Effect* result = nullptr;
             ComPtr<ID2D1Effect> blur, sat;
             if (SUCCEEDED(dc->CreateEffect(CLSID_D2D1GaussianBlur, &blur)) && blur) {
                 blur->SetInput(0, src.Get());
-                blur->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION, sigma);
+                blur->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION, params.blurAmount);
                 blur->SetValue(D2D1_GAUSSIANBLUR_PROP_BORDER_MODE, D2D1_BORDER_MODE_HARD);
                 result = blur.Get();
-                // Saturation 是 Legacy(RS2) 配方的步骤；Luminosity 配方没有（saturation==1 时不加）
-                if (saturation != 1.0f && SUCCEEDED(dc->CreateEffect(CLSID_D2D1Saturation, &sat)) && sat) {
+                if (params.saturation != 1.0f &&
+                    SUCCEEDED(dc->CreateEffect(CLSID_D2D1Saturation, &sat)) && sat) {
                     sat->SetInputEffect(0, blur.Get());
-                    sat->SetValue(D2D1_SATURATION_PROP_SATURATION, saturation);
+                    sat->SetValue(D2D1_SATURATION_PROP_SATURATION, params.saturation);
                     result = sat.Get();
                 }
             }
             if (result) dc->DrawImage(result);
             else dc->DrawBitmap(src.Get(), full);
 
-            // 2) 叠白（云母）
-            if (veil.a > 0.0f) {
+            if (params.tint.a > 0.0f) {
                 ComPtr<ID2D1SolidColorBrush> tint;
-                dc->CreateSolidColorBrush(veil, &tint);
+                dc->CreateSolidColorBrush(params.tint, &tint);
                 if (tint) dc->FillRectangle(full, tint.Get());
             }
-
-            // 3) 噪点：复用官方系统噪点贴图（云母 1% / 亚克力 2%），1:1 NEAREST 平铺
-            if (noiseOpacity > 0.0f && core_) {
-                IWICImagingFactory* wic = core_->GetWICFactory();
-                ComPtr<IWICBitmap> noiseWic = wic ? detail_fx::LoadSystemNoiseWIC(wic) : nullptr;
+            if (params.noiseOpacity > 0.0f) {
+                ComPtr<IWICBitmap> noiseWic = detail_fx::LoadSystemNoiseWIC(wic);
                 if (noiseWic) {
                     D2D1_BITMAP_PROPERTIES1 nbp = D2D1::BitmapProperties1(
                         D2D1_BITMAP_OPTIONS_NONE,
@@ -4389,31 +4405,35 @@ namespace ZufyUI {
                             nb->SetExtendModeX(D2D1_EXTEND_MODE_WRAP);
                             nb->SetExtendModeY(D2D1_EXTEND_MODE_WRAP);
                             nb->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
-                            nb->SetOpacity(noiseOpacity);
+                            nb->SetOpacity(params.noiseOpacity);
                             dc->FillRectangle(full, nb.Get());
                         }
                     }
                 }
             }
-
-            dc->EndDraw();
-            wallpaperBitmap_ = out;
-            return true;
+            HRESULT endHr = dc->EndDraw();
+            dc->SetTarget(nullptr);
+            if (FAILED(endHr)) return false;
+            outBitmap = out;
+            return outBitmap != nullptr;
         }
 
-        // 把烘焙好的壁纸放进一个独立的合成器图层（在内容层下方），移动时只改 Offset
-        bool BuildWallpaperLayer() {
-            if (wallpaperVisual_) return true;
-            if (!compositor_ || !rootVisual_ || !renderTarget_ || !core_) return false;
-            if (!BuildWallpaperBitmap() || !wallpaperBitmap_) return false;
-            IDXGIDevice* dxgi = core_->GetDXGIDevice();
-            if (!dxgi) return false;
+        static bool BuildSharedMicaWallpaper(SharedMicaCache& cache, ID2D1Device* dev,
+                                             IWICImagingFactory* wic, ICompositor* compositor,
+                                             IDXGIDevice* dxgi, const std::wstring& wallpaperPath,
+                                             uint64_t writeStamp, uint64_t fileSize,
+                                             const BackgroundParams& params,
+                                             int virtX, int virtY, int virtW, int virtH) {
+            if (!dev || !wic || !compositor || !dxgi || virtW <= 0 || virtH <= 0) return false;
+            ComPtr<ID2D1Bitmap1> bitmap;
+            if (!BuildMicaWallpaperBitmap(dev, wic, params, wallpaperPath, virtW, virtH, bitmap)) return false;
+
             ComPtr<IDXGIAdapter> adapter;
             if (FAILED(dxgi->GetAdapter(&adapter))) return false;
             ComPtr<IDXGIFactory2> factory;
             if (FAILED(adapter->GetParent(IID_PPV_ARGS(&factory)))) return false;
             DXGI_SWAP_CHAIN_DESC1 d{};
-            d.Width = (UINT)wallpaperVirtW_; d.Height = (UINT)wallpaperVirtH_;
+            d.Width = (UINT)virtW; d.Height = (UINT)virtH;
             d.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
             d.SampleDesc.Count = 1;
             d.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
@@ -4421,50 +4441,124 @@ namespace ZufyUI {
             d.Scaling = DXGI_SCALING_STRETCH;
             d.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
             d.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
-            if (FAILED(factory->CreateSwapChainForComposition(dxgi, &d, nullptr, &wallpaperSwap_))) return false;
+            ComPtr<IDXGISwapChain1> swap;
+            if (FAILED(factory->CreateSwapChainForComposition(dxgi, &d, nullptr, &swap))) return false;
+
+            ComPtr<ID2D1DeviceContext> dc;
+            if (FAILED(dev->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &dc))) return false;
+            dc->SetDpi(96.0f, 96.0f);
             {
                 ComPtr<IDXGISurface> bb;
-                if (FAILED(wallpaperSwap_->GetBuffer(0, IID_PPV_ARGS(&bb)))) return false;
+                if (FAILED(swap->GetBuffer(0, IID_PPV_ARGS(&bb)))) return false;
                 D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(
                     D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
                     D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.0f, 96.0f);
-                ComPtr<ID2D1Bitmap1> tgt;
-                if (FAILED(renderTarget_->CreateBitmapFromDxgiSurface(bb.Get(), &bp, &tgt))) return false;
-                renderTarget_->SetTarget(tgt.Get());
-                FLOAT oldDpiX = 96.0f, oldDpiY = 96.0f;
-                renderTarget_->GetDpi(&oldDpiX, &oldDpiY);
-                renderTarget_->SetDpi(96.0f, 96.0f);   // 1 DIP = 1 物理像素，否则位图被 2 倍放大 / 裁掉一半
-                renderTarget_->BeginDraw();
-                renderTarget_->Clear();
-                renderTarget_->DrawBitmap(wallpaperBitmap_.Get(),
-                    D2D1::RectF(0, 0, (float)wallpaperVirtW_, (float)wallpaperVirtH_),
-                    1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
-                    D2D1::RectF(0, 0, (float)wallpaperVirtW_, (float)wallpaperVirtH_));
-                renderTarget_->EndDraw();
-                renderTarget_->SetDpi(oldDpiX, oldDpiY);
-                renderTarget_->SetTarget(swapBackBuffer_);
-                renderTarget_->Flush();
-                wallpaperSwap_->Present(0, 0);
+                ComPtr<ID2D1Bitmap1> target;
+                if (FAILED(dc->CreateBitmapFromDxgiSurface(bb.Get(), &bp, &target))) return false;
+                dc->SetTarget(target.Get());
+                dc->BeginDraw();
+                dc->Clear();
+                dc->DrawBitmap(bitmap.Get(),
+                    D2D1::RectF(0, 0, (float)virtW, (float)virtH), 1.0f,
+                    D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                    D2D1::RectF(0, 0, (float)virtW, (float)virtH));
+                HRESULT endHr = dc->EndDraw();
+                dc->Flush();
+                dc->SetTarget(nullptr);
+                if (FAILED(endHr) || FAILED(swap->Present(0, 0))) return false;
             }
             ComPtr<ICompositorInterop> cinterop;
-            if (FAILED(compositor_->QueryInterface(IID_PPV_ARGS(&cinterop)))) return false;
+            if (FAILED(compositor->QueryInterface(IID_PPV_ARGS(&cinterop)))) return false;
             ComPtr<ICompositionSurface> surf;
-            if (FAILED(cinterop->CreateCompositionSurfaceForSwapChain(wallpaperSwap_.Get(), &surf))) return false;
-            ComPtr<ICompositionSurfaceBrush> brush;
-            if (FAILED(compositor_->CreateSurfaceBrushWithSurface(surf.Get(), &brush))) return false;
-            brush->put_HorizontalAlignmentRatio(0.f);
-            brush->put_VerticalAlignmentRatio(0.f);
-            brush->put_Stretch(CompositionStretch_Fill);
-            if (FAILED(compositor_->CreateSpriteVisual(&wallpaperVisual_))) return false;
-            ComPtr<ICompositionBrush> cb; brush.As(&cb);
-            wallpaperVisual_->put_Brush(cb.Get());
-            ComPtr<IVisual> v; wallpaperVisual_.As(&v);
+            if (FAILED(cinterop->CreateCompositionSurfaceForSwapChain(swap.Get(), &surf))) return false;
+            ComPtr<ICompositionSurfaceBrush> surfaceBrush;
+            if (FAILED(compositor->CreateSurfaceBrushWithSurface(surf.Get(), &surfaceBrush))) return false;
+            surfaceBrush->put_HorizontalAlignmentRatio(0.f);
+            surfaceBrush->put_VerticalAlignmentRatio(0.f);
+            surfaceBrush->put_Stretch(CompositionStretch_Fill);
+            ComPtr<ICompositionBrush> brush;
+            if (FAILED(surfaceBrush.As(&brush)) || !brush) return false;
+
+            cache.brush = brush;
+            cache.swapChain = swap;
+            cache.wallpaperPath = wallpaperPath;
+            cache.wallpaperWriteStamp = writeStamp;
+            cache.wallpaperFileSize = fileSize;
+            cache.params = params;
+            cache.d2dDevice = dev;
+            cache.compositor = compositor;
+            cache.virtX = virtX; cache.virtY = virtY; cache.width = virtW; cache.height = virtH;
+            ++cache.builds;
+            return true;
+        }
+
+        static bool SameBackgroundParams(const BackgroundParams& a, const BackgroundParams& b) {
+            return a.blurAmount == b.blurAmount && a.saturation == b.saturation &&
+                a.noiseOpacity == b.noiseOpacity &&
+                a.tint.r == b.tint.r && a.tint.g == b.tint.g && a.tint.b == b.tint.b && a.tint.a == b.tint.a &&
+                a.luminosity.r == b.luminosity.r && a.luminosity.g == b.luminosity.g &&
+                a.luminosity.b == b.luminosity.b && a.luminosity.a == b.luminosity.a;
+        }
+
+        // 进程级共享：同一进程/Compositor 上，同壁纸文件、虚拟屏范围与 Mica 参数的窗口共用一份
+        // 烘焙表面；每个窗口只创建自己的 SpriteVisual 并设置屏幕偏移。
+        bool AcquireSharedMicaWallpaper() {
+            if (!core_ || !compositor_) return false;
+            ID2D1Device* dev = core_->GetD2DDevice();
+            IWICImagingFactory* wic = core_->GetWICFactory();
+            IDXGIDevice* dxgi = core_->GetDXGIDevice();
+            if (!dev || !wic || !dxgi) return false;
+            WCHAR path[MAX_PATH] = {};
+            if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, MAX_PATH, path, 0) || !path[0]) return false;
+            WIN32_FILE_ATTRIBUTE_DATA fad{};
+            uint64_t writeStamp = 0, fileSize = 0;
+            if (GetFileAttributesExW(path, GetFileExInfoStandard, &fad)) {
+                writeStamp = ((uint64_t)fad.ftLastWriteTime.dwHighDateTime << 32) | fad.ftLastWriteTime.dwLowDateTime;
+                fileSize = ((uint64_t)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
+            }
+            const int virtX = GetSystemMetrics(SM_XVIRTUALSCREEN);
+            const int virtY = GetSystemMetrics(SM_YVIRTUALSCREEN);
+            const int virtW = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+            const int virtH = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+            if (virtW <= 0 || virtH <= 0) return false;
+
+            SharedMicaCache& cache = SharedMicaWallpaper();
+            const bool same = cache.brush && cache.d2dDevice == dev && cache.compositor == compositor_ &&
+                cache.virtX == virtX && cache.virtY == virtY && cache.width == virtW && cache.height == virtH &&
+                cache.wallpaperWriteStamp == writeStamp && cache.wallpaperFileSize == fileSize &&
+                cache.wallpaperPath == path && SameBackgroundParams(cache.params, MicaParams);
+            if (same) {
+                ++cache.reuses;
+            }
+            else {
+                if (cache.brush) ++cache.invalidations;
+                if (!BuildSharedMicaWallpaper(cache, dev, wic, compositor_, dxgi, path,
+                    writeStamp, fileSize, MicaParams, virtX, virtY, virtW, virtH)) {
+                    return false;
+                }
+            }
+            wallpaperBrush_ = cache.brush;
+            wallpaperVirtX_ = cache.virtX; wallpaperVirtY_ = cache.virtY;
+            wallpaperVirtW_ = cache.width; wallpaperVirtH_ = cache.height;
+            return wallpaperBrush_ != nullptr;
+        }
+
+        // 每窗口只创建引用共享材质的 SpriteVisual；移动窗口时仅修改 Offset。
+        bool BuildWallpaperLayer() {
+            if (wallpaperVisual_) return true;
+            if (!compositor_ || !rootVisual_ || !core_) return false;
+            if (!AcquireSharedMicaWallpaper() || !wallpaperBrush_) return false;
+            ComPtr<ISpriteVisual> visual;
+            if (FAILED(compositor_->CreateSpriteVisual(&visual)) || !visual) return false;
+            visual->put_Brush(wallpaperBrush_.Get());
+            ComPtr<IVisual> v; visual.As(&v);
             v->put_Size({ (float)wallpaperVirtW_, (float)wallpaperVirtH_ });   // 物理像素
             ComPtr<IContainerVisual> container;
             if (FAILED(rootVisual_->QueryInterface(IID_PPV_ARGS(&container)))) return false;
             ComPtr<IVisualCollection> children;
             if (FAILED(container->get_Children(&children))) return false;
             children->InsertAtBottom(v.Get());   // 放到内容层下方
+            wallpaperVisual_ = visual;
             UpdateWallpaperLayer();
             return true;
         }
@@ -4479,8 +4573,7 @@ namespace ZufyUI {
         void DestroyWallpaperLayer() {
             if (wallpaperVisual_) wallpaperVisual_->put_Brush(nullptr);
             wallpaperVisual_.Reset();
-            wallpaperSwap_.Reset();
-            wallpaperBitmap_.Reset();
+            wallpaperBrush_.Reset();
         }
 
         // 依据当前 backdrop_ 重建根视觉的 DComp 背景层。
@@ -4561,7 +4654,7 @@ namespace ZufyUI {
             std::lock_guard<std::mutex> g(gpuLock_);   // 与锁外的 PresentFrame 串行（建/弃交换链期间不能 Present）
             // 手动背景图层持有 swapchain/visual，设备重建时必须先拆掉
             if (wallpaperVisual_) wallpaperVisual_->put_Brush(nullptr);
-            wallpaperVisual_.Reset(); wallpaperSwap_.Reset(); wallpaperBitmap_.Reset();
+            wallpaperVisual_.Reset(); wallpaperBrush_.Reset();
             noiseBitmap_.Reset();
             noiseBrush_.Reset();
             if (cacheContext_) { cacheContext_->SetTarget(nullptr); cacheContext_->Flush(); cacheContext_->Release(); cacheContext_ = nullptr; }
@@ -5050,8 +5143,7 @@ namespace ZufyUI {
         Color backgroundColor_;
         // 手动背景（BackdropMode::Manual）：缓存桌面壁纸的独立合成器图层，位于内容层下方
         ComPtr<ISpriteVisual> wallpaperVisual_;
-        ComPtr<IDXGISwapChain1> wallpaperSwap_;
-        ComPtr<ID2D1Bitmap1> wallpaperBitmap_;
+        ComPtr<ICompositionBrush> wallpaperBrush_;   // 进程级共享 Mica 表面的窗口引用
         int wallpaperVirtX_ = 0, wallpaperVirtY_ = 0, wallpaperVirtW_ = 0, wallpaperVirtH_ = 0;
         // 亚克力噪点：动态生成的小位图，用 wrap 平铺铺满（受 AcrylicNoiseOpacity 控制）
         ComPtr<ID2D1Bitmap> noiseBitmap_;
@@ -5180,6 +5272,11 @@ namespace ZufyUI {
 
         bool timerRunning_ = false;
     };
+
+    inline Window::BackdropCacheStats Window::GetBackdropCacheStats() {
+        SharedMicaCache& cache = SharedMicaWallpaper();
+        return BackdropCacheStats{ cache.builds, cache.reuses, cache.invalidations };
+    }
 
     // ---------- UIElement 路由实现（需 Window 完整类型） ----------
     namespace detail {

@@ -853,6 +853,46 @@ static void test_clip_aware_animation() {
     SetDebugEnabled(oldDebug);
 }
 
+static void test_mica_process_cache_reuse() {
+    std::printf("Mica: process-level wallpaper surface is shared across windows\n");
+    const Window::BackgroundParams oldMica = Window::MicaParams;
+    {
+        Window first, second;
+        CHECK(first.Create(320, 220, L"mica-cache-one"));
+        CHECK(second.Create(320, 220, L"mica-cache-two"));
+        const Window::BackdropCacheStats before = Window::GetBackdropCacheStats();
+        first.SetBackdrop(Backdrop::Mica);
+        const Window::BackdropCacheStats afterFirst = Window::GetBackdropCacheStats();
+        if (afterFirst.micaBuilds == before.micaBuilds) {
+            std::printf("  system wallpaper/Composition unavailable; cache build skipped\n");
+        }
+        else {
+            CHECK(afterFirst.micaBuilds == before.micaBuilds + 1);
+            second.SetBackdrop(Backdrop::Mica);
+            const Window::BackdropCacheStats afterSecond = Window::GetBackdropCacheStats();
+            CHECK(afterSecond.micaBuilds == afterFirst.micaBuilds);
+            CHECK(afterSecond.micaReuses == afterFirst.micaReuses + 1);
+
+            // Switching one window away and back reuses the process cache.
+            second.SetBackdrop(Backdrop::None);
+            second.SetBackdrop(Backdrop::Mica);
+            const Window::BackdropCacheStats afterSwitch = Window::GetBackdropCacheStats();
+            CHECK(afterSwitch.micaBuilds == afterSecond.micaBuilds);
+            CHECK(afterSwitch.micaReuses == afterSecond.micaReuses + 1);
+
+            // A real parameter change invalidates once; the other window reuses the rebuilt surface.
+            Window::BackgroundParams changed = oldMica;
+            changed.blurAmount = max(1.0f, oldMica.blurAmount * 0.85f);
+            Window::SetBackgroundParams(Backdrop::Mica, changed);
+            const Window::BackdropCacheStats afterChange = Window::GetBackdropCacheStats();
+            CHECK(afterChange.micaBuilds == afterSwitch.micaBuilds + 1);
+            CHECK(afterChange.micaInvalidations == afterSwitch.micaInvalidations + 1);
+            CHECK(afterChange.micaReuses == afterSwitch.micaReuses + 1);
+        }
+    }
+    Window::MicaParams = oldMica;
+}
+
 static void test_menu_intrinsic_sizing() {
     std::printf("MenuBar: intrinsic width is not collapsed by parent constraints\n");
     MenuBar bar;
@@ -1478,6 +1518,7 @@ int main(int argc, char** argv) {
         { "frame-stats", test_frame_stats_semantics },
         { "offscreen-cache-culling", test_offscreen_cache_culling },
         { "clip-aware-animation", test_clip_aware_animation },
+        { "mica-process-cache", test_mica_process_cache_reuse },
         { "menu-intrinsic-sizing", test_menu_intrinsic_sizing },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },

@@ -14,7 +14,9 @@
 #include <map>
 #include <algorithm>
 #include <pdh.h>
+#include <pdhmsg.h>
 #include <psapi.h>
+#include <tlhelp32.h>
 #pragma comment(lib, "pdh.lib")
 #pragma comment(lib, "psapi.lib")
 #include "ZufyUI.h"
