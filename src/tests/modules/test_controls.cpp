@@ -5,6 +5,34 @@
 #include "test_pch.h"
 #include "test_harness.h"
 
+class ClipTransformProbe final : public ColumnBox {
+public:
+    explicit ClipTransformProbe(std::shared_ptr<UIElement> child)
+        : child_(std::move(child)) {
+        AddChild(child_);
+    }
+
+    Size MeasureOverride(const Size& availableSize) override {
+        if (child_) child_->Measure(availableSize);
+        return Size(min(200.0f, availableSize.width), min(120.0f, availableSize.height));
+    }
+    void ArrangeOverride(const Rect& finalRect) override {
+        UIElement::ArrangeOverride(finalRect);
+        if (child_) child_->Arrange(childBounds);
+    }
+    std::optional<D2D1_RECT_F> GetClipRect() const override {
+        return localClip.ToD2D();
+    }
+    D2D1::Matrix3x2F GetChildRenderTransform(UIElement*) const override {
+        return childTransform;
+    }
+
+    std::shared_ptr<UIElement> child_;
+    Rect childBounds{ 20.0f, 20.0f, 120.0f, 32.0f };
+    Rect localClip{ 20.0f, 20.0f, 180.0f, 80.0f };
+    D2D1::Matrix3x2F childTransform = D2D1::Matrix3x2F::Identity();
+};
+
 static void test_button_and_listview_regressions() {
     Button b(L"x");
     b.RefreshChildren();
@@ -645,6 +673,103 @@ static void test_frame_stats_semantics() {
     SetDebugEnabled(oldDebug);
 }
 
+static void test_offscreen_cache_culling() {
+    std::printf("Cache pre-pass: viewport and transform clipping avoids offscreen GPU bitmaps\n");
+    const bool oldDebug = IsDebugEnabled();
+    SetDebugEnabled(true);
+    {
+        Window w;
+        CHECK(w.Create(480, 300, L"offscreen-cache-scroll"));
+        auto viewer = std::make_shared<ScrollViewer>();
+        viewer->SetVerticalScrollBarVisibility(ScrollViewer::ScrollBarVisibility::Always);
+        viewer->SetVerticalStretchWeight(1.0f);
+        auto content = std::make_shared<ColumnBox>();
+        std::vector<std::shared_ptr<Label>> labels;
+        for (int i = 0; i < 500; ++i) {
+            auto label = std::make_shared<Label>(L"offscreen cache probe " + std::to_wstring(i));
+            label->SetHeight(36.0f);
+            content->AddChild(label);
+            labels.push_back(label);
+        }
+        viewer->SetContent(content);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(viewer);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+
+        auto farLabel = labels[450];
+        int validCaches = 0;
+        for (const auto& label : labels) {
+            if (label->DebugCacheValid()) ++validCaches;
+        }
+        CHECK(labels.front()->DebugCacheValid());
+        CHECK(labels.front()->DebugCacheBytes() > 0);
+        CHECK(validCaches > 0 && validCaches < 20);   // old eager pre-pass allocated all 500
+        CHECK(!farLabel->DebugCacheValid());     // old DrawDirtyCaches allocated this offscreen bitmap
+        CHECK(farLabel->DebugCacheBytes() == 0);
+
+        const float farOffset = max(0.0f, farLabel->GetArrangedRect().y - 80.0f);
+        viewer->ScrollTo(0.0f, farOffset, false);
+        w.RenderNowSync();
+        CHECK(farLabel->DebugCacheValid());
+        CHECK(farLabel->DebugCacheBytes() > 0);
+
+        // A valid cached element that is dirtied while offscreen must keep its pending
+        // repaint, but must not rebuild until it is visible again.
+        viewer->ScrollTo(0.0f, 0.0f, false);
+        w.RenderNowSync();
+        const unsigned long long drawsBefore = farLabel->DebugDrawCount();
+        farLabel->SetTextColor(Color::FromArgb(255, 220, 40, 40));
+        w.RenderNowSync();
+        CHECK(farLabel->DebugDrawCount() == drawsBefore);
+        viewer->ScrollTo(0.0f, farOffset, false);
+        w.RenderNowSync();
+        CHECK(farLabel->DebugDrawCount() > drawsBefore);
+        CHECK(farLabel->DebugCacheValid());
+    }
+    {
+        Window w;
+        CHECK(w.Create(360, 220, L"offscreen-cache-transform"));
+        auto child = std::make_shared<Label>(L"transformed cache probe");
+        child->SetHeight(32.0f);
+        auto host = std::make_shared<ClipTransformProbe>(child);
+        host->childBounds = Rect(20.0f, 20.0f, 120.0f, 32.0f);
+        host->localClip = Rect(20.0f, 20.0f, 180.0f, 80.0f);
+        host->childTransform = D2D1::Matrix3x2F::Translation(600.0f, 0.0f);
+        w.SetRootLayout(host);
+        w.RenderNowSync();
+        CHECK(!child->DebugCacheValid());         // raw rect intersects clip, transformed rect does not
+
+        // Conversely, a raw offscreen rect transformed into the clip must be rasterized.
+        child->SetTextColor(Color::FromArgb(255, 20, 120, 220));
+        host->childBounds = Rect(700.0f, 20.0f, 120.0f, 32.0f);
+        host->childTransform = D2D1::Matrix3x2F::Translation(-650.0f, 0.0f);
+        host->InvalidateLayout();
+        w.RenderNowSync();
+        CHECK(child->DebugCacheValid());
+        CHECK(child->DebugCacheBytes() > 0);
+    }
+    {
+        Window w;
+        CHECK(w.Create(360, 220, L"offscreen-cache-shadow-bleed"));
+        auto child = std::make_shared<Label>(L"shadow bleed probe");
+        child->SetHeight(32.0f);
+        child->SetShadow(true);
+        child->SetShadowBlur(6.0f);
+        auto host = std::make_shared<ClipTransformProbe>(child);
+        host->childBounds = Rect(40.0f, 60.0f, 120.0f, 32.0f);
+        host->localClip = Rect(20.0f, 100.0f, 180.0f, 20.0f);
+        w.SetRootLayout(host);
+        w.RenderNowSync();
+        CHECK(child->DebugCacheValid());          // shadow bleed reaches y=108 into clip starting at y=100
+
+        child->SetShadow(false);
+        w.RenderNowSync();
+        CHECK(!child->DebugCacheValid());         // no bleed reaches the clip anymore
+    }
+    SetDebugEnabled(oldDebug);
+}
+
 static void test_menu_intrinsic_sizing() {
     std::printf("MenuBar: intrinsic width is not collapsed by parent constraints\n");
     MenuBar bar;
@@ -1268,6 +1393,7 @@ int main(int argc, char** argv) {
         { "detached-subtree-references", test_detached_subtree_window_references },
         { "frame-rate-limit", test_frame_rate_limit_pacing },
         { "frame-stats", test_frame_stats_semantics },
+        { "offscreen-cache-culling", test_offscreen_cache_culling },
         { "menu-intrinsic-sizing", test_menu_intrinsic_sizing },
         { "table-resize", test_tableview_column_resize },
         { "file-lock-dialog", test_file_lock_dialog_layout },

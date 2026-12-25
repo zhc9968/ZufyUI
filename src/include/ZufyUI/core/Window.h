@@ -779,9 +779,10 @@ namespace ZufyUI {
                 rsz = D2D1::SizeF(clientWidthDip_, clientHeightDip_);
             if (rootElement_ || customTitleBar_ || menuBar_ || statusBar_) {
                 D2D1_RECT_F full = D2D1::RectF(0, 0, rsz.width, rsz.height);
-                for (auto* e : npBefore_) ComposeImpl(e, rt, full, true);
-                if (rootElement_) ComposeImpl(rootElement_.get(), rt, full, true);
-                for (auto* e : npAfter_) ComposeImpl(e, rt, full, true);
+                const PaintTraversal rootPaint{ full, true, D2D1::Matrix3x2F::Identity() };
+                for (auto* e : npBefore_) ComposeImpl(e, rt, rootPaint);
+                if (rootElement_) ComposeImpl(rootElement_.get(), rt, rootPaint);
+                for (auto* e : npAfter_) ComposeImpl(e, rt, rootPaint);
             }
         }
         float GetClientWidthDip()  const { return clientWidthDip_; }
@@ -2248,6 +2249,7 @@ namespace ZufyUI {
         void MarkRepaint(UIElement* elem) {
             if (!elem) return;
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与帧绘制/显式 LockRender 临界区串行
+            deferredRepaints_.erase(elem);
             pendingRepaint_.insert(elem);
             if (displayClock_.Running() && hwnd_ && IsWindowVisible(hwnd_) && !IsIconic(hwnd_))
                 displayClock_.Request();
@@ -2257,6 +2259,7 @@ namespace ZufyUI {
             if (!elem) return;
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
             pendingRepaint_.erase(elem);
+            deferredRepaints_.erase(elem);
             lastActiveAnimElements_.erase(elem);   // 否则下一帧会把这个已销毁元素当“刚停止动画”塞回 pendingRepaint_ → 悬垂
             activeAnimScratch_.erase(elem);
         }
@@ -3118,9 +3121,79 @@ namespace ZufyUI {
         }
 
         void Compose(UIElement* elem, ID2D1RenderTarget* rt) {
-            ComposeImpl(elem, rt);
+            ComposeImpl(elem, rt, PaintTraversal{});
         }
-        // 带裁剪剔除的合成：clip 为累计裁剪矩形（DIP 绝对坐标），完全在裁剪外的子树直接跳过
+        // ComposeImpl / DrawDirtyCaches 共用的绘制遍历状态。clip 始终在窗口根坐标系中累计；
+        // transform 是该元素收到的累计子元素变换。这样缓存预通道和正式合成使用同一套可见性判定。
+        struct PaintTraversal {
+            D2D1_RECT_F clip = D2D1::RectF(-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX);
+            bool hasClip = false;
+            D2D1::Matrix3x2F transform = D2D1::Matrix3x2F::Identity();
+        };
+
+        static D2D1_RECT_F TransformPaintRect(const D2D1_RECT_F& r, const D2D1::Matrix3x2F& m) {
+            auto tx = [&](float x, float y, float* ox, float* oy) {
+                *ox = x * m._11 + y * m._21 + m._31;
+                *oy = x * m._12 + y * m._22 + m._32;
+            };
+            float xs[4], ys[4];
+            tx(r.left, r.top, &xs[0], &ys[0]);
+            tx(r.right, r.top, &xs[1], &ys[1]);
+            tx(r.right, r.bottom, &xs[2], &ys[2]);
+            tx(r.left, r.bottom, &xs[3], &ys[3]);
+            return D2D1::RectF(min(min(xs[0], xs[1]), min(xs[2], xs[3])),
+                min(min(ys[0], ys[1]), min(ys[2], ys[3])),
+                max(max(xs[0], xs[1]), max(xs[2], xs[3])),
+                max(max(ys[0], ys[1]), max(ys[2], ys[3])));
+        }
+        static bool PaintRectOutside(const D2D1_RECT_F& r, const D2D1_RECT_F& clip) {
+            return r.right <= clip.left || r.left >= clip.right ||
+                r.bottom <= clip.top || r.top >= clip.bottom;
+        }
+        static D2D1_RECT_F IntersectPaintRects(const D2D1_RECT_F& a, const D2D1_RECT_F& b) {
+            return D2D1::RectF(max(a.left, b.left), max(a.top, b.top),
+                min(a.right, b.right), min(a.bottom, b.bottom));
+        }
+        static D2D1_RECT_F IntersectPaintRects(const D2D1_RECT_F& a, const D2D1_RECT_F& b,
+                                               bool* empty) {
+            D2D1_RECT_F result = IntersectPaintRects(a, b);
+            if (empty) *empty = result.right <= result.left || result.bottom <= result.top;
+            return result;
+        }
+
+        // 元素自己的绘制范围（缓存位图含 bleed/shadow 扩展）；不代表子元素边界。
+        D2D1_RECT_F ElementPaintBounds(UIElement* elem) const {
+            D2D1_RECT_F r = elem->GetArrangedRect().ToD2D();
+            if (elem->UseCache()) {
+                const float bleed = elem->GetBleed() + elem->GetShadowExtent();
+                r.left -= bleed; r.top -= bleed; r.right += bleed; r.bottom += bleed;
+            }
+            return r;
+        }
+
+        bool ResolvePaintTraversal(UIElement* elem, const PaintTraversal& parent,
+                                   PaintTraversal& resolved) const {
+            if (!elem || !elem->IsVisible()) return false;
+            const D2D1_RECT_F bounds = TransformPaintRect(ElementPaintBounds(elem), parent.transform);
+            if (parent.hasClip && PaintRectOutside(bounds, parent.clip)) return false;
+
+            resolved = parent;
+            if (auto c = elem->GetClipRect()) {
+                const D2D1_RECT_F localClip = TransformPaintRect(*c, parent.transform);
+                if (parent.hasClip) {
+                    bool empty = false;
+                    resolved.clip = IntersectPaintRects(parent.clip, localClip, &empty);
+                    if (empty) return false;
+                }
+                else {
+                    resolved.clip = localClip;
+                }
+                resolved.hasClip = true;
+            }
+            return true;
+        }
+
+        // Provider / 模板的分层绘制覆盖；裁剪和变换由控件逻辑统一管理，Provider 不参与。
         bool PaintStyleOverrides(UIElement* elem, ID2D1RenderTarget* rt,
                                  StylePaintLayer layer) {
             if (!elem || !rt) return false;
@@ -3155,33 +3228,15 @@ namespace ZufyUI {
             return handled;
         }
 
-        void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt,
-                         const D2D1_RECT_F& clip = D2D1::RectF(-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX),
-                         bool hasClip = false) {
-            if (!elem || !elem->IsVisible()) return;
+        void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt, const PaintTraversal& parentState) {
+            PaintTraversal state;
+            if (!ResolvePaintTraversal(elem, parentState, state)) return;
 
-            if (hasClip) {
-                Rect er = elem->GetArrangedRect();
-                if (er.x >= clip.right || er.x + er.width <= clip.left ||
-                    er.y >= clip.bottom || er.y + er.height <= clip.top)
-                    return;   // 完全在裁剪区外，跳过整棵子树
-            }
-
-            // 应用裁剪（如果有）
+            // 应用本元素裁剪（D2D 会随当前变换应用它；累计状态中用同一变换得到根坐标 clip）。
             bool clipPushed = false;
-            D2D1_RECT_F effClip = clip;
-            bool effHasClip = hasClip;
             if (auto c = elem->GetClipRect()) {
                 rt->PushAxisAlignedClip(*c, D2D1_ANTIALIAS_MODE_ALIASED);
                 clipPushed = true;
-                if (effHasClip) {
-                    effClip = D2D1::RectF(max(effClip.left, c->left), max(effClip.top, c->top),
-                        min(effClip.right, c->right), min(effClip.bottom, c->bottom));
-                }
-                else {
-                    effClip = *c;
-                    effHasClip = true;
-                }
             }
 
             // 判断是否使用缓存
@@ -3224,6 +3279,7 @@ namespace ZufyUI {
                 PaintStyleOverrides(elem, rt, StylePaintLayer::Content);
                 // 从待重绘集合中移除
                 pendingRepaint_.erase(elem);
+                deferredRepaints_.erase(elem);
             }
 
             // 递归处理子元素
@@ -3233,16 +3289,18 @@ namespace ZufyUI {
                 if (!child->ParticipatesInLayout()) continue;
                 D2D1::Matrix3x2F childTransform = elem->GetChildRenderTransform(child);
                 bool hasTransform = !childTransform.IsIdentity();
+                PaintTraversal childState = state;
+                childState.transform = state.transform * childTransform;
 
                 if (hasTransform) {
                     D2D1::Matrix3x2F oldTransform;
                     rt->GetTransform(&oldTransform);
                     rt->SetTransform(oldTransform * childTransform);
-                    ComposeImpl(child, rt, effClip, effHasClip);
+                    ComposeImpl(child, rt, childState);
                     rt->SetTransform(oldTransform);
                 }
                 else {
-                    ComposeImpl(child, rt, effClip, effHasClip);
+                    ComposeImpl(child, rt, childState);
                 }
             }
 
@@ -3474,12 +3532,13 @@ namespace ZufyUI {
 
         // 预通道：把"脏的"元素缓存画进各自的 ID2D1Bitmap1（用独立 cacheContext_ 的 BeginDraw/EndDraw）。
         // **必须在主帧 renderTarget_->BeginDraw() 之前**完成 —— ID2D1Bitmap1 当 target 时不能在主帧内嵌套绘制。
-        void DrawDirtyCaches(UIElement* elem) {
-            if (!elem || !elem->IsVisible()) return;
+        void DrawDirtyCaches(UIElement* elem, const PaintTraversal& parentState = PaintTraversal{}) {
+            PaintTraversal state;
+            if (!ResolvePaintTraversal(elem, parentState, state)) return;
             if (elem->UseCache()) {
                 EnsureCache(elem);
                 if (elem->cacheBitmap_ && cacheContext_ &&
-                    (pendingRepaint_.count(elem) || !elem->cacheValid_)) {
+                    (pendingRepaint_.count(elem) || deferredRepaints_.count(elem) || !elem->cacheValid_)) {
                     cacheContext_->SetTarget(elem->cacheBitmap_.Get());
                     cacheContext_->BeginDraw();
                     cacheContext_->Clear(D2D1::ColorF(0, 0, 0, 0));
@@ -3503,12 +3562,15 @@ namespace ZufyUI {
                     if (SUCCEEDED(hrCache)) {
                         elem->cacheValid_ = true;
                         pendingRepaint_.erase(elem);
+                        deferredRepaints_.erase(elem);
                     }
                 }
             }
             for (auto* child : elem->GetChildren()) {
                 if (!child->ParticipatesInLayout()) continue;   // 不参与布局的由 before/after 通道单独处理
-                DrawDirtyCaches(child);
+                PaintTraversal childState = state;
+                childState.transform = state.transform * elem->GetChildRenderTransform(child);
+                DrawDirtyCaches(child, childState);
             }
         }
 
@@ -3569,6 +3631,7 @@ namespace ZufyUI {
             clearRecursive(customTitleBar_.get());
             clearRecursive(menuBar_.get());
             clearRecursive(statusBar_.get());
+            deferredRepaints_.clear();
         }
 
         void CollectVisibleCachedElements(UIElement* elem, std::unordered_set<UIElement*>& set) {
@@ -3641,7 +3704,13 @@ namespace ZufyUI {
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
             }
-            pendingRepaint_.clear();
+            // 正式合成不会访问离屏/不可见元素。把本帧未消费的脏标记转入延迟队列：
+            //   - 不算作当前帧活动工作，不会让静态窗口永久续帧；
+            //   - 不丢失 pending，元素滚回/重新可见时 DrawDirtyCaches 会在同一帧先重建缓存再 blit。
+            if (!pendingRepaint_.empty()) {
+                deferredRepaints_.insert(pendingRepaint_.begin(), pendingRepaint_.end());
+                pendingRepaint_.clear();
+            }
             if (_dbg) {
                 debugStats_.cacheMs = cacheMs;
                 debugStats_.composeMs = composeMs;
@@ -5041,6 +5110,7 @@ namespace ZufyUI {
         static inline std::atomic<int> s_defaultFrameRateLimit{ 0 }; // A3：进程默认帧率上限（0=不限）
         std::atomic<bool> uiAnimating_{ false };      // UI 线程发布：本帧是否有活跃动画（供计时器与 present 续帧协调）
         std::unordered_set<UIElement*> pendingRepaint_;
+        std::unordered_set<UIElement*> deferredRepaints_;   // 离屏/不可见元素的未消费重绘，不驱动续帧
         bool layoutInvalidated_;
         // 用于记录上一帧活跃动画元素
         std::unordered_set<UIElement*> lastActiveAnimElements_;
