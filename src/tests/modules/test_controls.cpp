@@ -565,6 +565,10 @@ static void test_frame_rate_limit_pacing() {
     int heartbeatTicks = 0;
     heartbeat->Tick.connect([&] { ++heartbeatTicks; });
     w.Show();
+    // The runner executes modules in parallel. Keep this timing probe above other test
+    // windows; DWM throttles occluded flip-model windows and would masquerade as UI pacing.
+    SetWindowPos(w.GetHwnd(), HWND_TOPMOST, 0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     w.RenderNowSync();
     PumpFor(180);
 
@@ -596,7 +600,7 @@ static void test_frame_rate_limit_pacing() {
     const int heartbeatBeforeUnlimited = heartbeatTicks;
     const double unlimitedRate = measureRate(650);
     std::printf(" unlimited=%.2f", unlimitedRate);
-    CHECK(unlimitedRate >= 14.0);   // occluded DWM windows may cap near 25 FPS
+    CHECK(unlimitedRate >= 14.0);   // topmost isolation still tolerates slow CI machines
     CHECK(heartbeatTicks > heartbeatBeforeUnlimited + 4);
 
     // Use 10 FPS as the low-rate reference for runtime reset. A 30 FPS limit

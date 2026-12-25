@@ -128,14 +128,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // also switch to Mica
 - **Header-only / zero third-party dependencies**: just include the `.h` files — no library `.cpp` to build, no Qt / MFC / third-party dependency; all system libraries are linked via in-library `#pragma comment(lib, ...)` (complete list under Requirements).
 - **Direct2D 1.1 + DirectWrite + DirectComposition**: DXGI flip-model composition; the main window uses `WS_EX_NOREDIRECTIONBITMAP`; geometry, text and images are drawn on the GPU.
 - **Selectable render driver**: `Auto` (hardware first, fall back to WARP) / `Hardware` / `WARP`, chosen before device creation. WARP reduces application-side driver memory, but DWM/Compositor may still use the GPU.
-- **Backdrops**: none / **Acrylic** (several presets, with adjustable blur/saturation/brightness/noise) / **Mica**, with optional `tint`; window corners follow the system (DWM rounding on Windows 11, square on Windows 10), with no public corner API.
-- **Per-element offscreen caching**: on by default, can be disabled per element; bleed keeps shadows/borders from being clipped; `ReleaseDeviceResourcesRecursive()` releases a whole subtree; automatic recovery after device loss.
+- **Backdrops**: none / **Acrylic** (several presets, with adjustable blur/saturation/brightness/noise) / **Mica**, with optional `tint`; multiple Mica windows in one process share a single baked wallpaper composition surface; window corners follow the system.
+- **Per-element offscreen caching**: viewport/transform culling prevents GPU bitmaps for never-visible elements; offscreen dirty marks are deferred and rebuilt on the first visible frame. Bleed preserves shadows/borders, and caches rebuild after device loss.
 - **High DPI**: Per-Monitor V2, `WM_DPICHANGED`, DIP coordinates, `Snap()` to physical pixels; cursor/hover/IME candidate geometry use the same scale.
 - **Frame-rate limit**: per-window `SetFrameRateLimit` plus a global default.
+- **Clip-aware animation**: perpetual controls outside the viewport neither advance nor drive window frames; `SetAnimationsPaused()` pauses/resumes UI animation; ProgressRing reuses cached geometry.
 
 - **Nonblocking Present / high-refresh pacing**: `SetNonBlockingPresent` + `SetDisplayFramePacing`; off by default, on for menus by default.
 - **Private fonts**: `FontManager::SetAppFontCollection` installs a DirectWrite collection before any format/layout is created.
-- **Built-in diagnostics**: frame stats, repaint / layout / cache / draw TopN, unified `detail::Log`, `UIZSignals::Error`.
+- **Built-in diagnostics**: FrameStats separates advance/cache/compose/present/total frame time; Debugger separately samples App GPU, DWM GPU, System GPU, Working Set, Private and GPU Dedicated/Shared memory.
 
 ### Layout
 
@@ -308,9 +309,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.1** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics.
 - **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.
 - **2.2.0**: refactor-only modularization release. Splits the 11k/15k/7k-line aggregate implementations into 43 responsibility headers plus one Window continuation, arranged in six one-way layers; adds CMake module targets and smokes, a five-TU cross-module link test, optional MSVC C++20 named modules with incremental caching, dependency checks, compile benchmarks and engineering docs. Aggregate headers, API signatures, default Fluent appearance and runtime behavior are unchanged.
@@ -512,7 +514,17 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.1** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.2** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-25 — Cache, animation, backdrop resource and diagnostics stability patch (v2.3.2)
+- **Viewport-aware offscreen caching**: the cache pre-pass and final composition share `PaintTraversal` (accumulated clips and child transforms); fully offscreen elements no longer allocate per-element GPU bitmaps. Unconsumed dirty marks enter a deferred queue without driving empty frames and rebuild on the first visible frame; shadow bleed, transformed entry and offscreen recolouring have real allocation/repaint assertions.
+- **Clip-aware animation**: `UIElement::TickAnimation()` / `IsAnimationTickEligible()` unify container forwarding; subtrees culled by an ancestor or scrolled out of view neither advance nor enter the active set, and resume with one clamped frame step when visible again. `Window::SetAnimationsPaused()` pauses all window animation while retaining input and static repaints.
+- **Perpetual controls and hidden pages**: `ProgressRing` reuses immutable D2D geometry in radius + 1° sweep buckets with rotation; `Skeleton` bypasses static Label bitmap caching and draws directly; empty TreeView indicator state resets instead of staying falsely active; PageHost uses a window deadline to release hidden-page resources exactly when the grace period expires.
+- **FrameStats and performance diagnostics**: FrameStats reports `frameIntervalMs / advanceMs / cacheMs / composeMs / presentMs / frameMs`, with compatibility `renderMs = cacheMs + composeMs` excluding blocking Present; `visibleCount` resets each frame. Debugger samples App GPU, DWM GPU, System GPU, Working Set, Private, GPU Dedicated and GPU Shared separately.
+- **Process-level Mica reuse**: Mica windows in the same process share one baked wallpaper swap chain/composition surface; each window keeps only its SpriteVisual and offset. Wallpaper timestamp/size, virtual-screen bounds or Mica parameter changes rebuild once. Acrylic keeps the shared system-noise brush and per-window HostBackdrop chains.
+- **UIA STA contract**: `Window::Create` explicitly rejects MTA threads before creating an HWND. Cross-process STA/MTA client coverage exercises Invoke, Toggle, Value, RangeValue, SetFocus, concurrent UI mutation and nested message-loop reentry; observed provider calls return on the STA UI thread. Fixed Slider / ScrollBar RangeValue being incorrectly read-only.
+- **Demo resource baseline**: all 30 page slots retain stable indices, only the home page is prebuilt, and other original builders run on first visit; the status bar reports element/cacheable/perpetual counts and `--verify-lazy-pages` validates the catalog. View menu adds “Pause demo animations”.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,921 assertions with 0 failures** across 10 modules (67,684 total across four configurations); `test_controls` runs 507, `test_style_safety` 8,368 and `test_uia_threading` 28. Demo `--verify-lazy-pages` passed 30/30 pages (only the 96-element home page is prebuilt; all pages total 1,985 elements). CMake Core/Data/All smokes, multi-TU x64 Release/Debug plus x86 Release, and x64 Release C++20 named modules passed. The x64 Release build benchmark recorded 608 ms warm test-cache preparation, 7.82 s PCH-backed single-module compile, 9.32 s clean Core probe and 14.84 s aggregate Widgets probe (37.2% lower focused-include time).
 
 ### 2026-12-20 — StyleProvider cache correctness, unified frame pacing and complete menu sizing (v2.3.1)
 - **StyleProvider cache correctness and LRU**: `StyleCacheKey` now includes `stateProgress`, `backdrop` and `dpi`; continuous animation progress bypasses the generic cache while settled states remain cached. Capacity overflow evicts one LRU entry instead of clearing the whole map; added `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`.
@@ -805,7 +817,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.1`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.2`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1257,7 +1269,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.1**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.2**.
 
 ---
 
@@ -1826,6 +1838,7 @@ virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(f
 virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
+void TickAnimation(float dt);  bool IsAnimationTickEligible() const;
 virtual bool OnMouseWheel(float dx, float dy);
 virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // defaults to old virtual
 virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
@@ -1836,15 +1849,17 @@ ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
 - The window prefers `OnMouseWheelAt`, passing the current DIP position; its default implementation forwards to the legacy `OnMouseWheel`. Scroll containers use it to force the bar's axis and return false at the limit so the wheel bubbles.
+- Containers forwarding animation to children must call `TickAnimation(dt)`. The window excludes subtrees clipped by an ancestor or scrolled outside the viewport from both ticking and the active set for that frame. Without a window frame context it is equivalent to `UpdateAnimation(dt)`.
 
 ###block_red_start
 **Pitfall**
 
 - animated controls must make `HasActiveAnimation()` correct, or the frame loop stops and the animation freezes.
+- when aggregating children in `HasActiveAnimation()`, check `IsAnimationTickEligible()`; do not let an offscreen child's active state keep a parent container alive.
 - a multi-line editor must return true from `AcceptsTab()` to consume Tab for indent; otherwise Tab moves focus.
 ###block_red_end
 
-- **`Version`**: `AcceptsTab()` = `v1.18.0`.
+- **`Version`**: `AcceptsTab()` = `v1.18.0`; `TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`.
 
 ---
 
@@ -2175,6 +2190,7 @@ std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
 void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
+void SetAnimationsPaused(bool);     bool AreAnimationsPaused() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
@@ -2182,11 +2198,13 @@ PresentationState GetPresentationState() const;  float GetPresentationProgress()
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
 - `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; `SetFrameRateLimit` independently constrains default blocking and non-blocking Present and supports runtime changes back to 0 or to a new limit. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
+- `SetAnimationsPaused(true)` preserves every animation's current phase, stops frame continuation and clears the active set; input and static repaints still work. On resume, the first frame consumes the normal clamped step without catching up wall-clock time.
 
 ###block_red_start
 **Pitfall**
 
 - `Create` does **not** auto-`Show` (since v1.8.0). `RunModal` disables the owner (`EnableWindow(FALSE)`) and deliberately does **not** use `IsDialogMessage`.
+- `Create` requires the current UI thread to be an STA. If it was already initialized as MTA, creation fails with an error before any HWND is created. Layout, drawing, input, OLE and the UIA provider share this STA contract.
 ###block_red_end
 
 ---
@@ -2311,11 +2329,13 @@ void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
 void SetResizable(bool);   void SetTitle(const std::wstring&);
 void SetIcon(HICON big, HICON small);   void SetAppIcon(HICON big, HICON small);
 void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileResizing() const;
+struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheStats();
 ```
 - `SetIcon` sets this window's native icon and syncs the current custom title bar; `SetAppIcon` additionally updates the window-class icon for the taskbar/native frame. Both require `Create` first.
 - Backdrop is **hand-rolled** (Acrylic = host backdrop + effect chain; Mica = cached wallpaper layer). Change params via `SetBackgroundParams` or `UIZSignals::ReloadAcrylic`.
+- Mica uses process-level sharing: windows with the same wallpaper path/timestamp/size, virtual-screen bounds and Mica parameters share one baked surface, while each window retains only its SpriteVisual and offset. `GetBackdropCacheStats()` reports build/reuse/invalidation counts for diagnostics.
 - Window corners are no longer a public API: Windows 10 keeps square corners to preserve DWM border/shadow, Windows 11 follows system rounding. Call Win32 DWM APIs yourself if you need custom corners, and handle Win10/Snap border/shadow risks yourself.
-- **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`.
+- **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`; process-level Mica cache statistics `v2.3.2`.
 
 ---
 
@@ -4858,10 +4878,10 @@ WindowApp ZApp();
 ###block_orange_start
 **Warning**
 
-- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
+- A Window can only be created on an STA UI thread. `ProviderOptions_UseComThreading` makes external STA/MTA calls marshal through COM back to that STA. Nested message-loop reentry also stays on the same UI thread; do not make the provider depend on arbitrary RPC threads accessing UIElement directly.
 ###block_orange_end
 
-- The provider comes from `ZufyUIWindowTool.h`; element APIs are in the "Element base" chapter.
+- The UI Automation provider is implemented in core `core/WindowAccessibility.inl`; element APIs are in the "Element base" chapter.
 - Window APIs: `SetAccessibilityEnabled(bool)` (on by default), `FocusElement`, `GetFocused/Hovered/PressedElement`.
 
 ###block_red_start
@@ -4869,6 +4889,26 @@ WindowApp ZApp();
 
 - the library stores no history and does no file I/O; the provider reflects only the current frame. `WM_GETOBJECT` is handled only when enabled.
 ###block_red_end
+
+---
+
+# FrameStats performance snapshot (v2.3.2)
+
+```cpp
+const detail::FrameStats& DebugStats() const;
+std::wstring detail::DumpFrameStats(Window*);
+
+struct detail::FrameStats {
+    unsigned long long frame;
+    double deltaTimeMs, frameIntervalMs, advanceMs;
+    double renderMs, cacheMs, composeMs, presentMs, frameMs;
+    int elementCount, visibleCount, pendingRepaint, activeAnims;
+};
+```
+- `deltaTimeMs` is the clamped animation step; `frameIntervalMs` is the unclamped wall-clock interval between `AdvanceFrame` calls.
+- `advanceMs` covers layout/animation/collection, `cacheMs` the cache pre-pass, `composeMs` the swap-chain target `BeginDraw → EndDraw`, `presentMs` includes blocking waits, and `frameMs` is the full `RenderFrame` wall time.
+- Compatibility field `renderMs = cacheMs + composeMs` and no longer includes Present wait. All counts are current-frame snapshots; `visibleCount` is never accumulated across frames.
+- `DumpFrameStats()` prints `interval / dt / advance / render / cache / compose / present / frameWall` plus element counts.
 
 ---
 
@@ -4969,7 +5009,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.1`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.2`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

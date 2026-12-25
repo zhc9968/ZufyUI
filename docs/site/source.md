@@ -128,14 +128,15 @@ win.SetBackdrop(Backdrop::Mica, 0x00000000);   // 顺带换成云母
 - **纯头文件 / 零第三方依赖**：包含 `.h` 即可使用，不需要编译库 `.cpp`，不依赖 Qt / MFC / 任何第三方库；所有系统库由库内 `#pragma comment(lib, ...)` 自动链接（完整清单见「环境要求」）。
 - **Direct2D 1.1 + DirectWrite + DirectComposition**：DXGI flip model 合成，主窗口使用 `WS_EX_NOREDIRECTIONBITMAP`；几何、文本、图片统一在 GPU 上绘制。
 - **渲染驱动可选**：`Auto`（硬件优先，失败回退 WARP）/ `Hardware` / `WARP`；必须在创建设备前选择。WARP 降低应用侧驱动内存，但 DWM/Compositor 仍可能使用 GPU。
-- **背景层**：无 / **亚克力 Acrylic**（多种预设，可调模糊/饱和度/亮度/噪声）/ **云母 Mica**，可叠加 `tint`；窗口圆角跟随系统（Win11 DWM 圆角、Win10 直角），不再提供公开圆角 API。
-- **元素级离屏缓存**：默认开启、可逐个关闭；带出血（bleed）避免裁掉阴影/边框；`ReleaseDeviceResourcesRecursive()` 整树释放；设备丢失后自动重建。
+- **背景层**：无 / **亚克力 Acrylic**（多种预设，可调模糊/饱和度/亮度/噪声）/ **云母 Mica**，可叠加 `tint`；同一进程的多个 Mica 窗口共享一份烘焙壁纸合成表面；窗口圆角跟随系统（Win11 DWM 圆角、Win10 直角）。
+- **元素级离屏缓存**：受累计裁剪/变换约束，从不进入视口的元素不会创建 GPU 位图；离屏脏标记延迟到重新可见时同帧重建。带出血（bleed）保留阴影/边框，设备丢失后自动重建。
 - **高 DPI**：Per-Monitor V2、`WM_DPICHANGED`、全 DIP 坐标、`Snap()` 吸附物理像素；光标/悬停/IME 候选框同口径。
 - **帧率上限**：窗口级 `SetFrameRateLimit` + 全局默认值。
+- **裁剪感知动画**：视口外永动元素不推进也不驱动整窗续帧；`SetAnimationsPaused()` 可暂停/恢复窗口动画；ProgressRing 复用几何缓存。
 
 - **非阻塞 Present / 高刷新帧节拍**：`SetNonBlockingPresent` + `SetDisplayFramePacing`；默认关，菜单默认开。
 - **私有字体**：`FontManager::SetAppFontCollection` 安装 DirectWrite 字体集合（须在任何 format/layout 之前）。
-- **内建诊断**：帧统计、repaint / layout / cache / draw TopN、统一日志 `detail::Log`、`UIZSignals::Error`。
+- **内建诊断**：FrameStats 分项记录 advance/cache/compose/present/整帧耗时；Debugger 分开采样 App GPU、DWM GPU、System GPU、Working Set、Private 与 GPU Dedicated/Shared。
 
 ### 布局
 
@@ -308,9 +309,10 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 版本历史
 
-> 当前版本：**2.3.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径。
 - **2.3.1**：修正 StyleProvider 缓存键与有界 LRU、统一阻塞/非阻塞及运行时切帧率上限，修复菜单栏和弹出菜单宽度计算，未限宽菜单完整显示文字。
 - **2.3.0**：数据控件用户可编辑化与 ListView 任意内容。ListView/TableView/DataGrid/TreeView 统一 Flyout 编辑（可自定义内容和 Flyout 参数）；ListView 支持任意 `UIElement` 行内容、按钮模式、懒加载 provider 和交互命中；同时修复同步关闭 Flyout 的嵌套悬停 UAF，并入渲染线程收口、消息循环错误处理、跨线程异常边界与 named-module 链接修复。
 - **2.2.0**：纯重构的模块化版本。把 11k/15k/7k 行的三个聚合实现拆成 43 个职责模块头 + 1 个 Window 续篇，按六层单向依赖收口；新增 CMake 模块目标与 smoke、5-TU 跨模块链接验收、可选 MSVC C++20 named modules（带增量缓存）、依赖图门禁、编译基准与工程文档；公共聚合头、API 签名、默认 Fluent 外观和运行行为均不变。
@@ -511,7 +513,17 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-25 — 缓存/动画/背景资源与诊断稳定性补丁（v2.3.2）
+- **视口感知的离屏缓存**：缓存预通道与正式合成共用 `PaintTraversal`（累计裁剪与子元素变换）；完全离屏元素不再分配逐元素 GPU 位图。未消费脏标记转入延迟队列，不驱动空帧，滚回/重新可见时同帧重建；阴影 bleed、变换入屏与离屏改色均有真实分配/重绘断言。
+- **裁剪感知动画**：`UIElement::TickAnimation()` / `IsAnimationTickEligible()` 统一容器转发；被祖先裁剪或滚出视口的动画子树不推进、不计入活跃集，重新进入时只恢复一个钳制帧步长。新增 `Window::SetAnimationsPaused()` 暂停整个窗口动画且不丢失交互/静态绘制。
+- **永动控件与隐藏页成本**：`ProgressRing` 按半径与 1° sweep 桶复用不可变 D2D 几何并旋转摆放；`Skeleton` 关闭静态 Label 位图缓存改走直绘；空 TreeView 指示器重置后不再假活跃；PageHost 通过窗口 deadline 在隐藏 grace 到期时主动释放资源。
+- **FrameStats 与性能诊断**：FrameStats 分项记录 `frameIntervalMs / advanceMs / cacheMs / composeMs / presentMs / frameMs`，兼容 `renderMs = cacheMs + composeMs` 且不含阻塞 Present；每帧重置 `visibleCount`。Debugger 分开采样 App GPU、DWM GPU、System GPU、Working Set、Private、GPU Dedicated/Shared。
+- **进程级 Mica 共享**：同进程多个 Mica 窗口共享一份烘焙壁纸交换链/合成表面，每窗口只保留 SpriteVisual 与偏移；壁纸文件时间戳/大小、虚拟屏范围或 Mica 参数变化时只重建一次。Acrylic 仍使用共享系统噪点 brush 与各窗口独立的 HostBackdrop 效果链。
+- **UIA STA 契约**：`Window::Create` 在创建 HWND 前明确拒绝 MTA 线程；跨进程 STA/MTA 客户端回归覆盖 Invoke、Toggle、Value、RangeValue、SetFocus、并发 UI 修改与嵌套消息循环重入，实测 provider 回调回到 STA UI 线程。修正 Slider / ScrollBar 的 RangeValue 只读错误。
+- **Demo 资源基线**：30 个页面槽位保持稳定索引，仅首页启动预构造，其余页面首次访问时运行原 builder；状态栏显示元素/可缓存/永动叶子计数；新增 `--verify-lazy-pages` 验收入口。视图菜单新增“暂停演示动画”。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,921 项自测 / 0 失败**（四配置合计 67,684 项）；其中 `test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 28。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 608 ms、共享 PCH 单模块 7.82 s、干净 Core 9.32 s、聚合 Widgets 14.84 s（聚焦包含耗时降低 37.2%）。
 
 ### 2026-12-20 — StyleProvider 缓存正确性、统一帧率节拍与菜单完整量宽（v2.3.1）
 - **StyleProvider 缓存正确性与 LRU**：`StyleCacheKey` 现在包含 `stateProgress`、`backdrop` 与 `dpi`；连续动画进度不进入通用缓存，静止态仍命中。达到容量后由整表清空改为逐项 LRU 淘汰，并新增 `Window::SetStyleCacheCapacity / GetStyleCacheCapacity / GetStyleCacheSize`。
@@ -804,7 +816,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.1`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.2`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1257,7 +1269,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.1**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.2**。
 
 ---
 
@@ -1828,6 +1840,7 @@ virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(f
 virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
+void TickAnimation(float dt);  bool IsAnimationTickEligible() const;
 virtual bool OnMouseWheel(float dx, float dy);
 virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // 默认转发旧接口
 virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
@@ -1838,15 +1851,17 @@ ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
 - 窗口优先调用 `OnMouseWheelAt` 并传入当前 DIP 坐标；默认实现转发给旧的 `OnMouseWheel`。滚动容器据此保证“指针在滚动条上时强制滚动该轴，到极限后返回 false 冒泡”。
+- 容器向子元素转发动画时必须调用 `TickAnimation(dt)`；窗口会在本帧把被祖先裁剪/滚出视口的子树排除推进与活跃集合。无窗口帧上下文时它等价于直接调用 `UpdateAnimation(dt)`。
 
 ###block_red_start
 **易错**
 
 - 有动画的控件必须让 `HasActiveAnimation()` 正确返回，否则帧循环停了动画就不走。
+- `HasActiveAnimation()` 聚合子元素时需检查 `IsAnimationTickEligible()`；不要用离屏子项的活跃状态反推父容器仍应续帧。
 - 多行编辑器要让 `AcceptsTab()` 返回 true 才会吞掉 Tab 做缩进，否则 Tab 切焦点。
 ###block_red_end
 
-- **`版本`**：`AcceptsTab()` = `v1.18.0`（配合 `TextEdit`）。
+- **`版本`**：`AcceptsTab()` = `v1.18.0`（配合 `TextEdit`）；`TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`。
 
 ---
 
@@ -2178,6 +2193,7 @@ std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
 void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
+void SetAnimationsPaused(bool);     bool AreAnimationsPaused() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
@@ -2185,11 +2201,13 @@ PresentationState GetPresentationState() const;  float GetPresentationProgress()
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
 - `SetNonBlockingPresent` / `SetDisplayFramePacing` 默认关，菜单默认开；`SetFrameRateLimit` 独立约束默认阻塞与非阻塞 Present，并支持运行时切回 0 或重新限速。`GetDisplayRefreshHz()` 返回当前显示器刷新率（未知时为 60）。
+- `SetAnimationsPaused(true)` 保持所有动画当前相位、停止续帧并清空活跃集合；交互和静态重绘仍可进行。恢复后首帧按正常钳制步长继续，不追赶暂停期间的墙钟。
 
 ###block_red_start
 **易错**
 
 - `Create` **不自动 `Show`**（v1.8.0 起）。`RunModal` 用 `EnableWindow(FALSE)` 禁用 owner、**不使用** `IsDialogMessage`。
+- `Create` 要求当前 UI 线程为 STA；若线程已被初始化为 MTA，会在创建 HWND 前失败并记录错误。布局、绘制、输入、OLE 和 UIA provider 共享这一 STA 契约。
 ###block_red_end
 
 ---
@@ -2314,12 +2332,14 @@ void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
 void SetResizable(bool);   void SetTitle(const std::wstring&);
 void SetIcon(HICON big, HICON small);   void SetAppIcon(HICON big, HICON small);
 void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileResizing() const;
+struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheStats();
 ```
 - `SetIcon` 设置本窗口原生图标并同步当前自定义标题栏；`SetAppIcon` 额外更新窗口类图标，供任务栏/原生标题栏使用。两者都只在 `Create` 之后有效。
 - 背景是**自绘**：Acrylic = 宿主背景 + 自带效果链；Mica = 缓存壁纸层。改参数用 `SetBackgroundParams` 或 `UIZSignals::ReloadAcrylic`。
+- Mica 使用进程级共享：同壁纸路径/时间戳/大小、虚拟屏范围和 Mica 参数相同的窗口共用一份烘焙表面，各窗口只保留 SpriteVisual 与偏移。`GetBackdropCacheStats()` 返回构建、复用、失效计数供诊断。
 - 窗口圆角不再提供公开 API：Win10 保持系统直角以保留 DWM 边框/阴影，Win11 跟随系统圆角。需要自定义圆角时请自行调用 Win32 DWM API，并自行处理 Win10/Snap 的边框阴影风险。
 - `DefaultBackdropColor` 默认纯白（v1.17.0）。`SetContentOpacity` 需合成后端就绪。
-- **`版本`**：四层参数 `v1.8.1`；`SetContentOpacity` `v1.9.6`。
+- **`版本`**：四层参数 `v1.8.1`；`SetContentOpacity` `v1.9.6`；进程级 Mica 缓存统计 `v2.3.2`。
 
 ---
 
@@ -4855,10 +4875,10 @@ WindowApp ZApp();
 ###block_orange_start
 **警告**
 
-- UIA 回调可来自 COM/RPC 线程；provider/context/元素缓存必须锁保护，窗口释放前 detach。
+- Window 只能在 STA UI 线程创建；`ProviderOptions_UseComThreading` 使外部 STA/MTA 客户端调用经 COM 封送回该 STA。嵌套消息循环重入仍发生在同一 UI 线程，不得把 provider 改成依赖任意 RPC 线程直接访问 UIElement。
 ###block_orange_end
 
-- 由 `ZufyUIWindowTool.h` 提供 UI Automation 提供程序；元素侧 API 见「元素基类」。
+- UI Automation 提供程序实现在核心 `core/WindowAccessibility.inl`；元素侧 API 见「元素基类」。
 - 窗口侧：`SetAccessibilityEnabled(bool)`（默认开）、`FocusElement`、`GetFocused/Hovered/PressedElement`。
 
 ###block_red_start
@@ -4866,6 +4886,26 @@ WindowApp ZApp();
 
 - 库**不存历史、不读写文件**，提供程序只反映当前帧。`WM_GETOBJECT` 仅在开启时处理。
 ###block_red_end
+
+---
+
+# FrameStats 性能快照（v2.3.2）
+
+```cpp
+const detail::FrameStats& DebugStats() const;
+std::wstring detail::DumpFrameStats(Window*);
+
+struct detail::FrameStats {
+    unsigned long long frame;
+    double deltaTimeMs, frameIntervalMs, advanceMs;
+    double renderMs, cacheMs, composeMs, presentMs, frameMs;
+    int elementCount, visibleCount, pendingRepaint, activeAnims;
+};
+```
+- `deltaTimeMs` 是钳制后的动画步长；`frameIntervalMs` 是相邻 `AdvanceFrame` 的未钳制墙钟间隔。
+- `advanceMs` 为布局/动画/收集，`cacheMs` 为缓存预通道，`composeMs` 为交换链目标 `BeginDraw → EndDraw`，`presentMs` 包含阻塞等待，`frameMs` 为整次 `RenderFrame` 墙钟。
+- 兼容字段 `renderMs = cacheMs + composeMs`，不再包含 Present 等待；所有计数都是当前帧快照，`visibleCount` 不跨帧累计。
+- `DumpFrameStats()` 输出 `interval / dt / advance / render / cache / compose / present / frameWall` 与元素计数。
 
 ---
 
@@ -4967,7 +5007,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.1`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.2`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。

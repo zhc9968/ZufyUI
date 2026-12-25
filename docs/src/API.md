@@ -515,6 +515,7 @@ virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(f
 virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
+void TickAnimation(float dt);  bool IsAnimationTickEligible() const;
 virtual bool OnMouseWheel(float dx, float dy);
 virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // 默认转发旧接口
 virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
@@ -525,15 +526,17 @@ ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
 - 窗口优先调用 `OnMouseWheelAt` 并传入当前 DIP 坐标；默认实现转发给旧的 `OnMouseWheel`。滚动容器据此保证“指针在滚动条上时强制滚动该轴，到极限后返回 false 冒泡”。
+- 容器向子元素转发动画时必须调用 `TickAnimation(dt)`；窗口会在本帧把被祖先裁剪/滚出视口的子树排除推进与活跃集合。无窗口帧上下文时它等价于直接调用 `UpdateAnimation(dt)`。
 
 ###block_red_start
 **易错**
 
 - 有动画的控件必须让 `HasActiveAnimation()` 正确返回，否则帧循环停了动画就不走。
+- `HasActiveAnimation()` 聚合子元素时需检查 `IsAnimationTickEligible()`；不要用离屏子项的活跃状态反推父容器仍应续帧。
 - 多行编辑器要让 `AcceptsTab()` 返回 true 才会吞掉 Tab 做缩进，否则 Tab 切焦点。
 ###block_red_end
 
-- **`版本`**：`AcceptsTab()` = `v1.18.0`（配合 `TextEdit`）。
+- **`版本`**：`AcceptsTab()` = `v1.18.0`（配合 `TextEdit`）；`TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`。
 
 ###chapter: 无障碍（UIA）— v1.17.0
 
@@ -844,6 +847,7 @@ std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
 void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
+void SetAnimationsPaused(bool);     bool AreAnimationsPaused() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
@@ -851,11 +855,13 @@ PresentationState GetPresentationState() const;  float GetPresentationProgress()
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
 - `SetNonBlockingPresent` / `SetDisplayFramePacing` 默认关，菜单默认开；`SetFrameRateLimit` 独立约束默认阻塞与非阻塞 Present，并支持运行时切回 0 或重新限速。`GetDisplayRefreshHz()` 返回当前显示器刷新率（未知时为 60）。
+- `SetAnimationsPaused(true)` 保持所有动画当前相位、停止续帧并清空活跃集合；交互和静态重绘仍可进行。恢复后首帧按正常钳制步长继续，不追赶暂停期间的墙钟。
 
 ###block_red_start
 **易错**
 
 - `Create` **不自动 `Show`**（v1.8.0 起）。`RunModal` 用 `EnableWindow(FALSE)` 禁用 owner、**不使用** `IsDialogMessage`。
+- `Create` 要求当前 UI 线程为 STA；若线程已被初始化为 MTA，会在创建 HWND 前失败并记录错误。布局、绘制、输入、OLE 和 UIA provider 共享这一 STA 契约。
 ###block_red_end
 
 ###chapter: 窗口隐私与无边框全屏（v2.0.1）
@@ -969,12 +975,14 @@ void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
 void SetResizable(bool);   void SetTitle(const std::wstring&);
 void SetIcon(HICON big, HICON small);   void SetAppIcon(HICON big, HICON small);
 void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileResizing() const;
+struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheStats();
 ```
 - `SetIcon` 设置本窗口原生图标并同步当前自定义标题栏；`SetAppIcon` 额外更新窗口类图标，供任务栏/原生标题栏使用。两者都只在 `Create` 之后有效。
 - 背景是**自绘**：Acrylic = 宿主背景 + 自带效果链；Mica = 缓存壁纸层。改参数用 `SetBackgroundParams` 或 `UIZSignals::ReloadAcrylic`。
+- Mica 使用进程级共享：同壁纸路径/时间戳/大小、虚拟屏范围和 Mica 参数相同的窗口共用一份烘焙表面，各窗口只保留 SpriteVisual 与偏移。`GetBackdropCacheStats()` 返回构建、复用、失效计数供诊断。
 - 窗口圆角不再提供公开 API：Win10 保持系统直角以保留 DWM 边框/阴影，Win11 跟随系统圆角。需要自定义圆角时请自行调用 Win32 DWM API，并自行处理 Win10/Snap 的边框阴影风险。
 - `DefaultBackdropColor` 默认纯白（v1.17.0）。`SetContentOpacity` 需合成后端就绪。
-- **`版本`**：四层参数 `v1.8.1`；`SetContentOpacity` `v1.9.6`。
+- **`版本`**：四层参数 `v1.8.1`；`SetContentOpacity` `v1.9.6`；进程级 Mica 缓存统计 `v2.3.2`。
 
 ###chapter: 自定义标题栏
 
@@ -3389,10 +3397,10 @@ WindowApp ZApp();
 ###block_orange_start
 **警告**
 
-- UIA 回调可来自 COM/RPC 线程；provider/context/元素缓存必须锁保护，窗口释放前 detach。
+- Window 只能在 STA UI 线程创建；`ProviderOptions_UseComThreading` 使外部 STA/MTA 客户端调用经 COM 封送回该 STA。嵌套消息循环重入仍发生在同一 UI 线程，不得把 provider 改成依赖任意 RPC 线程直接访问 UIElement。
 ###block_orange_end
 
-- 由 `ZufyUIWindowTool.h` 提供 UI Automation 提供程序；元素侧 API 见「元素基类」。
+- UI Automation 提供程序实现在核心 `core/WindowAccessibility.inl`；元素侧 API 见「元素基类」。
 - 窗口侧：`SetAccessibilityEnabled(bool)`（默认开）、`FocusElement`、`GetFocused/Hovered/PressedElement`。
 
 ###block_red_start
@@ -3401,8 +3409,25 @@ WindowApp ZApp();
 - 库**不存历史、不读写文件**，提供程序只反映当前帧。`WM_GETOBJECT` 仅在开启时处理。
 ###block_red_end
 
-###chapter: 调试 / 自动化通道
+###chapter: FrameStats 性能快照（v2.3.2）
 
+```cpp
+const detail::FrameStats& DebugStats() const;
+std::wstring detail::DumpFrameStats(Window*);
+
+struct detail::FrameStats {
+    unsigned long long frame;
+    double deltaTimeMs, frameIntervalMs, advanceMs;
+    double renderMs, cacheMs, composeMs, presentMs, frameMs;
+    int elementCount, visibleCount, pendingRepaint, activeAnims;
+};
+```
+- `deltaTimeMs` 是钳制后的动画步长；`frameIntervalMs` 是相邻 `AdvanceFrame` 的未钳制墙钟间隔。
+- `advanceMs` 为布局/动画/收集，`cacheMs` 为缓存预通道，`composeMs` 为交换链目标 `BeginDraw → EndDraw`，`presentMs` 包含阻塞等待，`frameMs` 为整次 `RenderFrame` 墙钟。
+- 兼容字段 `renderMs = cacheMs + composeMs`，不再包含 Present 等待；所有计数都是当前帧快照，`visibleCount` 不跨帧累计。
+- `DumpFrameStats()` 输出 `interval / dt / advance / render / cache / compose / present / frameWall` 与元素计数。
+
+###chapter: 调试 / 自动化通道
 
 ###block_green_start
 **推荐**

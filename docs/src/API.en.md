@@ -512,6 +512,7 @@ virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(f
 virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
+void TickAnimation(float dt);  bool IsAnimationTickEligible() const;
 virtual bool OnMouseWheel(float dx, float dy);
 virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // defaults to old virtual
 virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
@@ -522,15 +523,17 @@ ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
 - The window prefers `OnMouseWheelAt`, passing the current DIP position; its default implementation forwards to the legacy `OnMouseWheel`. Scroll containers use it to force the bar's axis and return false at the limit so the wheel bubbles.
+- Containers forwarding animation to children must call `TickAnimation(dt)`. The window excludes subtrees clipped by an ancestor or scrolled outside the viewport from both ticking and the active set for that frame. Without a window frame context it is equivalent to `UpdateAnimation(dt)`.
 
 ###block_red_start
 **Pitfall**
 
 - animated controls must make `HasActiveAnimation()` correct, or the frame loop stops and the animation freezes.
+- when aggregating children in `HasActiveAnimation()`, check `IsAnimationTickEligible()`; do not let an offscreen child's active state keep a parent container alive.
 - a multi-line editor must return true from `AcceptsTab()` to consume Tab for indent; otherwise Tab moves focus.
 ###block_red_end
 
-- **`Version`**: `AcceptsTab()` = `v1.18.0`.
+- **`Version`**: `AcceptsTab()` = `v1.18.0`; `TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`.
 
 ###chapter: Accessibility (UIA) — v1.17.0
 
@@ -840,6 +843,7 @@ std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
 void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
 void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
 void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
+void SetAnimationsPaused(bool);     bool AreAnimationsPaused() const;
 double GetDisplayRefreshHz() const;
 enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
 void SetTransitionDurations(int enterMs, int exitMs);
@@ -847,11 +851,13 @@ PresentationState GetPresentationState() const;  float GetPresentationProgress()
 inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
 - `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; `SetFrameRateLimit` independently constrains default blocking and non-blocking Present and supports runtime changes back to 0 or to a new limit. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
+- `SetAnimationsPaused(true)` preserves every animation's current phase, stops frame continuation and clears the active set; input and static repaints still work. On resume, the first frame consumes the normal clamped step without catching up wall-clock time.
 
 ###block_red_start
 **Pitfall**
 
 - `Create` does **not** auto-`Show` (since v1.8.0). `RunModal` disables the owner (`EnableWindow(FALSE)`) and deliberately does **not** use `IsDialogMessage`.
+- `Create` requires the current UI thread to be an STA. If it was already initialized as MTA, creation fails with an error before any HWND is created. Layout, drawing, input, OLE and the UIA provider share this STA contract.
 ###block_red_end
 
 ###chapter: Window privacy and borderless fullscreen (v2.0.1)
@@ -965,11 +971,13 @@ void SetTitleBarColors(COLORREF caption, COLORREF text, COLORREF border);
 void SetResizable(bool);   void SetTitle(const std::wstring&);
 void SetIcon(HICON big, HICON small);   void SetAppIcon(HICON big, HICON small);
 void SetSuspendAnimationsWhileResizing(bool);   bool GetSuspendAnimationsWhileResizing() const;
+struct BackdropCacheStats { ... }; static BackdropCacheStats GetBackdropCacheStats();
 ```
 - `SetIcon` sets this window's native icon and syncs the current custom title bar; `SetAppIcon` additionally updates the window-class icon for the taskbar/native frame. Both require `Create` first.
 - Backdrop is **hand-rolled** (Acrylic = host backdrop + effect chain; Mica = cached wallpaper layer). Change params via `SetBackgroundParams` or `UIZSignals::ReloadAcrylic`.
+- Mica uses process-level sharing: windows with the same wallpaper path/timestamp/size, virtual-screen bounds and Mica parameters share one baked surface, while each window retains only its SpriteVisual and offset. `GetBackdropCacheStats()` reports build/reuse/invalidation counts for diagnostics.
 - Window corners are no longer a public API: Windows 10 keeps square corners to preserve DWM border/shadow, Windows 11 follows system rounding. Call Win32 DWM APIs yourself if you need custom corners, and handle Win10/Snap border/shadow risks yourself.
-- **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`.
+- **`Version`**: four-layer params `v1.8.1`; `SetContentOpacity` `v1.9.6`; process-level Mica cache statistics `v2.3.2`.
 
 ###chapter: Custom title bar
 
@@ -3392,10 +3400,10 @@ WindowApp ZApp();
 ###block_orange_start
 **Warning**
 
-- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
+- A Window can only be created on an STA UI thread. `ProviderOptions_UseComThreading` makes external STA/MTA calls marshal through COM back to that STA. Nested message-loop reentry also stays on the same UI thread; do not make the provider depend on arbitrary RPC threads accessing UIElement directly.
 ###block_orange_end
 
-- The provider comes from `ZufyUIWindowTool.h`; element APIs are in the "Element base" chapter.
+- The UI Automation provider is implemented in core `core/WindowAccessibility.inl`; element APIs are in the "Element base" chapter.
 - Window APIs: `SetAccessibilityEnabled(bool)` (on by default), `FocusElement`, `GetFocused/Hovered/PressedElement`.
 
 ###block_red_start
@@ -3403,6 +3411,24 @@ WindowApp ZApp();
 
 - the library stores no history and does no file I/O; the provider reflects only the current frame. `WM_GETOBJECT` is handled only when enabled.
 ###block_red_end
+
+###chapter: FrameStats performance snapshot (v2.3.2)
+
+```cpp
+const detail::FrameStats& DebugStats() const;
+std::wstring detail::DumpFrameStats(Window*);
+
+struct detail::FrameStats {
+    unsigned long long frame;
+    double deltaTimeMs, frameIntervalMs, advanceMs;
+    double renderMs, cacheMs, composeMs, presentMs, frameMs;
+    int elementCount, visibleCount, pendingRepaint, activeAnims;
+};
+```
+- `deltaTimeMs` is the clamped animation step; `frameIntervalMs` is the unclamped wall-clock interval between `AdvanceFrame` calls.
+- `advanceMs` covers layout/animation/collection, `cacheMs` the cache pre-pass, `composeMs` the swap-chain target `BeginDraw → EndDraw`, `presentMs` includes blocking waits, and `frameMs` is the full `RenderFrame` wall time.
+- Compatibility field `renderMs = cacheMs + composeMs` and no longer includes Present wait. All counts are current-frame snapshots; `visibleCount` is never accumulated across frames.
+- `DumpFrameStats()` prints `interval / dt / advance / render / cache / compose / present / frameWall` plus element counts.
 
 ###chapter: Debug / automation channel
 
