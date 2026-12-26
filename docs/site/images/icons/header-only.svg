@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Header-only code</title>
+  <rect x="17" y="7" width="37" height="35" rx="8" fill="#111111"/>
+  <rect x="10" y="21" width="37" height="35" rx="8" fill="#ffffff" stroke="#111111" stroke-width="4"/>
+  <path d="M22 31l-5 7 5 7M35 31l5 7-5 7" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

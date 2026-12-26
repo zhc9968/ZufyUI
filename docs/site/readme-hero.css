@@ -1,0 +1,242 @@
+/* README-only presentation. Scoped classes keep the rest of the documentation site unchanged. */
+.zf-readme-hero {
+    max-width: 980px;
+    margin: 8px auto 34px;
+    padding: 42px 48px 36px;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 12% 0%, rgba(0, 120, 214, .15), transparent 38%),
+        linear-gradient(135deg, #f9fcff 0%, #eaf5ff 56%, #f8fbff 100%);
+    box-shadow: 0 18px 48px rgba(0, 120, 214, .10);
+    text-align: center;
+}
+
+html[data-theme="dark"] .zf-readme-hero {
+    background:
+        radial-gradient(circle at 12% 0%, rgba(76, 194, 255, .18), transparent 38%),
+        linear-gradient(135deg, #102437 0%, #0c1a28 58%, #102a3e 100%);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .34);
+}
+
+.site-prose .zf-readme-hero {
+    text-align: center;
+}
+
+.site-prose .zf-readme-hero p {
+    text-align: center;
+}
+
+.site-prose .zf-readme-hero .zf-readme-name {
+    margin: 0 0 8px;
+    color: var(--theme-text);
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 750;
+    letter-spacing: -.045em;
+    line-height: 1.08;
+}
+
+.site-prose .zf-readme-hero .zf-readme-slogan {
+    margin: 0 0 13px;
+    color: var(--theme-accent);
+    font-size: clamp(1.45rem, 3vw, 2.35rem);
+    line-height: 1.28;
+}
+
+.site-prose .zf-readme-hero .zf-readme-lead {
+    max-width: 760px;
+    margin: 0 auto 16px;
+    color: var(--theme-text-secondary);
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+.zf-readme-lead strong {
+    color: var(--theme-text);
+}
+
+.zf-readme-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 16px 0;
+}
+
+.zf-readme-badges img {
+    display: block;
+    height: 22px;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.zf-readme-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin: 16px 0 24px;
+    font-size: .98rem;
+}
+
+.site-prose .zf-readme-hero .zf-readme-actions a {
+    color: var(--theme-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.site-prose .zf-readme-hero .zf-readme-actions a:hover {
+    color: var(--theme-accent-hover);
+    text-decoration: underline;
+}
+
+.zf-readme-points-wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.zf-readme-points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+}
+
+.zf-readme-points li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 17px;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 14px;
+    background: var(--site-acrylic-strong);
+    box-shadow: var(--site-shadow);
+}
+
+.zf-readme-point-icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin: 2px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] .zf-readme-point-icon {
+    filter: invert(1);
+}
+
+.zf-readme-point-copy {
+    min-width: 0;
+}
+
+.zf-readme-points strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--theme-text);
+}
+
+.zf-readme-points span {
+    color: var(--theme-text-secondary);
+    font-size: .92rem;
+    line-height: 1.55;
+}
+
+.zf-readme-claim {
+    margin: 0;
+    border-left-color: var(--theme-accent);
+    color: var(--theme-text-secondary);
+    text-align: left;
+}
+
+.site-prose .zf-readme-hero .zf-readme-claim p {
+    margin: 10px 0;
+    text-align: left;
+}
+
+.zf-readme-claim strong {
+    color: var(--theme-text);
+}
+
+.zf-feature-shot {
+    margin: 18px 0 28px;
+}
+
+.zf-feature-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 16px;
+    box-shadow: 0 14px 34px rgba(0, 60, 120, .15);
+}
+
+.zf-readme-deep-dives {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 26px 0 30px;
+}
+
+.site-prose .zf-readme-deep-dives p {
+    margin: 0;
+    text-align: left;
+}
+
+.site-prose .zf-readme-deep-dives a {
+    display: block;
+    min-height: 92px;
+    padding: 17px 18px;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 14px;
+    background:
+        linear-gradient(145deg, rgba(0, 120, 214, .09), transparent 68%),
+        var(--site-acrylic-strong);
+    box-shadow: var(--site-shadow);
+    color: var(--theme-text-secondary);
+    font-size: .9rem;
+    line-height: 1.6;
+    text-decoration: none;
+    transition: transform var(--fluent-normal) var(--fluent-ease), border-color var(--fluent-normal) var(--fluent-ease), box-shadow var(--fluent-normal) var(--fluent-ease);
+}
+
+.site-prose .zf-readme-deep-dives a:hover {
+    transform: translateY(-2px);
+    border-color: var(--theme-accent);
+    box-shadow: 0 12px 28px rgba(0, 100, 190, .16);
+    text-decoration: none;
+}
+
+.zf-readme-deep-dives strong {
+    display: inline-block;
+    margin-bottom: 4px;
+    color: var(--theme-accent);
+    font-size: 1.04rem;
+}
+
+html[data-theme="dark"] .zf-readme-deep-dives a {
+    background:
+        linear-gradient(145deg, rgba(76, 194, 255, .12), transparent 68%),
+        var(--site-acrylic-strong);
+}
+
+@media (max-width: 900px) {
+    .zf-readme-hero {
+        padding: 30px 20px 28px;
+        border-radius: 16px;
+    }
+
+    .zf-readme-points {
+        grid-template-columns: 1fr;
+    }
+
+    .zf-readme-deep-dives {
+        grid-template-columns: 1fr;
+    }
+}

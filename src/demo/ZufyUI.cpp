@@ -630,6 +630,49 @@ namespace {
         page->SetLayout(outer);
     }
 
+    inline std::shared_ptr<Card> MakeDemoActionCard(
+        const std::wstring& title,
+        const std::wstring& hint,
+        const std::vector<std::shared_ptr<Button>>& buttons,
+        int columns = 2) {
+        auto card = std::make_shared<Card>();
+        card->SetFillWidth(true);
+        card->SetHorizontalStretchWeight(1.0f);
+        card->SetPadding(12.0f);
+        auto body = std::make_shared<ColumnBox>();
+        body->SetFillWidth(true);
+        body->SetSpacing(7.0f);
+        auto heading = std::make_shared<Label>(title);
+        heading->SetFontSize(15.0f);
+        heading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        body->AddChild(heading);
+        if (!hint.empty()) {
+            auto note = std::make_shared<Label>(hint);
+            note->SetFontSize(11.0f);
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            body->AddChild(note);
+        }
+        const int cols = max(1, min(columns, 3));
+        const int count = (int)buttons.size();
+        auto grid = std::make_shared<GridLayout>();
+        grid->SetFillWidth(true);
+        grid->SetColumnCount(cols);
+        grid->SetRowCount(max(1, (count + cols - 1) / cols));
+        grid->SetSpacing(6.0f, 6.0f);
+        for (int c = 0; c < cols; ++c) grid->SetColumnStretch(c, 1.0f);
+        for (int i = 0; i < count; ++i) {
+            auto button = buttons[(size_t)i];
+            if (!button) continue;
+            button->SetAutoSizeToText(false);
+            button->SetFillWidth(true);
+            button->SetHeight(31.0f);
+            grid->AddChild(button, i / cols, i % cols, 1, 1);
+        }
+        body->AddChild(grid);
+        card->SetContent(body);
+        return card;
+    }
+
     struct DemoStatus {
         StatusBar* sb = nullptr;
         Window* win = nullptr;
@@ -2260,7 +2303,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto info = ZLbl(L"点击单元格查看信息").shared();
 
-        auto tableView = ZTable().size(600.0f, 250.0f)
+        auto tableView = ZTable().size(600.0f, 190.0f)
                                .with(&TableView::SetCheckable, true)          // 行勾选框
                                .rows(20).cols(4)
                                .header(0, L"姓名").header(1, L"年龄").header(2, L"城市").header(3, L"备注")
@@ -2322,7 +2365,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 tv->SetItem(r, 2, (r % 3 == 0) ? L"北京" : (r % 3 == 1) ? L"上海" : L"广州");
                 tv->SetItem(r, 3, L"备注 " + std::to_wstring(r));
             } }).shared();
-        auto btnRich = ZBtn(L"\u865A\u62DF\u5BCC\u5355\u5143 10\u4E07").on<&Button::Clicked>([tv]() {
+        auto btnRich = ZBtn(L"\u865A\u62DF\u5BCC\u5355\u5143").on<&Button::Clicked>([tv]() {
             tv->SetCellLabelProvider(100000, 4, [](int r, int c, Label& lb) {
                 LabelRun a; a.text = L"Cell "; a.color = Color::FromArgb(255, 0, 120, 212);
                 LabelRun b; b.text = std::to_wstring(r) + L"," + std::to_wstring(c);
@@ -2331,7 +2374,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 lb.SetIcon((c & 1) ? Icon::Folder : Icon::Save);
             });
         }).shared();
-        auto btnAsyncRich = ZBtn(L"\u5F02\u6B65\u5BCC\u5355\u5143 10\u4E07").on<&Button::Clicked>([tv]() {
+        auto btnAsyncRich = ZBtn(L"\u5F02\u6B65\u5BCC\u5355\u5143").on<&Button::Clicked>([tv]() {
             tv->SetAsyncCellLabelProvider(100000, 4, [](int first, int count, AsyncCancelToken, AsyncProgress) {
                 AsyncCellBatch batch;
                 batch.first = first; batch.cols = 4;
@@ -2375,11 +2418,19 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         AddSection(col, L"表格视图 (TableView)：双击或 F2 打开 Flyout 编辑（文本/数字/下拉）/ 多选模式 / 列排序 / 万行虚拟化");
         col->AddChild(tv);
         col->AddChild(info);
-        col->AddChild(ZGrid(
-            ZCell(0, 0, btnRowSel), ZCell(0, 1, btnColSel), ZCell(0, 2, btnCellSel), ZCell(0, 3, btnSortAge),
-            ZCell(1, 0, btnHideRows), ZCell(1, 1, btnFilter), ZCell(1, 2, btnReset), ZCell(1, 3, btnBig),
-            ZCell(2, 0, btnHideCol), ZCell(2, 1, btnRich), ZCell(2, 2, btnAsyncRich), ZCell(2, 3, btnClip)
-        ).spacing(6.0f, 6.0f).shared());
+        auto actions = std::make_shared<RowBox>();
+        actions->SetFillWidth(true);
+        actions->SetSpacing(10.0f);
+        actions->AddChild(MakeDemoActionCard(
+            L"选择与列", L"行、列、单元格选择与列显隐",
+            { btnRowSel, btnColSel, btnCellSel, btnHideCol }, 2));
+        actions->AddChild(MakeDemoActionCard(
+            L"排序与筛选", L"排序、隐藏行、过滤与重置视图",
+            { btnSortAge, btnHideRows, btnFilter, btnReset }, 2));
+        actions->AddChild(MakeDemoActionCard(
+            L"规模与富内容", L"万行虚拟化、10 万富单元、异步 provider 与裁剪模式",
+            { btnBig, btnRich, btnAsyncRich, btnClip }, 2));
+        col->AddChild(actions);
 
         SetScrollablePage(page5, col.shared());
     }
@@ -3717,31 +3768,34 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 .series(L"利润", { 60, 110, 30, -30, 60, 40, 50, 50, 20, 60, 50, 40 });
         auto chart = chartRef.shared();
 
-        auto row = ZRow(
-            ZBtn(L"分组").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::Grouped); }),
-            ZBtn(L"堆叠").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::Stacked); }),
-            ZBtn(L"百分比堆叠").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::PercentStacked); }),
-            ZBtn(L"重叠").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::Overlapped); }),
-            ZBtn(L"数值开关").on<&Button::Clicked>([chart, showVal]() { *showVal = !*showVal; chart->SetShowValues(*showVal); }),
-            ZBtn(L"网格开关").on<&Button::Clicked>([chart, showGrid]() { *showGrid = !*showGrid; chart->SetShowGrid(*showGrid); }),
-            ZBtn(L"描边").on<&Button::Clicked>([chart]() { chart->SetBarOutline(1.5f); }),
-            ZBtn(L"参考线").on<&Button::Clicked>([chart]() { chart->SetReferenceLine(100.0, L"目标 100"); }),
-            ZBtn(L"竖参考线").on<&Button::Clicked>([chart]() { chart->SetVReferenceLine(2, L"三月"); })
-        ).spacing(8.0f);
-        row->SetFitToAvailable(false);
+        auto btnGrouped = ZBtn(L"分组").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::Grouped); }).shared();
+        auto btnStacked = ZBtn(L"堆叠").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::Stacked); }).shared();
+        auto btnPercent = ZBtn(L"百分比堆叠").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::PercentStacked); }).shared();
+        auto btnOverlap = ZBtn(L"重叠").on<&Button::Clicked>([chart]() { chart->SetStackMode(BarChart::StackMode::Overlapped); }).shared();
+        auto btnValues = ZBtn(L"数值").on<&Button::Clicked>([chart, showVal]() { *showVal = !*showVal; chart->SetShowValues(*showVal); }).shared();
+        auto btnGrid = ZBtn(L"网格").on<&Button::Clicked>([chart, showGrid]() { *showGrid = !*showGrid; chart->SetShowGrid(*showGrid); }).shared();
+        auto btnOutline = ZBtn(L"柱体描边").on<&Button::Clicked>([chart]() { chart->SetBarOutline(1.5f); }).shared();
+        auto btnHRef = ZBtn(L"水平参考线").on<&Button::Clicked>([chart]() { chart->SetReferenceLine(100.0, L"目标 100"); }).shared();
+        auto btnVRef = ZBtn(L"垂直参考线").on<&Button::Clicked>([chart]() { chart->SetVReferenceLine(2, L"三月"); }).shared();
 
-        // 按钮多 → 横向滚动，别被裁
-        auto rowScroll = ZScroll().height(46.0f).fillWidth(true)
-                                 .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                 .with(&ScrollViewer::SetVerticalScrollEnabled, false)
-                                 .with(&ScrollViewer::SetHorizontalScrollBarVisibility, ScrollViewer::ScrollBarVisibility::Always)
-                                 .with(&ScrollViewer::SetContent, row.shared());
+        auto actions = std::make_shared<RowBox>();
+        actions->SetFillWidth(true);
+        actions->SetSpacing(10.0f);
+        actions->AddChild(MakeDemoActionCard(
+            L"堆叠方式", L"分组、堆叠、百分比与重叠",
+            { btnGrouped, btnStacked, btnPercent, btnOverlap }, 2));
+        actions->AddChild(MakeDemoActionCard(
+            L"图表显示", L"数值、网格与柱体描边",
+            { btnValues, btnGrid, btnOutline }, 2));
+        actions->AddChild(MakeDemoActionCard(
+            L"参考线", L"水平目标线与垂直分类线",
+            { btnHRef, btnVRef }, 2));
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 14);
         col->AddChild(ZLbl(L"条形图 BarChart（分组 / 堆叠 / 百分比堆叠 / 重叠；悬停看 tooltip）").shared());
         col->AddChild(chart);
-        col->AddChild(rowScroll.shared());
+        col->AddChild(actions);
         pageChart->SetLayout(ZScroll().fill(true)
                                      .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                      .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
@@ -3754,8 +3808,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     auto pageLine = demoPages[15];
     {
         using namespace ::ZufyUI::dsl;
-        auto s1 = std::make_shared<bool>(false), s2 = std::make_shared<bool>(false), s3 = std::make_shared<bool>(true);
-        auto s4 = std::make_shared<bool>(false), s5 = std::make_shared<bool>(false);
+        auto s1 = std::make_shared<bool>(true), s2 = std::make_shared<bool>(false), s3 = std::make_shared<bool>(true);
+        auto s4 = std::make_shared<bool>(false), s5 = std::make_shared<bool>(true), s6 = std::make_shared<bool>(true);
 
         auto lineRef = ZLine().fillWidth(true).vWeight(1.0f).with(&LineChart::SetShowVGrid, true);
         const wchar_t* lms[] = { L"一月", L"二月", L"三月", L"四月", L"五月", L"六月",
@@ -3765,27 +3819,34 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                .series(L"下载", { 60, 80, 70, 100, 130, 110, 150, 140, 170, 180, 160, 200 })
                .series(L"注册", { 20, 30, 25, 40, 55, 45, 60, 58, 70, 80, 72, 95 });
         auto line = lineRef.shared();
+        line->SetSmooth(true);
+        line->SetAreaFill(true, 0.20f);
+        line->SetShadow(true);
+        line->SetShadowBlur(18.0f);
+        line->SetShadowOffset(0.0f, 6.0f);
 
-        auto row = ZRow(
-            ZBtn(L"平滑开关").on<&Button::Clicked>([line, s1]() { *s1 = !*s1; line->SetSmooth(*s1); }),
-            ZBtn(L"虚线开关").on<&Button::Clicked>([line, s2]() { *s2 = !*s2; line->SetDashed(*s2); }),
-            ZBtn(L"标记开关").on<&Button::Clicked>([line, s3]() { *s3 = !*s3; line->SetShowMarkers(*s3); }),
-            ZBtn(L"数值开关").on<&Button::Clicked>([line, s4]() { *s4 = !*s4; line->SetShowValues(*s4); }),
-            ZBtn(L"面积开关").on<&Button::Clicked>([line, s5]() { *s5 = !*s5; line->SetAreaFill(*s5); })
-        ).spacing(8.0f);
-        row->SetFitToAvailable(false);
+        auto btnSmooth = ZBtn(L"平滑曲线").on<&Button::Clicked>([line, s1]() { *s1 = !*s1; line->SetSmooth(*s1); }).shared();
+        auto btnArea = ZBtn(L"面积填充").on<&Button::Clicked>([line, s5]() { *s5 = !*s5; line->SetAreaFill(*s5, 0.20f); }).shared();
+        auto btnDash = ZBtn(L"虚线").on<&Button::Clicked>([line, s2]() { *s2 = !*s2; line->SetDashed(*s2); }).shared();
+        auto btnMarkers = ZBtn(L"标记点").on<&Button::Clicked>([line, s3]() { *s3 = !*s3; line->SetShowMarkers(*s3); }).shared();
+        auto btnValues = ZBtn(L"数值").on<&Button::Clicked>([line, s4]() { *s4 = !*s4; line->SetShowValues(*s4); }).shared();
+        auto btnShadow = ZBtn(L"阴影").on<&Button::Clicked>([line, s6]() { *s6 = !*s6; line->SetShadow(*s6); }).shared();
 
-        auto rowScroll = ZScroll().height(46.0f).fillWidth(true)
-                                 .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                 .with(&ScrollViewer::SetVerticalScrollEnabled, false)
-                                 .with(&ScrollViewer::SetHorizontalScrollBarVisibility, ScrollViewer::ScrollBarVisibility::Always)
-                                 .with(&ScrollViewer::SetContent, row.shared());
+        auto actions = std::make_shared<RowBox>();
+        actions->SetFillWidth(true);
+        actions->SetSpacing(10.0f);
+        actions->AddChild(MakeDemoActionCard(
+            L"曲线与填充", L"贝塞尔平滑、面积与虚线",
+            { btnSmooth, btnArea, btnDash }, 3));
+        actions->AddChild(MakeDemoActionCard(
+            L"信息与层次", L"标记点、数值标签与阴影",
+            { btnMarkers, btnValues, btnShadow }, 3));
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 15);
-        col->AddChild(ZLbl(L"折线图 LineChart（多系列 / 平滑 / 虚线 / 标记 / 面积；悬停看 tooltip）").shared());
+        col->AddChild(ZLbl(L"折线图 LineChart（多系列 / 贝塞尔平滑 / 虚线 / 标记 / 面积 / 阴影；悬停看 tooltip）").shared());
         col->AddChild(line);
-        col->AddChild(rowScroll.shared());
+        col->AddChild(actions);
         pageLine->SetLayout(ZScroll().fill(true)
                                     .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))

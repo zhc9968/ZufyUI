@@ -7,6 +7,7 @@
   "repo_label": "GitHub 仓库",
   "layout": "docs",
   "theme": "auto",
+  "styles": ["readme-hero.css"],
   "build": {
     "theme": "auto",
     "lang": "zh",
@@ -84,6 +85,12 @@
           "description": "工程目录职责、每个 tools/ 脚本的作用、构建测试产物与常用命令。",
           "source": "ENGINEERING.md",
           "route": "engineering/"
+        },
+        {
+          "title": "版本敏感数据",
+          "description": "每次发布必须复测与同步的体积、内存、测试规模、编译基准和文档指标。",
+          "source": "RELEASE_METRICS.md",
+          "route": "release-metrics/"
         },
         {
           "title": "更新日志",
@@ -200,6 +207,12 @@
               "description": "Folder responsibilities, every tools/ script, build/test outputs and common commands.",
               "source": "ENGINEERING.en.md",
               "route": "engineering/"
+            },
+            {
+              "title": "Version-sensitive data",
+              "description": "Footprint, memory, test size, compile baselines and documentation metrics to re-measure and synchronize on every release.",
+              "source": "RELEASE_METRICS.en.md",
+              "route": "release-metrics/"
             },
             {
               "title": "Changelog",

@@ -108,6 +108,7 @@
   powershell -ExecutionPolicy Bypass -File tools/ensure_bom.ps1 -Root . -Check
   git diff --check
   ```
+- **版本敏感数据复核**：每次版本更新（包括补丁版本）必须逐项检查 `docs/RELEASE_METRICS.md` 与 `docs/RELEASE_METRICS.en.md`，重新核对当前版本、Demo `Release | x64` EXE 的 bytes / KiB、可选外部 DLL、Demo 平均内存及其运行条件、完整自测模块/断言数、编译基准、链接探针、文档站页面/链接数和功能截图描述。内存数据必须带 Windows 版本、窗口尺寸、DPI、背景材质、采样口径与外部进程范围；不得把单次或旧版测量写成普遍保证。发生变化的数字同步更新中英文 README、指标文档与 `docs/site/`；未复测的项目在发布报告中明确标注“沿用上一版基线，未复测”或省略。
 - 中英文 API 同一章代码块必须行数与顺序完全一致。用户没让构建文档站点时不要跑 `tools/build_docs.py`。
 - **社区参考必须明确署名**：更新 README、API 文档、CHANGELOG 或第三方声明时，只要最近一次改动参考、吸收、适配或对照了社区版的设计、API、代码，就必须写出：
   - 参考自：`whrct22（gitee）` 维护的 ZufyUI 社区分支；
@@ -141,6 +142,7 @@
    - 必须先获得用户明确的发布授权；保留工作区内无关的用户改动，不覆盖、不重置。
    - 检查 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_MAJOR/MINOR/PATCH` 与 `ZufyUI_VERSION_STRING` 为单一版本来源（聚合头 `ZufyUI.h` 不再重复定义宏）。
    - 同步 `CHANGELOG.md` / `CHANGELOG.en.md`、`README.md` / `README.en.md`、`docs/src/API.md` / `docs/src/API.en.md` 的版本、摘要、API 变动与最近修复。
+   - 按 `docs/RELEASE_METRICS.md` / `docs/RELEASE_METRICS.en.md` 复核本版本会变化的体积、内存、测试规模、编译基准、文档页数与截图，更新中英文基线。
    - 最近改动若参考社区版，按上文规则在双语 README、文档站点独立“第三方贡献”一级大章节、双语 CHANGELOG 与 `THIRD_PARTY_NOTICES.md` 写出 **whrct22（gitee）**、社区地址、参考范围和感谢贡献。
 
 2. **发布前静态检查**
@@ -202,5 +204,5 @@
    - **每次 GitHub Release 必须附带 Demo 资产**：`.github/workflows/release.yml` 会在 Release published 后构建 `Release | x64`，上传 `ZufyUI-<tag>-win64.zip` 与同名 `.sha256`。压缩包必须包含 `ZufyUI.exe`、同目录 `WebView2Loader.dll`、README、`LICENSE`、`THIRD_PARTY_NOTICES.md` 以及 WebView2 原始 `LICENSE/NOTICE`。发布完成后必须核对 GitHub Release 资产确实存在且 workflow 成功；若 Release 由 `GITHUB_TOKEN` 创建导致 `release` 事件未触发，必须手工 `workflow_dispatch` 该 workflow 并按同名 `--clobber` 补传。
 
 8. **发布报告**
-   - 汇总默认 `Release | x64` 构建与完整自测结果、静态检查结果；若因系统相关改动触发扩展矩阵或模块专项，要逐项列出触发原因与实测结果。同时报告 commit hash、tag、两个远端推送状态、gh-pages 状态，以及 GitHub Release 的 Demo zip / sha256 资产与对应 workflow 状态。
+   - 汇总默认 `Release | x64` 构建与完整自测结果、静态检查结果；报告本版本 Demo EXE 的 bytes / KiB、内存区间及测试条件、编译基准、文档页数，以及 `RELEASE_METRICS` 是否已同步；若因系统相关改动触发扩展矩阵或模块专项，要逐项列出触发原因与实测结果。同时报告 commit hash、tag、两个远端推送状态、gh-pages 状态，以及 GitHub Release 的 Demo zip / sha256 资产与对应 workflow 状态。
    - 任一项失败或未执行都要明确写出，不能用“完成”掩盖。

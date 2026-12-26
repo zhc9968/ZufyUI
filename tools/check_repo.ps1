@@ -110,7 +110,11 @@ for source in pathlib.Path("tools").glob("*.py"):
         $missing = New-Object System.Collections.Generic.List[string]
         foreach ($page in $pages) {
             $html = Get-Content -LiteralPath $page.FullName -Raw -Encoding UTF8
-            foreach ($match in [regex]::Matches($html, '(?:href|src)="([^"]+)"')) {
+            # Raw-source/reading-aid snapshots live inside <pre>; href/src text in
+            # those escaped source listings is documentation content, not links.
+            $scanHtml = [regex]::Replace($html, '(?is)<pre\b[^>]*>.*?</pre>', '')
+            $scanHtml = [regex]::Replace($scanHtml, '(?is)<(?:script|style)\b[^>]*>.*?</(?:script|style)>', '')
+            foreach ($match in [regex]::Matches($scanHtml, '(?:href|src)="([^"]+)"')) {
                 $url = $match.Groups[1].Value
                 if ($url -match '^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)') { continue }
                 $clean = [System.Uri]::UnescapeDataString($url.Split('#')[0].Split('?')[0])
