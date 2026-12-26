@@ -309,9 +309,10 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 版本历史
 
-> 当前版本：**2.3.3**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.4**：`TextEdit` 真正的视口虚拟化。完整历史只保留轻量行度量，DWrite layout 按可见区懒建并进入 64～1024 容量 LRU 淘汰；正文、选区、行号和命中限定可视行，远端编辑不创建不可见布局。Demo“多行文本”页新增 10 万行压力测试与实时布局统计。
 - **2.3.3**：`TextEdit` 增量编辑与行布局缓存复用。输入、删除、粘贴、拖拽、IME、撤销/重做统一走区间编辑，只重建受影响行；`AppendPlainText` 纯追加、`SetPlainText` 前后缀 diff + 右值移动，新增 `ReplaceRange` 与零拷贝 `GetTextView`；撤销记录改为局部增量，修复字体/制表位变化后的旧布局复用。
 - **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径；Min/Max 统一进入 `DesiredSize`，修复卡片底边溢出；CheckBox/ToggleSwitch 带标签时本体尺寸与外框分离，修复标签被大轨道挤没。
 - **2.3.1**：修正 StyleProvider 缓存键与有界 LRU、统一阻塞/非阻塞及运行时切帧率上限，修复菜单栏和弹出菜单宽度计算，未限宽菜单完整显示文字。
@@ -514,7 +515,14 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.3**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — TextEdit 真正的视口虚拟化与 10 万行压力测试（v2.3.4）
+- **DWrite layout 视口虚拟化**：`TextEdit` 把完整历史的轻量 `LineMetrics`（高度/宽度/单视觉行高/是否实测）与 DWrite `LineEntry` 分离；布局移入按视口行数计算容量的 LRU 缓存，上限 1024，只创建当前可见行，滚出后自动淘汰。
+- **离屏轻量度量**：未访问行只保存估算度量，不创建 DWrite layout；行进入视口后才实测并修正高度/宽度。`NoWrap` 使用精确统一行高，`WidgetWidth` 在显示时用真实测量收敛换行高度。
+- **可视区收口**：正文、选区、行号、光标与命中测试只遍历可视行；远端编辑与远端追加不创建不可见行布局；全局字体/换行/制表位变化清空几何缓存后仍按视口懒建。
+- **Demo 压力测试**：多行文本页新增 10 万行虚拟视口卡片，可重建、追加 100 行、跳顶/跳尾、定位并编辑第 50000 行、切换自动换行，并显示行数、常驻 layout、累计创建数和 1024 上限。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **17,017 项自测 / 0 失败**（四配置合计 68,068 项）；其中 `test_input_controls` 279、`test_core_layout` 266、`test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 32。Demo `--verify-lazy-pages` 30/30 页通过（页面 13 含 10 万行虚拟视口压测卡片，总计 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 707 ms、共享 PCH 单模块 7.43 s、干净 Core 10.04 s、聚合 Widgets 13.71 s（聚焦包含耗时降低 26.8%）。
 
 ### 2026-12-26 — TextEdit 增量编辑与行布局缓存复用（v2.3.3）
 - **增量编辑事务**：`TextEdit` 的输入、删除、粘贴、选区替换、拖拽、IME、撤销和重做统一通过区间编辑路径；只重建受影响行的行索引与 DWrite 行布局，未修改行直接复用原缓存。
@@ -827,7 +835,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.3`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.4`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1280,7 +1288,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.3**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.4**。
 
 ---
 
@@ -2637,6 +2645,7 @@ bool AcceptsTab() const override { return !readOnly_; }   // 依赖基类新虚�
 - 默认 `Consolas 14`、`320×160`、tabSize 4。
 - 普通输入、删除、粘贴、拖拽、IME、`AppendPlainText`、Range 编辑和撤销/重做只重建受影响行的 DWrite 布局；`SetPlainText` 用公共前后缀 diff 复用未修改行的缓存。
 - **`版本`**：`v2.3.3` 新增 `ReplaceRange` / `GetTextView`、右值设置、增量行缓存和局部撤销记录。
+- **`版本`**：`v2.3.4` 起完整历史只保留轻量 `LineMetrics`，DWrite layout 按当前视口懒建并进入 64～1024 容量 LRU；正文、选区、行号和命中也只遍历可视行。未访问行只做不创建 layout 的轻量估算，进入视口后再实测修正。
 
 最小示例：
 ```cpp
@@ -2649,8 +2658,8 @@ root->AddChild(edit);                 // 记得给尺寸或让它随布局铺满
 ###block_red_start
 **易错**
 
-- 换行宽度变化会**重建每一行的 layout**（`ArrangeOverride` 检测 `wrapWidth_`）。
-- 字体、换行模式、制表位等全局几何变化会主动全量失效；普通文本编辑不会。
+- 换行宽度变化会清空全部行度量与旧 layout 缓存；虚拟视口仍只为当前可见行重新创建 DWrite layout，不会为 10 万行历史一次性建满。
+- 字体、换行模式、制表位等全局几何变化会主动清空几何缓存；普通文本编辑不会。
 - 富文本**构造即只读**。行/列 API 是 **0 基**。
 - 因 `AcceptsTab` 为真，Tab 是**插入缩进**而非切换焦点。
 ###block_red_end
@@ -5030,7 +5039,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.3`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.4`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。

@@ -1253,6 +1253,7 @@ bool AcceptsTab() const override { return !readOnly_; }   // 依赖基类新虚�
 - 默认 `Consolas 14`、`320×160`、tabSize 4。
 - 普通输入、删除、粘贴、拖拽、IME、`AppendPlainText`、Range 编辑和撤销/重做只重建受影响行的 DWrite 布局；`SetPlainText` 用公共前后缀 diff 复用未修改行的缓存。
 - **`版本`**：`v2.3.3` 新增 `ReplaceRange` / `GetTextView`、右值设置、增量行缓存和局部撤销记录。
+- **`版本`**：`v2.3.4` 起完整历史只保留轻量 `LineMetrics`，DWrite layout 按当前视口懒建并进入 64～1024 容量 LRU；正文、选区、行号和命中也只遍历可视行。未访问行只做不创建 layout 的轻量估算，进入视口后再实测修正。
 
 最小示例：
 ```cpp
@@ -1265,8 +1266,8 @@ root->AddChild(edit);                 // 记得给尺寸或让它随布局铺满
 ###block_red_start
 **易错**
 
-- 换行宽度变化会**重建每一行的 layout**（`ArrangeOverride` 检测 `wrapWidth_`）。
-- 字体、换行模式、制表位等全局几何变化会主动全量失效；普通文本编辑不会。
+- 换行宽度变化会清空全部行度量与旧 layout 缓存；虚拟视口仍只为当前可见行重新创建 DWrite layout，不会为 10 万行历史一次性建满。
+- 字体、换行模式、制表位等全局几何变化会主动清空几何缓存；普通文本编辑不会。
 - 富文本**构造即只读**。行/列 API 是 **0 基**。
 - 因 `AcceptsTab` 为真，Tab 是**插入缩进**而非切换焦点。
 ###block_red_end

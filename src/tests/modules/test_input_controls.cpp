@@ -663,116 +663,243 @@ static void test_community_modern_controls() {
     RemoveDirectoryW(tempDir.c_str());
 }
 
+struct OffscreenTextPaint {
+    HDC dc = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ old = nullptr;
+    ComPtr<ID2D1DCRenderTarget> rt;
+    int width = 0, height = 0;
+
+    OffscreenTextPaint(int w, int h) : width(w), height(h) {
+        dc = CreateCompatibleDC(nullptr);
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        old = SelectObject(dc, bmp);
+        ComPtr<ID2D1Factory> factory;
+        D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf());
+        D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                D2D1_ALPHA_MODE_PREMULTIPLIED),
+            96.0f, 96.0f);
+        if (factory) factory->CreateDCRenderTarget(&props, rt.GetAddressOf());
+    }
+    ~OffscreenTextPaint() {
+        if (old) SelectObject(dc, old);
+        if (bmp) DeleteObject(bmp);
+        if (dc) DeleteDC(dc);
+    }
+    void Draw(TextEdit& edit) {
+        if (!rt) return;
+        RECT rc{ 0, 0, width, height };
+        rt->BindDC(dc, &rc);
+        edit.Draw(rt.Get());
+    }
+};
+
 static void test_textedit_incremental_editing() {
-    std::printf("TextEdit：增量行缓存 / Range 编辑 / 增量撤销与重做\n");
+    std::printf("TextEdit：增量行缓存 / 虚拟视口 / Range 编辑 / 增量撤销\n");
 
     auto doLayout = [](TextEdit& edit, float width = 420.0f, float height = 240.0f) {
         edit.Measure(Size(width, height));
         edit.Arrange(Rect(0.0f, 0.0f, width, height));
     };
+    OffscreenTextPaint paint(420, 240);
+    CHECK(paint.rt != nullptr);
 
+    // 短文档所有行都落在视口内：编辑只应淘汰并重建真正受影响的行。
     TextEdit edit;
     std::wstring initial;
-    for (int i = 0; i < 120; ++i)
+    for (int i = 0; i < 10; ++i)
         initial += L"line-" + std::to_wstring(i) + L"\n";
     edit.SetPlainText(initial);
     doLayout(edit);
-    CHECK(edit.LineCount() == 121);
-    CHECK(edit.DebugLineLayoutCreations() == 121);
-
-    // 第一次出现纵向滚动条后会按扣除滚动条的真实宽度再稳定一次；
-    // 此后普通编辑必须复用未修改行的 DWrite 布局。
-    edit.InvalidateLayout();
-    doLayout(edit);
-    CHECK(edit.DebugCachedLineLayouts() == 121);
+    paint.Draw(edit);
+    CHECK(edit.LineCount() == 11);
+    CHECK(edit.DebugLineLayoutCreations() == 11);
+    CHECK(edit.DebugCachedLineLayouts() == 11);
     const unsigned long long steadyBuilds = edit.DebugLineLayoutCreations();
 
     edit.AppendPlainText(L"tail\n");
-    CHECK(edit.DebugMetricsDirtyFrom() == 120);
-    CHECK(edit.DebugCachedLineLayouts() == 120);
+    CHECK(edit.DebugMetricsDirtyFrom() == 10);
+    CHECK(edit.DebugCachedLineLayouts() == 10);
     doLayout(edit);
-    CHECK(edit.LineCount() == 122);
+    paint.Draw(edit);
+    CHECK(edit.LineCount() == 12);
     CHECK(edit.DebugLineLayoutCreations() - steadyBuilds == 2);
-    CHECK(edit.GetTextView().ends_with(L"line-119\ntail\n"));
+    CHECK(edit.GetTextView().ends_with(L"line-9\ntail\n"));
 
     const unsigned long long beforeSetDiff = edit.DebugLineLayoutCreations();
     std::wstring next = edit.GetText();
     next += L"more\n";
     edit.SetText(std::move(next));
     doLayout(edit);
-    CHECK(edit.LineCount() == 123);
+    paint.Draw(edit);
+    CHECK(edit.LineCount() == 13);
     CHECK(edit.DebugLineLayoutCreations() - beforeSetDiff == 2);
 
     std::wstring same = edit.GetText();
     const unsigned long long beforeSame = edit.DebugLineLayoutCreations();
     edit.SetText(std::move(same));
     doLayout(edit);
+    paint.Draw(edit);
     CHECK(edit.DebugLineLayoutCreations() == beforeSame);
 
-    const int at = (int)edit.GetTextView().find(L"line-50");
+    const int at = (int)edit.GetTextView().find(L"line-3");
     CHECK(at >= 0);
     edit.SetSelection(at, at + 4);
     const std::wstring beforeEdit = edit.GetText();
     const unsigned long long beforeMiddle = edit.DebugLineLayoutCreations();
     CHECK(edit.ReplaceRange(at, 4, L"LINE"));
     doLayout(edit);
-    CHECK(edit.GetTextView().substr((size_t)at, 7) == L"LINE-50");
+    paint.Draw(edit);
+    CHECK(edit.GetTextView().substr((size_t)at, 6) == L"LINE-3");
     CHECK(edit.DebugLineLayoutCreations() - beforeMiddle == 1);
     CHECK(edit.GetCursorPosition() == at + 4);
 
+    const unsigned long long beforeUndo = edit.DebugLineLayoutCreations();
     edit.Undo();
     doLayout(edit);
+    paint.Draw(edit);
     CHECK(edit.GetText() == beforeEdit);
     CHECK(edit.GetCursorPosition() == at + 4);
+    CHECK(edit.DebugLineLayoutCreations() - beforeUndo == 1);
+    const unsigned long long beforeRedo = edit.DebugLineLayoutCreations();
     edit.Redo();
     doLayout(edit);
-    CHECK(edit.GetTextView().substr((size_t)at, 7) == L"LINE-50");
+    paint.Draw(edit);
+    CHECK(edit.GetTextView().substr((size_t)at, 6) == L"LINE-3");
     CHECK(edit.GetCursorPosition() == at + 4);
+    CHECK(edit.DebugLineLayoutCreations() - beforeRedo == 1);
 
-    // 删除换行会合并两行：两条旧行缓存失效，新合并行重建一次。
+    // 删除换行会合并两行：只重建合并后的新行。
     const int beforeMergeLines = edit.LineCount();
-    const int newline = (int)edit.GetTextView().find(L"\nline-51");
+    const int newline = (int)edit.GetTextView().find(L"\nline-4");
     CHECK(newline >= 0);
     const unsigned long long beforeMerge = edit.DebugLineLayoutCreations();
     CHECK(edit.ReplaceRange(newline, 1, L""));
     doLayout(edit);
+    paint.Draw(edit);
     CHECK(edit.LineCount() == beforeMergeLines - 1);
     CHECK(edit.DebugLineLayoutCreations() - beforeMerge == 1);
     edit.Undo();
     doLayout(edit);
+    paint.Draw(edit);
     CHECK(edit.LineCount() == beforeMergeLines);
 
-    // 选区替换和普通键入都只重建当前行；撤销恢复选区与文本。
-    int line40 = 0;
-    for (int i = 0; i < 40; ++i)
-        line40 = (int)edit.GetTextView().find(L'\n', (size_t)line40) + 1;
-    edit.SetSelection(line40, line40 + 4);
+    // 选区替换/普通键入只重建当前行；撤销恢复选区与文本。
+    int line2 = 0;
+    for (int i = 0; i < 2; ++i)
+        line2 = (int)edit.GetTextView().find(L'\n', (size_t)line2) + 1;
+    edit.SetSelection(line2, line2 + 4);
     const unsigned long long beforeTyping = edit.DebugLineLayoutCreations();
     edit.OnChar(L'Z');
     doLayout(edit);
-    CHECK(edit.GetTextView().substr((size_t)line40, 4) == L"Z-40");
+    paint.Draw(edit);
+    CHECK(edit.GetTextView().substr((size_t)line2, 3) == L"Z-2");
     CHECK(edit.DebugLineLayoutCreations() - beforeTyping == 1);
     edit.Undo();
     doLayout(edit);
-    CHECK(edit.GetTextView().substr((size_t)line40, 7) == L"line-40");
+    paint.Draw(edit);
+    CHECK(edit.GetTextView().substr((size_t)line2, 6) == L"line-2");
 
-    // CRLF 仍由控件统一去 CR；只读控件拒绝 Range API。
+    // CRLF 归一化与只读拒绝保持原语义。
     edit.ReplaceRange(0, (int)edit.GetText().size(), L"a\rb\r\nc");
+    doLayout(edit);
+    paint.Draw(edit);
     CHECK(edit.GetTextView() == L"ab\nc");
     CHECK(edit.LineCount() == 2);
     edit.SetReadOnly(true);
     CHECK(!edit.ReplaceRange(0, 1, L"x"));
     edit.SetReadOnly(false);
 
-    // 全局几何变化（换行模式/制表位/字体）必须显式全量失效，不能复用旧布局。
-    const unsigned long long beforeWrap = edit.DebugLineLayoutCreations();
+    // 全局几何变化必须清空布局缓存，但仍只重建当前可见行。
     edit.SetWrapMode(TextEdit::WrapMode::WidgetWidth);
+    CHECK(edit.DebugCachedLineLayouts() == 0);
+    const unsigned long long beforeWrap = edit.DebugLineLayoutCreations();
     doLayout(edit, 180.0f, 240.0f);
-    CHECK(edit.DebugLineLayoutCreations() - beforeWrap == (unsigned long long)edit.LineCount());
-    const unsigned long long beforeTab = edit.DebugLineLayoutCreations();
+    paint.Draw(edit);
+    CHECK(edit.DebugLineLayoutCreations() - beforeWrap ==
+        (unsigned long long)edit.DebugCachedLineLayouts());
+    CHECK(edit.DebugCachedLineLayouts() <= 64);
     edit.SetTabSize(8);
+    CHECK(edit.DebugCachedLineLayouts() == 0);
     doLayout(edit, 180.0f, 240.0f);
-    CHECK(edit.DebugLineLayoutCreations() - beforeTab == (unsigned long long)edit.LineCount());
+    paint.Draw(edit);
+    CHECK(edit.DebugCachedLineLayouts() <= 64);
+
+    // 10000 行历史：常驻 DWrite 布局必须受视口容量约束，而不是随行数增长。
+    TextEdit huge;
+    std::wstring history;
+    history.reserve(180000);
+    for (int i = 0; i < 10000; ++i)
+        history += L"history line " + std::to_wstring(i) + L"\n";
+    huge.SetPlainText(std::move(history));
+    doLayout(huge);
+    paint.Draw(huge);
+    CHECK(huge.LineCount() == 10001);
+    const unsigned long long initialHugeBuilds = huge.DebugLineLayoutCreations();
+    const int initialHugeCached = huge.DebugCachedLineLayouts();
+    CHECK(initialHugeBuilds < 128);
+    CHECK(initialHugeCached < 128);
+    CHECK(initialHugeCached == (int)initialHugeBuilds);
+
+    const unsigned long long beforeScroll = huge.DebugLineLayoutCreations();
+    huge.SetCursorPosition((int)huge.GetText().size());
+    for (int i = 0; i < 40; ++i) huge.UpdateAnimation(0.016f);
+    doLayout(huge);
+    paint.Draw(huge);
+    CHECK(huge.DebugLineLayoutCreations() - beforeScroll < 128);
+    CHECK(huge.DebugCachedLineLayouts() < 256);
+
+    // 多次跨区跳转后 LRU 淘汰必须生效，总缓存仍保持常量级。
+    for (int step = 1; step <= 5; ++step) {
+        huge.SetCursorPosition((int)(huge.GetText().size() * (size_t)step / 6));
+        for (int i = 0; i < 40; ++i) huge.UpdateAnimation(0.016f);
+        paint.Draw(huge);
+    }
+    CHECK(huge.DebugCachedLineLayouts() <= 1024);
+    CHECK(huge.DebugLineLayoutCreations() < 1024);
+
+    // 回到顶部后修改远端行：不应为不可见行创建任何 layout。
+    huge.SetCursorPosition(0);
+    huge.SetScrollOffsetY(0.0f);
+    doLayout(huge);
+    paint.Draw(huge);
+    const unsigned long long beforeOffscreenEdit = huge.DebugLineLayoutCreations();
+    const int farLine = (int)huge.GetTextView().find(L"history line 5000");
+    CHECK(farLine >= 0);
+    CHECK(huge.ReplaceRange(farLine, 7, L"HISTORY"));
+    doLayout(huge);
+    paint.Draw(huge);
+    CHECK(huge.DebugLineLayoutCreations() == beforeOffscreenEdit);
+
+    // 滚到该行后才创建少量新布局；释放设备资源后常驻布局归零并可重新懒建。
+    huge.SetCursorPosition(farLine + 7);
+    for (int i = 0; i < 40; ++i) huge.UpdateAnimation(0.016f);
+    paint.Draw(huge);
+    CHECK(huge.DebugLineLayoutCreations() - beforeOffscreenEdit < 128);
+
+    // 换行模式在 10000 行历史上同样只构建当前视口，不因全量度量失效而常驻布局。
+    huge.SetWrapMode(TextEdit::WrapMode::WidgetWidth);
+    CHECK(huge.DebugCachedLineLayouts() == 0);
+    const unsigned long long beforeHugeWrap = huge.DebugLineLayoutCreations();
+    doLayout(huge);
+    paint.Draw(huge);
+    CHECK(huge.DebugLineLayoutCreations() - beforeHugeWrap < 128);
+    CHECK(huge.DebugCachedLineLayouts() < 128);
+
+    huge.ReleaseDeviceResources();
+    CHECK(huge.DebugCachedLineLayouts() == 0);
+    paint.Draw(huge);
+    CHECK(huge.DebugCachedLineLayouts() > 0 && huge.DebugCachedLineLayouts() < 128);
 
     // 随机区间编辑 + 撤销/重做对照：覆盖跨行删除、拆分、空替换和前缀/后缀迁移。
     TextEdit fuzz;

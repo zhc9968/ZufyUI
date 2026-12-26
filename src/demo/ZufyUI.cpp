@@ -3532,6 +3532,113 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             col->AddChild(card);
         };
 
+        // 10 万行虚拟视口压力测试：完整历史只保留轻量度量，DWrite layout 只缓存当前视口。
+        {
+            auto stress = std::make_shared<TextEdit>();
+            stress->SetHeight(300.0f);
+            stress->SetFillWidth(true);
+            stress->SetShowLineNumbers(true);
+            stress->SetWrapMode(TextEdit::WrapMode::NoWrap);
+            stress->SetBaseFont([] {
+                FontSpec f; f.familyName = L"Consolas"; f.size = 13.5f; return f;
+            }());
+
+            auto populate = [stress]() {
+                std::wstring text;
+                text.reserve(3600000);
+                for (int i = 0; i < 100000; ++i) {
+                    text += L"[line " + std::to_wstring(i) + L"] ";
+                    text += L"virtual viewport stress payload";
+                    if ((i % 1000) == 0) text.append(140, L'x');
+                    text.push_back(L'\n');
+                }
+                stress->SetPlainText(std::move(text));
+                stress->SetCursorPosition(0);
+                stress->SetScrollOffsetY(0.0f);
+            };
+            populate();
+
+            auto stressStatus = std::make_shared<Label>();
+            stressStatus->SetFontSize(12.0f);
+            stressStatus->SetTextOverflow(Label::TextOverflow::Ellipsis);
+            stressStatus->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+            auto updateStressStatus = [stress, stressStatus]() {
+                stressStatus->SetText(
+                    L"行数：" + std::to_wstring(stress->LineCount()) +
+                    L"  ·  常驻 DWrite layout：" +
+                    std::to_wstring(stress->DebugCachedLineLayouts()) +
+                    L"  ·  累计创建：" +
+                    std::to_wstring(stress->DebugLineLayoutCreations()) +
+                    L"  ·  视口缓存上限 ≤ 1024");
+            };
+            updateStressStatus();
+
+            auto stressBody = std::make_shared<ColumnBox>();
+            stressBody->SetFillWidth(true);
+            stressBody->SetSpacing(8.0f);
+            stressBody->AddChild(stress);
+
+            auto controls1 = ZRow(
+                ZBtn(L"重建 10 万行").on<&Button::Clicked>([populate, updateStressStatus]() {
+                    populate(); updateStressStatus();
+                }),
+                ZBtn(L"追加 100 行").on<&Button::Clicked>([stress, updateStressStatus]() {
+                    std::wstring add;
+                    add.reserve(4096);
+                    const int base = stress->LineCount();
+                    for (int i = 0; i < 100; ++i)
+                        add += L"[append " + std::to_wstring(base + i) +
+                               L"] appended pressure line\n";
+                    stress->AppendPlainText(add);
+                    stress->SetScrollOffsetY(1.0e9f);
+                    updateStressStatus();
+                }),
+                ZBtn(L"跳到顶部").on<&Button::Clicked>([stress, updateStressStatus]() {
+                    stress->SetCursorPosition(0);
+                    stress->SetScrollOffsetY(0.0f);
+                    updateStressStatus();
+                }),
+                ZBtn(L"跳到尾部").on<&Button::Clicked>([stress, updateStressStatus]() {
+                    stress->SetCursorPosition((int)stress->GetText().size());
+                    stress->SetScrollOffsetY(1.0e9f);
+                    updateStressStatus();
+                })
+            ).spacing(8.0f).height(32.0f);
+            stressBody->AddChild(controls1.shared());
+
+            auto controls2 = ZRow(
+                ZBtn(L"定位并编辑第 50000 行").on<&Button::Clicked>([stress, updateStressStatus]() {
+                    const std::wstring needle = L"[line 50000]";
+                    const size_t pos = stress->GetTextView().find(needle);
+                    if (pos != std::wstring::npos) {
+                        const std::wstring replace = L"[EDITED 50000]";
+                        stress->SetSelection((int)pos, (int)pos + (int)needle.size());
+                        stress->ReplaceRange((int)pos, (int)needle.size(), replace);
+                        stress->SetCursorPosition((int)pos + (int)replace.size());
+                        stress->EnsureCursorVisible();
+                    }
+                    updateStressStatus();
+                }),
+                ZBtn(L"自动换行 开/关").on<&Button::Clicked>([stress, updateStressStatus]() {
+                    stress->SetWrapMode(stress->GetWrapMode() == TextEdit::WrapMode::NoWrap
+                        ? TextEdit::WrapMode::WidgetWidth : TextEdit::WrapMode::NoWrap);
+                    updateStressStatus();
+                }),
+                ZBtn(L"刷新统计").on<&Button::Clicked>([updateStressStatus]() {
+                    updateStressStatus();
+                })
+            ).spacing(8.0f).height(32.0f);
+            stressBody->AddChild(controls2.shared());
+            stressStatus->SetFillWidth(true);
+            stressBody->AddChild(stressStatus);
+
+            addTextExtension(L"10 万行压力测试（虚拟视口）",
+                L"完整历史只保存轻量行度量；滚轮滚动与增量编辑只创建/复用视口附近的 DWrite layout。"
+                L"跳到不同位置后点“刷新统计”，常驻缓存应远小于总行数且不超过 1024；"
+                L"切换自动换行会重新估算度量，但同样只懒建当前可见行。",
+                stressBody);
+        }
+
         auto codeEditor = std::make_shared<CodeEditor>();
         codeEditor->SetHeight(170.0f);
         codeEditor->SetFillWidth(true);

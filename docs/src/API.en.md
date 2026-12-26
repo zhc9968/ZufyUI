@@ -1246,6 +1246,7 @@ bool AcceptsTab() const override { return !readOnly_; }
 - Default `Consolas 14`, `320×160`, tabSize 4.
 - Ordinary input, deletion, paste, drag, IME, `AppendPlainText`, range edits and undo/redo rebuild DWrite layouts only for affected lines; `SetPlainText` uses a common-prefix/suffix diff to reuse unchanged line cache entries.
 - **`Version`**: `v2.3.3` adds `ReplaceRange` / `GetTextView`, rvalue setters, incremental line caching and local undo records.
+- **`Version`**: since `v2.3.4`, full history stores lightweight `LineMetrics` only; DWrite layouts are lazily created for the current viewport and evicted through a 64–1024-entry LRU. Drawing, selection, gutter and hit-testing stay viewport-bounded. Unvisited lines use layout-free estimates that are measured and corrected when they enter the viewport.
 
 Minimal example:
 ```cpp
@@ -1258,8 +1259,8 @@ root->AddChild(edit);                 // give it a size or let the layout fill i
 ###block_red_start
 **Pitfall**
 
-- changing wrap width **rebuilds every line layout**.
-- global geometry changes such as font, wrap mode or tab size deliberately invalidate every line; ordinary text edits do not.
+- Changing wrap width clears all line metrics and cached layouts; the virtual viewport still recreates DWrite layouts only for visible lines instead of allocating 100k historical layouts up front.
+- Global geometry changes such as font, wrap mode or tab size deliberately clear geometry caches; ordinary text edits do not.
 - rich text is **read-only**; line/column APIs are **0-based**.
 - because `AcceptsTab` is true, Tab **inserts an indent** (not focus navigation).
 ###block_red_end

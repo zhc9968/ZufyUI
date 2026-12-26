@@ -787,7 +787,7 @@ namespace ZufyUI {
         int DebugMetricsDirtyFrom() const { return metricsDirtyFrom_; }
         int DebugCachedLineLayouts() const {
             int count = 0;
-            for (const auto& e : lineCache_) if (e.layout) ++count;
+            for (const auto& kv : layoutCache_) if (kv.second.entry.layout) ++count;
             return count;
         }
         int GetCursorLine() const { return LineOfPos(cursorPos_); }
@@ -1028,22 +1028,35 @@ namespace ZufyUI {
 
         void ArrangeOverride(const Rect& finalRect) override {
             UIElement::ArrangeOverride(finalRect);
-            // 估计滚动条可见性 → 据此算换行宽度并重建度量（吃满布局对 wrap 有影响）
-            vBarVisible_ = (contentH_ > finalRect.height - 4.0f);
-            hBarVisible_ = (wrapMode_ == WrapMode::NoWrap) && (contentW_ > finalRect.width - (vBarVisible_ ? barW_ : 0.0f) - GutterWidth() - 8.0f);
-            float newWrapW = max(8.0f, finalRect.width - (vBarVisible_ ? barW_ : 0.0f) - GutterWidth() - 8.0f);
-            if (fabs(newWrapW - wrapWidth_) > 0.01f) {   // 尺寸变化 → 换行宽度变了 → 每行布局必须重建，否则换行不更新
-                wrapWidth_ = newWrapW;
-                ClearLineLayouts();
-                InvalidateMetrics();
+            // 滚动条出现会改变 WidgetWidth 的真实换行宽度。先在同一次 Arrange 内
+            // 收敛可见性，避免首次显示滚动条后在下一轮编辑时突然全量失效。
+            for (int pass = 0; pass < 3; ++pass) {
+                if (wrapMode_ == WrapMode::WidgetWidth) {
+                    const float newWrapW = max(8.0f, finalRect.width
+                        - (vBarVisible_ ? barW_ : 0.0f) - GutterWidth() - 8.0f);
+                    if (fabs(newWrapW - wrapWidth_) > 0.01f) {
+                        wrapWidth_ = newWrapW;
+                        ClearLineLayouts();
+                    }
+                }
+                EnsureMetrics();
+                const float viewportH = max(0.0f, finalRect.height
+                    - (hBarVisible_ ? barW_ : 0.0f) - 4.0f);
+                const bool actualV = contentH_ > viewportH;
+                const float viewportW = max(0.0f, finalRect.width
+                    - (actualV ? barW_ : 0.0f) - GutterWidth() - 8.0f);
+                const bool actualH = wrapMode_ == WrapMode::NoWrap &&
+                    contentW_ > viewportW;
+                if (actualV == vBarVisible_ && actualH == hBarVisible_) break;
+                vBarVisible_ = actualV;
+                hBarVisible_ = actualH;
             }
-            EnsureMetrics();
             SyncBars(finalRect);
         }
 
         void Draw(ID2D1RenderTarget* rt) override {
             if (!visible_) return;
-            EnsureMetrics();
+            const VisibleRange visibleRange = RefreshViewportLayouts();
             SyncBars(arrangedRect_);   // 内容变了（不改尺寸）时也更新滚动条
             D2D1_RECT_F box = arrangedRect_.ToD2D();
             float gutter = GutterWidth();
@@ -1128,7 +1141,8 @@ namespace ZufyUI {
                     StyleFill::Solid(selectionColor_));
                 const float selectionOpacity = selectionStyle.GetFloat(
                     StyleTokens::Opacity, 1.0f);
-                int l0 = LineOfPos(selStart_), l1 = LineOfPos(selEnd_);
+                int l0 = max(LineOfPos(selStart_), visibleRange.first);
+                int l1 = min(LineOfPos(selEnd_), visibleRange.last);
                 std::vector<DWRITE_HIT_TEST_METRICS> hm(256);
                 for (int l = l0; l <= l1; ++l) {
                     IDWriteTextLayout* lay = BuildLine(l); if (!lay) continue;
@@ -1164,12 +1178,14 @@ namespace ZufyUI {
             const Color effectiveText = style.GetColor(StyleTokens::TextColor, textColor_);
             if (!textBrush_) rt->CreateSolidColorBrush(effectiveText.ToD2D(), textBrush_.GetAddressOf());
             else textBrush_->SetColor(effectiveText.ToD2D());
-            int first = 0; while (first < LineCount() && lineY_[first + 1] < scrollY_) ++first;
-            for (int l = first; l < LineCount(); ++l) {
+            const int first = visibleRange.first;
+            const int last = visibleRange.last;
+            for (int l = first; l <= last; ++l) {
                 float ly = originY + lineY_[l];
-                if (ly > box.top + ViewH() + 2) break;
                 IDWriteTextLayout* lay = BuildLine(l); if (!lay) continue;
-                LineEntry& e = lineCache_[l];
+                LineEntry* cachedEntry = FindCachedLine(l);
+                if (!cachedEntry) continue;
+                const LineEntry& e = *cachedEntry;
                 if (rich_.empty() && !syntaxSpans_.empty()) {
                     const int ls = LineStart(l), le = LineEnd(l);
                     int pos = ls;
@@ -1242,7 +1258,8 @@ namespace ZufyUI {
             if ((focused_ || dropCaret_) && showCursor_ && !readOnly_ && selStart_ == selEnd_) {   // 拖动落点/聚焦时都显示光标（选区时右边界）   // 一律用主光标；组合中也一样
                 Rect c = CaretRect();
                 int l = LineOfPos(cursorPos_);
-                float lh = (l < (int)lineCache_.size() && lineCache_[l].rowH > 0 ? lineCache_[l].rowH : LineH());   // 单视觉行高，别用整段高
+                float lh = ((int)lineMetrics_.size() > l && lineMetrics_[(size_t)l].rowH > 0
+                    ? lineMetrics_[(size_t)l].rowH : LineH());   // 单视觉行高，别用整段高
                 float cx = floorf(c.x + (hasComposition_ ? CompositionPrefixW() : 0.0f)) + 0.5f;   // 组合时光标落在组合串内
                 float cy = floorf(c.y);
                 // 复用 brush（与 TextBox/Label 同款）：每帧 Reset+Create 会持续分配/回收 D2D 资源
@@ -1256,7 +1273,8 @@ namespace ZufyUI {
             if (dropCaret_ && selfDrag_ && selStart_ != selEnd_ && dropPos_ >= 0) {
                 Rect c = CaretRectAt(dropPos_);
                 int l = LineOfPos(dropPos_);
-                float lh = (l < (int)lineCache_.size() && lineCache_[l].rowH > 0 ? lineCache_[l].rowH : LineH());
+                float lh = ((int)lineMetrics_.size() > l && lineMetrics_[(size_t)l].rowH > 0
+                    ? lineMetrics_[(size_t)l].rowH : LineH());
                 float cx = floorf(c.x) + 0.5f, cy = floorf(c.y);
                 // 复用 brush（与 TextBox/Label 同款）：每帧 Reset+Create 会持续分配/回收 D2D 资源
                 const Color caretColor = style.GetColor(
@@ -1291,9 +1309,8 @@ namespace ZufyUI {
                 if (!gutterTextBrush_) rt->CreateSolidColorBrush(effectiveGutterText.ToD2D(), gutterTextBrush_.GetAddressOf());
                 else gutterTextBrush_->SetColor(effectiveGutterText.ToD2D());
                 if (dw && fmt && gutterTextBrush_) {
-                    for (int l = first; l < LineCount(); ++l) {
+                    for (int l = first; l <= last; ++l) {
                         float ly = originY + lineY_[l];
-                        if (ly > box.top + ViewH() + 2) break;
                         wchar_t buf[16]; swprintf(buf, 16, L"%d", l + 1);
                         ComPtr<IDWriteTextLayout> nl;
                         if (SUCCEEDED(dw->CreateTextLayout(buf, (UINT32)wcslen(buf), fmt, gutter - 2.0f, LineH(), &nl)) && nl) {   // 行号高度=单视觉行 → 落在换行第一行，不居中于整段
@@ -1444,8 +1461,7 @@ namespace ZufyUI {
             bgBrush_.Reset(); gutterBrush_.Reset(); selectionBrush_.Reset(); curLineBrush_.Reset();
             textBrush_.Reset(); gutterTextBrush_.Reset(); cursorBrush_.Reset(); borderBrush_.Reset(); newlineBrush_.Reset();
             brushCache_.clear();
-            lineCache_.clear();
-            metricsDirtyFrom_ = 0;   // 布局已清 → 下次必须重建，否则 lineCache_[l] 越界/行高 0
+            layoutCache_.clear();   // 轻量度量仍有效；可见行下次按需重建布局
             if (vBar_) vBar_->ReleaseDeviceResources();
             if (hBar_) hBar_->ReleaseDeviceResources();
             UIElement::ReleaseDeviceResources();
@@ -1565,11 +1581,35 @@ namespace ZufyUI {
             SelectionState after;
         };
 
+        struct LineMetrics {
+            float height = 0.0f;
+            float width = 0.0f;
+            float rowH = 0.0f;
+            bool measured = false;
+        };
+        struct LineEntry {
+            ComPtr<IDWriteTextLayout> layout;
+            float height = 0.0f;
+            float width = 0.0f;
+            float rowH = 0.0f;
+            std::vector<int> runOff;
+            std::vector<uint32_t> runColors;
+        };
+        struct CachedLine {
+            LineEntry entry;
+            uint64_t stamp = 0;
+        };
+        struct VisibleRange {
+            int first = 0;
+            int last = -1;
+        };
+
         // ---- 行索引 ----
         void RebuildLines() {
             lineOffsets_.clear(); lineOffsets_.push_back(0);
             for (size_t i = 0; i < text_.size(); ++i) if (text_[i] == L'\n') lineOffsets_.push_back((int)i + 1);
-            lineCache_.clear(); lineCache_.resize(lineOffsets_.size());
+            layoutCache_.clear();
+            lineMetrics_.assign(lineOffsets_.size(), LineMetrics{});
         }
         int LineStart(int l) const { return lineOffsets_[l]; }
         int LineEnd(int l) const { return (l + 1 < (int)lineOffsets_.size()) ? lineOffsets_[l + 1] - 1 : (int)text_.size(); }
@@ -1606,7 +1646,6 @@ namespace ZufyUI {
         std::wstring TabString() const { return insertSpaces_ ? std::wstring(tabSize_, L' ') : std::wstring(1, L'\t'); }
 
         // ---- 度量 / 布局 ----
-        struct LineEntry { ComPtr<IDWriteTextLayout> layout; float height = 0, width = 0, rowH = 0; std::vector<int> runOff; std::vector<uint32_t> runColors; };
         float EmptyH() {
             if (emptyH_ > 0) return emptyH_;
             IDWriteFactory* f = FontManager::Instance().GetFactory();
@@ -1621,7 +1660,78 @@ namespace ZufyUI {
             metricsDirtyFrom_ = (metricsDirtyFrom_ < 0)
                 ? line : min(metricsDirtyFrom_, line);
         }
-        void ClearLineLayouts() { for (auto& e : lineCache_) { e.layout.Reset(); e.height = 0; e.width = 0; e.rowH = 0; } }
+        void ClearLineLayouts() {
+            layoutCache_.clear();
+            for (auto& m : lineMetrics_) m = LineMetrics{};
+            metricsDirtyFrom_ = 0;
+        }
+        LineMetrics EstimateLineMetrics(int l) {
+            const int start = LineStart(l), end = LineEnd(l);
+            const float advance = max(1.0f, SpaceW());
+            float em = max(1.0f, baseFont_.size);
+            if ((int)rich_.size() > l) {
+                for (const auto& run : rich_[(size_t)l])
+                    em = max(em, run.font.size > 0.0f ? run.font.size : baseFont_.size);
+            }
+            float estimatedWidth = 0.0f;
+            for (int i = start; i < end; ++i) {
+                const wchar_t ch = text_[(size_t)i];
+                if (ch == L'\t') {
+                    const float tabW = advance * (float)tabSize_;
+                    estimatedWidth = (floorf(estimatedWidth / max(1.0f, tabW)) + 1.0f) * tabW;
+                }
+                else if (ch >= 128) estimatedWidth += em;
+                else estimatedWidth += advance * (em / max(1.0f, baseFont_.size));
+                if (estimatedWidth > 1.0e9f) { estimatedWidth = 1.0e9f; break; }
+            }
+            LineMetrics m;
+            // 普通文本的 DWrite 行高与 LineH() 完全一致；只有富文本显式放大字号时
+            // 才使用近似放大值，避免未测量行的高度估计无故偏离可视测量结果。
+            m.rowH = LineH();
+            if ((int)rich_.size() > l) {
+                for (const auto& run : rich_[(size_t)l]) {
+                    const float size = run.font.size > 0.0f ? run.font.size : baseFont_.size;
+                    if (size > baseFont_.size + 0.01f)
+                        m.rowH = max(m.rowH, size * 1.35f);
+                }
+            }
+            if (wrapMode_ == WrapMode::WidgetWidth && wrapWidth_ > 0.0f) {
+                const float wrapped = estimatedWidth <= wrapWidth_
+                    ? estimatedWidth : wrapWidth_;
+                const int rows = max(1, (int)ceilf(estimatedWidth / max(1.0f, wrapWidth_)));
+                m.height = (float)rows * m.rowH;
+                m.width = wrapped;
+            }
+            else {
+                m.height = m.rowH;
+                m.width = estimatedWidth;
+            }
+            m.measured = false;
+            return m;
+        }
+        size_t LayoutCacheCapacity() const {
+            const float rowH = max(8.0f, lineSpacingH_ > 0.0f
+                ? lineSpacingH_ : baseFont_.size * 1.35f);
+            const int rows = max(1, (int)ceilf(max(1.0f, ViewH()) / rowH));
+            return (size_t)Clamp(rows * 4 + 16, 64, 1024);
+        }
+        void TrimLayoutCache() {
+            const size_t cap = LayoutCacheCapacity();
+            while (layoutCache_.size() > cap) {
+                auto victim = layoutCache_.end();
+                for (auto it = layoutCache_.begin(); it != layoutCache_.end(); ++it)
+                    if (victim == layoutCache_.end() ||
+                        it->second.stamp < victim->second.stamp) victim = it;
+                if (victim == layoutCache_.end()) break;
+                layoutCache_.erase(victim);
+            }
+        }
+        LineEntry* FindCachedLine(int l) {
+            auto it = layoutCache_.find(l);
+            if (it == layoutCache_.end()) return nullptr;
+            it->second.stamp = ++layoutStamp_;
+            return &it->second.entry;
+        }
         // 依据当前内容尺寸更新滚动条（可见性 + 范围）。Arrange 与 Draw 都要调，否则内容变了但不改尺寸时滚动条不更新。
         void SyncBars(const Rect& r) {
             vBarVisible_ = (contentH_ > max(0.0f, r.height - (hBarVisible_ ? barW_ : 0.0f) - 4.0f));
@@ -1657,8 +1767,8 @@ namespace ZufyUI {
             return spaceW_;
         }
         IDWriteTextLayout* BuildLine(int l) {
-            LineEntry& e = lineCache_[l];
-            if (e.layout) return e.layout.Get();
+            if (l < 0 || l >= LineCount()) return nullptr;
+            if (LineEntry* cached = FindCachedLine(l)) return cached->layout.Get();
             IDWriteFactory* f = FontManager::Instance().GetFactory();
             IDWriteTextFormat* fmt = FontManager::Instance().GetFormat(baseFont_);
             if (!f || !fmt) return nullptr;
@@ -1679,8 +1789,9 @@ namespace ZufyUI {
             std::vector<TextRun> runs;
             if ((int)rich_.size() > l && !rich_[l].empty()) runs = rich_[l];
             else { TextRun r; r.text = t; r.font = baseFont_; r.color = textColor_; runs.push_back(r); }
+            LineEntry e;
             float lh = LineH();
-            int off = 0; e.runOff.clear(); e.runColors.clear(); e.runOff.push_back(0);
+            int off = 0; e.runOff.push_back(0);
             for (auto& r : runs) {
                 DWRITE_TEXT_RANGE range{ (UINT32)off, (UINT32)r.text.size() };
                 FontSpec fs = r.font; if (fs.familyName.empty()) fs = baseFont_;
@@ -1701,11 +1812,31 @@ namespace ZufyUI {
             e.rowH = lh;   // 单视觉行高（光标/行号用）
             e.width = m.width;
             e.layout = lay;
-            return e.layout.Get();
+
+            const LineMetrics old = lineMetrics_[(size_t)l];
+            LineMetrics measured;
+            measured.height = e.height;
+            measured.width = e.width;
+            measured.rowH = e.rowH;
+            measured.measured = true;
+            if (!old.measured ||
+                fabs(old.height - measured.height) > 0.01f ||
+                fabs(old.width - measured.width) > 0.01f ||
+                fabs(old.rowH - measured.rowH) > 0.01f) {
+                lineMetrics_[(size_t)l] = measured;
+                InvalidateMetricsFrom(l);
+            }
+
+            CachedLine cached;
+            cached.entry = std::move(e);
+            cached.stamp = ++layoutStamp_;
+            auto inserted = layoutCache_.emplace(l, std::move(cached));
+            TrimLayoutCache();
+            return inserted.first->second.entry.layout.Get();
         }
         void EnsureMetrics() {
-            if (lineCache_.size() != lineOffsets_.size()) {
-                lineCache_.resize(lineOffsets_.size());
+            if (lineMetrics_.size() != lineOffsets_.size()) {
+                lineMetrics_.resize(lineOffsets_.size());
                 metricsDirtyFrom_ = 0;   // 缓存已释放/不同步 → 必须全量重建
             }
             if (metricsDirtyFrom_ < 0) return;
@@ -1716,21 +1847,61 @@ namespace ZufyUI {
             lineH_.resize(n);
             float maxW = 0.0f;
             for (int l = 0; l < first; ++l)
-                maxW = max(maxW, lineCache_[(size_t)l].width);
+                maxW = max(maxW, lineMetrics_[(size_t)l].width);
             float y = (first == 0) ? 0.0f : lineY_[(size_t)first];
             for (int l = first; l < n; ++l) {
+                LineMetrics& m = lineMetrics_[(size_t)l];
+                if (!m.measured) m = EstimateLineMetrics(l);
                 lineY_[(size_t)l] = y;
-                BuildLine(l);
-                const float h = lineCache_[(size_t)l].height;
+                const float h = m.height;
                 lineH_[(size_t)l] = h;
                 y += h;
-                maxW = max(maxW, lineCache_[(size_t)l].width);
+                maxW = max(maxW, m.width);
             }
             lineY_[(size_t)n] = y;
             contentH_ = y;
             contentW_ = maxW;
             metricsDirtyFrom_ = -1;
             ClampScroll();
+        }
+        VisibleRange ComputeVisibleRange() const {
+            const int n = LineCount();
+            if (n <= 0 || (int)lineY_.size() < n + 1) return { 0, -1 };
+            const float top = scrollY_;
+            const float bottom = top + max(1.0f, ViewH()) + 2.0f;
+            int first = (int)(std::upper_bound(lineY_.begin(), lineY_.begin() + n, top)
+                - lineY_.begin()) - 1;
+            first = Clamp(first, 0, n - 1);
+            int last = (int)(std::lower_bound(lineY_.begin() + first, lineY_.begin() + n, bottom)
+                - lineY_.begin()) - 1;
+            last = Clamp(last, first, n - 1);
+            return { first, last };
+        }
+        VisibleRange RefreshViewportLayouts() {
+            EnsureMetrics();
+            VisibleRange range = ComputeVisibleRange();
+            for (int pass = 0; pass < 4 && range.last >= range.first; ++pass) {
+                bool metricsChanged = false;
+                for (int l = range.first; l <= range.last; ++l) {
+                    const LineMetrics before = lineMetrics_[(size_t)l];
+                    BuildLine(l);
+                    const LineMetrics& after = lineMetrics_[(size_t)l];
+                    if (!before.measured ||
+                        fabs(before.height - after.height) > 0.01f ||
+                        fabs(before.width - after.width) > 0.01f ||
+                        fabs(before.rowH - after.rowH) > 0.01f) {
+                        metricsChanged = true;
+                    }
+                }
+                if (metricsChanged) EnsureMetrics();
+                const VisibleRange next = ComputeVisibleRange();
+                const bool rangeChanged =
+                    next.first != range.first || next.last != range.last;
+                range = next;
+                if (!metricsChanged && !rangeChanged) break;
+            }
+            TrimLayoutCache();
+            return ComputeVisibleRange();
         }
         float GutterWidth() const {
             if (!showLineNumbers_) return 0.0f;
@@ -1769,7 +1940,9 @@ namespace ZufyUI {
             EnsureMetrics();
             int l = LineOfPos(pos), col = pos - LineStart(l);
             IDWriteTextLayout* lay = BuildLine(l);
-            float x = ContentLeft() - scrollX_, y = LineTop(l), h = (l < (int)lineCache_.size() && lineCache_[l].rowH > 0 ? lineCache_[l].rowH : LineH());
+            float x = ContentLeft() - scrollX_, y = LineTop(l),
+                h = ((int)lineMetrics_.size() > l && lineMetrics_[(size_t)l].rowH > 0
+                    ? lineMetrics_[(size_t)l].rowH : LineH());
             if (lay) { float px = 0, py = 0; DWRITE_HIT_TEST_METRICS hm{}; if (SUCCEEDED(lay->HitTestTextPosition((UINT32)col, false, &px, &py, &hm))) { x += px; y += py; } }
             return Rect(x, y, 1.0f, h);   // 纯 pos 处
         }
@@ -1839,21 +2012,34 @@ namespace ZufyUI {
             for (int i = oldSuffixFirst + 1; i < oldN; ++i)
                 newOffsets.push_back(lineOffsets_[(size_t)i] + delta);
 
-            // 原地迁移缓存：同一行内输入最常见的“行数不变”路径不移动任何
-            // LineEntry/ComPtr；只有增删换行时才插入/擦除受影响块。
-            if ((int)lineCache_.size() != oldN) lineCache_.resize((size_t)oldN);
+            // 完整历史只迁移轻量 LineMetrics；DWrite 布局缓存仅重映射少量可见项，
+            // 受影响行淘汰，未修改的可见行继续复用。
+            if ((int)lineMetrics_.size() != oldN) lineMetrics_.resize((size_t)oldN);
             const int oldAffected = oldSuffixFirst - firstLine;
             const int newAffected = newSuffixFirst - firstLine;
             if (newAffected > oldAffected) {
-                lineCache_.insert(lineCache_.begin() + oldSuffixFirst,
-                    (size_t)(newAffected - oldAffected), LineEntry{});
+                lineMetrics_.insert(lineMetrics_.begin() + oldSuffixFirst,
+                    (size_t)(newAffected - oldAffected), LineMetrics{});
             }
             else if (newAffected < oldAffected) {
-                lineCache_.erase(lineCache_.begin() + firstLine + newAffected,
-                    lineCache_.begin() + firstLine + oldAffected);
+                lineMetrics_.erase(lineMetrics_.begin() + firstLine + newAffected,
+                    lineMetrics_.begin() + firstLine + oldAffected);
             }
             for (int i = 0; i < newAffected; ++i)
-                lineCache_[(size_t)(firstLine + i)] = LineEntry{};
+                lineMetrics_[(size_t)(firstLine + i)] = LineMetrics{};
+            if (!layoutCache_.empty()) {
+                const int shift = newAffected - oldAffected;
+                std::unordered_map<int, CachedLine> remapped;
+                remapped.reserve(layoutCache_.size());
+                for (auto& kv : layoutCache_) {
+                    const int oldIndex = kv.first;
+                    int newIndex = oldIndex;
+                    if (oldIndex >= firstLine && oldIndex < oldSuffixFirst) continue;
+                    if (oldIndex >= oldSuffixFirst) newIndex = oldIndex + shift;
+                    remapped.emplace(newIndex, std::move(kv.second));
+                }
+                layoutCache_ = std::move(remapped);
+            }
             lineOffsets_ = std::move(newOffsets);
             return firstLine;
         }
@@ -2063,7 +2249,9 @@ namespace ZufyUI {
         std::vector<int> lineOffsets_;
         std::vector<std::vector<TextRun>> rich_;
         std::vector<SyntaxSpan> syntaxSpans_;
-        std::vector<LineEntry> lineCache_;
+        std::vector<LineMetrics> lineMetrics_;
+        std::unordered_map<int, CachedLine> layoutCache_;
+        uint64_t layoutStamp_ = 0;
         std::vector<float> lineY_, lineH_;
         float contentH_ = 0, contentW_ = 0, wrapWidth_ = 0, emptyH_ = 0, spaceW_ = 0;
         int metricsDirtyFrom_ = 0;   // -1 干净；0 全量；>0 从该行起重新度量

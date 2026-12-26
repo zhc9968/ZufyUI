@@ -309,9 +309,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.3** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.4** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.4**: true viewport virtualization for TextEdit. Full history keeps lightweight line metrics only; DWrite layouts are lazily created for visible lines and governed by a 64–1024 entry LRU. Drawing, selection, gutter and hit-testing stay viewport-bounded, and remote edits create no layouts for invisible lines. The multiline Demo page adds a 100k-line stress card with live layout counters.
 - **2.3.3**: incremental TextEdit editing and line-layout cache reuse. Input, deletion, paste, drag, IME and undo/redo share a range-edit path that rebuilds only affected lines; `AppendPlainText` uses an append fast path, `SetPlainText` uses prefix/suffix diff with rvalue moves, and `ReplaceRange` plus zero-copy `GetTextView` are added. Undo records are incremental, and stale layout reuse after font/tab-stop changes is fixed.
 - **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed `DesiredSize` so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.
 - **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
@@ -515,7 +516,14 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.3** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.4** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-26 — True viewport virtualization for TextEdit and 100k-line stress demo (v2.3.4)
+- **Viewport-virtualized DWrite layouts**: TextEdit separates lightweight `LineMetrics` for the full history (height, width, single-row height, measured flag) from DWrite `LineEntry` objects. Layouts live in an LRU cache sized by visible rows with a hard cap of 1024; only viewport lines are created and offscreen entries are evicted.
+- **Lightweight offscreen metrics**: unvisited lines retain estimated metrics without creating DWrite layouts; entering the viewport measures and corrects them. `NoWrap` uses the exact uniform line height, while `WidgetWidth` converges wrapped heights through real measurements as lines become visible.
+- **Viewport-only traversal**: text drawing, selection, gutter, caret and hit-testing are bounded to visible lines; remote edits and appends create no layouts for invisible lines. Global font/wrap/tab changes clear geometry caches but still lazily create layouts only for the viewport.
+- **Demo stress test**: the multiline text page now includes a 100k-line virtual-viewport card with rebuild, append 100, jump top/bottom, locate/edit line 50000, wrap toggle, and live line/layout/creation counters with the 1024 cap.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **17,017 assertions with 0 failures** across 10 modules (68,068 total across four configurations); `test_input_controls` runs 279, `test_core_layout` 266, `test_controls` 507, `test_style_safety` 8,368 and `test_uia_threading` 32. Demo `--verify-lazy-pages` passed 30/30 pages (page 13 includes the 100k-line virtual-viewport stress card; 1,985 elements total). CMake Core/Data/All smokes, multi-TU x64 Release and x64 Release C++20 named modules passed. The x64 Release build benchmark recorded 707 ms warm test-cache preparation, 7.43 s PCH-backed single-module compile, 10.04 s clean Core probe and 13.71 s aggregate Widgets probe (26.8% lower focused-include time).
 
 ### 2026-12-26 — Incremental TextEdit editing and line-layout cache reuse (v2.3.3)
 - **Incremental editing transaction**: TextEdit input, deletion, paste, selection replacement, drag, IME, undo and redo now share one range-edit path. Only affected line-index entries and DWrite line layouts are invalidated; unchanged lines reuse their existing cache entries.
@@ -828,7 +836,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.3`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.4`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1280,7 +1288,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.3**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.4**.
 
 ---
 
@@ -2631,6 +2639,7 @@ bool AcceptsTab() const override { return !readOnly_; }
 - Default `Consolas 14`, `320×160`, tabSize 4.
 - Ordinary input, deletion, paste, drag, IME, `AppendPlainText`, range edits and undo/redo rebuild DWrite layouts only for affected lines; `SetPlainText` uses a common-prefix/suffix diff to reuse unchanged line cache entries.
 - **`Version`**: `v2.3.3` adds `ReplaceRange` / `GetTextView`, rvalue setters, incremental line caching and local undo records.
+- **`Version`**: since `v2.3.4`, full history stores lightweight `LineMetrics` only; DWrite layouts are lazily created for the current viewport and evicted through a 64–1024-entry LRU. Drawing, selection, gutter and hit-testing stay viewport-bounded. Unvisited lines use layout-free estimates that are measured and corrected when they enter the viewport.
 
 Minimal example:
 ```cpp
@@ -2643,8 +2652,8 @@ root->AddChild(edit);                 // give it a size or let the layout fill i
 ###block_red_start
 **Pitfall**
 
-- changing wrap width **rebuilds every line layout**.
-- global geometry changes such as font, wrap mode or tab size deliberately invalidate every line; ordinary text edits do not.
+- Changing wrap width clears all line metrics and cached layouts; the virtual viewport still recreates DWrite layouts only for visible lines instead of allocating 100k historical layouts up front.
+- Global geometry changes such as font, wrap mode or tab size deliberately clear geometry caches; ordinary text edits do not.
 - rich text is **read-only**; line/column APIs are **0-based**.
 - because `AcceptsTab` is true, Tab **inserts an indent** (not focus navigation).
 ###block_red_end
@@ -5032,7 +5041,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.3`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.4`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

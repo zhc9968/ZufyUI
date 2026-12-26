@@ -2,7 +2,14 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.3**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — TextEdit 真正的视口虚拟化与 10 万行压力测试（v2.3.4）
+- **DWrite layout 视口虚拟化**：`TextEdit` 把完整历史的轻量 `LineMetrics`（高度/宽度/单视觉行高/是否实测）与 DWrite `LineEntry` 分离；布局移入按视口行数计算容量的 LRU 缓存，上限 1024，只创建当前可见行，滚出后自动淘汰。
+- **离屏轻量度量**：未访问行只保存估算度量，不创建 DWrite layout；行进入视口后才实测并修正高度/宽度。`NoWrap` 使用精确统一行高，`WidgetWidth` 在显示时用真实测量收敛换行高度。
+- **可视区收口**：正文、选区、行号、光标与命中测试只遍历可视行；远端编辑与远端追加不创建不可见行布局；全局字体/换行/制表位变化清空几何缓存后仍按视口懒建。
+- **Demo 压力测试**：多行文本页新增 10 万行虚拟视口卡片，可重建、追加 100 行、跳顶/跳尾、定位并编辑第 50000 行、切换自动换行，并显示行数、常驻 layout、累计创建数和 1024 上限。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **17,017 项自测 / 0 失败**（四配置合计 68,068 项）；其中 `test_input_controls` 279、`test_core_layout` 266、`test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 32。Demo `--verify-lazy-pages` 30/30 页通过（页面 13 含 10 万行虚拟视口压测卡片，总计 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 707 ms、共享 PCH 单模块 7.43 s、干净 Core 10.04 s、聚合 Widgets 13.71 s（聚焦包含耗时降低 26.8%）。
 
 ### 2026-12-26 — TextEdit 增量编辑与行布局缓存复用（v2.3.3）
 - **增量编辑事务**：`TextEdit` 的输入、删除、粘贴、选区替换、拖拽、IME、撤销和重做统一通过区间编辑路径；只重建受影响行的行索引与 DWrite 行布局，未修改行直接复用原缓存。
@@ -315,7 +322,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.3`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.4`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
