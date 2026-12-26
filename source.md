@@ -309,9 +309,10 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 版本历史
 
-> 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.3.3**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.3**：`TextEdit` 增量编辑与行布局缓存复用。输入、删除、粘贴、拖拽、IME、撤销/重做统一走区间编辑，只重建受影响行；`AppendPlainText` 纯追加、`SetPlainText` 前后缀 diff + 右值移动，新增 `ReplaceRange` 与零拷贝 `GetTextView`；撤销记录改为局部增量，修复字体/制表位变化后的旧布局复用。
 - **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径；Min/Max 统一进入 `DesiredSize`，修复卡片底边溢出；CheckBox/ToggleSwitch 带标签时本体尺寸与外框分离，修复标签被大轨道挤没。
 - **2.3.1**：修正 StyleProvider 缓存键与有界 LRU、统一阻塞/非阻塞及运行时切帧率上限，修复菜单栏和弹出菜单宽度计算，未限宽菜单完整显示文字。
 - **2.3.0**：数据控件用户可编辑化与 ListView 任意内容。ListView/TableView/DataGrid/TreeView 统一 Flyout 编辑（可自定义内容和 Flyout 参数）；ListView 支持任意 `UIElement` 行内容、按钮模式、懒加载 provider 和交互命中；同时修复同步关闭 Flyout 的嵌套悬停 UAF，并入渲染线程收口、消息循环错误处理、跨线程异常边界与 named-module 链接修复。
@@ -513,7 +514,15 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.3**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — TextEdit 增量编辑与行布局缓存复用（v2.3.3）
+- **增量编辑事务**：`TextEdit` 的输入、删除、粘贴、选区替换、拖拽、IME、撤销和重做统一通过区间编辑路径；只重建受影响行的行索引与 DWrite 行布局，未修改行直接复用原缓存。
+- **追加与整文更新**：`AppendPlainText()` 走纯追加快速路径；`SetPlainText()` / `SetText()` 支持右值移动，并通过公共前后缀 diff 找出最小修改区间，整篇日志只追加末尾时不再重建全部历史行。
+- **公开增量 API**：新增 `TextEdit::ReplaceRange(start, length, replacement)` 与零拷贝只读视图 `GetTextView()`；单行日志/终端类控件可用 Range API 把每次更新限制在修改区间内。
+- **增量撤销与度量**：撤销栈由完整文本快照改为局部删除/插入记录，最多 200 步不再复制整篇文档；`EnsureMetrics()` 从首个脏行开始更新。换行模式、字体、字号、制表位等全局几何变化仍会主动全量失效。
+- **正确性修复与回归**：同步修正字体/制表位变化未清理旧行布局的问题；新增 400 轮随机跨行编辑对照、撤销/重做、选区输入、换行合并、CRLF 与只读拒绝测试，并用真实布局创建计数断言仅重建受影响行。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,994 项自测 / 0 失败**（四配置合计 67,976 项）；其中 `test_input_controls` 256、`test_core_layout` 266、`test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 32。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 656 ms、共享 PCH 单模块 7.25 s、干净 Core 11.86 s、聚合 Widgets 17.32 s（聚焦包含耗时降低 31.5%）。
 
 ### 2026-12-25 — 缓存/动画/背景资源与诊断稳定性补丁（v2.3.2）
 - **视口感知的离屏缓存**：缓存预通道与正式合成共用 `PaintTraversal`（累计裁剪与子元素变换）；完全离屏元素不再分配逐元素 GPU 位图。未消费脏标记转入延迟队列，不驱动空帧，滚回/重新可见时同帧重建；阴影 bleed、变换入屏与离屏改色均有真实分配/重绘断言。
@@ -818,7 +827,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.2`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.3`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1271,7 +1280,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.2**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.3**。
 
 ---
 
@@ -2597,6 +2606,7 @@ int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);
 **推荐**
 
 - 交互编辑用 TextEdit，只读日志/查看用只读模式；滚轮先在自身滚动范围消费。
+- 长日志优先用 `AppendPlainText()` 或 `ReplaceRange()` 做区间更新；只读扫描/前缀检查用 `GetTextView()`，避免反复 `GetText()` 复制全文。
 ###block_green_end
 
 ###block_orange_start
@@ -2611,7 +2621,10 @@ int GetSelectionStart/End/CursorPosition() const;  void SetSelection(int,int);
 enum class WrapMode { NoWrap, WidgetWidth };
 ZSignal<const std::wstring&> TextChanged;   ZSignal<int,int> CursorPositionChanged;  ZSignal<> SelectionChanged;
 std::wstring ToPlainText() const;  void SetPlainText(const std::wstring&);   // 清撤销
+std::wstring_view GetTextView() const;   // 只读零拷贝视图，下次修改前有效
+void SetText(const std::wstring&);  void SetText(std::wstring&&);   // 右值可移动，少一次整文复制
 void AppendPlainText(const std::wstring&);  void InsertPlainText(const std::wstring&);
+bool ReplaceRange(int start, int length, const std::wstring& replacement);   // 一个撤销步骤
 void SetRichText(const std::vector<std::vector<TextRun>>&);   // 强制只读；TextRun{ text, font, color, underline }
 void SetReadOnly(bool);  void SetShowLineNumbers(bool);  void SetShowNewlines(bool);
 void SetWrapMode(WrapMode);  void SetTabSize(int);  void SetInsertSpaces(bool);
@@ -2622,6 +2635,8 @@ bool UseCache() const override { return false; }
 bool AcceptsTab() const override { return !readOnly_; }   // 依赖基类新虚函数
 ```
 - 默认 `Consolas 14`、`320×160`、tabSize 4。
+- 普通输入、删除、粘贴、拖拽、IME、`AppendPlainText`、Range 编辑和撤销/重做只重建受影响行的 DWrite 布局；`SetPlainText` 用公共前后缀 diff 复用未修改行的缓存。
+- **`版本`**：`v2.3.3` 新增 `ReplaceRange` / `GetTextView`、右值设置、增量行缓存和局部撤销记录。
 
 最小示例：
 ```cpp
@@ -2635,6 +2650,7 @@ root->AddChild(edit);                 // 记得给尺寸或让它随布局铺满
 **易错**
 
 - 换行宽度变化会**重建每一行的 layout**（`ArrangeOverride` 检测 `wrapWidth_`）。
+- 字体、换行模式、制表位等全局几何变化会主动全量失效；普通文本编辑不会。
 - 富文本**构造即只读**。行/列 API 是 **0 基**。
 - 因 `AcceptsTab` 为真，Tab 是**插入缩进**而非切换焦点。
 ###block_red_end
@@ -5014,7 +5030,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.2`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.3`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。
