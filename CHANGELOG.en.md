@@ -2,7 +2,15 @@
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.2** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.3** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-26 — Incremental TextEdit editing and line-layout cache reuse (v2.3.3)
+- **Incremental editing transaction**: TextEdit input, deletion, paste, selection replacement, drag, IME, undo and redo now share one range-edit path. Only affected line-index entries and DWrite line layouts are invalidated; unchanged lines reuse their existing cache entries.
+- **Append and whole-text updates**: `AppendPlainText()` uses a dedicated append fast path. `SetPlainText()` / `SetText()` accept rvalue moves and find the minimal edit interval through a common-prefix/suffix diff, so appending to the end of a long log no longer rebuilds every historical line.
+- **Public incremental API**: added `TextEdit::ReplaceRange(start, length, replacement)` and the zero-copy read-only view `GetTextView()`. Log/terminal-like controls can keep each update bounded to the modified range.
+- **Incremental undo and metrics**: undo records now store local removed/inserted text instead of full-document snapshots, so 200 steps no longer retain 200 copies of the document; `EnsureMetrics()` starts from the first dirty line. Global geometry changes such as wrap mode, font, size or tab stop still invalidate every line deliberately.
+- **Correctness fixes and regression coverage**: fixed stale line-layout reuse after font/tab-stop changes; added 400-round randomized cross-line edit comparison, undo/redo, selection input, newline merge, CRLF and read-only rejection tests, with real layout-creation counters asserting that only affected lines rebuild.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **16,994 assertions with 0 failures** across 10 modules (67,976 total across four configurations); `test_input_controls` runs 256, `test_core_layout` 266, `test_controls` 507, `test_style_safety` 8,368 and `test_uia_threading` 32. Demo `--verify-lazy-pages` passed 30/30 pages (only the 96-element home page is prebuilt; all pages total 1,985 elements). CMake Core/Data/All smokes, multi-TU x64 Release and x64 Release C++20 named modules passed. The x64 Release build benchmark recorded 656 ms warm test-cache preparation, 7.25 s PCH-backed single-module compile, 11.86 s clean Core probe and 17.32 s aggregate Widgets probe (31.5% lower focused-include time).
 
 ### 2026-12-25 — Cache, animation, backdrop resource and diagnostics stability patch (v2.3.2)
 - **Viewport-aware offscreen caching**: the cache pre-pass and final composition share `PaintTraversal` (accumulated clips and child transforms); fully offscreen elements no longer allocate per-element GPU bitmaps. Unconsumed dirty marks enter a deferred queue without driving empty frames and rebuild on the first visible frame; shadow bleed, transformed entry and offscreen recolouring have real allocation/repaint assertions.

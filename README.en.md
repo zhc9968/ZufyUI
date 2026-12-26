@@ -303,9 +303,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.2** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.3** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.3**: incremental TextEdit editing and line-layout cache reuse. Input, deletion, paste, drag, IME and undo/redo share a range-edit path that rebuilds only affected lines; `AppendPlainText` uses an append fast path, `SetPlainText` uses prefix/suffix diff with rvalue moves, and `ReplaceRange` plus zero-copy `GetTextView` are added. Undo records are incremental, and stale layout reuse after font/tab-stop changes is fixed.
 - **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed `DesiredSize` so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.
 - **2.3.1**: fixes StyleProvider cache keys and bounded LRU, unifies blocking/non-blocking and runtime frame-rate limits, and corrects MenuBar/popup menu measurement so unconstrained menus show full labels.
 - **2.3.0**: user-editable data controls and arbitrary ListView content. ListView/TableView/DataGrid/TreeView share Flyout editing with caller-defined content and Flyout configuration; ListView supports arbitrary `UIElement` rows, button mode, lazy providers and interactive hit routing. Also fixes the nested-hover UAF when a Flyout closes synchronously and bundles render-thread cleanup, message-loop error handling, cross-thread exception boundaries and named-module link fixes.

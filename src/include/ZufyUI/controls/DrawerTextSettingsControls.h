@@ -677,24 +677,61 @@ namespace ZufyUI {
         // ---------- 文本 ----------
         std::wstring ToPlainText() const { return text_; }
         std::wstring GetText() const { return text_; }
+        // 只读零拷贝视图；在文本下一次修改前有效。用于范围检查/前缀匹配，避免反复复制整篇文档。
+        std::wstring_view GetTextView() const { return text_; }
         void SetPlainText(const std::wstring& t) {
-            text_ = Normalize(t);
-            ClampCursor();
-            RebuildLines(); InvalidateMetrics(); InvalidateLayout();
-            ClearUndoHistory();
-            TextChanged(text_); SelectionChanged(); NotifyCursor();
-            RequestRepaint();
+            std::wstring next = NormalizeCopy(t);
+            SetPlainTextNormalized(std::move(next));
+        }
+        void SetPlainText(std::wstring&& t) {
+            NormalizeInPlace(t);
+            SetPlainTextNormalized(std::move(t));
         }
         void SetText(const std::wstring& t) { SetPlainText(t); }
+        void SetText(std::wstring&& t) { SetPlainText(std::move(t)); }
         void Clear() { SetPlainText(L""); }
         void AppendPlainText(const std::wstring& t) {
             if (t.empty()) return;
-            int n = (int)text_.size();
-            std::wstring add = Normalize(t);
+            const int n = (int)text_.size();
             bool needNl = !text_.empty() && text_.back() != L'\n';
-            InsertAt(n, (needNl ? L"\n" : L"") + add);
+            if (t.find(L'\r') == std::wstring::npos) {
+                if (!needNl) {
+                    SelectionState after = SelectionState::Caret(n + (int)t.size());
+                    ReplaceRangeInternal(n, 0, std::wstring_view(t), after, true, true);
+                    return;
+                }
+                std::wstring add;
+                add.reserve(t.size() + 1);
+                add.push_back(L'\n');
+                add += t;
+                SelectionState after = SelectionState::Caret(n + (int)add.size());
+                ReplaceRangeInternal(n, 0, std::wstring_view(add), after, true, true);
+                return;
+            }
+            std::wstring add = NormalizeCopy(t);
+            if (needNl) add.insert(add.begin(), L'\n');
+            SelectionState after = SelectionState::Caret(n + (int)add.size());
+            ReplaceRangeInternal(n, 0, std::wstring_view(add), after, true, true);
         }
-        void InsertPlainText(const std::wstring& t) { if (!readOnly_) InsertAt(cursorPos_, Normalize(t)); }
+        void InsertPlainText(const std::wstring& t) {
+            if (readOnly_ || t.empty()) return;
+            std::wstring normalized = NormalizeCopy(t);
+            SelectionState after = SelectionState::Caret(cursorPos_ + (int)normalized.size());
+            ReplaceRangeInternal(cursorPos_, 0, std::wstring_view(normalized),
+                after, true, true);
+        }
+        // 编辑一个连续区间并产生一个撤销步骤。成功返回 true；只读/空操作返回 false。
+        bool ReplaceRange(int start, int length, const std::wstring& replacement) {
+            if (readOnly_) return false;
+            std::wstring normalized = NormalizeCopy(replacement);
+            const int oldN = (int)text_.size();
+            start = Clamp(start, 0, oldN);
+            length = Clamp(length, 0, oldN - start);
+            if (length == 0 && normalized.empty()) return false;
+            SelectionState after = SelectionState::Caret(start + (int)normalized.size());
+            return ReplaceRangeInternal(start, length, std::wstring_view(normalized),
+                after, true, true);
+        }
         void SetPlaceholder(const std::wstring& p) { placeholder_ = p; RequestRepaint(); }
 
         // ---------- 只读富文本 ----------
@@ -746,6 +783,13 @@ namespace ZufyUI {
         std::wstring GetSelectedText() const { if (selStart_ == selEnd_) return L""; return text_.substr(selStart_, selEnd_ - selStart_); }
         // 行/列 API
         int LineCount() const { return (int)lineOffsets_.size(); }
+        unsigned long long DebugLineLayoutCreations() const { return lineLayoutCreations_; }
+        int DebugMetricsDirtyFrom() const { return metricsDirtyFrom_; }
+        int DebugCachedLineLayouts() const {
+            int count = 0;
+            for (const auto& e : lineCache_) if (e.layout) ++count;
+            return count;
+        }
         int GetCursorLine() const { return LineOfPos(cursorPos_); }
         int GetCursorColumn() const { return cursorPos_ - LineStart(LineOfPos(cursorPos_)); }
         void SetCursorLineColumn(int line, int col) { line = Clamp(line, 0, LineCount() - 1); SetCursorPosition(PosFromLineCol(line, col)); }
@@ -763,10 +807,26 @@ namespace ZufyUI {
         bool IsShowNewlines() const { return showNewlines_; }
         void SetWrapMode(WrapMode m) { if (wrapMode_ != m) { wrapMode_ = m; ClearLineLayouts(); InvalidateMetrics(); InvalidateLayout(); RequestRepaint(); } }
         WrapMode GetWrapMode() const { return wrapMode_; }
-        void SetTabSize(int spaces) { tabSize_ = (spaces < 1 ? 1 : (spaces > 16 ? 16 : spaces)); RequestRepaint(); }
+        void SetTabSize(int spaces) {
+            int next = (spaces < 1 ? 1 : (spaces > 16 ? 16 : spaces));
+            if (tabSize_ == next) return;
+            tabSize_ = next;
+            ClearLineLayouts();
+            InvalidateMetrics();
+            InvalidateLayout();
+            RequestRepaint();
+        }
         int GetTabSize() const { return tabSize_; }
         void SetInsertSpaces(bool on) { insertSpaces_ = on; }
-        void SetBaseFont(const FontSpec& f) { baseFont_ = f; spaceW_ = 0; lineSpacingH_ = 0; InvalidateMetrics(); InvalidateLayout(); RequestRepaint(); }
+        void SetBaseFont(const FontSpec& f) {
+            baseFont_ = f;
+            spaceW_ = 0;
+            lineSpacingH_ = 0;
+            ClearLineLayouts();
+            InvalidateMetrics();
+            InvalidateLayout();
+            RequestRepaint();
+        }
         FontSpec GetBaseFont() const { return baseFont_; }
         void SetTextColor(Color c) {
             MarkUserColor(); textColor_ = c; InvalidateMetrics();
@@ -821,23 +881,31 @@ namespace ZufyUI {
         // ---------- 操作 ----------
         void Undo() {
             if (undoIndex_ <= 0) return;
+            const UndoEdit& op = undoStack_[(size_t)(undoIndex_ - 1)];
             --undoIndex_;
-            ApplySnapshot(undoStack_[undoIndex_]);
+            ReplaceRangeInternal(op.start, (int)op.inserted.size(),
+                std::wstring_view(op.removed), op.before, false, true);
         }
         void Redo() {
-            if (undoIndex_ + 1 >= (int)undoStack_.size()) return;
+            if (undoIndex_ >= (int)undoStack_.size()) return;
+            const UndoEdit& op = undoStack_[(size_t)undoIndex_];
             ++undoIndex_;
-            ApplySnapshot(undoStack_[undoIndex_]);
+            ReplaceRangeInternal(op.start, (int)op.removed.size(),
+                std::wstring_view(op.inserted), op.after, false, true);
         }
-        void ClearUndoHistory() { undoStack_.clear(); undoStack_.push_back(Snapshot()); undoIndex_ = 0; }
+        void ClearUndoHistory() { undoStack_.clear(); undoIndex_ = 0; }
         void Copy() { std::wstring s = GetSelectedText(); if (s.empty()) return; SetClipboard(s); }
         void Cut() { if (readOnly_) return; std::wstring s = GetSelectedText(); if (s.empty()) return; SetClipboard(s); DeleteSelection(); }
         void Paste() {
             if (readOnly_) return;
             std::wstring s = GetClipboard();
             if (s.empty()) return;
-            EraseSelectionNoCommit();
-            InsertAt(cursorPos_, Normalize(s));
+            std::wstring normalized = NormalizeCopy(s);
+            const int start = selStart_;
+            const int length = selEnd_ - selStart_;
+            SelectionState after = SelectionState::Caret(start + (int)normalized.size());
+            ReplaceRangeInternal(start, length, std::wstring_view(normalized),
+                after, true, true);
         }
         bool Find(const std::wstring& what, bool forward = true, bool matchCase = false) {
             if (what.empty()) return false;
@@ -966,9 +1034,9 @@ namespace ZufyUI {
             float newWrapW = max(8.0f, finalRect.width - (vBarVisible_ ? barW_ : 0.0f) - GutterWidth() - 8.0f);
             if (fabs(newWrapW - wrapWidth_) > 0.01f) {   // 尺寸变化 → 换行宽度变了 → 每行布局必须重建，否则换行不更新
                 wrapWidth_ = newWrapW;
-                for (auto& e : lineCache_) { e.layout.Reset(); e.height = 0; e.width = 0; }
+                ClearLineLayouts();
+                InvalidateMetrics();
             }
-            InvalidateMetrics();
             EnsureMetrics();
             SyncBars(finalRect);
         }
@@ -1282,10 +1350,12 @@ namespace ZufyUI {
                                     int dst = dropPos_; if (dst > b) dst -= (b - a);
                                     if (dst < 0) dst = 0; if (dst > (int)t.size()) dst = (int)t.size();
                                     t.insert(dst, moved);
-                                    text_ = t;
-                                    cursorPos_ = dst + (int)moved.size();
-                                    selAnchor_ = dst; selStart_ = dst; selEnd_ = dst + (int)moved.size();
-                                    CommitAndNotify();
+                                    SelectionState after{
+                                        dst + (int)moved.size(),
+                                        dst,
+                                        dst + (int)moved.size(),
+                                        dst };
+                                    ReplaceWholeTextWithUndo(std::move(t), after);
                                 }
                                 // 落点在原选区内部 / 无有效落点 → 不更改（绝不误删）
                             } else {   // 拖到别的控件：只删原选区（对方已插入）
@@ -1375,12 +1445,18 @@ namespace ZufyUI {
             textBrush_.Reset(); gutterTextBrush_.Reset(); cursorBrush_.Reset(); borderBrush_.Reset(); newlineBrush_.Reset();
             brushCache_.clear();
             lineCache_.clear();
-            metricsDirty_ = true;   // 布局已清 → 下次必须重建，否则 lineCache_[l] 越界/行高 0
+            metricsDirtyFrom_ = 0;   // 布局已清 → 下次必须重建，否则 lineCache_[l] 越界/行高 0
             if (vBar_) vBar_->ReleaseDeviceResources();
             if (hBar_) hBar_->ReleaseDeviceResources();
             UIElement::ReleaseDeviceResources();
         }
-        void OnFontChanged() override { spaceW_ = 0; lineSpacingH_ = 0; InvalidateMetrics(); InvalidateLayout(); }
+        void OnFontChanged() override {
+            spaceW_ = 0;
+            lineSpacingH_ = 0;
+            ClearLineLayouts();
+            InvalidateMetrics();
+            InvalidateLayout();
+        }
 
         void OnKeyDown(WPARAM key, LPARAM) override {
             bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
@@ -1408,10 +1484,41 @@ namespace ZufyUI {
             case VK_END: { int l = LineOfPos(cursorPos_); SetSel(ctrl ? (int)text_.size() : PosFromLineCol(l, LineLen(l)), shift); return; }
             case VK_PRIOR: MoveCursorV(-VisibleLines(), shift); return;
             case VK_NEXT: MoveCursorV(VisibleLines(), shift); return;
-            case VK_BACK: if (!readOnly_) { if (HasSelection()) DeleteSelection(); else if (cursorPos_ > 0) { int n = 1; if (cursorPos_ >= 2 && detail::IsLowSurrogate(text_[cursorPos_ - 1]) && detail::IsHighSurrogate(text_[cursorPos_ - 2])) n = 2; text_.erase(cursorPos_ - n, n); cursorPos_ -= n; AfterEdit(); } } return;
-            case VK_DELETE: if (!readOnly_) { if (HasSelection()) DeleteSelection(); else if (cursorPos_ < (int)text_.size()) { int n = 1; if (cursorPos_ + 1 < (int)text_.size() && detail::IsHighSurrogate(text_[cursorPos_]) && detail::IsLowSurrogate(text_[cursorPos_ + 1])) n = 2; text_.erase(cursorPos_, n); AfterEdit(); } } return;
-            case VK_RETURN: if (!readOnly_) { EraseSelectionNoCommit(); InsertAt(cursorPos_, L"\n"); } return;
-            case VK_TAB: if (!readOnly_) { EraseSelectionNoCommit(); InsertAt(cursorPos_, TabString()); } return;
+            case VK_BACK:
+                if (!readOnly_) {
+                    if (HasSelection()) DeleteSelection();
+                    else if (cursorPos_ > 0) {
+                        int n = 1;
+                        if (cursorPos_ >= 2 && detail::IsLowSurrogate(text_[cursorPos_ - 1]) &&
+                            detail::IsHighSurrogate(text_[cursorPos_ - 2])) n = 2;
+                        int start = cursorPos_ - n;
+                        ReplaceRangeInternal(start, n, std::wstring_view(),
+                            SelectionState::Caret(start), true, true);
+                    }
+                }
+                return;
+            case VK_DELETE:
+                if (!readOnly_) {
+                    if (HasSelection()) DeleteSelection();
+                    else if (cursorPos_ < (int)text_.size()) {
+                        int n = 1;
+                        if (cursorPos_ + 1 < (int)text_.size() &&
+                            detail::IsHighSurrogate(text_[cursorPos_]) &&
+                            detail::IsLowSurrogate(text_[cursorPos_ + 1])) n = 2;
+                        ReplaceRangeInternal(cursorPos_, n, std::wstring_view(),
+                            SelectionState::Caret(cursorPos_), true, true);
+                    }
+                }
+                return;
+            case VK_RETURN:
+                if (!readOnly_) ReplaceSelectionWith(L"\n");
+                return;
+            case VK_TAB:
+                if (!readOnly_) {
+                    std::wstring tab = TabString();
+                    ReplaceSelectionWith(std::wstring_view(tab));
+                }
+                return;
             }
         }
         void OnChar(wchar_t ch) override {
@@ -1431,8 +1538,7 @@ namespace ZufyUI {
             else add.push_back(ch);
             if (add.empty()) return;
             for (wchar_t c : add) if (c < 32 || c == 127) return;   // 控制字符走 OnKeyDown
-            EraseSelectionNoCommit();
-            InsertAt(cursorPos_, add);
+            ReplaceSelectionWith(std::wstring_view(add));
         }
         void SetCompositionText(const std::wstring& text, bool has, int cursorPos = -1) override {
             compositionText_ = text; hasComposition_ = has; if (cursorPos >= 0) compositionCursorPos_ = cursorPos;
@@ -1441,6 +1547,24 @@ namespace ZufyUI {
         }
 
     private:
+        struct SelectionState {
+            int cursor = 0;
+            int start = 0;
+            int end = 0;
+            int anchor = 0;
+            static SelectionState Caret(int pos) {
+                return { pos, pos, pos, pos };
+            }
+        };
+
+        struct UndoEdit {
+            int start = 0;
+            std::wstring removed;
+            std::wstring inserted;
+            SelectionState before;
+            SelectionState after;
+        };
+
         // ---- 行索引 ----
         void RebuildLines() {
             lineOffsets_.clear(); lineOffsets_.push_back(0);
@@ -1457,7 +1581,19 @@ namespace ZufyUI {
             return lo;
         }
         int PosFromLineCol(int l, int col) const { return LineStart(l) + Clamp(col, 0, LineLen(l)); }
-        static std::wstring Normalize(const std::wstring& s) { std::wstring r; r.reserve(s.size()); for (wchar_t c : s) { if (c == L'\r') continue; r.push_back(c); } return r; }
+        static std::wstring NormalizeCopy(const std::wstring& s) {
+            if (s.find(L'\r') == std::wstring::npos) return s;
+            std::wstring r;
+            r.reserve(s.size());
+            for (wchar_t c : s) if (c != L'\r') r.push_back(c);
+            return r;
+        }
+        static void NormalizeInPlace(std::wstring& s) {
+            if (s.find(L'\r') == std::wstring::npos) return;
+            size_t out = 0;
+            for (wchar_t c : s) if (c != L'\r') s[out++] = c;
+            s.resize(out);
+        }
         static int Clamp(int v, int a, int b) { return v < a ? a : (v > b ? b : v); }
         static bool IsWordChar(wchar_t c) { return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || c == L'_' || c >= 128; }
         static wchar_t LowerW(wchar_t c) { return (c >= L'A' && c <= L'Z') ? (wchar_t)(c - L'A' + L'a') : c; }
@@ -1479,7 +1615,12 @@ namespace ZufyUI {
             if (emptyH_ <= 0) emptyH_ = baseFont_.size * 1.35f;
             return emptyH_;
         }
-        void InvalidateMetrics() { metricsDirty_ = true; }
+        void InvalidateMetrics() { metricsDirtyFrom_ = 0; }
+        void InvalidateMetricsFrom(int line) {
+            line = max(0, line);
+            metricsDirtyFrom_ = (metricsDirtyFrom_ < 0)
+                ? line : min(metricsDirtyFrom_, line);
+        }
         void ClearLineLayouts() { for (auto& e : lineCache_) { e.layout.Reset(); e.height = 0; e.width = 0; e.rowH = 0; } }
         // 依据当前内容尺寸更新滚动条（可见性 + 范围）。Arrange 与 Draw 都要调，否则内容变了但不改尺寸时滚动条不更新。
         void SyncBars(const Rect& r) {
@@ -1524,6 +1665,7 @@ namespace ZufyUI {
             std::wstring t = LineText(l);
             float maxW = (wrapMode_ == WrapMode::WidgetWidth) ? max(8.0f, wrapWidth_) : 1.0e6f;
             ComPtr<IDWriteTextLayout> lay;
+            ++lineLayoutCreations_;
             if (FAILED(f->CreateTextLayout(t.c_str(), (UINT32)t.size(), fmt, maxW, 1.0e6f, &lay)) || !lay) return nullptr;
             // 关键：FontManager 的 format 是 PARAGRAPH_ALIGNMENT_CENTER（为单行控件垂直居中而设）。
             // 多行布局必须改回 NEAR，否则整行被垂直居中到 1e6 高盒子的正中 → 画到视野外（文本/光标全不见）。
@@ -1562,15 +1704,32 @@ namespace ZufyUI {
             return e.layout.Get();
         }
         void EnsureMetrics() {
-            if (lineCache_.size() != lineOffsets_.size()) metricsDirty_ = true;   // 尺寸不同步 → 强制重建
-            if (!metricsDirty_) return;
-            metricsDirty_ = false;
-            if (lineCache_.size() != lineOffsets_.size()) lineCache_.resize(lineOffsets_.size());
-            int n = LineCount();
-            lineY_.assign(n + 1, 0.0f); lineH_.assign(n, 0.0f);
-            float y = 0, maxW = 0;
-            for (int l = 0; l < n; ++l) { lineY_[l] = y; BuildLine(l); float h = lineCache_[l].height; lineH_[l] = h; y += h; if (lineCache_[l].width > maxW) maxW = lineCache_[l].width; }
-            lineY_[n] = y; contentH_ = y; contentW_ = maxW;
+            if (lineCache_.size() != lineOffsets_.size()) {
+                lineCache_.resize(lineOffsets_.size());
+                metricsDirtyFrom_ = 0;   // 缓存已释放/不同步 → 必须全量重建
+            }
+            if (metricsDirtyFrom_ < 0) return;
+            const int n = LineCount();
+            int first = Clamp(metricsDirtyFrom_, 0, max(0, n - 1));
+            if ((int)lineY_.size() <= first) first = 0;
+            lineY_.resize(n + 1);
+            lineH_.resize(n);
+            float maxW = 0.0f;
+            for (int l = 0; l < first; ++l)
+                maxW = max(maxW, lineCache_[(size_t)l].width);
+            float y = (first == 0) ? 0.0f : lineY_[(size_t)first];
+            for (int l = first; l < n; ++l) {
+                lineY_[(size_t)l] = y;
+                BuildLine(l);
+                const float h = lineCache_[(size_t)l].height;
+                lineH_[(size_t)l] = h;
+                y += h;
+                maxW = max(maxW, lineCache_[(size_t)l].width);
+            }
+            lineY_[(size_t)n] = y;
+            contentH_ = y;
+            contentW_ = maxW;
+            metricsDirtyFrom_ = -1;
             ClampScroll();
         }
         float GutterWidth() const {
@@ -1615,37 +1774,201 @@ namespace ZufyUI {
             return Rect(x, y, 1.0f, h);   // 纯 pos 处
         }
         Rect CaretRect() { return CaretRectAt(cursorPos_); }
-        // ---- 编辑 ----
-        // 统一“提交”：入撤销栈（此时栈顶=当前态 → Undo 回上一态、Redo 可重做，含选区/光标）、发信号。
-        void CommitAndNotify() {
-            int n = (int)text_.size();
-            cursorPos_ = Clamp(cursorPos_, 0, n);
-            selStart_ = Clamp(selStart_, 0, n); selEnd_ = Clamp(selEnd_, 0, n); selAnchor_ = Clamp(selAnchor_, 0, n);
-            RebuildLines(); InvalidateMetrics(); InvalidateLayout();
-            if (undoIndex_ + 1 < (int)undoStack_.size()) undoStack_.resize(undoIndex_ + 1);   // 新编辑截断重做分支
-            undoStack_.push_back(Snapshot());
-            if (undoStack_.size() > 200) undoStack_.erase(undoStack_.begin());
-            undoIndex_ = (int)undoStack_.size() - 1;
-            ResetBlink(); TextChanged(text_); SelectionChanged(); NotifyCursor(); EnsureVisible_ = true; RequestRepaint();
+        // ---- 增量编辑：行索引与未修改行的布局缓存一起迁移 ----
+        SelectionState CurrentSelection() const {
+            return { cursorPos_, selStart_, selEnd_, selAnchor_ };
         }
-        // 删除当前选区但不提交（把“替换选区 + 输入”合并成一步撤销）
-        void EraseSelectionNoCommit() {
-            if (selStart_ == selEnd_) return;
-            text_.erase(selStart_, selEnd_ - selStart_);
-            cursorPos_ = selStart_; selEnd_ = selAnchor_ = selStart_;
+        void ApplySelectionState(const SelectionState& s) {
+            const int n = (int)text_.size();
+            cursorPos_ = Clamp(s.cursor, 0, n);
+            selStart_ = Clamp(s.start, 0, n);
+            selEnd_ = Clamp(s.end, 0, n);
+            selAnchor_ = Clamp(s.anchor, 0, n);
         }
-        void InsertAt(int pos, const std::wstring& s) {
-            text_.insert(pos, s);
-            cursorPos_ = pos + (int)s.size();
-            selStart_ = selEnd_ = cursorPos_; selAnchor_ = cursorPos_;
-            CommitAndNotify();
+        void PushUndoRecord(int start, std::wstring removed, std::wstring inserted,
+                            const SelectionState& before, const SelectionState& after) {
+            if (undoIndex_ < (int)undoStack_.size())
+                undoStack_.resize((size_t)undoIndex_);   // 新编辑截断重做分支
+            UndoEdit op;
+            op.start = start;
+            op.removed = std::move(removed);
+            op.inserted = std::move(inserted);
+            op.before = before;
+            op.after = after;
+            undoStack_.push_back(std::move(op));
+            if (undoStack_.size() > 200)
+                undoStack_.erase(undoStack_.begin());
+            undoIndex_ = (int)undoStack_.size();
         }
+        // 仅修改行索引/缓存索引，不修改 text_。调用者随后 replace/assign text_。
+        int PrepareLineRangeEdit(int start, int oldLength, std::wstring_view inserted) {
+            const int oldN = (int)lineOffsets_.size();
+            const int oldSize = (int)text_.size();
+            const int oldEnd = start + oldLength;
+            const int firstLine = LineOfPos(start);
+            int lastLine = (oldLength > 0) ? LineOfPos(oldEnd) : firstLine;
+            lastLine = Clamp(lastLine, firstLine, oldN - 1);
+            const int oldSuffixFirst = lastLine + 1;
+            const int oldSegmentStart = lineOffsets_[(size_t)firstLine];
+            const int oldSegmentEnd = (oldSuffixFirst < oldN)
+                ? lineOffsets_[(size_t)oldSuffixFirst] : oldSize;
+            const int delta = (int)inserted.size() - oldLength;
+
+            std::vector<int> newOffsets;
+            newOffsets.reserve((size_t)oldN + (size_t)max(0, delta) + 1);
+            newOffsets.insert(newOffsets.end(), lineOffsets_.begin(),
+                              lineOffsets_.begin() + firstLine + 1);
+            int scanPos = oldSegmentStart;
+            auto scan = [&](const wchar_t* p, size_t count) {
+                for (size_t i = 0; i < count; ++i) {
+                    if (p[i] == L'\n') newOffsets.push_back(scanPos + 1);
+                    ++scanPos;
+                }
+            };
+            if (start > oldSegmentStart)
+                scan(text_.data() + oldSegmentStart, (size_t)(start - oldSegmentStart));
+            if (!inserted.empty())
+                scan(inserted.data(), inserted.size());
+            if (oldSegmentEnd > oldEnd)
+                scan(text_.data() + oldEnd, (size_t)(oldSegmentEnd - oldEnd));
+
+            const int boundaryCount =
+                (int)newOffsets.size() - (firstLine + 1);
+            const int newSuffixFirst = (oldSuffixFirst < oldN)
+                ? firstLine + boundaryCount : (int)newOffsets.size();
+            for (int i = oldSuffixFirst + 1; i < oldN; ++i)
+                newOffsets.push_back(lineOffsets_[(size_t)i] + delta);
+
+            // 原地迁移缓存：同一行内输入最常见的“行数不变”路径不移动任何
+            // LineEntry/ComPtr；只有增删换行时才插入/擦除受影响块。
+            if ((int)lineCache_.size() != oldN) lineCache_.resize((size_t)oldN);
+            const int oldAffected = oldSuffixFirst - firstLine;
+            const int newAffected = newSuffixFirst - firstLine;
+            if (newAffected > oldAffected) {
+                lineCache_.insert(lineCache_.begin() + oldSuffixFirst,
+                    (size_t)(newAffected - oldAffected), LineEntry{});
+            }
+            else if (newAffected < oldAffected) {
+                lineCache_.erase(lineCache_.begin() + firstLine + newAffected,
+                    lineCache_.begin() + firstLine + oldAffected);
+            }
+            for (int i = 0; i < newAffected; ++i)
+                lineCache_[(size_t)(firstLine + i)] = LineEntry{};
+            lineOffsets_ = std::move(newOffsets);
+            return firstLine;
+        }
+
+        bool ReplaceRangeInternal(int start, int oldLength, std::wstring_view inserted,
+                                  const SelectionState& after, bool recordUndo,
+                                  bool notify) {
+            const int n = (int)text_.size();
+            start = Clamp(start, 0, n);
+            oldLength = Clamp(oldLength, 0, n - start);
+            if (oldLength == 0 && inserted.empty()) return false;
+            const SelectionState before = CurrentSelection();
+            std::wstring removed = oldLength > 0
+                ? text_.substr((size_t)start, (size_t)oldLength) : std::wstring();
+            const int dirtyFrom = PrepareLineRangeEdit(start, oldLength, inserted);
+            if (inserted.empty()) {
+                text_.erase((size_t)start, (size_t)oldLength);
+            }
+            else {
+                text_.replace((size_t)start, (size_t)oldLength,
+                              inserted.data(), inserted.size());
+            }
+            ApplySelectionState(after);
+            InvalidateMetricsFrom(dirtyFrom);
+            InvalidateLayout();
+            if (recordUndo) {
+                PushUndoRecord(start, std::move(removed),
+                    std::wstring(inserted), before, after);
+            }
+            if (notify) {
+                ResetBlink();
+                TextChanged(text_);
+                SelectionChanged();
+                NotifyCursor();
+                EnsureVisible_ = true;
+                RequestRepaint();
+            }
+            return true;
+        }
+
+        bool ReplaceSelectionWith(std::wstring_view inserted) {
+            const int start = selStart_;
+            const int oldLength = selEnd_ - selStart_;
+            SelectionState after = SelectionState::Caret(start + (int)inserted.size());
+            return ReplaceRangeInternal(start, oldLength, inserted, after, true, true);
+        }
+
+        bool ReplaceWholeTextWithUndo(std::wstring&& next, const SelectionState& after) {
+            const int oldN = (int)text_.size();
+            const int newN = (int)next.size();
+            const int limit = min(oldN, newN);
+            int prefix = 0;
+            while (prefix < limit && text_[(size_t)prefix] == next[(size_t)prefix]) ++prefix;
+            int suffix = 0;
+            while (suffix < limit - prefix &&
+                   text_[(size_t)(oldN - 1 - suffix)] ==
+                       next[(size_t)(newN - 1 - suffix)]) ++suffix;
+            const int oldLength = oldN - prefix - suffix;
+            const int newLength = newN - prefix - suffix;
+            std::wstring inserted = next.substr((size_t)prefix, (size_t)newLength);
+            return ReplaceRangeInternal(prefix, oldLength,
+                std::wstring_view(inserted), after, true, true);
+        }
+
+        void SetPlainTextNormalized(std::wstring&& next) {
+            if (!rich_.empty()) {
+                text_ = std::move(next);
+                ClampCursor();
+                RebuildLines();
+                InvalidateMetrics();
+                InvalidateLayout();
+                ClearUndoHistory();
+                TextChanged(text_);
+                SelectionChanged();
+                NotifyCursor();
+                RequestRepaint();
+                return;
+            }
+            const int oldN = (int)text_.size();
+            const int newN = (int)next.size();
+            const int limit = min(oldN, newN);
+            int prefix = 0;
+            while (prefix < limit && text_[(size_t)prefix] == next[(size_t)prefix]) ++prefix;
+            int suffix = 0;
+            while (suffix < limit - prefix &&
+                   text_[(size_t)(oldN - 1 - suffix)] ==
+                       next[(size_t)(newN - 1 - suffix)]) ++suffix;
+            const bool identical = prefix == oldN && prefix == newN;
+            if (!identical) {
+                const int oldLength = oldN - prefix - suffix;
+                const int newLength = newN - prefix - suffix;
+                std::wstring_view inserted(next.data() + prefix, (size_t)newLength);
+                const int dirtyFrom = PrepareLineRangeEdit(prefix, oldLength, inserted);
+                text_ = std::move(next);
+                ClampCursor();
+                InvalidateMetricsFrom(dirtyFrom);
+                InvalidateLayout();
+            }
+            else {
+                ClampCursor();
+            }
+            ClearUndoHistory();
+            TextChanged(text_);
+            SelectionChanged();
+            NotifyCursor();
+            RequestRepaint();
+        }
+
         void DeleteSelection() {
             if (selStart_ == selEnd_) return;
-            EraseSelectionNoCommit();
-            CommitAndNotify();
+            const int start = selStart_;
+            const int oldLength = selEnd_ - selStart_;
+            ReplaceRangeInternal(start, oldLength, std::wstring_view(),
+                SelectionState::Caret(start), true, true);
         }
-        void AfterEdit() { selStart_ = selEnd_ = cursorPos_; selAnchor_ = cursorPos_; CommitAndNotify(); }
         void MoveCursor(int d, bool shift, bool word) {
             int pos = cursorPos_;
             if (word) { if (d > 0) { int n = (int)text_.size(); while (pos < n && IsWordChar(text_[pos])) pos++; while (pos < n && !IsWordChar(text_[pos])) pos++; } else { while (pos > 0 && !IsWordChar(text_[pos - 1])) pos--; while (pos > 0 && IsWordChar(text_[pos - 1])) pos--; } }
@@ -1698,20 +2021,6 @@ namespace ZufyUI {
             targetScrollX_ = scrollX_; targetScrollY_ = scrollY_;   // 直接吸附，避免与缓动互拉 → 连续键入时抖动
             ClampScroll(); RequestRepaint();
         }
-        // ---- undo ----
-        struct Snap { std::wstring text; int cursor, a, b, anchor; };
-        Snap Snapshot() const { return { text_, cursorPos_, selStart_, selEnd_, selAnchor_ }; }
-        void PushUndo() {
-            if (undoIndex_ + 1 < (int)undoStack_.size()) undoStack_.resize(undoIndex_ + 1);
-            undoStack_.push_back(Snapshot());
-            if (undoStack_.size() > 200) { undoStack_.erase(undoStack_.begin()); }
-            undoIndex_ = (int)undoStack_.size() - 1;
-        }
-        void ApplySnapshot(const Snap& s) {
-            text_ = s.text; cursorPos_ = s.cursor; selStart_ = s.a; selEnd_ = s.b; selAnchor_ = s.anchor;
-            RebuildLines(); InvalidateMetrics(); InvalidateLayout();
-            ResetBlink(); TextChanged(text_); SelectionChanged(); NotifyCursor(); EnsureVisible_ = true; RequestRepaint();
-        }
         // ---- 剪贴板 ----
         static void SetClipboard(const std::wstring& s) {
             if (!OpenClipboard(nullptr)) return;
@@ -1757,7 +2066,8 @@ namespace ZufyUI {
         std::vector<LineEntry> lineCache_;
         std::vector<float> lineY_, lineH_;
         float contentH_ = 0, contentW_ = 0, wrapWidth_ = 0, emptyH_ = 0, spaceW_ = 0;
-        bool metricsDirty_ = true, linesDirty_ = false;
+        int metricsDirtyFrom_ = 0;   // -1 干净；0 全量；>0 从该行起重新度量
+        unsigned long long lineLayoutCreations_ = 0;
         int cursorPos_ = 0, selStart_ = 0, selEnd_ = 0, selAnchor_ = 0;
         bool readOnly_ = false, focused_ = false, showCursor_ = false, hovered_ = false, dragging_ = false;
         wchar_t pendingHighSurrogate_ = 0;   // 代理对高代理暂存（等低代理凑成完整 emoji）
@@ -1779,7 +2089,7 @@ namespace ZufyUI {
         std::shared_ptr<ScrollBar> vBar_, hBar_;
         bool EnsureVisible_ = false;
         std::wstring compositionText_; bool hasComposition_ = false; int compositionCursorPos_ = 0;
-        std::vector<Snap> undoStack_; int undoIndex_ = -1;
+        std::vector<UndoEdit> undoStack_; int undoIndex_ = 0;
         std::unordered_map<uint32_t, ComPtr<ID2D1SolidColorBrush>> brushCache_;
         ComPtr<ID2D1SolidColorBrush> bgBrush_, gutterBrush_, selectionBrush_, curLineBrush_, textBrush_, gutterTextBrush_, cursorBrush_, borderBrush_, newlineBrush_;
     };

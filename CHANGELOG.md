@@ -2,7 +2,15 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.3**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — TextEdit 增量编辑与行布局缓存复用（v2.3.3）
+- **增量编辑事务**：`TextEdit` 的输入、删除、粘贴、选区替换、拖拽、IME、撤销和重做统一通过区间编辑路径；只重建受影响行的行索引与 DWrite 行布局，未修改行直接复用原缓存。
+- **追加与整文更新**：`AppendPlainText()` 走纯追加快速路径；`SetPlainText()` / `SetText()` 支持右值移动，并通过公共前后缀 diff 找出最小修改区间，整篇日志只追加末尾时不再重建全部历史行。
+- **公开增量 API**：新增 `TextEdit::ReplaceRange(start, length, replacement)` 与零拷贝只读视图 `GetTextView()`；单行日志/终端类控件可用 Range API 把每次更新限制在修改区间内。
+- **增量撤销与度量**：撤销栈由完整文本快照改为局部删除/插入记录，最多 200 步不再复制整篇文档；`EnsureMetrics()` 从首个脏行开始更新。换行模式、字体、字号、制表位等全局几何变化仍会主动全量失效。
+- **正确性修复与回归**：同步修正字体/制表位变化未清理旧行布局的问题；新增 400 轮随机跨行编辑对照、撤销/重做、选区输入、换行合并、CRLF 与只读拒绝测试，并用真实布局创建计数断言仅重建受影响行。
+- **验证**：x64/x86 × Release/Debug 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块的 **16,994 项自测 / 0 失败**（四配置合计 67,976 项）；其中 `test_input_controls` 256、`test_core_layout` 266、`test_controls` 507、`test_style_safety` 8,368、`test_uia_threading` 32。Demo `--verify-lazy-pages` 30/30 页通过（启动仅首页 96 个元素，全量 1,985 个元素）。CMake Core/Data/All 三个 smoke、multi-TU x64 Release、x64 Release C++20 named modules 全部通过；x64 Release 编译基准为热测试缓存准备 656 ms、共享 PCH 单模块 7.25 s、干净 Core 11.86 s、聚合 Widgets 17.32 s（聚焦包含耗时降低 31.5%）。
 
 ### 2026-12-25 — 缓存/动画/背景资源与诊断稳定性补丁（v2.3.2）
 - **视口感知的离屏缓存**：缓存预通道与正式合成共用 `PaintTraversal`（累计裁剪与子元素变换）；完全离屏元素不再分配逐元素 GPU 位图。未消费脏标记转入延迟队列，不驱动空帧，滚回/重新可见时同帧重建；阴影 bleed、变换入屏与离屏改色均有真实分配/重绘断言。

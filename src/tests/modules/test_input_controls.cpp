@@ -663,10 +663,184 @@ static void test_community_modern_controls() {
     RemoveDirectoryW(tempDir.c_str());
 }
 
+static void test_textedit_incremental_editing() {
+    std::printf("TextEdit：增量行缓存 / Range 编辑 / 增量撤销与重做\n");
+
+    auto doLayout = [](TextEdit& edit, float width = 420.0f, float height = 240.0f) {
+        edit.Measure(Size(width, height));
+        edit.Arrange(Rect(0.0f, 0.0f, width, height));
+    };
+
+    TextEdit edit;
+    std::wstring initial;
+    for (int i = 0; i < 120; ++i)
+        initial += L"line-" + std::to_wstring(i) + L"\n";
+    edit.SetPlainText(initial);
+    doLayout(edit);
+    CHECK(edit.LineCount() == 121);
+    CHECK(edit.DebugLineLayoutCreations() == 121);
+
+    // 第一次出现纵向滚动条后会按扣除滚动条的真实宽度再稳定一次；
+    // 此后普通编辑必须复用未修改行的 DWrite 布局。
+    edit.InvalidateLayout();
+    doLayout(edit);
+    CHECK(edit.DebugCachedLineLayouts() == 121);
+    const unsigned long long steadyBuilds = edit.DebugLineLayoutCreations();
+
+    edit.AppendPlainText(L"tail\n");
+    CHECK(edit.DebugMetricsDirtyFrom() == 120);
+    CHECK(edit.DebugCachedLineLayouts() == 120);
+    doLayout(edit);
+    CHECK(edit.LineCount() == 122);
+    CHECK(edit.DebugLineLayoutCreations() - steadyBuilds == 2);
+    CHECK(edit.GetTextView().ends_with(L"line-119\ntail\n"));
+
+    const unsigned long long beforeSetDiff = edit.DebugLineLayoutCreations();
+    std::wstring next = edit.GetText();
+    next += L"more\n";
+    edit.SetText(std::move(next));
+    doLayout(edit);
+    CHECK(edit.LineCount() == 123);
+    CHECK(edit.DebugLineLayoutCreations() - beforeSetDiff == 2);
+
+    std::wstring same = edit.GetText();
+    const unsigned long long beforeSame = edit.DebugLineLayoutCreations();
+    edit.SetText(std::move(same));
+    doLayout(edit);
+    CHECK(edit.DebugLineLayoutCreations() == beforeSame);
+
+    const int at = (int)edit.GetTextView().find(L"line-50");
+    CHECK(at >= 0);
+    edit.SetSelection(at, at + 4);
+    const std::wstring beforeEdit = edit.GetText();
+    const unsigned long long beforeMiddle = edit.DebugLineLayoutCreations();
+    CHECK(edit.ReplaceRange(at, 4, L"LINE"));
+    doLayout(edit);
+    CHECK(edit.GetTextView().substr((size_t)at, 7) == L"LINE-50");
+    CHECK(edit.DebugLineLayoutCreations() - beforeMiddle == 1);
+    CHECK(edit.GetCursorPosition() == at + 4);
+
+    edit.Undo();
+    doLayout(edit);
+    CHECK(edit.GetText() == beforeEdit);
+    CHECK(edit.GetCursorPosition() == at + 4);
+    edit.Redo();
+    doLayout(edit);
+    CHECK(edit.GetTextView().substr((size_t)at, 7) == L"LINE-50");
+    CHECK(edit.GetCursorPosition() == at + 4);
+
+    // 删除换行会合并两行：两条旧行缓存失效，新合并行重建一次。
+    const int beforeMergeLines = edit.LineCount();
+    const int newline = (int)edit.GetTextView().find(L"\nline-51");
+    CHECK(newline >= 0);
+    const unsigned long long beforeMerge = edit.DebugLineLayoutCreations();
+    CHECK(edit.ReplaceRange(newline, 1, L""));
+    doLayout(edit);
+    CHECK(edit.LineCount() == beforeMergeLines - 1);
+    CHECK(edit.DebugLineLayoutCreations() - beforeMerge == 1);
+    edit.Undo();
+    doLayout(edit);
+    CHECK(edit.LineCount() == beforeMergeLines);
+
+    // 选区替换和普通键入都只重建当前行；撤销恢复选区与文本。
+    int line40 = 0;
+    for (int i = 0; i < 40; ++i)
+        line40 = (int)edit.GetTextView().find(L'\n', (size_t)line40) + 1;
+    edit.SetSelection(line40, line40 + 4);
+    const unsigned long long beforeTyping = edit.DebugLineLayoutCreations();
+    edit.OnChar(L'Z');
+    doLayout(edit);
+    CHECK(edit.GetTextView().substr((size_t)line40, 4) == L"Z-40");
+    CHECK(edit.DebugLineLayoutCreations() - beforeTyping == 1);
+    edit.Undo();
+    doLayout(edit);
+    CHECK(edit.GetTextView().substr((size_t)line40, 7) == L"line-40");
+
+    // CRLF 仍由控件统一去 CR；只读控件拒绝 Range API。
+    edit.ReplaceRange(0, (int)edit.GetText().size(), L"a\rb\r\nc");
+    CHECK(edit.GetTextView() == L"ab\nc");
+    CHECK(edit.LineCount() == 2);
+    edit.SetReadOnly(true);
+    CHECK(!edit.ReplaceRange(0, 1, L"x"));
+    edit.SetReadOnly(false);
+
+    // 全局几何变化（换行模式/制表位/字体）必须显式全量失效，不能复用旧布局。
+    const unsigned long long beforeWrap = edit.DebugLineLayoutCreations();
+    edit.SetWrapMode(TextEdit::WrapMode::WidgetWidth);
+    doLayout(edit, 180.0f, 240.0f);
+    CHECK(edit.DebugLineLayoutCreations() - beforeWrap == (unsigned long long)edit.LineCount());
+    const unsigned long long beforeTab = edit.DebugLineLayoutCreations();
+    edit.SetTabSize(8);
+    doLayout(edit, 180.0f, 240.0f);
+    CHECK(edit.DebugLineLayoutCreations() - beforeTab == (unsigned long long)edit.LineCount());
+
+    // 随机区间编辑 + 撤销/重做对照：覆盖跨行删除、拆分、空替换和前缀/后缀迁移。
+    TextEdit fuzz;
+    std::wstring ref = L"alpha\nbeta\ngamma\ndelta\n";
+    fuzz.SetPlainText(ref);
+    std::mt19937 rng(0x5A17u);
+    bool fuzzOk = true;
+    for (int it = 0; it < 400 && fuzzOk; ++it) {
+        const int oldSize = (int)ref.size();
+        int pos = oldSize == 0 ? 0 : (int)(rng() % (unsigned)(oldSize + 1));
+        if ((rng() & 7u) == 0 && oldSize > 0) {
+            const size_t nl = ref.find(L'\n');
+            if (nl != std::wstring::npos) pos = (int)nl;
+        }
+        int len = oldSize == 0 ? 0
+            : (int)(rng() % (unsigned)min(12, oldSize - pos + 1));
+        if ((rng() & 5u) == 0) len = 0;
+        std::wstring ins;
+        switch (rng() % 6u) {
+        case 0: ins = L""; break;
+        case 1: ins = L"x"; break;
+        case 2: ins = L"\n"; break;
+        case 3: ins = L"ab\ncd\n"; break;
+        case 4: ins = L"\n\n"; break;
+        default: ins = L"Z"; break;
+        }
+        const std::wstring before = ref;
+        const int beforeLines = fuzz.LineCount();
+        const bool expectChange = len > 0 || !ins.empty();
+        const bool changed = fuzz.ReplaceRange(pos, len, ins);
+        if (changed) ref.replace((size_t)pos, (size_t)len, ins);
+        int expectedLines = 1;
+        for (wchar_t ch : ref) if (ch == L'\n') ++expectedLines;
+        if (changed != expectChange || fuzz.GetTextView() != ref ||
+            fuzz.LineCount() != expectedLines) {
+            fuzzOk = false;
+            break;
+        }
+        if (changed) {
+            if (fuzz.GetCursorPosition() !=
+                min((int)ref.size(), pos + (int)ins.size())) {
+                fuzzOk = false;
+                break;
+            }
+            fuzz.Undo();
+            if (fuzz.GetTextView() != before || fuzz.LineCount() != beforeLines) {
+                fuzzOk = false;
+                break;
+            }
+            fuzz.Redo();
+            if (fuzz.GetTextView() != ref || fuzz.LineCount() != expectedLines) {
+                fuzzOk = false;
+                break;
+            }
+        }
+        if (ref.size() > 1200) {
+            ref.erase(0, 400);
+            fuzz.SetPlainText(ref);
+        }
+    }
+    CHECK(fuzzOk);
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "input-data", test_community_input_and_data_layers },
         { "modern-controls", test_community_modern_controls },
+        { "textedit-incremental", test_textedit_incremental_editing },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "input-controls");
 }

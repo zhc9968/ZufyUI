@@ -1217,6 +1217,7 @@ Password mode is hidden by default; the eye button on the right toggles masked/p
 **Recommended**
 
 - Use TextEdit for interactive editing or a read-only viewer; consume the wheel only inside its own scroll range.
+- For long logs prefer `AppendPlainText()` or `ReplaceRange()` range updates; use `GetTextView()` for read-only scans/prefix checks instead of copying the whole document with `GetText()`.
 ###block_green_end
 
 ###block_orange_start
@@ -1229,7 +1230,10 @@ Password mode is hidden by default; the eye button on the right toggles masked/p
 enum class WrapMode { NoWrap, WidgetWidth };
 ZSignal<const std::wstring&> TextChanged;   ZSignal<int,int> CursorPositionChanged;  ZSignal<> SelectionChanged;
 std::wstring ToPlainText() const;  void SetPlainText(const std::wstring&);   // clears undo
+std::wstring_view GetTextView() const;   // zero-copy view valid until the next edit
+void SetText(const std::wstring&);  void SetText(std::wstring&&);   // rvalue move avoids a full copy
 void AppendPlainText(...);  void InsertPlainText(...);
+bool ReplaceRange(int start, int length, const std::wstring& replacement);   // one undo step
 void SetRichText(const std::vector<std::vector<TextRun>>&);   // forces read-only; TextRun{ text, font, color, underline }
 void SetReadOnly(bool);  void SetShowLineNumbers(bool);  void SetShowNewlines(bool);
 void SetWrapMode(WrapMode);  void SetTabSize(int);  void SetInsertSpaces(bool);
@@ -1240,6 +1244,8 @@ bool UseCache() const override { return false; }
 bool AcceptsTab() const override { return !readOnly_; }
 ```
 - Default `Consolas 14`, `320×160`, tabSize 4.
+- Ordinary input, deletion, paste, drag, IME, `AppendPlainText`, range edits and undo/redo rebuild DWrite layouts only for affected lines; `SetPlainText` uses a common-prefix/suffix diff to reuse unchanged line cache entries.
+- **`Version`**: `v2.3.3` adds `ReplaceRange` / `GetTextView`, rvalue setters, incremental line caching and local undo records.
 
 Minimal example:
 ```cpp
@@ -1253,6 +1259,7 @@ root->AddChild(edit);                 // give it a size or let the layout fill i
 **Pitfall**
 
 - changing wrap width **rebuilds every line layout**.
+- global geometry changes such as font, wrap mode or tab size deliberately invalidate every line; ordinary text edits do not.
 - rich text is **read-only**; line/column APIs are **0-based**.
 - because `AcceptsTab` is true, Tab **inserts an indent** (not focus navigation).
 ###block_red_end
