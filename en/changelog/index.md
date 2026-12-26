@@ -2,7 +2,14 @@
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.3** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.4** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-26 — True viewport virtualization for TextEdit and 100k-line stress demo (v2.3.4)
+- **Viewport-virtualized DWrite layouts**: TextEdit separates lightweight `LineMetrics` for the full history (height, width, single-row height, measured flag) from DWrite `LineEntry` objects. Layouts live in an LRU cache sized by visible rows with a hard cap of 1024; only viewport lines are created and offscreen entries are evicted.
+- **Lightweight offscreen metrics**: unvisited lines retain estimated metrics without creating DWrite layouts; entering the viewport measures and corrects them. `NoWrap` uses the exact uniform line height, while `WidgetWidth` converges wrapped heights through real measurements as lines become visible.
+- **Viewport-only traversal**: text drawing, selection, gutter, caret and hit-testing are bounded to visible lines; remote edits and appends create no layouts for invisible lines. Global font/wrap/tab changes clear geometry caches but still lazily create layouts only for the viewport.
+- **Demo stress test**: the multiline text page now includes a 100k-line virtual-viewport card with rebuild, append 100, jump top/bottom, locate/edit line 50000, wrap toggle, and live line/layout/creation counters with the 1024 cap.
+- **Verification**: all four x64/x86 × Release/Debug configurations rebuilt Demo and ZufyUIDebugger and passed **17,017 assertions with 0 failures** across 10 modules (68,068 total across four configurations); `test_input_controls` runs 279, `test_core_layout` 266, `test_controls` 507, `test_style_safety` 8,368 and `test_uia_threading` 32. Demo `--verify-lazy-pages` passed 30/30 pages (page 13 includes the 100k-line virtual-viewport stress card; 1,985 elements total). CMake Core/Data/All smokes, multi-TU x64 Release and x64 Release C++20 named modules passed. The x64 Release build benchmark recorded 707 ms warm test-cache preparation, 7.43 s PCH-backed single-module compile, 10.04 s clean Core probe and 13.71 s aggregate Widgets probe (26.8% lower focused-include time).
 
 ### 2026-12-26 — Incremental TextEdit editing and line-layout cache reuse (v2.3.3)
 - **Incremental editing transaction**: TextEdit input, deletion, paste, selection replacement, drag, IME, undo and redo now share one range-edit path. Only affected line-index entries and DWrite line layouts are invalidated; unchanged lines reuse their existing cache entries.
@@ -315,7 +322,7 @@
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.3`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.4`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
