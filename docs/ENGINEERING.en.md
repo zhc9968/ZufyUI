@@ -41,7 +41,7 @@
 | `temp/test-cache/<platform>/<config>/` | Shared test PCH, module `.obj` and hash stamps for incremental builds. | No |
 | `temp/benchmarks/` | Temporary objects and logs from compile benchmarks. | No |
 | `temp/ascii/` | Default output of `export_ascii.py` for ASCII-only temporary distribution. | No |
-| `.github/`, `.gitee/` | Issue/PR templates and GitHub Actions CI. | Yes |
+| `.github/`, `.gitee/` | Issue/PR templates, GitHub Actions CI and the release-Demo upload workflow. | Yes |
 | Repository root files | `AGENTS.md`, `TODO.md`, `CHANGELOG*.md`, `README*.md`, `THIRD_PARTY_NOTICES.md` and `LICENSE`. | Yes |
 
 The only allowed top-level directories in `build/` are `cmake/`, `demo/`, `debugger/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
@@ -77,6 +77,7 @@ CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Ch
 | `tools/build_modules.ps1` | Optional MSVC C++20 named modules: builds/caches header units and four module IFCs, compiles the WRL bridge, then builds and runs `module_smoke.exe`; supports `-ForceRebuild` and x64/x86 Release/Debug. |
 | `tools/benchmark_build.ps1` | Records warm test-cache preparation, PCH-backed single-module compile, clean Core probe and aggregate Widgets probe times under `build/cmake/benchmarks/latest.json`. |
 | `tools/build_docs.py` | Documentation site wrapper: reads the version from `src/include/ZufyUI/core/Foundation.h`, selects `docs/site.json`, invokes generic md2html and writes to `docs/site/`; supports `--lang zh/en/both`. |
+| `tools/package_demo.ps1` | Packages the built `Release | x64` Demo, `WebView2Loader.dll`, README, LICENSE, third-party notices and WebView2 licenses under `temp/release-demo/` and emits zip/SHA256 paths; invoked by the GitHub Release workflow. |
 | `tools/check_api_parity.py` | Verifies that method sets and code-block line counts match chapter by chapter between `docs/src/API.md` and `API.en.md`. |
 | `tools/export_ascii.py` | Produces a plain-ASCII, BOM-free temporary export under `temp/ascii/`, preserving runtime text via escapes and writing `EXPORT_REPORT.txt`. |
 | `tools/make_icon.py` | Generates `docs/icon.{png,ico,svg}` and `src/demo/{ZufyUI.ico,small.ico}` draft icons. |
@@ -92,6 +93,9 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release 
 
 # Run one suite; only matching modules launch
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+
+# Package the GitHub Release x64 Demo (after a Release|x64 build)
+powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
 
 # List all 39 suites / compile without running
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites

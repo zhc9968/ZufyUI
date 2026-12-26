@@ -33,6 +33,49 @@ public:
     D2D1::Matrix3x2F childTransform = D2D1::Matrix3x2F::Identity();
 };
 
+class HwndViewBoundaryProbe final : public ColumnBox {
+public:
+    explicit HwndViewBoundaryProbe(std::shared_ptr<HwndView> child)
+        : child_(std::move(child)) {
+        if (child_) AddChild(child_);
+    }
+
+    void SetChild(std::shared_ptr<HwndView> child) {
+        ClearChildren();
+        child_ = std::move(child);
+        if (child_) AddChild(child_);
+    }
+
+    Size MeasureOverride(const Size& availableSize) override {
+        if (child_) child_->Measure(availableSize);
+        return Size(min(480.0f, availableSize.width),
+                    min(320.0f, availableSize.height));
+    }
+
+    void ArrangeOverride(const Rect& finalRect) override {
+        UIElement::ArrangeOverride(finalRect);
+        if (child_) child_->Arrange(childRect);
+    }
+
+    std::optional<D2D1_RECT_F> GetClipRect() const override { return clip; }
+
+    std::shared_ptr<HwndView> child_;
+    Rect childRect{ 40.0f, 30.0f, 200.0f, 100.0f };
+    std::optional<D2D1_RECT_F> clip = D2D1::RectF(50.0f, 50.0f, 160.0f, 90.0f);
+};
+
+struct HwndDestroyProbe {
+    int destroyed = 0;
+};
+
+LRESULT CALLBACK HwndDestroyProbeProc(
+    HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+    auto* probe = reinterpret_cast<HwndDestroyProbe*>(
+        GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    if (message == WM_NCDESTROY && probe) ++probe->destroyed;
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
 static void test_button_and_listview_regressions() {
     Button b(L"x");
     b.RefreshChildren();
@@ -1542,6 +1585,128 @@ static void test_window_platform_features() {
     CHECK(w.GetFocusedElement() == nullptr);
 }
 
+static void test_native_hwnd_host() {
+    std::printf("Native HWND host: bounds / clip / visibility / lifetime\n");
+
+    Window w;
+    if (!w.Create(480, 320, L"native-hwnd-host-test", -30000, -30000)) {
+        CHECK(false);
+        return;
+    }
+
+    auto view = std::make_shared<HwndView>(w.GetHwnd());
+    auto root = std::make_shared<HwndViewBoundaryProbe>(view);
+    w.SetRootLayout(root);
+    w.RenderNowSync();
+    w.SyncOverlays();
+
+    HWND host = view->GetHostHwnd();
+    CHECK(host && IsWindow(host));
+    CHECK(GetWindow(host, GW_OWNER) == w.GetHwnd());
+    CHECK(view->GetContentHwnd() == host);
+    const Rect arranged = view->GetArrangedRect();
+    CHECK(std::fabs(arranged.x - 40.0f) < 0.001f);
+    CHECK(std::fabs(arranged.y - 30.0f) < 0.001f);
+    CHECK(std::fabs(arranged.width - 200.0f) < 0.001f);
+    CHECK(std::fabs(arranged.height - 100.0f) < 0.001f);
+
+    float dpi = static_cast<float>(GetDpiForWindow(w.GetHwnd()));
+    if (dpi <= 0.0f) dpi = 96.0f;
+    const float scale = dpi / 96.0f;
+    POINT origin{};
+    ClientToScreen(w.GetHwnd(), &origin);
+    RECT hostRect{};
+    CHECK(GetWindowRect(host, &hostRect) != FALSE);
+    const int expectX = (int)std::lround(40.0f * scale);
+    const int expectY = (int)std::lround(30.0f * scale);
+    const int expectW = (int)std::lround(200.0f * scale);
+    const int expectH = (int)std::lround(100.0f * scale);
+    CHECK(abs(hostRect.left - origin.x - expectX) <= 2);
+    CHECK(abs(hostRect.top - origin.y - expectY) <= 2);
+    CHECK(abs((int)(hostRect.right - hostRect.left) - expectW) <= 2);
+    CHECK(abs((int)(hostRect.bottom - hostRect.top) - expectH) <= 2);
+
+    // Ancestor clip is mapped into the top-level overlay window region.
+    HRGN region = CreateRectRgn(0, 0, 0, 0);
+    const int regionType = GetWindowRgn(host, region);
+    CHECK(regionType == SIMPLEREGION || regionType == COMPLEXREGION);
+    RECT regionBox{};
+    GetRgnBox(region, &regionBox);
+    const int clipL = max(expectX, (int)std::lround(50.0f * scale));
+    const int clipT = max(expectY, (int)std::lround(50.0f * scale));
+    const int clipR = min(expectX + expectW, (int)std::lround(160.0f * scale));
+    const int clipB = min(expectY + expectH, (int)std::lround(90.0f * scale));
+    CHECK(abs(regionBox.left - (clipL - expectX)) <= 2);
+    CHECK(abs(regionBox.top - (clipT - expectY)) <= 2);
+    CHECK(abs(regionBox.right - (clipR - expectX)) <= 2);
+    CHECK(abs(regionBox.bottom - (clipB - expectY)) <= 2);
+    DeleteObject(region);
+
+    // Fully clipped-out view hides the overlay; restoring the clip shows it again.
+    root->clip = D2D1::RectF(0.0f, 0.0f, 10.0f, 10.0f);
+    w.SyncOverlays();
+    CHECK((GetWindowLongPtrW(host, GWL_STYLE) & WS_VISIBLE) == 0);
+    root->clip = D2D1::RectF(50.0f, 50.0f, 160.0f, 90.0f);
+    w.SyncOverlays();
+    CHECK((GetWindowLongPtrW(host, GWL_STYLE) & WS_VISIBLE) != 0);
+
+    view->SetObscured(true);
+    CHECK(view->IsObscured());
+    CHECK((GetWindowLongPtrW(host, GWL_STYLE) & WS_VISIBLE) == 0);
+    view->SetObscured(false);
+    CHECK(!view->IsObscured());
+    CHECK((GetWindowLongPtrW(host, GWL_STYLE) & WS_VISIBLE) != 0);
+
+    // Reparent a real external HWND, normalize its style, and fill the host client.
+    const wchar_t* externalClass = L"ZufyUIHwndViewTestExternal";
+    WNDCLASSEXW wc{ sizeof(wc) };
+    wc.lpfnWndProc = HwndDestroyProbeProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = externalClass;
+    RegisterClassExW(&wc);
+    HwndDestroyProbe destroyed;
+    HWND external = CreateWindowExW(
+        WS_EX_TOOLWINDOW, externalClass, L"", WS_POPUP | WS_VISIBLE,
+        20, 20, 90, 50, w.GetHwnd(), nullptr, GetModuleHandleW(nullptr), nullptr);
+    CHECK(external && IsWindow(external));
+    if (external) {
+        SetWindowLongPtrW(external, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&destroyed));
+        view->SetContentHwnd(external, true);
+        CHECK(GetParent(external) == host);
+        const LONG_PTR style = GetWindowLongPtrW(external, GWL_STYLE);
+        CHECK((style & WS_CHILD) != 0);
+        CHECK((style & WS_POPUP) == 0);
+        CHECK((style & WS_CAPTION) == 0);
+        RECT hostClient{}, externalRect{};
+        GetClientRect(host, &hostClient);
+        GetWindowRect(external, &externalRect);
+        CHECK(abs((int)(externalRect.right - externalRect.left) -
+                  (int)(hostClient.right - hostClient.left)) <= 2);
+        CHECK(abs((int)(externalRect.bottom - externalRect.top) -
+                  (int)(hostClient.bottom - hostClient.top)) <= 2);
+
+        root->childRect = Rect(40.0f, 30.0f, 180.0f, 80.0f);
+        root->InvalidateLayout();
+        w.RenderNowSync();
+        w.SyncOverlays();
+        GetClientRect(host, &hostClient);
+        GetWindowRect(external, &externalRect);
+        CHECK(abs((int)(externalRect.right - externalRect.left) -
+                  (int)(hostClient.right - hostClient.left)) <= 2);
+        CHECK(abs((int)(externalRect.bottom - externalRect.top) -
+                  (int)(hostClient.bottom - hostClient.top)) <= 2);
+    }
+
+    // Detaching unregisters the overlay sync callback before the window disappears.
+    root->SetChild(nullptr);
+    w.SyncOverlays();
+    CHECK(IsWindow(host));
+    view.reset();
+    CHECK(!IsWindow(host));
+    if (external) CHECK(!IsWindow(external));
+    CHECK(destroyed.destroyed == 1);
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "button-listview", test_button_and_listview_regressions },
@@ -1566,6 +1731,7 @@ int main(int argc, char** argv) {
         { "drawer", test_drawer },
         { "backdrop", test_backdrop_defaults },
         { "platform", test_window_platform_features },
+        { "native-hwnd-host", test_native_hwnd_host },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "controls");
 }

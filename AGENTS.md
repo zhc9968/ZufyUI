@@ -120,12 +120,13 @@
   powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests
   ```
   注意 build 脚本会停止正在运行的 `ZufyUI`/调试器进程。完整发布才跑默认 build（含 debugger 与完整自测），并在用户明确要求后推送。
+- **默认测试矩阵**：除非用户明确要求扩大范围，或本次改动涉及系统/平台行为，否则日常验证和正式发布默认只构建并测试 **`Release | x64`**，不要习惯性补 Debug、x86、Win32、四配置或额外平台矩阵。只有涉及以下内容时才追加相关配置：Win32 窗口/消息/输入/IME/拖放/剪贴板、DWM/Direct2D/DirectComposition/Acrylic/Mica、UIA/COM/OLE、线程/跨线程渲染、进程/句柄/Shell、HWND/WebView2 等原生互操作、x86/x64 ABI 或工具链差异。非系统类控件、布局、主题 Provider、文档和测试改动不触发扩展矩阵。
 - **快速自测与工程门禁**：
-  - `tools/run_tests.ps1` 支持 `-Platform x64|x86`、`-Configuration Release|Debug`、`-Suite <名称或子串>`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`（并行运行测试）、`-BuildParallel`（并行编译模块，默认 `min(4, CPU)`）；只改某个领域时可先跑定向 suite，最终发布仍必须跑完整自测。
+  - `tools/run_tests.ps1` 支持 `-Platform x64|x86`、`-Configuration Release|Debug`、`-Suite <名称或子串>`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`（并行运行测试）、`-BuildParallel`（并行编译模块，默认 `min(4, CPU)`）；只改某个领域时可先跑定向 suite；完整 `Release | x64` 自测是默认发布基线，扩展配置只在具备上述系统相关理由时执行。
   - 自测采用 `src/tests/test_pch.h` 共享 PCH + `src/tests/modules/test_*.cpp` 多模块独立 EXE：库/PCH 变更才重建共享 PCH，模块 `.cpp` 或 `test_harness.h` 变更只重建对应模块。编译缓存（PCH/OBJ/哈希）位于根目录 `temp\test-cache\<platform>\<configuration>`（已 gitignore）；测试 EXE 在 `build\tests\bin\<platform>\<configuration>`，Debug PDB 在 `build\tests\symbols\<platform>\<configuration>`，每次运行的逐模块 stdout/stderr 与编译日志在 `build\tests\logs\<platform>\<configuration>\<run-id>`，`summary.txt` 与 `latest.txt` 在 `build\tests\results\<platform>\<configuration>`，测试辅助程序预留 `build\tests\helpers`，不得覆盖旧日志；不要绕过哈希手工复用旧 EXE。`-BuildOnly` 只能报告“已编译”，不能报告“测试通过”。
   - `tools/check_repo.ps1` 聚合 API 双语 parity、BOM、目录布局、模块依赖图（`check_modules.py`）、PowerShell 纯 ASCII/语法解析、Python 工具语法、工作区 diff 检查和 `docs/site` 内部链接扫描（`-SkipDocs` 可临时跳过较慢的链接扫描）。
-  - 模块化专项验收：`tools/run_multi_tu_test.ps1` 用 5 个无共享 PCH 的独立 TU 验证 core/controls/data/professional 具体模块头与链接；`src/CMakeLists.txt` 提供 `ZufyUI::Core/Platform/Drawing/Controls/Data/Charts/Services/Professional/Dsl/All` 与 Core/Data/All 三个 smoke；`tools/build_modules.ps1` 是可选的 MSVC C++20 `ZufyUI.Core/Widgets/Data/Professional` 四模块验收。任何内部头改动后至少跑 x64 Release 三项专项，涉及头单元/ODR/平台宏时补 x64 Debug。
-  - `.github/workflows/ci.yml` 跑质量门禁、x64/x86 Release 的 Demo/Debugger/完整自测，以及 x64 CMake smokes、multi-TU 与可选 named modules；本地发布仍按四配置顺序跑完，CI 不能替代本地全矩阵验收。
+  - 模块化专项验收：`tools/run_multi_tu_test.ps1` 用 5 个无共享 PCH 的独立 TU 验证 core/controls/data/professional 具体模块头与链接；`src/CMakeLists.txt` 提供 `ZufyUI::Core/Platform/Drawing/Controls/Data/Charts/Services/Professional/Dsl/All` 与 Core/Data/All 三个 smoke；`tools/build_modules.ps1` 是可选的 MSVC C++20 `ZufyUI.Core/Widgets/Data/Professional` 四模块验收。默认只验证 `Release | x64`；涉及模块边界、头单元、ODR、平台宏或系统互操作时再追加对应的 multi-TU / named-module / Debug / x86 专项。
+  - `.github/workflows/ci.yml` 云端仍包含 x64/x86 和模块专项；这只是远端兜底，不改变代理本地“默认只测 `Release | x64`，系统相关改动才扩展”的规则。CI 不能替代本地针对性验证。
   - `tools/*.ps1` 必须保持纯 ASCII 且可被 Windows PowerShell 5.1 解析；`tools/check_repo.ps1` 会拦截非 ASCII 字符和语法错误。
   - 需要彻底清理本机构建/缓存时使用 `powershell -ExecutionPolicy Bypass -File tools/clean_build.ps1 -IncludeTemp`；脚本只清空并重建仓库内 `build/` 与 `temp/`，会先确认 ZufyUI/调试器未运行并校验每个删除目标都在目标目录内。
 - **源码目录边界**：仓库根目录只保留标准元数据、`src/`、`build/`、`docs/` 以及独立的 `tools/` 脚本目录和 gitignore 的 `temp/` 缓存/临时目录。`src/include/` 保存公共兼容聚合头（外部包含路径统一加入 `src/include`）；真实实现位于 `src/include/ZufyUI/{core,style,platform,drawing,controls,data,charts,services,professional,dsl}/`，模块依赖只能用 `ZufyUI/<模块>/<头>` 直接包含，不得让内部头反向包含聚合 facade。`core/WindowAccessibility.inl` 是 `Window.h` 的续篇，UIA/调试实现属于 Core，不能重新移回 `WindowTool.h`。`src/include/ZufyUI/modules/` 只放可选 C++20 named-module 接口，默认 header-only 构建不得依赖它。`src/demo/` 保存 Gallery 的 `ZufyUI.cpp`、`pch.h`、`pch.cpp`、`resource.h`、`ZufyUI.rc` 与应用图标；`src/tests/`（含 `modules/`、`multi_tu/`、`benchmarks/` 与 smoke 源）、`src/ZufyUIDebugger/` 以及 `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj`、`src/CMakeLists.txt`、`src/CMakePresets.json` 全部位于 `src/`。`build/` 只允许分类目录：`cmake/`（CMake/MSVC 模块构建、smoke EXE、benchmark JSON）、`demo/`（Demo EXE/PDB/SystemDump）、`debugger/`（Debugger EXE/PDB）、`obj/`（MSBuild 中间文件）、`tests/`（`bin/symbols/logs/results/helpers`）；不得把源码、旧实验目录、`final*`、`provider-test*` 或缓存塞进 `build/`。所有站点源、文档资产、`site.json` 与正式生成站 `docs/site/` 统一位于 `docs/`。脚本只放根目录 `tools/`，必须通过 `$PSScriptRoot` / 相对路径定位仓库，不写死工作区绝对路径。新增控件不得放仓库根目录，按领域加入既有模块目录并更新 `check_modules.py` 的层规则。
@@ -151,20 +152,25 @@
    ```
    中英文 API 代码块不一致时必须先补齐；同时确认 `build/` 与 `temp/` 全部保持 ignored，且 `build/` 顶层仅有 `cmake/demo/debugger/obj/tests` 这些分类目录。
 
-3. **四配置完整构建 + Debugger + 完整自测**
-   依次执行以下命令，不要并行（脚本会停止占用输出的进程）：
+3. **默认 `Release | x64` 完整构建 + Debugger + 完整自测**
+   默认只执行：
    ```powershell
    powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
+   ```
+   该配置必须完成：BOM 校验 → Demo 构建 → `ZufyUIDebugger` 构建 → 编译并实际运行 `src/tests/modules/test_*.cpp` 全部模块测试。Demo 产物在 `build/demo/x64/Release/`，Debugger 在 `build/debugger/x64/Release/`，中间文件在 `build/obj/`；测试编译缓存在 `temp/test-cache/`，EXE/PDB/日志/结果/辅助程序分别位于 `build/tests/{bin,symbols,logs,results,helpers}/`。记录真实通过/失败数；失败就停止发布并定位。
+
+   只有本版本涉及上面“默认测试矩阵”列出的系统/平台/ABI相关内容，或用户明确要求时，才依次追加：
+   ```powershell
    powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Debug   -Platform x64
    powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x86
    powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Debug   -Platform x86
    ```
-   每个配置都必须完成：BOM 校验 → Demo 构建 → `ZufyUIDebugger` 构建 → 编译并实际运行 `src/tests/modules/test_*.cpp` 全部模块测试。Demo 产物在 `build/demo/<平台>/<配置>/`，Debugger 在 `build/debugger/<平台>/<配置>/`，中间文件在 `build/obj/`；测试编译缓存在 `temp/test-cache/`，EXE/PDB/日志/结果/辅助程序分别位于 `build/tests/{bin,symbols,logs,results,helpers}/`。记录每个配置的真实通过/失败数；任何配置失败都停止发布并定位，不能只跑 Release x64 就宣布通过。运行时间较长时分段向用户汇报。
+   扩展理由必须写进发布报告，不能无差别跑四配置。
 
    如果测试或 Demo 崩溃，先看 `build/demo/<平台>/<配置>/SystemDump/` 中本次最新的 dump，按本文件崩溃规则定位，禁止无证据归因于环境。
 
-4. **模块化专项验收**
-   - 依次执行 CMake 目标 smoke、multi-TU 链接与 x64 Release 可选 C++20 named modules：
+4. **按改动触发的模块化专项验收**
+   - 普通控件、主题、布局、文档和纯测试改动默认不重复跑模块专项；只有修改公共/模块头边界、CMake target、头单元、ODR、平台宏或系统互操作相关代码时，才执行 CMake 目标 smoke、multi-TU 链接与 x64 Release 可选 C++20 named modules：
      ```powershell
      cmake -S src -B build/cmake/release-x64 -A x64
      cmake --build build/cmake/release-x64 --config Release --parallel
@@ -174,7 +180,7 @@
      powershell -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release
      powershell -ExecutionPolicy Bypass -File tools/build_modules.ps1 -Platform x64 -Configuration Release
      ```
-   - 运行 `tools/benchmark_build.ps1` 记录本次实际编译数据到 `build/cmake/benchmarks/latest.json`；该文件是 ignored 报告，不提交。若 header units/模块接口/内联状态改动较大，再补 x64 Debug multi-TU/modules 与 x86 Release multi-TU。
+   - 需要模块专项时运行 `tools/benchmark_build.ps1` 记录本次实际编译数据到 `build/cmake/benchmarks/latest.json`；该文件是 ignored 报告，不提交。只有涉及系统/平台/ABI或模块接口状态变化时，才再补 x64 Debug multi-TU/modules 与 x86 Release multi-TU。
    - CMake 目标边界改动的验收必须覆盖 Core、Data、All 三个 smoke；新增模块目录要同步 CMake target、模块检查层图和工程文档。
 
 5. **API 文档站点（固定输出到仓库内 `docs/site/`）**
@@ -193,7 +199,8 @@
    - `origin` = Gitee `zhc9968/ZufyUI`，`github` = GitHub `zhc9968/ZufyUI`。
    - 先推 `origin` 的当前分支与 tag，再推 `github`；GitHub 网络失败时按用户要求启用或使用系统代理重试并检查实际 exit code。不能把“执行过推送”当作远端成功，需核对远端分支/tag。
    - 更新 gh-pages 时在临时目录独立提交并同时推送两个远端，确认在线页面版本不是旧页面。
+   - **每次 GitHub Release 必须附带 Demo 资产**：`.github/workflows/release.yml` 会在 Release published 后构建 `Release | x64`，上传 `ZufyUI-<tag>-win64.zip` 与同名 `.sha256`。压缩包必须包含 `ZufyUI.exe`、同目录 `WebView2Loader.dll`、README、`LICENSE`、`THIRD_PARTY_NOTICES.md` 以及 WebView2 原始 `LICENSE/NOTICE`。发布完成后必须核对 GitHub Release 资产确实存在且 workflow 成功；若 Release 由 `GITHUB_TOKEN` 创建导致 `release` 事件未触发，必须手工 `workflow_dispatch` 该 workflow 并按同名 `--clobber` 补传。
 
 8. **发布报告**
-   - 汇总四个配置的构建与自测结果、静态检查结果、CMake/multi-TU/named-module 专项与 benchmark 实测、commit hash、tag、两个远端推送状态及 gh-pages 状态。
+   - 汇总默认 `Release | x64` 构建与完整自测结果、静态检查结果；若因系统相关改动触发扩展矩阵或模块专项，要逐项列出触发原因与实测结果。同时报告 commit hash、tag、两个远端推送状态、gh-pages 状态，以及 GitHub Release 的 Demo zip / sha256 资产与对应 workflow 状态。
    - 任一项失败或未执行都要明确写出，不能用“完成”掩盖。

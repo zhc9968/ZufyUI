@@ -1,5 +1,19 @@
 ﻿# 第三方代码声明 / Third-Party Notices
 
+## Microsoft WebView2 SDK
+
+Demo 的 WebView2 示例在 `src/demo/third_party/webview2/` 内附带 Microsoft WebView2 SDK
+（NuGet 包 `Microsoft.Web.WebView2` 版本 `1.0.3967.48`）的官方 `WebView2.h`、
+x64/x86 `WebView2Loader.dll` 以及原始 `LICENSE.txt` / `NOTICE.txt`。
+
+- Source: https://aka.ms/webview
+- Package: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3967.48
+- Copyright: Microsoft Corporation
+- License: 见 `src/demo/third_party/webview2/LICENSE.txt` 与 `NOTICE.txt`
+
+这些文件只由 Demo 的可执行程序动态加载，用于验证 `HwndView`/`WebView` 托管真实
+WebView2 HWND；主库头文件、公共 API 与静态/动态库本身不依赖 WebView2。
+
 ## whrct22（gitee）/ ZufyUI 社区分支
 
 ### v2.2.0 模块化工程方向

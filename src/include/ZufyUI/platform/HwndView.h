@@ -30,15 +30,23 @@ public:
     //   移动/缩放宿主时子窗口自动跟随，不再对目标窗口做跨进程 SetWindowPos。
     void SetContentHwnd(HWND external, bool own = false) {
         content_ = external; ownsContent_ = own; lastTarget_ = nullptr;
-        if (content_ && host_ && IsWindow(content_)) {
+        if (content_ && host_ && content_ != host_ && IsWindow(content_)) {
             LONG_PTR st = GetWindowLongPtrW(content_, GWL_STYLE);
-            SetWindowLongPtrW(content_, GWL_STYLE, (st & ~(LONG_PTR)WS_POPUP) | WS_CHILD);
+            const LONG_PTR topLevelChrome =
+                WS_POPUP | WS_CAPTION | WS_THICKFRAME |
+                WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+            SetWindowLongPtrW(content_, GWL_STYLE,
+                (st & ~topLevelChrome) | WS_CHILD);
             ::SetParent(content_, host_);   // Win32 SetParent（区分 UIElement::SetParent）
             // 关键：改成子窗口后必须**显式显示**（子窗口可见性是独立的，宿主显示不会自动显示它），
             // 并让框架样式变更生效，否则只能看到宿主的黑底。
             ShowWindow(content_, SW_SHOWNA);
-            SetWindowPos(content_, nullptr, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            RECT client{};
+            GetClientRect(host_, &client);
+            const int width = max(1, (int)(client.right - client.left));
+            const int height = max(1, (int)(client.bottom - client.top));
+            SetWindowPos(content_, nullptr, 0, 0, width, height,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
         ApplyVisibility();
     }
@@ -65,6 +73,12 @@ public:
     }
 
     void OnVisibilityChanged(bool /*visible*/) override { EnsureHost(); EnsureRegistered(); ApplyVisibility(); }
+
+    void AttachWindowRecursive(Window* w) override {
+        if (regWindow_ && regWindow_ != w) UnregisterOverlay();
+        UIElement::AttachWindowRecursive(w);
+        if (w && lastTarget_) EnsureRegistered();
+    }
 
     void Draw(ID2D1RenderTarget* rt) override {
         if (!rt) return;

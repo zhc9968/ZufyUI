@@ -155,6 +155,8 @@
   <ItemGroup>
     <ClInclude Include="demo\pch.h" />
     <ClInclude Include="demo\resource.h" />
+    <ClInclude Include="demo\WebView2Demo.h" />
+    <ClInclude Include="demo\third_party\webview2\include\WebView2.h" />
     <ClInclude Include="include\ZDataViewer.h" />
     <ClInclude Include="include\ZufyUI.h" />
     <ClInclude Include="include\ZufyUIAcrylic.h" />
@@ -178,6 +180,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="demo\ZufyUI.cpp" />
+    <ClCompile Include="demo\WebView2Demo.cpp" />
     <ClCompile Include="demo\pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
@@ -189,7 +192,7 @@
   </ItemGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)demo;$(ProjectDir)demo\third_party\webview2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
     </ClCompile>
@@ -197,6 +200,13 @@
       <AdditionalIncludeDirectories>$(ProjectDir)demo;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
+  <Target Name="CopyWebView2Loader" AfterTargets="Build">
+    <PropertyGroup>
+      <WebView2LoaderSource>$(ProjectDir)demo\third_party\webview2\bin\amd64\WebView2Loader.dll</WebView2LoaderSource>
+      <WebView2LoaderSource Condition="'$(ArtifactPlatform)' == 'x86'">$(ProjectDir)demo\third_party\webview2\bin\x86\WebView2Loader.dll</WebView2LoaderSource>
+    </PropertyGroup>
+    <Copy SourceFiles="$(WebView2LoaderSource)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

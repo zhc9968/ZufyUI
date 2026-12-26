@@ -680,7 +680,9 @@ class WebView : public HwndView {
 public:
     enum class Status { Pending, MissingLoader, MissingRuntime, Failed, Ready };
     explicit WebView(HWND parent) : HwndView(parent, true) { SetObscured(true); }
+    ~WebView() override { Close(); }
     Status State() const { return status_; }
+    bool IsAttached() const { return navigate_ != nullptr && status_ == Status::Ready; }
     void SetFallback(std::wstring text) {
         fallback_ = std::move(text);
         RequestRepaint();
@@ -706,6 +708,7 @@ public:
     }
     template<class Controller, class Core>
     void Attach(Controller* controller, Core* core) {
+        Close();
         if (!controller || !core || !GetHostHwnd()) {
             status_ = Status::Failed;
             return;
@@ -717,9 +720,21 @@ public:
             RECT rect{};
             if (GetClientRect(hwnd, &rect)) handle->put_Bounds(rect);
         };
+        close_ = [handle]() { handle->Close(); };
         resize_(GetHostHwnd());
         status_ = Status::Ready;
         SetObscured(false);
+        RequestRepaint();
+    }
+    void Close() {
+        if (close_) {
+            close_();
+            close_ = nullptr;
+        }
+        navigate_ = nullptr;
+        resize_ = nullptr;
+        status_ = Status::Pending;
+        SetObscured(true);
         RequestRepaint();
     }
     HRESULT Navigate(const std::wstring& url) {
@@ -744,6 +759,7 @@ public:
 private:
     std::function<HRESULT(const wchar_t*)> navigate_;
     std::function<void(HWND)> resize_;
+    std::function<void()> close_;
     Status status_ = Status::Pending;
     std::wstring fallback_;
 };

@@ -1,0 +1,63 @@
+name: Publish Release Demo
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-demo-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish-demo:
+    timeout-minutes: 30
+    runs-on: windows-latest
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+
+      - name: Build Release x64 demo
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests
+
+      - name: Package and upload demo
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+          RELEASE_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG.Trim()
+          if (-not $tag) { throw 'Release tag is empty.' }
+
+          $lines = @(& powershell -NoProfile -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag $tag)
+          if ($LASTEXITCODE -ne 0) { throw "Demo packaging failed with exit $LASTEXITCODE." }
+          $paths = @($lines | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+          if ($paths.Count -lt 2) { throw 'Demo packaging did not return zip and sha256 paths.' }
+          $zipPath = $paths[0]
+          $hashPath = $paths[1]
+
+          & gh release upload $tag $zipPath $hashPath --clobber --repo $env:RELEASE_REPO
+          if ($LASTEXITCODE -ne 0) { throw "gh release upload failed with exit $LASTEXITCODE." }
+
+          $releaseJson = & gh release view $tag --repo $env:RELEASE_REPO --json assets
+          if ($LASTEXITCODE -ne 0) { throw "Unable to verify release assets (exit $LASTEXITCODE)." }
+          $release = (($releaseJson -join "`n") | ConvertFrom-Json)
+          $assetNames = @($release.assets | ForEach-Object { $_.name })
+          $expected = @([System.IO.Path]::GetFileName($zipPath), [System.IO.Path]::GetFileName($hashPath))
+          foreach ($name in $expected) {
+            if ($assetNames -notcontains $name) { throw "Release asset missing after upload: $name" }
+            Write-Host "Verified release asset: $name"
+          }

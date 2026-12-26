@@ -1,6 +1,7 @@
 ﻿// main.cpp - ZufyUI 综合自动化布局测试（使用 Connect 自动管理连接）
 #include "pch.h"
 #include "resource.h"
+#include "WebView2Demo.h"
 #include "ZDataViewer.h"
 #include "ZufyUIWindowTool.h"
 #include "ZufyUICharts.h"
@@ -101,13 +102,13 @@ namespace {
         L"Fluent、厂商渐变、Gallery Provider 与主题状态。",
         L"DSL 链式构造、网格、图表与信号。",
         L"主题 × 背景、DPI、尺寸与边界压力测试。",
-        L"HwndView 的进程内/外原生窗口托管。",
+        L"HwndView 的进程内/外原生窗口托管与真实 WebView2。",
         L"Drawer 的打开、关闭、遮罩与内容交互。",
         L"复杂布局、极值尺寸和深层嵌套。",
         L"Modal、owner 跟随、首帧和关闭策略。",
         L"横向菜单行、图标、快捷键与子菜单。",
         L"日期与时间选择的限位、精度和输入交互。",
-        L"集中验收通知、专业控件、停靠与 WebView 适配。",
+        L"集中验收通知、专业控件与停靠。",
         L"一页浏览全部控件、容器与窗口组件。",
     };
     static_assert(sizeof(kPageDescriptions) / sizeof(kPageDescriptions[0]) == kPageCount,
@@ -1066,6 +1067,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     SetUnhandledExceptionFilter(WriteExecutableLocalDump);
     // 进程外测试：--outproc 分支只创建一个独立窗口（自己画全色图），给主进程的 HwndView 托管
     if (lpCmdLine && strstr(lpCmdLine, "--outproc")) return RunOutProcProducer();
+    if (lpCmdLine && strstr(lpCmdLine, "--webview2-smoke"))
+        return ZufyUIDemo::RunWebView2Smoke();
     // 渲染驱动必须在任何 Window::Create / D3D 设备创建之前决定。
     // --warp: 强制 WARP；--gpu/--hardware: 强制硬件；默认 Auto（硬件优先，失败回退 WARP）。
     if (lpCmdLine) {
@@ -4587,6 +4590,60 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         tip->SetTextOverflow(Label::TextOverflow::Wrap);
         col->AddChild(tip.shared());
 
+        // 真实 WebView2：由 Demo 动态加载 Loader，主库只通过 HwndView/WebView 适配器接管控制器。
+        AddSection(col, L"真实 WebView2（外部 HWND 控制器，默认加载 www.example.com）");
+        auto webView = std::make_shared<ZufyUI::WebView>(win.GetHwnd());
+        webView->SetFillWidth(true);
+        webView->SetHeight(340.0f);
+        views->push_back(webView);
+        auto webHost = std::make_shared<ZufyUIDemo::WebView2Host>(webView);
+        auto webStatus = std::make_shared<Label>(L"准备初始化 WebView2…");
+        webStatus->SetFillWidth(true);
+        webStatus->SetTextOverflow(Label::TextOverflow::Wrap);
+        webStatus->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        webHost->SetStatusCallback([webStatus](std::wstring_view text, bool error) {
+            webStatus->SetText(std::wstring(text));
+            webStatus->SetTextColor(error
+                ? ThemeColor(ThemeRole::Danger)
+                : ThemeColor(ThemeRole::TextSecondary));
+        });
+
+        auto urlInput = std::make_shared<TextBox>();
+        urlInput->SetFillWidth(true);
+        urlInput->SetHorizontalStretchWeight(1.0f);
+        urlInput->SetText(ZufyUIDemo::DefaultWebView2Url);
+        auto loadButton = std::make_shared<Button>(L"加载");
+        loadButton->Clicked.connect([webHost, urlInput]() {
+            webHost->Navigate(urlInput->GetText());
+        });
+        auto urlRow = std::make_shared<RowBox>();
+        urlRow->SetFillWidth(true);
+        urlRow->SetSpacing(8.0f);
+        urlRow->AddChild(urlInput);
+        urlRow->AddChild(loadButton);
+
+        auto webHeading = std::make_shared<Label>(L"WebView2 / HwndView");
+        webHeading->SetFontSize(16.0f);
+        webHeading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        auto webBody = std::make_shared<ColumnBox>();
+        webBody->SetFillWidth(true);
+        webBody->SetSpacing(8.0f);
+        webBody->AddChild(webHeading);
+        webBody->AddChild(urlRow);
+        webBody->AddChild(webStatus);
+        webBody->AddChild(webView);
+        auto webCard = std::make_shared<Card>();
+        webCard->SetFillWidth(true);
+        webCard->SetPadding(12.0f);
+        webCard->SetContent(webBody);
+        col->AddChild(webCard);
+
+        win.Closed.connect([webHost]() { webHost->Close(); });
+        detail::QueueToUIThread([webHost]() {
+            webHost->Initialize(ZufyUIDemo::DefaultWebView2Url);
+        });
+
+        AddSection(col, L"同进程 GDI 原生 HWND：Card / Grid / 嵌套 Column / ScrollViewer");
         // 左：Card 内 2 列 Grid（A 无 margin / B 带 margin）
         auto card = ZCard().padding(10.0f).with(&ZufyUI::Card::SetShadow, true);
         if (auto g = card->GetLayoutAs<GridLayout>()) {
@@ -4598,14 +4655,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g->AddChild(a, 1, 0, 1, 1);
             g->AddChild(b, 1, 1, 1, 1);
         }
+        card->SetHeight(230.0f);
         card->SetHorizontalStretchWeight(1.0f);
-        card->SetVerticalStretchWeight(1.0f);
 
         // 右：嵌套 Column + 固定高 HWND + ScrollViewer（里面再放一个 HWND，滚出去看裁剪/位置）
         auto right = std::make_shared<ColumnBox>();
         right->SetSpacing(8.0f);
+        right->SetHeight(230.0f);
         right->SetHorizontalStretchWeight(1.0f);
-        right->SetVerticalStretchWeight(1.0f);
         right->AddChild(std::make_shared<Label>(L"Column + ScrollViewer（滚出去观察裁剪/位置）"));
         auto c = mkView(2); c->SetHeight(110.0f); right->AddChild(c);
         auto sv = std::make_shared<ScrollViewer>();
@@ -4620,7 +4677,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         right->AddChild(sv);
 
         auto mainRow = ZRow(card.shared(), right).spacing(12.0f);
-        mainRow->SetVerticalStretchWeight(1.0f);
+        mainRow->SetFillWidth(true);
         col->AddChild(mainRow.shared());
 
         // 进程外：启动独立进程里的窗口（--outproc 生产者），由 HwndView 定位/托管
@@ -4653,7 +4710,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"取消遮挡").on<&Button::Clicked>([views]() { for (auto& v : *views) v->SetObscured(false); })
         ).spacing(8.0f).shared());
 
-        pageHwnd->SetLayout(col.shared());
+        SetScrollablePage(pageHwnd, col.shared());
     }
     };
 
@@ -6288,14 +6345,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             body->AddChild(ribbon); body->AddChild(status);
             workCol->AddChild(makeCard(L"RibbonBar",
                 L"切换“开始/视图”页签，点击命令应更新状态行。", body));
-        }
-        {
-            auto web = std::make_shared<WebView>(win.GetHwnd());
-            web->SetHeight(150.0f); web->SetFillWidth(true);
-            web->Probe(nullptr);
-            web->SetFallback(L"WebView2 适配器：当前演示未加载 WebView2 Loader/Runtime，显示自绘回退内容。");
-            workCol->AddChild(makeCard(L"WebView",
-                L"无 WebView2 运行时时必须显示回退文字；有运行时时宿主区域用于承载浏览器。", web));
         }
         tabs->AddTab(L"工作区与宿主", makeScrollPage(workCol));
 

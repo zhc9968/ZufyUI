@@ -17,6 +17,8 @@ Release/
 *.tlog
 *.log
 *.exp
+!src/demo/third_party/webview2/bin/amd64/WebView2Loader.dll
+!src/demo/third_party/webview2/bin/x86/WebView2Loader.dll
 
 # ---- Visual Studio ----
 .vs/

@@ -309,9 +309,10 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 版本历史
 
-> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.3.5**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.5**：外部 HWND 与真实 WebView2 补丁。`HwndView` 规范外部顶层窗口重父化样式、立即填满宿主客户区、脱离窗口时注销 overlay 同步并清理宿主；`WebView` 适配器补充 `Close()`/`IsAttached()` 与析构回收；Demo“原生HWND”页接入真实 WebView2（默认 `https://www.example.com/`、URL 加载、状态与回退）、新增 `native-hwnd-host` 回归与 `--webview2-smoke`，GitHub Release 自动附带 Demo pack 与 SHA256。
 - **2.3.4**：`TextEdit` 真正的视口虚拟化。完整历史只保留轻量行度量，DWrite layout 按可见区懒建并进入 64～1024 容量 LRU 淘汰；正文、选区、行号和命中限定可视行，远端编辑不创建不可见布局。Demo“多行文本”页新增 10 万行压力测试与实时布局统计。
 - **2.3.3**：`TextEdit` 增量编辑与行布局缓存复用。输入、删除、粘贴、拖拽、IME、撤销/重做统一走区间编辑，只重建受影响行；`AppendPlainText` 纯追加、`SetPlainText` 前后缀 diff + 右值移动，新增 `ReplaceRange` 与零拷贝 `GetTextView`；撤销记录改为局部增量，修复字体/制表位变化后的旧布局复用。
 - **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径；Min/Max 统一进入 `DesiredSize`，修复卡片底边溢出；CheckBox/ToggleSwitch 带标签时本体尺寸与外框分离，修复标签被大轨道挤没。
@@ -372,6 +373,7 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 第三方代码与致谢
 
+- **Microsoft WebView2 SDK（仅 Demo）**：v2.3.5 起 Demo 在 `src/demo/third_party/webview2/` 内附带 Microsoft.Web.WebView2 `1.0.3967.48` 的官方 `WebView2.h` 与 x64/x86 `WebView2Loader.dll`，用于真实 `HwndView`/`WebView` 示例；主库头文件与静态/动态用户构建不依赖该 SDK。来源、版权与 SDK 许可证见 [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) 和该目录自带的 `LICENSE.txt` / `NOTICE.txt`。
 - **v2.2.0 模块化工程方向**：按职责拆分实现、保留公共聚合入口并评估可选 C++20 modules 的思路参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）的模块化整理。官方版未复制其源码或声明式架构，而是从官方聚合头手工拆分、重新划分单向依赖并补齐独立验证；**感谢 whrct22（gitee）的工程分享与贡献！**
 - **v2.1.1 拖放所有权边界修复**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`（<https://gitee.com/whrct22/ZufyUI>，MIT）。官方版手工适配为函数作用域 RAII，并补充空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=TRUE/FALSE` 的独立回归断言；**感谢 whrct22（gitee）的贡献！**
 - **v2.1.0 最近一次社区能力同步**：Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等八层指令式能力的规划、API 形状与交互参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：<https://gitee.com/whrct22/ZufyUI>（MIT）。这些代码没有整包照搬，仍按官方主线的纯指令式结构和主题 Provider 体系重新审核实现。**感谢 whrct22（gitee）的贡献！**
@@ -433,7 +435,7 @@ ZufyUI 原名 `ZUI`（避免与其他同名项目冲突）。
 | `temp/test-cache/<平台>/<配置>/` | 共享测试 PCH、模块 `.obj`、哈希戳，供增量编译复用 | 否 |
 | `temp/benchmarks/` | 编译基准的临时 OBJ 与日志 | 否 |
 | `temp/ascii/` | `export_ascii.py` 默认生成的纯 ASCII 临时分发副本 | 否 |
-| `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板与 GitHub Actions CI | 是 |
+| `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板、GitHub Actions CI 与 Release Demo 自动上传 workflow | 是 |
 | 仓库根文件 | `AGENTS.md` 工程/协作硬规则、`TODO.md` 权威待办、`CHANGELOG*.md`、`README*.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` | 是 |
 
 `build/` 只允许出现 `cmake/`、`demo/`、`debugger/`、`obj/`、`tests/` 五个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
@@ -469,6 +471,7 @@ CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts
 | `tools/build_modules.ps1` | 可选 MSVC C++20 named modules：编译/缓存 header units 与四个模块 IFC，编译 WRL bridge，构建并运行 `module_smoke.exe`；支持 `-ForceRebuild` 与 x64/x86、Release/Debug |
 | `tools/benchmark_build.ps1` | 记录热缓存测试准备、PCH 下单模块编译、干净 Core 探针与聚合 Widgets 探针耗时，输出 `build/cmake/benchmarks/latest.json` |
 | `tools/build_docs.py` | 文档站包装器：读取 `src/include/ZufyUI/core/Foundation.h` 版本、选 `docs/site.json`、调用通用 md2html，并固定输出到 `docs/site/`；支持 `--lang zh/en/both` |
+| `tools/package_demo.ps1` | 把已构建的 `Release | x64` Demo、`WebView2Loader.dll`、README、LICENSE、第三方声明与 WebView2 许可证打包到 `temp/release-demo/`，输出 zip 与 SHA256 路径；由 GitHub Release workflow 调用 |
 | `tools/check_api_parity.py` | 校验 `docs/src/API.md` 与 `API.en.md` 各章节代码块的方法集合与行数一致 |
 | `tools/export_ascii.py` | 生成纯 ASCII、无 BOM 的临时源码/文档导出（默认 `temp/ascii/`）；保留字符串转义并输出 `EXPORT_REPORT.txt` |
 | `tools/make_icon.py` | 生成 `docs/icon.{png,ico,svg}` 与 `src/demo/{ZufyUI.ico,small.ico}` 草稿图标 |
@@ -484,6 +487,9 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release 
 
 # 只跑某个 suite；脚本只启动匹配模块
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+
+# 打包 GitHub Release 使用的 x64 Demo（需先完成 Release|x64 构建）
+powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
 
 # 列出全部 39 个 suite / 只编译不运行
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
@@ -515,7 +521,15 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.5**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — 外部 HWND 宿主与真实 WebView2 集成（v2.3.5）
+- **HWND 重父化与填充**：`HwndView::SetContentHwnd` 在 `SetParent` 前清理 `WS_POPUP / WS_CAPTION / WS_THICKFRAME` 等顶层边框样式并设置 `WS_CHILD`，随后立即把外部窗口调整到宿主当前客户区尺寸；解决外部 HWND 原先保持旧尺寸、需要等待一次宿主 resize 才填满的问题。
+- **宿主脱离与生命周期**：`HwndView` 在元素脱离窗口时注销 overlay 同步回调，避免窗口继续同步已移除控件；销毁时关闭 owned 内容、销毁宿主并清理区域状态。`WebView` 适配器新增 `Close()` / `IsAttached()`，析构时关闭 Controller，重新 `Attach` 前释放旧连接。
+- **真实 WebView2 Demo**：Demo“原生HWND”页使用 Demo-only Microsoft WebView2 SDK `1.0.3967.48` 动态加载 `WebView2Loader.dll`，创建真实 Environment/Controller 并挂到 `HwndView` 顶层宿主；默认加载 `https://www.example.com/`，支持 URL 输入、加载按钮、Runtime/导航状态与 Loader/Runtime 缺失回退。修复 WebView2 在隐藏宿主上创建时 Chrome 子窗口保持隐藏的问题：显示宿主后显式切换 Controller `IsVisible`。
+- **可视化验收与 Smoke**：Demo 页面整理为纵向滚动布局，真实 WebView2 卡片放在原生 HWND 页顶部；`--webview2-smoke` 会真实创建 Controller、导航 `example.com`、验证可见子 HWND 与窗口正常关闭生命周期，并由 x64/x86 Release 输出 `ready/completed/succeeded/visibleChild/lifecycle` 报告。
+- **自动化与发布工程**：新增 `native-hwnd-host` 回归 suite，覆盖外部 HWND 重父化、样式、尺寸、区域裁剪、显隐、脱离与销毁；Demo 依赖只放 `src/demo/third_party/webview2/` 并在 `THIRD_PARTY_NOTICES.md` 加 Microsoft 许可声明。新增 `tools/package_demo.ps1` 与 `.github/workflows/release.yml`，每次 GitHub Release 自动打包 `ZufyUI.exe + WebView2Loader.dll + README/License/Notices` 为 `ZufyUI-<tag>-win64.zip` 并上传 `.sha256`。同时把默认测试规则记录为 `Release | x64` 基线，系统/平台相关改动才扩展矩阵。
+- **验证**：因本版本涉及 HWND/WebView2 系统互操作，按规则扩展执行 x64/x86 × Release/Debug 四配置。四配置均重新构建 Demo、ZufyUIDebugger，并通过 10 个模块每配置 **17,053 项自测 / 0 失败**（四配置合计 **68,212 项**）；`test_controls` 543（含新增 `native-hwnd-host` 36 项）、`test_async` 7,045、`test_style_safety` 8,368。x64/x86 Release 的 `--webview2-smoke` 均返回 `ready=1 / completed=1 / succeeded=1 / visibleChild=1 / lifecycle=1`、最终来源 `https://www.example.com/`。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 C++20 named modules Release/Debug 全部通过；x64 Release 编译基准为热缓存准备 644 ms、PCH 单模块 10.41 s、干净 Core 9.06 s、聚合 Widgets 12.89 s（聚焦包含耗时降低 29.8%）。
 
 ### 2026-12-26 — TextEdit 真正的视口虚拟化与 10 万行压力测试（v2.3.4）
 - **DWrite layout 视口虚拟化**：`TextEdit` 把完整历史的轻量 `LineMetrics`（高度/宽度/单视觉行高/是否实测）与 DWrite `LineEntry` 分离；布局移入按视口行数计算容量的 LRU 缓存，上限 1024，只创建当前可见行，滚出后自动淘汰。
@@ -835,7 +849,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.4`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.5`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1288,7 +1302,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.4**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.5**。
 
 ---
 
@@ -3859,6 +3873,7 @@ public:
 ```
 
 - 实现：创建一个**普通 Win32 顶层 owned 弹窗**作为宿主；`SetContentHwnd` 会把外部 HWND `SetParent` 成它的 `WS_CHILD` 并显式显示。移动/缩放宿主时子窗口由系统一起走；宿主客户区负责裁剪，再叠加 `SetWindowRgn`（元素矩形 ∩ 主窗口客户区 ∩ 所有祖先 `GetClipRect`，含 `ScrollViewer` 视口）。
+- **`v2.3.5` 生命周期与尺寸修正**：`SetContentHwnd` 在重父化前清理 `WS_POPUP / WS_CAPTION / WS_THICKFRAME / WS_MINIMIZEBOX / WS_MAXIMIZEBOX / WS_SYSMENU` 顶层边框样式，并立即按宿主当前客户区调整外部 HWND；元素脱离窗口时注销 overlay 同步回调，销毁时关闭 owned 内容并清理宿主。`ZufyUIProfessional.h` 的 `WebView` 适配器同步提供 `Close()`、`IsAttached()`，析构时关闭 Controller。
 - **`跨进程风险`**：跨进程 `SetParent` 技术合法但不推荐——会串联输入队列（一方卡死拖死另一方）、阻止部分窗口消息、可能出现间歇性不稳定，且目标进程可能不知道窗口被重父化。**优先同进程**；跨进程仅作最后手段。
 - **`约定`**：需要“内容进合成、无 airspace”的网页/视频 → 用下面的 `CreateExternalVisual` / WebView2 `CompositionController`。
 
@@ -5039,7 +5054,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.4`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.5`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。
