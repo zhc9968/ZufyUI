@@ -303,9 +303,10 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 版本历史
 
-> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
+> 当前版本：**2.3.5**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准）。
 > 只列“大概更新/修复了什么”（名词级）；完整逐项说明见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.5**：外部 HWND 与真实 WebView2 补丁。`HwndView` 规范外部顶层窗口重父化样式、立即填满宿主客户区、脱离窗口时注销 overlay 同步并清理宿主；`WebView` 适配器补充 `Close()`/`IsAttached()` 与析构回收；Demo“原生HWND”页接入真实 WebView2（默认 `https://www.example.com/`、URL 加载、状态与回退）、新增 `native-hwnd-host` 回归与 `--webview2-smoke`，GitHub Release 自动附带 Demo pack 与 SHA256。
 - **2.3.4**：`TextEdit` 真正的视口虚拟化。完整历史只保留轻量行度量，DWrite layout 按可见区懒建并进入 64～1024 容量 LRU 淘汰；正文、选区、行号和命中限定可视行，远端编辑不创建不可见布局。Demo“多行文本”页新增 10 万行压力测试与实时布局统计。
 - **2.3.3**：`TextEdit` 增量编辑与行布局缓存复用。输入、删除、粘贴、拖拽、IME、撤销/重做统一走区间编辑，只重建受影响行；`AppendPlainText` 纯追加、`SetPlainText` 前后缀 diff + 右值移动，新增 `ReplaceRange` 与零拷贝 `GetTextView`；撤销记录改为局部增量，修复字体/制表位变化后的旧布局复用。
 - **2.3.2**：性能与稳定性补丁。离屏缓存按视口剔除并保留延迟重绘；裁剪感知动画避免永动元素驱动整页；ProgressRing 几何复用、Skeleton 直绘；PageHost 隐藏页定时回收；UIA 改为跨进程 STA/MTA Pattern 验证并修正 RangeValue 只读状态；Mica 改为进程级共享表面；Demo 页面首次访问才构造；FrameStats 与 Debugger 分开报告应用/DWM/系统 GPU 和内存口径；Min/Max 统一进入 `DesiredSize`，修复卡片底边溢出；CheckBox/ToggleSwitch 带标签时本体尺寸与外框分离，修复标签被大轨道挤没。
@@ -366,6 +367,7 @@ v2.2.0 把实现按 `core / style / platform / drawing / controls / data / chart
 
 ## 第三方代码与致谢
 
+- **Microsoft WebView2 SDK（仅 Demo）**：v2.3.5 起 Demo 在 `src/demo/third_party/webview2/` 内附带 Microsoft.Web.WebView2 `1.0.3967.48` 的官方 `WebView2.h` 与 x64/x86 `WebView2Loader.dll`，用于真实 `HwndView`/`WebView` 示例；主库头文件与静态/动态用户构建不依赖该 SDK。来源、版权与 SDK 许可证见 [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) 和该目录自带的 `LICENSE.txt` / `NOTICE.txt`。
 - **v2.2.0 模块化工程方向**：按职责拆分实现、保留公共聚合入口并评估可选 C++20 modules 的思路参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）的模块化整理。官方版未复制其源码或声明式架构，而是从官方聚合头手工拆分、重新划分单向依赖并补齐独立验证；**感谢 whrct22（gitee）的工程分享与贡献！**
 - **v2.1.1 拖放所有权边界修复**：`IDataObject::SetData` 在 `fRelease=TRUE` 的失败路径释放 `STGMEDIUM` 的边界处理参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`（<https://gitee.com/whrct22/ZufyUI>，MIT）。官方版手工适配为函数作用域 RAII，并补充空 `FORMATETC`、`tymed` 不匹配、缓冲区不足、`fRelease=TRUE/FALSE` 的独立回归断言；**感谢 whrct22（gitee）的贡献！**
 - **v2.1.0 最近一次社区能力同步**：Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等八层指令式能力的规划、API 形状与交互参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：<https://gitee.com/whrct22/ZufyUI>（MIT）。这些代码没有整包照搬，仍按官方主线的纯指令式结构和主题 Provider 体系重新审核实现。**感谢 whrct22（gitee）的贡献！**

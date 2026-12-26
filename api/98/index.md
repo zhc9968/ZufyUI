@@ -14,6 +14,7 @@ public:
 ```
 
 - 实现：创建一个**普通 Win32 顶层 owned 弹窗**作为宿主；`SetContentHwnd` 会把外部 HWND `SetParent` 成它的 `WS_CHILD` 并显式显示。移动/缩放宿主时子窗口由系统一起走；宿主客户区负责裁剪，再叠加 `SetWindowRgn`（元素矩形 ∩ 主窗口客户区 ∩ 所有祖先 `GetClipRect`，含 `ScrollViewer` 视口）。
+- **`v2.3.5` 生命周期与尺寸修正**：`SetContentHwnd` 在重父化前清理 `WS_POPUP / WS_CAPTION / WS_THICKFRAME / WS_MINIMIZEBOX / WS_MAXIMIZEBOX / WS_SYSMENU` 顶层边框样式，并立即按宿主当前客户区调整外部 HWND；元素脱离窗口时注销 overlay 同步回调，销毁时关闭 owned 内容并清理宿主。`ZufyUIProfessional.h` 的 `WebView` 适配器同步提供 `Close()`、`IsAttached()`，析构时关闭 Controller。
 - **`跨进程风险`**：跨进程 `SetParent` 技术合法但不推荐——会串联输入队列（一方卡死拖死另一方）、阻止部分窗口消息、可能出现间歇性不稳定，且目标进程可能不知道窗口被重父化。**优先同进程**；跨进程仅作最后手段。
 - **`约定`**：需要“内容进合成、无 airspace”的网页/视频 → 用下面的 `CreateExternalVisual` / WebView2 `CompositionController`。
 

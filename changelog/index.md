@@ -2,7 +2,15 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.4**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.5**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — 外部 HWND 宿主与真实 WebView2 集成（v2.3.5）
+- **HWND 重父化与填充**：`HwndView::SetContentHwnd` 在 `SetParent` 前清理 `WS_POPUP / WS_CAPTION / WS_THICKFRAME` 等顶层边框样式并设置 `WS_CHILD`，随后立即把外部窗口调整到宿主当前客户区尺寸；解决外部 HWND 原先保持旧尺寸、需要等待一次宿主 resize 才填满的问题。
+- **宿主脱离与生命周期**：`HwndView` 在元素脱离窗口时注销 overlay 同步回调，避免窗口继续同步已移除控件；销毁时关闭 owned 内容、销毁宿主并清理区域状态。`WebView` 适配器新增 `Close()` / `IsAttached()`，析构时关闭 Controller，重新 `Attach` 前释放旧连接。
+- **真实 WebView2 Demo**：Demo“原生HWND”页使用 Demo-only Microsoft WebView2 SDK `1.0.3967.48` 动态加载 `WebView2Loader.dll`，创建真实 Environment/Controller 并挂到 `HwndView` 顶层宿主；默认加载 `https://www.example.com/`，支持 URL 输入、加载按钮、Runtime/导航状态与 Loader/Runtime 缺失回退。修复 WebView2 在隐藏宿主上创建时 Chrome 子窗口保持隐藏的问题：显示宿主后显式切换 Controller `IsVisible`。
+- **可视化验收与 Smoke**：Demo 页面整理为纵向滚动布局，真实 WebView2 卡片放在原生 HWND 页顶部；`--webview2-smoke` 会真实创建 Controller、导航 `example.com`、验证可见子 HWND 与窗口正常关闭生命周期，并由 x64/x86 Release 输出 `ready/completed/succeeded/visibleChild/lifecycle` 报告。
+- **自动化与发布工程**：新增 `native-hwnd-host` 回归 suite，覆盖外部 HWND 重父化、样式、尺寸、区域裁剪、显隐、脱离与销毁；Demo 依赖只放 `src/demo/third_party/webview2/` 并在 `THIRD_PARTY_NOTICES.md` 加 Microsoft 许可声明。新增 `tools/package_demo.ps1` 与 `.github/workflows/release.yml`，每次 GitHub Release 自动打包 `ZufyUI.exe + WebView2Loader.dll + README/License/Notices` 为 `ZufyUI-<tag>-win64.zip` 并上传 `.sha256`。同时把默认测试规则记录为 `Release | x64` 基线，系统/平台相关改动才扩展矩阵。
+- **验证**：因本版本涉及 HWND/WebView2 系统互操作，按规则扩展执行 x64/x86 × Release/Debug 四配置。四配置均重新构建 Demo、ZufyUIDebugger，并通过 10 个模块每配置 **17,053 项自测 / 0 失败**（四配置合计 **68,212 项**）；`test_controls` 543（含新增 `native-hwnd-host` 36 项）、`test_async` 7,045、`test_style_safety` 8,368。x64/x86 Release 的 `--webview2-smoke` 均返回 `ready=1 / completed=1 / succeeded=1 / visibleChild=1 / lifecycle=1`、最终来源 `https://www.example.com/`。CMake Core/Data/All 三个 smoke、multi-TU x64 Release/Debug 与 x86 Release、x64 C++20 named modules Release/Debug 全部通过；x64 Release 编译基准为热缓存准备 644 ms、PCH 单模块 10.41 s、干净 Core 9.06 s、聚合 Widgets 12.89 s（聚焦包含耗时降低 29.8%）。
 
 ### 2026-12-26 — TextEdit 真正的视口虚拟化与 10 万行压力测试（v2.3.4）
 - **DWrite layout 视口虚拟化**：`TextEdit` 把完整历史的轻量 `LineMetrics`（高度/宽度/单视觉行高/是否实测）与 DWrite `LineEntry` 分离；布局移入按视口行数计算容量的 LRU 缓存，上限 1024，只创建当前可见行，滚出后自动淘汰。
@@ -322,7 +330,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.4`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.5`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

@@ -309,9 +309,10 @@ v2.2.0 splits implementations into one-way `core / style / platform / drawing / 
 
 ## Version history
 
-> Current version: **2.3.4** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
+> Current version: **2.3.5** (source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`).
 > Only "roughly what changed/fixed" (noun level); full per-item details are in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.5**: external HWND and real WebView2 patch. `HwndView` normalizes top-level chrome when re-parenting an external window, fills the host client immediately, unregisters overlay synchronization on detach and cleans up host lifetime; the `WebView` adapter adds `Close()`/`IsAttached()` and destructor cleanup. The Demo Native HWND page embeds a real WebView2 (default `https://www.example.com/`, URL loading, status and fallback), adds the `native-hwnd-host` regression and `--webview2-smoke`, and GitHub Releases automatically include the Demo pack plus SHA256.
 - **2.3.4**: true viewport virtualization for TextEdit. Full history keeps lightweight line metrics only; DWrite layouts are lazily created for visible lines and governed by a 64–1024 entry LRU. Drawing, selection, gutter and hit-testing stay viewport-bounded, and remote edits create no layouts for invisible lines. The multiline Demo page adds a 100k-line stress card with live layout counters.
 - **2.3.3**: incremental TextEdit editing and line-layout cache reuse. Input, deletion, paste, drag, IME and undo/redo share a range-edit path that rebuilds only affected lines; `AppendPlainText` uses an append fast path, `SetPlainText` uses prefix/suffix diff with rvalue moves, and `ReplaceRange` plus zero-copy `GetTextView` are added. Undo records are incremental, and stale layout reuse after font/tab-stop changes is fixed.
 - **2.3.2**: performance and stability patch. Viewport-aware offscreen caching with deferred dirty repaints; clip-aware animation prevents perpetual controls from driving whole pages; ProgressRing geometry reuse and direct Skeleton drawing; timed PageHost hidden-page release; cross-process STA/MTA UIA pattern coverage and RangeValue read-only correction; process-level Mica surface sharing; lazy Demo page construction; separated Application/DWM/System GPU and memory diagnostics; Min/Max now feed `DesiredSize` so card borders contain their final rows; sized labelled CheckBox/ToggleSwitch controls separate indicator geometry from outer bounds so labels keep their layout space.
@@ -373,6 +374,7 @@ If you need something (a control, platform integration, performance/compatibilit
 
 ## Third-party code and acknowledgements
 
+- **Microsoft WebView2 SDK (Demo only)**: since v2.3.5 the Demo bundles the official `WebView2.h` and x64/x86 `WebView2Loader.dll` from Microsoft.Web.WebView2 `1.0.3967.48` under `src/demo/third_party/webview2/` for the real `HwndView`/`WebView` sample. The main library headers and user static/dynamic builds do not depend on this SDK. See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) and the SDK's `LICENSE.txt` / `NOTICE.txt`.
 - **v2.2.0 modular engineering direction**: splitting implementations by responsibility, preserving public aggregate entry points and evaluating optional C++20 modules was informed by the modularization work in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition copied neither its source nor its declarative architecture; it manually split the official aggregates, rebuilt one-way dependencies and added independent verification. **Thank you, whrct22（gitee）, for sharing the engineering direction!**
 - **v2.1.1 drag-and-drop ownership boundary fix**: handling `IDataObject::SetData` so a failing path still releases `STGMEDIUM` when `fRelease=TRUE` was referenced from commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd` in the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official adaptation uses function-scoped RAII and adds independent regression assertions for null `FORMATETC`, `tymed` mismatch, undersized buffer and `fRelease=TRUE/FALSE`. **Thank you, whrct22（gitee）, for the contribution!**
 - **Latest v2.1.0 community capability sync**: the plan, API shapes and interaction design for the imperative eight-layer work — Flyout/RichToolTip, HitShape/InputLayers, DataGrid/ViewDataSource, form/common/professional controls, DrawSurface/VectorGeometry, SystemTray and PathPicker/FileDropZone — were referenced and manually adapted from the ZufyUI community fork maintained by **whrct22（gitee）**: <https://gitee.com/whrct22/ZufyUI> (MIT). No code was imported wholesale; every adaptation was reviewed and rebuilt around the official imperative mainline and StyleProvider architecture. **Thank you, whrct22（gitee）, for the contribution!**
@@ -434,7 +436,7 @@ This project is licensed under the **MIT** License; see [LICENSE](https://github
 | `temp/test-cache/<platform>/<config>/` | Shared test PCH, module `.obj` and hash stamps for incremental builds. | No |
 | `temp/benchmarks/` | Temporary objects and logs from compile benchmarks. | No |
 | `temp/ascii/` | Default output of `export_ascii.py` for ASCII-only temporary distribution. | No |
-| `.github/`, `.gitee/` | Issue/PR templates and GitHub Actions CI. | Yes |
+| `.github/`, `.gitee/` | Issue/PR templates, GitHub Actions CI and the release-Demo upload workflow. | Yes |
 | Repository root files | `AGENTS.md`, `TODO.md`, `CHANGELOG*.md`, `README*.md`, `THIRD_PARTY_NOTICES.md` and `LICENSE`. | Yes |
 
 The only allowed top-level directories in `build/` are `cmake/`, `demo/`, `debugger/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
@@ -470,6 +472,7 @@ CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Ch
 | `tools/build_modules.ps1` | Optional MSVC C++20 named modules: builds/caches header units and four module IFCs, compiles the WRL bridge, then builds and runs `module_smoke.exe`; supports `-ForceRebuild` and x64/x86 Release/Debug. |
 | `tools/benchmark_build.ps1` | Records warm test-cache preparation, PCH-backed single-module compile, clean Core probe and aggregate Widgets probe times under `build/cmake/benchmarks/latest.json`. |
 | `tools/build_docs.py` | Documentation site wrapper: reads the version from `src/include/ZufyUI/core/Foundation.h`, selects `docs/site.json`, invokes generic md2html and writes to `docs/site/`; supports `--lang zh/en/both`. |
+| `tools/package_demo.ps1` | Packages the built `Release | x64` Demo, `WebView2Loader.dll`, README, LICENSE, third-party notices and WebView2 licenses under `temp/release-demo/` and emits zip/SHA256 paths; invoked by the GitHub Release workflow. |
 | `tools/check_api_parity.py` | Verifies that method sets and code-block line counts match chapter by chapter between `docs/src/API.md` and `API.en.md`. |
 | `tools/export_ascii.py` | Produces a plain-ASCII, BOM-free temporary export under `temp/ascii/`, preserving runtime text via escapes and writing `EXPORT_REPORT.txt`. |
 | `tools/make_icon.py` | Generates `docs/icon.{png,ico,svg}` and `src/demo/{ZufyUI.ico,small.ico}` draft icons. |
@@ -485,6 +488,9 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release 
 
 # Run one suite; only matching modules launch
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+
+# Package the GitHub Release x64 Demo (after a Release|x64 build)
+powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
 
 # List all 39 suites / compile without running
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
@@ -516,7 +522,15 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.4** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.5** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-26 — External HWND host and real WebView2 integration (v2.3.5)
+- **HWND re-parenting and sizing**: `HwndView::SetContentHwnd` now strips top-level `WS_POPUP / WS_CAPTION / WS_THICKFRAME` chrome before `SetParent`, sets `WS_CHILD`, and immediately sizes the external HWND to the host client rectangle. This removes the old behavior where an external window retained its original size until the next host resize.
+- **Detach and lifetime**: `HwndView` unregisters its overlay synchronization callback when detached from a window, preventing stale sync from a removed control; destruction closes owned content and clears the host/region state. The `WebView` adapter adds `Close()` / `IsAttached()`, closes controllers in its destructor and releases the previous attachment before re-attaching.
+- **Real WebView2 Demo**: the Demo Native HWND page dynamically loads `WebView2Loader.dll` from the Demo-only Microsoft WebView2 SDK `1.0.3967.48`, creates a real Environment/Controller and hosts it in the `HwndView` popup. It defaults to `https://www.example.com/` and includes URL input, load button, runtime/navigation status and Loader/Runtime fallback. Fixed WebView2 Chrome child windows staying hidden when the parent host was hidden at creation by re-toggling Controller `IsVisible` after the host is shown.
+- **Visual verification and smoke**: the Native HWND page is now a clean vertical scroll layout with the real WebView2 card at the top. `--webview2-smoke` creates a real controller, navigates to `example.com`, verifies a visible child HWND and clean window-close lifecycle, and reports `ready/completed/succeeded/visibleChild/lifecycle` on x64 and x86 Release.
+- **Regression and release engineering**: added the `native-hwnd-host` suite for external HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction; SDK files live only under `src/demo/third_party/webview2/` with Microsoft notices in `THIRD_PARTY_NOTICES.md`. Added `tools/package_demo.ps1` and `.github/workflows/release.yml`: every GitHub Release automatically packages `ZufyUI.exe + WebView2Loader.dll + README/License/Notices` as `ZufyUI-<tag>-win64.zip` and uploads its `.sha256`. The agent testing policy now defaults to `Release | x64` and expands only for system/platform-related changes.
+- **Verification**: because this version changes HWND/WebView2 system interop, the matrix was expanded to x64/x86 × Release/Debug. All four configurations rebuilt Demo and ZufyUIDebugger and passed **17,053 assertions with 0 failures** across 10 modules per configuration (**68,212 total**); `test_controls` runs 543 checks (including 36 new `native-hwnd-host` checks), `test_async` 7,045 and `test_style_safety` 8,368. x64 and x86 Release `--webview2-smoke` both returned `ready=1 / completed=1 / succeeded=1 / visibleChild=1 / lifecycle=1` with final source `https://www.example.com/`. CMake Core/Data/All smokes, multi-TU x64 Release/Debug and x86 Release, and x64 C++20 named modules Release/Debug all passed. The x64 Release benchmark recorded 644 ms warm-cache preparation, 10.41 s PCH-backed single-module compile, 9.06 s clean Core probe and 12.89 s aggregate Widgets probe (29.8% lower focused-include time).
 
 ### 2026-12-26 — True viewport virtualization for TextEdit and 100k-line stress demo (v2.3.4)
 - **Viewport-virtualized DWrite layouts**: TextEdit separates lightweight `LineMetrics` for the full history (height, width, single-row height, measured flag) from DWrite `LineEntry` objects. Layouts live in an LRU cache sized by visible rows with a hard cap of 1024; only viewport lines are created and offscreen entries are evicted.
@@ -836,7 +850,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.4`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.5`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1288,7 +1302,7 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.4**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.5**.
 
 ---
 
@@ -3862,6 +3876,7 @@ public:
 ```
 
 - Implementation: creates a **normal Win32 top-level owned popup** as the host; `SetContentHwnd` re-parents the external HWND as its `WS_CHILD` (cross-thread/cross-process allowed) and shows it explicitly. Moving/resizing the host moves the child natively; the host client clips it, plus `SetWindowRgn` (element rect ∩ window client ∩ every ancestor `GetClipRect`, incl. the `ScrollViewer` viewport).
+- **`v2.3.5` lifetime and sizing fix**: before re-parenting, `SetContentHwnd` strips top-level `WS_POPUP / WS_CAPTION / WS_THICKFRAME / WS_MINIMIZEBOX / WS_MAXIMIZEBOX / WS_SYSMENU` chrome and immediately sizes the external HWND to the current host client rect. Detaching from a window unregisters the overlay sync callback; destruction closes owned content and cleans up the host. The `WebView` adapter in `ZufyUIProfessional.h` also exposes `Close()` / `IsAttached()` and closes its Controller in the destructor.
 - **`Cross-process risk`**: cross-process `SetParent` is technically legal but not recommended: it couples the input queues (one stuck process can freeze the other), blocks some window messages, can be intermittently unstable, and the target process may not know its window was re-parented. **Prefer same-process**; use cross-process only as a last resort.
 - **`Convention`**: for "content goes into composition, no airspace" (web/video) use `CreateExternalVisual` below / WebView2 `CompositionController`.
 
@@ -5041,7 +5056,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.4`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.5`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

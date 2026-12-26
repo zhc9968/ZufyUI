@@ -41,7 +41,7 @@
 | `temp/test-cache/<平台>/<配置>/` | 共享测试 PCH、模块 `.obj`、哈希戳，供增量编译复用 | 否 |
 | `temp/benchmarks/` | 编译基准的临时 OBJ 与日志 | 否 |
 | `temp/ascii/` | `export_ascii.py` 默认生成的纯 ASCII 临时分发副本 | 否 |
-| `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板与 GitHub Actions CI | 是 |
+| `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板、GitHub Actions CI 与 Release Demo 自动上传 workflow | 是 |
 | 仓库根文件 | `AGENTS.md` 工程/协作硬规则、`TODO.md` 权威待办、`CHANGELOG*.md`、`README*.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` | 是 |
 
 `build/` 只允许出现 `cmake/`、`demo/`、`debugger/`、`obj/`、`tests/` 五个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
@@ -77,6 +77,7 @@ CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts
 | `tools/build_modules.ps1` | 可选 MSVC C++20 named modules：编译/缓存 header units 与四个模块 IFC，编译 WRL bridge，构建并运行 `module_smoke.exe`；支持 `-ForceRebuild` 与 x64/x86、Release/Debug |
 | `tools/benchmark_build.ps1` | 记录热缓存测试准备、PCH 下单模块编译、干净 Core 探针与聚合 Widgets 探针耗时，输出 `build/cmake/benchmarks/latest.json` |
 | `tools/build_docs.py` | 文档站包装器：读取 `src/include/ZufyUI/core/Foundation.h` 版本、选 `docs/site.json`、调用通用 md2html，并固定输出到 `docs/site/`；支持 `--lang zh/en/both` |
+| `tools/package_demo.ps1` | 把已构建的 `Release | x64` Demo、`WebView2Loader.dll`、README、LICENSE、第三方声明与 WebView2 许可证打包到 `temp/release-demo/`，输出 zip 与 SHA256 路径；由 GitHub Release workflow 调用 |
 | `tools/check_api_parity.py` | 校验 `docs/src/API.md` 与 `API.en.md` 各章节代码块的方法集合与行数一致 |
 | `tools/export_ascii.py` | 生成纯 ASCII、无 BOM 的临时源码/文档导出（默认 `temp/ascii/`）；保留字符串转义并输出 `EXPORT_REPORT.txt` |
 | `tools/make_icon.py` | 生成 `docs/icon.{png,ico,svg}` 与 `src/demo/{ZufyUI.ico,small.ico}` 草稿图标 |
@@ -92,6 +93,9 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release 
 
 # 只跑某个 suite；脚本只启动匹配模块
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+
+# 打包 GitHub Release 使用的 x64 Demo（需先完成 Release|x64 构建）
+powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
 
 # 列出全部 39 个 suite / 只编译不运行
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
