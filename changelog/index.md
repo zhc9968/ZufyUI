@@ -2,7 +2,13 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.5**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.6**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-26 — README 门面、文档站与 Gallery 展示整理（v2.3.6）
+- **README 与双语文档门面**：重写中英文 README 的定位、核心能力、快速开始、质量验证与已知边界；首屏采用 Fluent 蓝白 HTML 结构与三张黑白 SVG 图标，中段四张功能图分别展示 StyleProvider 多主题真实渲染、带 Flyout 的 TableView、真实 WebView2 打开 Bilibili / YouTube / Google，以及启用 Bézier 平滑、面积填充、标记与阴影的 LineChart。README 图片移除手工跳转链接，交由文档站统一图片预览处理。
+- **实测数据与版本敏感清单**：新增“体积、内存与实测数据”和独立 [`docs/RELEASE_METRICS.md`](docs/RELEASE_METRICS.md) / [`docs/RELEASE_METRICS.en.md`](docs/RELEASE_METRICS.en.md)，记录 Demo `Release | x64` EXE 3,791 KiB（3,881,984 bytes）、Core / All 链接探针 36.5 / 599 KiB、Demo 平均内存约 120–160 MB（Windows 11、2000×1400、DPI 200%、Acrylic），并说明 DPI 200% 的表面与离屏缓存成本、后续继续优化。每次版本更新必须复测并同步该清单；相关规则写入 `AGENTS.md`。
+- **Gallery 展示整理**：TableView 操作按钮按“选择与列 / 排序与筛选 / 规模与富内容”分组为卡片，缩短超长按钮文案；BarChart 与 LineChart 操作区按功能分组，LineChart 示例默认启用平滑、面积填充、标记与阴影。此次只调整 Demo 展示层，不修改主库公开 API、控件运行时行为或默认 Fluent Provider。
+- **文档站与发布**：增加“版本敏感数据”中英文页面与工程 / 指标 / 更新日志入口卡片；重建 `docs/site/`，最终门禁覆盖 **318 个 HTML 页面、0 个失效内部链接**。本版本核心运行时未变，按用户授权不重复执行本地完整构建与弹窗自测；v2.3.5 的 Release x64 与四配置完整自测基线继续作为库层回归参考，GitHub Release 工作流仍会从本标签重新构建并打包 Demo。
 
 ### 2026-12-26 — 外部 HWND 宿主与真实 WebView2 集成（v2.3.5）
 - **HWND 重父化与填充**：`HwndView::SetContentHwnd` 在 `SetParent` 前清理 `WS_POPUP / WS_CAPTION / WS_THICKFRAME` 等顶层边框样式并设置 `WS_CHILD`，随后立即把外部窗口调整到宿主当前客户区尺寸；解决外部 HWND 原先保持旧尺寸、需要等待一次宿主 resize 才填满的问题。
@@ -330,7 +336,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.5`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.6`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

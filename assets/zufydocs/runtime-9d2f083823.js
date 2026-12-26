@@ -660,6 +660,180 @@
             applySidebar();
         }
     });
+
+    // -------- 正文图片预览：灯箱、缩放、拖拽与画廊切换 --------
+    var imageGallery = Array.prototype.slice.call(document.querySelectorAll('.site-prose img')).filter(function (image) {
+        return !image.hasAttribute('data-no-preview');
+    });
+    var imageLightbox = null;
+    var lightboxStage, lightboxImage, lightboxCaption, lightboxCounter;
+    var lightboxPrev, lightboxNext, lightboxClose, lightboxScale;
+    var lightboxIndex = 0, lightboxZoom = 1, lightboxX = 0, lightboxY = 0;
+    var lightboxTrigger = null, lightboxDrag = null, lightboxMoved = false, lightboxSuppressClick = false;
+    function makeLightboxButton(label, className, text) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'site-image-lightbox-button ' + className;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.textContent = text;
+        return button;
+    }
+    function ensureImageLightbox() {
+        if (imageLightbox) return;
+        imageLightbox = document.createElement('dialog');
+        imageLightbox.className = 'site-image-lightbox';
+        imageLightbox.setAttribute('aria-label', 'Image preview');
+        var surface = document.createElement('div');
+        surface.className = 'site-image-lightbox-surface';
+        lightboxStage = document.createElement('div');
+        lightboxStage.className = 'site-image-lightbox-stage';
+        lightboxImage = document.createElement('img');
+        lightboxImage.className = 'site-image-lightbox-image';
+        lightboxImage.alt = '';
+        lightboxImage.draggable = false;
+        lightboxStage.appendChild(lightboxImage);
+        lightboxClose = makeLightboxButton('Close image preview', 'site-image-lightbox-close', '\u2715');
+        lightboxPrev = makeLightboxButton('Previous image', 'site-image-lightbox-prev', '\u2039');
+        lightboxNext = makeLightboxButton('Next image', 'site-image-lightbox-next', '\u203a');
+        var bar = document.createElement('div');
+        bar.className = 'site-image-lightbox-bar';
+        lightboxCounter = document.createElement('span');
+        lightboxCounter.className = 'site-image-lightbox-counter';
+        lightboxCaption = document.createElement('span');
+        lightboxCaption.className = 'site-image-lightbox-caption';
+        var zoom = document.createElement('span');
+        zoom.className = 'site-image-lightbox-zoom';
+        var zoomOut = makeLightboxButton('Zoom out', 'site-image-zoom-out', '\u2212');
+        var scale = makeLightboxButton('Reset zoom', 'site-image-zoom-reset', '1:1');
+        lightboxScale = document.createElement('span');
+        lightboxScale.className = 'site-image-lightbox-scale';
+        var zoomIn = makeLightboxButton('Zoom in', 'site-image-zoom-in', '+');
+        zoom.appendChild(zoomOut); zoom.appendChild(scale); zoom.appendChild(lightboxScale); zoom.appendChild(zoomIn);
+        bar.appendChild(lightboxCounter); bar.appendChild(lightboxCaption); bar.appendChild(zoom);
+        surface.appendChild(lightboxStage); surface.appendChild(lightboxClose);
+        surface.appendChild(lightboxPrev); surface.appendChild(lightboxNext); surface.appendChild(bar);
+        imageLightbox.appendChild(surface);
+        document.body.appendChild(imageLightbox);
+        function setLightboxZoom(value) {
+            lightboxZoom = Math.min(8, Math.max(0.25, value));
+            if (lightboxZoom <= 1.001) { lightboxZoom = 1; lightboxX = 0; lightboxY = 0; }
+            else {
+                var maxX = lightboxImage.clientWidth * (lightboxZoom - 1) * 0.5;
+                var maxY = lightboxImage.clientHeight * (lightboxZoom - 1) * 0.5;
+                lightboxX = Math.min(maxX, Math.max(-maxX, lightboxX));
+                lightboxY = Math.min(maxY, Math.max(-maxY, lightboxY));
+            }
+            lightboxImage.style.transform = 'translate3d(' + lightboxX + 'px,' + lightboxY + 'px,0) scale(' + lightboxZoom + ')';
+            lightboxStage.classList.toggle('zoomed', lightboxZoom > 1.001);
+            lightboxScale.textContent = Math.round(lightboxZoom * 100) + '%';
+        }
+        function showLightboxImage(index) {
+            lightboxIndex = (index + imageGallery.length) % imageGallery.length;
+            var source = imageGallery[lightboxIndex];
+            lightboxImage.src = source.currentSrc || source.src;
+            lightboxImage.alt = source.alt || '';
+            lightboxCaption.textContent = source.alt || '';
+            lightboxCaption.hidden = !source.alt;
+            lightboxCounter.textContent = (lightboxIndex + 1) + ' / ' + imageGallery.length;
+            lightboxPrev.disabled = lightboxNext.disabled = imageGallery.length < 2;
+            lightboxZoom = 1; lightboxX = 0; lightboxY = 0; lightboxMoved = false;
+            setLightboxZoom(1);
+        }
+        function closeLightbox() {
+            if (!imageLightbox || !imageLightbox.open) return;
+            if (imageLightbox.close) imageLightbox.close();
+            else imageLightbox.removeAttribute('open');
+        }
+        lightboxClose.addEventListener('click', closeLightbox);
+        lightboxPrev.addEventListener('click', function () { showLightboxImage(lightboxIndex - 1); });
+        lightboxNext.addEventListener('click', function () { showLightboxImage(lightboxIndex + 1); });
+        zoomOut.addEventListener('click', function () { setLightboxZoom(lightboxZoom / 1.25); });
+        zoomIn.addEventListener('click', function () { setLightboxZoom(lightboxZoom * 1.25); });
+        scale.addEventListener('click', function () { setLightboxZoom(1); });
+        lightboxStage.addEventListener('click', function (event) {
+            if (event.target === lightboxStage) closeLightbox();
+        });
+        lightboxImage.addEventListener('click', function () {
+            if (lightboxMoved || lightboxSuppressClick) { lightboxMoved = false; lightboxSuppressClick = false; return; }
+            setLightboxZoom(lightboxZoom > 1.001 ? 1 : 2);
+        });
+        lightboxStage.addEventListener('wheel', function (event) {
+            event.preventDefault();
+            setLightboxZoom(lightboxZoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12));
+        }, { passive: false });
+        lightboxStage.addEventListener('pointerdown', function (event) {
+            if (event.button !== 0) return;
+            lightboxDrag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: lightboxX, y: lightboxY };
+            lightboxStage.setPointerCapture(event.pointerId);
+            if (lightboxZoom > 1.001) lightboxStage.classList.add('dragging');
+        });
+        lightboxStage.addEventListener('pointermove', function (event) {
+            if (!lightboxDrag || lightboxDrag.id !== event.pointerId) return;
+            var dx = event.clientX - lightboxDrag.startX;
+            var dy = event.clientY - lightboxDrag.startY;
+            if (Math.abs(dx) + Math.abs(dy) > 4) lightboxMoved = true;
+            if (lightboxZoom > 1.001) {
+                lightboxX = lightboxDrag.x + dx;
+                lightboxY = lightboxDrag.y + dy;
+                setLightboxZoom(lightboxZoom);
+            }
+        });
+        lightboxStage.addEventListener('pointerup', function (event) {
+            if (!lightboxDrag || lightboxDrag.id !== event.pointerId) return;
+            var dx = event.clientX - lightboxDrag.startX;
+            lightboxDrag = null;
+            lightboxStage.classList.remove('dragging');
+            if (lightboxZoom <= 1.001 && Math.abs(dx) > 60 && imageGallery.length > 1) {
+                lightboxSuppressClick = true;
+                showLightboxImage(lightboxIndex + (dx < 0 ? 1 : -1));
+            }
+            setTimeout(function () { lightboxMoved = false; }, 0);
+        });
+        lightboxStage.addEventListener('pointercancel', function () {
+            lightboxDrag = null;
+            lightboxStage.classList.remove('dragging');
+            setTimeout(function () { lightboxMoved = false; }, 0);
+        });
+        imageLightbox.addEventListener('close', function () {
+            body.classList.remove('site-lightbox-open');
+            lightboxStage.classList.remove('dragging');
+            if (lightboxTrigger) lightboxTrigger.focus();
+        });
+        imageLightbox.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            closeLightbox();
+        });
+        imageLightbox.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowLeft' && imageGallery.length > 1) { event.preventDefault(); showLightboxImage(lightboxIndex - 1); }
+            else if (event.key === 'ArrowRight' && imageGallery.length > 1) { event.preventDefault(); showLightboxImage(lightboxIndex + 1); }
+            else if (event.key === '+' || event.key === '=') { event.preventDefault(); setLightboxZoom(lightboxZoom * 1.25); }
+            else if (event.key === '-') { event.preventDefault(); setLightboxZoom(lightboxZoom / 1.25); }
+            else if (event.key === '0') { event.preventDefault(); setLightboxZoom(1); }
+        });
+        imageLightbox._showImage = showLightboxImage;
+    }
+    function openImageLightbox(index, trigger) {
+        ensureImageLightbox();
+        lightboxTrigger = trigger;
+        imageLightbox._showImage(index);
+        body.classList.add('site-lightbox-open');
+        if (imageLightbox.showModal) imageLightbox.showModal();
+        else imageLightbox.setAttribute('open', '');
+        lightboxClose.focus();
+    }
+    imageGallery.forEach(function (image, index) {
+        image.tabIndex = 0;
+        image.setAttribute('role', 'button');
+        image.setAttribute('aria-label', 'Image preview');
+        image.addEventListener('click', function () { openImageLightbox(index, image); });
+        image.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openImageLightbox(index, image);
+            }
+        });
+    });
 })();
 
 function copyCode(id, button) {

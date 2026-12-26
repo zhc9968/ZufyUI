@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Native window hosting</title>
+  <rect x="6" y="9" width="43" height="36" rx="7" fill="#111111"/>
+  <circle cx="14" cy="18" r="2.5" fill="#ffffff"/>
+  <rect x="20" y="16" width="23" height="4" rx="2" fill="#ffffff"/>
+  <rect x="13" y="26" width="25" height="13" rx="3" fill="#ffffff"/>
+  <rect x="24" y="24" width="34" height="31" rx="7" fill="#ffffff" stroke="#111111" stroke-width="4"/>
+  <rect x="31" y="32" width="20" height="4" rx="2" fill="#111111"/>
+  <rect x="31" y="41" width="13" height="4" rx="2" fill="#111111"/>
+</svg>

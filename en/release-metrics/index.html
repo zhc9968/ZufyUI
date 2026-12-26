@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto" data-site-sidebar="expanded" data-site-motion="on">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Footprint, memory, test size, compile baselines and documentation metrics to re-measure and synchronize on every release.">
+    <title>Version-sensitive data · ZufyUI Documentation</title>
+    <link rel="icon" href="../../assets/icon.ico" type="image/x-icon">
+<script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var ui = window.ZUFYDOCS_UI || { layout: { sidebarMinWidth: 220, sidebarMaxWidth: 360 } };
+            try {
+                var theme = localStorage.getItem('zufydocs-theme');
+                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                else if (root.dataset.theme === 'auto') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {}
+            try {
+                var sidebar = JSON.parse(localStorage.getItem('zufydocs-site-sidebar') || 'null');
+                if (sidebar) {
+                    if (sidebar.collapsed === true) root.dataset.siteSidebar = 'collapsed';
+                    if (Number.isFinite(sidebar.width)) root.style.setProperty('--site-sidebar-width', Math.min(ui.layout.sidebarMaxWidth, Math.max(ui.layout.sidebarMinWidth, sidebar.width)) + 'px');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="stylesheet" href="../../assets/zufydocs/runtime-c4cc82d13b.css">
+    <link rel="stylesheet" href="../../readme-hero.css">
+    <style id="siteUiTokens">:root{--site-sidebar-width:268px;--site-sidebar-min-width:220px;--site-sidebar-max-width:360px;--site-topbar-height:64px;--ui-sheet-max-width:1480px;--ui-doc-main-max-width:900px;--ui-toc-width:188px;--ui-toc-collapsed-width:38px;--ui-main-padding-x:18px;--ui-main-padding-top:14px;--ui-sheet-min-height-offset:34px;--ui-doc-padding-top:50px;--ui-doc-padding-bottom:68px;--ui-doc-padding-inline:64px;--ui-doc-column-gap:48px;--ui-home-hero-padding-top:84px;--ui-home-hero-padding-bottom:54px;--ui-home-padding-inline:86px;--ui-home-section-padding-top:32px;--ui-home-section-padding-bottom:38px;}</style>
+</head>
+<body class="site-body site-show-reading-aid" data-root="../../" data-route="en/release-metrics/">
+<script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
+    <div class="site-app">
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../readme/index.html">README</a>    <a class="site-nav-link" href="../engineering/index.html">Engineering</a>    <a class="site-nav-link" href="index.html" aria-current="page">Version-sensitive data</a>    <a class="site-nav-link" href="../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../api/index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../api/1/index.html">Colours and markers</a>      <a class="site-nav-link" href="../api/2/index.html">Namespaces and headers</a>      <a class="site-nav-link" href="../api/3/index.html">Units</a>      <a class="site-nav-link" href="../api/4/index.html">Object model &amp; lifetime</a>      <a class="site-nav-link" href="../api/5/index.html">Signals &amp; events</a>      <a class="site-nav-link" href="../api/6/index.html">Defaults</a>      <a class="site-nav-link" href="../api/7/index.html">Three cross-cutting concepts (all controls)</a>      <a class="site-nav-link" href="../api/8/index.html">Minimal program</a>      <a class="site-nav-link" href="../api/9/index.html">Event loop &amp; threading</a>      <a class="site-nav-link" href="../api/10/index.html">Structure (outer → inner)</a>      <a class="site-nav-link" href="../api/11/index.html">Suggested reading path</a>      <a class="site-nav-link" href="../api/12/index.html">Color</a>      <a class="site-nav-link" href="../api/13/index.html">Rect</a>      <a class="site-nav-link" href="../api/14/index.html">Thickness</a>      <a class="site-nav-link" href="../api/15/index.html">Size</a>      <a class="site-nav-link" href="../api/16/index.html">When to use signals</a>      <a class="site-nav-link" href="../api/17/index.html">ConnectionThread</a>      <a class="site-nav-link" href="../api/18/index.html">Connection (Qt-style passive handle)</a>      <a class="site-nav-link" href="../api/19/index.html">ConnectionGroup</a>      <a class="site-nav-link" href="../api/20/index.html">ZSignal</a>      <a class="site-nav-link" href="../api/21/index.html">Receiver context and ConnectWeak</a>      <a class="site-nav-link" href="../api/22/index.html">Async tasks / RunAsync</a>      <a class="site-nav-link" href="../api/23/index.html">ViewCore / virtual view scaffolding</a>      <a class="site-nav-link" href="../api/24/index.html">Global signals UIZSignals</a>      <a class="site-nav-link" href="../api/25/index.html">FontSpec</a>      <a class="site-nav-link" href="../api/26/index.html">FontManager (singleton, text-layout cache)</a>      <a class="site-nav-link" href="../api/27/index.html">Icon (font glyphs)</a>      <a class="site-nav-link" href="../api/28/index.html">Layout properties</a>      <a class="site-nav-link" href="../api/29/index.html">Drawing / children / clipping / cache</a>      <a class="site-nav-link" href="../api/30/index.html">Visibility / enabled / tooltip / cursor</a>      <a class="site-nav-link" href="../api/31/index.html">Context menu / drag regions / layout participation</a>      <a class="site-nav-link" href="../api/32/index.html">Event virtuals &amp; element signals</a>      <a class="site-nav-link" href="../api/33/index.html">Accessibility (UIA) — v1.17.0</a>      <a class="site-nav-link" href="../api/34/index.html">Fonts (element-level)</a>      <a class="site-nav-link" href="../api/35/index.html">Shadow</a>      <a class="site-nav-link" href="../api/36/index.html">Debug counters (per element)</a>      <a class="site-nav-link" href="../api/37/index.html">Layout (base)</a>      <a class="site-nav-link" href="../api/38/index.html">ColumnBox (vertical) / RowBox (horizontal)</a>      <a class="site-nav-link" href="../api/39/index.html">GridLayout</a>      <a class="site-nav-link" href="../api/40/index.html">LayoutHost / Card / Page</a>      <a class="site-nav-link" href="../api/41/index.html">PageHost (page host / transitions)</a>      <a class="site-nav-link" href="../api/42/index.html">TabView</a>      <a class="site-nav-link" href="../api/43/index.html">Nested public types</a>      <a class="site-nav-link" href="../api/44/index.html">Static configuration</a>      <a class="site-nav-link" href="../api/45/index.html">Render driver (v1.27.0)</a>      <a class="site-nav-link" href="../api/46/index.html">Creation / lifecycle</a>      <a class="site-nav-link" href="../api/47/index.html">Window privacy and borderless fullscreen (v2.0.1)</a>      <a class="site-nav-link" href="../api/48/index.html">Temporary key handlers (v1.25.0)</a>      <a class="site-nav-link" href="../api/49/index.html">Three ways to create a window (which to pick)</a>      <a class="site-nav-link" href="../api/50/index.html">Ownership / multi-window / size</a>      <a class="site-nav-link" href="../api/51/index.html">Root content / capture</a>      <a class="site-nav-link" href="../api/52/index.html">Appearance / backdrop</a>      <a class="site-nav-link" href="../api/53/index.html">Custom title bar</a>      <a class="site-nav-link" href="../api/54/index.html">Taskbar / thumbnails / jump list</a>      <a class="site-nav-link" href="../api/55/index.html">DPI</a>      <a class="site-nav-link" href="../api/56/index.html">Accessibility / signals</a>      <a class="site-nav-link" href="../api/57/index.html">Popup window behavior (v1.27.3)</a>      <a class="site-nav-link" href="../api/58/index.html">Basic controls</a>      <a class="site-nav-link" href="../api/59/index.html">Label</a>      <a class="site-nav-link" href="../api/60/index.html">Button</a>      <a class="site-nav-link" href="../api/61/index.html">TextBox (single-line)</a>      <a class="site-nav-link" href="../api/62/index.html">TextEdit (multi-line editor / viewer) — v1.18.0</a>      <a class="site-nav-link" href="../api/63/index.html">ComboBox</a>      <a class="site-nav-link" href="../api/64/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../api/65/index.html">CheckBox</a>      <a class="site-nav-link" href="../api/66/index.html">RadioButton / RadioGroup</a>      <a class="site-nav-link" href="../api/67/index.html">ToggleSwitch</a>      <a class="site-nav-link" href="../api/68/index.html">Slider</a>      <a class="site-nav-link" href="../api/69/index.html">NumberBox (with internal SpinButton)</a>      <a class="site-nav-link" href="../api/70/index.html">ProgressBar</a>      <a class="site-nav-link" href="../api/71/index.html">ProgressRing</a>      <a class="site-nav-link" href="../api/72/index.html">ScrollViewer</a>      <a class="site-nav-link" href="../api/73/index.html">ScrollBar (standalone, reusable)</a>      <a class="site-nav-link" href="../api/74/index.html">SplitView</a>      <a class="site-nav-link" href="../api/75/index.html">Drawer (v1.25.0)</a>      <a class="site-nav-link" href="../api/76/index.html">TabView</a>      <a class="site-nav-link" href="../api/77/index.html">MenuItem</a>      <a class="site-nav-link" href="../api/78/index.html">Menu</a>      <a class="site-nav-link" href="../api/79/index.html">MenuWindowBase / MenuWindow</a>      <a class="site-nav-link" href="../api/80/index.html">MenuBar / StatusBar (v1.19.2)</a>      <a class="site-nav-link" href="../api/81/index.html">MessageBox / FastButton</a>      <a class="site-nav-link" href="../api/82/index.html">Data views</a>      <a class="site-nav-link" href="../api/83/index.html">ListView</a>      <a class="site-nav-link" href="../api/84/index.html">ListView arbitrary content (v2.3.0)</a>      <a class="site-nav-link" href="../api/85/index.html">TableView</a>      <a class="site-nav-link" href="../api/86/index.html">TreeNode (plain struct)</a>      <a class="site-nav-link" href="../api/87/index.html">TreeView</a>      <a class="site-nav-link" href="../api/88/index.html">Data-control Flyout editing (v2.3.0)</a>      <a class="site-nav-link" href="../api/89/index.html">Charts</a>      <a class="site-nav-link" href="../api/90/index.html">ChartBase</a>      <a class="site-nav-link" href="../api/91/index.html">BarChart</a>      <a class="site-nav-link" href="../api/92/index.html">LineChart</a>      <a class="site-nav-link" href="../api/93/index.html">PieChart (standalone UIElement)</a>      <a class="site-nav-link" href="../api/94/index.html">Image / ImageManager / ImageDeviceCache</a>      <a class="site-nav-link" href="../api/95/index.html">TrayIcon</a>      <a class="site-nav-link" href="../api/96/index.html">System dialogs — FileDialog / ColorDialog (v1.16.0)</a>      <a class="site-nav-link" href="../api/97/index.html">App registration — AppInfo / RegisterApp</a>      <a class="site-nav-link" href="../api/98/index.html">Native window host — `HwndView` (v1.23.0)</a>      <a class="site-nav-link" href="../api/99/index.html">External visual attachment — `Window::CreateExternalVisual` (v1.23.0)</a>      <a class="site-nav-link" href="../api/100/index.html">Drag &amp; Drop</a>      <a class="site-nav-link" href="../api/101/index.html">Expander</a>      <a class="site-nav-link" href="../api/102/index.html">SettingsList</a>      <a class="site-nav-link" href="../api/103/index.html">Theme system</a>      <a class="site-nav-link" href="../api/104/index.html">Style Provider</a>      <a class="site-nav-link" href="../api/105/index.html">Flyout / RichToolTip</a>      <a class="site-nav-link" href="../api/106/index.html">Input hit shapes and layers</a>      <a class="site-nav-link" href="../api/107/index.html">DataGrid / ViewDataSource</a>      <a class="site-nav-link" href="../api/108/index.html">Common form and navigation controls</a>      <a class="site-nav-link" href="../api/109/index.html">InfoBar / Notification</a>      <a class="site-nav-link" href="../api/110/index.html">Breadcrumb</a>      <a class="site-nav-link" href="../api/111/index.html">PathPicker</a>      <a class="site-nav-link" href="../api/112/index.html">DatePicker</a>      <a class="site-nav-link" href="../api/113/index.html">TimePicker</a>      <a class="site-nav-link" href="../api/114/index.html">ColorPicker / TagInput</a>      <a class="site-nav-link" href="../api/115/index.html">TextEdit / CodeEditor</a>      <a class="site-nav-link" href="../api/116/index.html">Professional data and document controls</a>      <a class="site-nav-link" href="../api/117/index.html">MarkdownView / DiagramCanvas</a>      <a class="site-nav-link" href="../api/118/index.html">DrawSurface</a>      <a class="site-nav-link" href="../api/119/index.html">VectorGeometry</a>      <a class="site-nav-link" href="../api/120/index.html">DSL</a>      <a class="site-nav-link" href="../api/121/index.html">Minimal runnable example</a>      <a class="site-nav-link" href="../api/122/index.html">Variables, handles and `Ref&lt;T&gt;`</a>      <a class="site-nav-link" href="../api/123/index.html">Event binding</a>      <a class="site-nav-link" href="../api/124/index.html">Two ways to use `WindowApp`</a>      <a class="site-nav-link" href="../api/125/index.html">Common mistakes</a>      <a class="site-nav-link" href="../api/126/index.html">API summary</a>      <a class="site-nav-link" href="../api/127/index.html">Accessibility (UIA)</a>      <a class="site-nav-link" href="../api/128/index.html">FrameStats performance snapshot (v2.3.2)</a>      <a class="site-nav-link" href="../api/129/index.html">Debug / automation channel</a>    </div>    </section>    <section class="site-nav-group"><h2>Appendix</h2>    <a class="site-nav-link" href="../appendix/index.html">Quick-reference manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../appendix/1/index.html">Version digest</a>      <a class="site-nav-link" href="../appendix/2/index.html">Pitfall index</a>      <a class="site-nav-link" href="../appendix/3/index.html">Common defaults</a>      <a class="site-nav-link" href="../appendix/4/index.html">Signal index</a>    </div>    </section>    <section class="site-nav-group"><h2>Third-party contributions</h2>    <a class="site-nav-link" href="../contributors/index.html">Community reference and thanks</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../contributors/1/index.html">Contribution overview and audit baseline</a>      <a class="site-nav-link" href="../contributors/2/index.html">Early contribution: window popup behaviour (v1.27.3)</a>      <a class="site-nav-link" href="../contributors/3/index.html">The eight-layer adoption plan</a>      <a class="site-nav-link" href="../contributors/4/index.html">Modular engineering direction (v2.2.0)</a>      <a class="site-nav-link" href="../contributors/5/index.html">Flyout / RichToolTip: ideas and lifecycle improvements</a>      <a class="site-nav-link" href="../contributors/6/index.html">HitShape / InputLayers: a more accurate input model</a>      <a class="site-nav-link" href="../contributors/7/index.html">DataGrid / ViewDataSource: data-layer adoption</a>      <a class="site-nav-link" href="../contributors/8/index.html">Theme ideas: from StyleManager to official StyleProvider</a>      <a class="site-nav-link" href="../contributors/9/index.html">Common and form controls: adopt scenarios, rebuild quality</a>      <a class="site-nav-link" href="../contributors/10/index.html">PathPicker / FileDropZone: real Shell and specific validation</a>      <a class="site-nav-link" href="../contributors/11/index.html">Breadcrumb: a generic path language from the address-bar idea</a>      <a class="site-nav-link" href="../contributors/12/index.html">DatePicker / TimePicker: from basic controls to complete interaction</a>      <a class="site-nav-link" href="../contributors/13/index.html">DrawSurface / VectorGeometry: drawing and vector resources</a>      <a class="site-nav-link" href="../contributors/14/index.html">Professional controls: keep general capabilities, remove private composites</a>      <a class="site-nav-link" href="../contributors/15/index.html">Community directions explicitly not adopted</a>      <a class="site-nav-link" href="../contributors/16/index.html">Quality improvements and giving back</a>      <a class="site-nav-link" href="../contributors/17/index.html">Sources, licence and acknowledgement</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-meta-row"><div class="site-sidebar-version"><span>Version</span><strong>2.3.6</strong></div><a class="site-source-button site-sidebar-source" href="../source.md" target="_blank" rel="noreferrer" title="Open the complete Markdown source in a new tab">Source</a></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+        <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
+        <div class="site-workspace">
+            <header class="site-topbar">
+                <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
+                <div class="site-breadcrumb">
+<a href="../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>Project</span><span class="site-sep">&#8250;</span><span class="site-current">Version-sensitive data</span>
+                </div>
+                <div class="site-search" id="siteSearch">
+                    <div class="site-search-input-wrap">
+                        <span class="site-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span>
+                        <input id="siteSearchInput" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" aria-label="Search docs">
+                        <kbd>Ctrl K</kbd>
+                    </div>
+                    <div class="site-search-results" id="siteSearchResults" role="listbox"></div>
+                </div>
+<div class="site-variant-selectors"><div class="site-locale-picker" id="siteLocalePicker"><button class="site-locale-button" id="siteLocaleButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteLocaleMenu"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span><i aria-hidden="true">&#9662;</i></button><div class="site-locale-menu" id="siteLocaleMenu" role="listbox" aria-label="Language" hidden><button class="site-locale-option" type="button" role="option" aria-selected="false" data-locale="zh" data-href="../../release-metrics/index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#de2910"/><path d="m5 3 1 2.2 2.4.3-1.8 1.6.5 2.3L5 8.2 2.9 9.4l.5-2.3L1.6 5.5 4 5.2z" fill="#ffde00"/></svg><span>简体中文</span></button><button class="site-locale-option" type="button" role="option" aria-selected="true" data-locale="en" data-href="index.html"><svg viewBox="0 0 24 16"><rect width="24" height="16" rx="2" fill="#fff"/><path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#d9534f" stroke-width="2"/><rect width="11" height="8" rx="2" fill="#31569b"/><circle cx="3" cy="2.5" r=".7" fill="#fff"/><circle cx="7" cy="2.5" r=".7" fill="#fff"/><circle cx="5" cy="5.5" r=".7" fill="#fff"/></svg><span>English</span></button></div></div></div>
+                <button class="site-icon-button site-theme-button" id="siteThemeToggle" type="button" title="Toggle theme (light / dark)">&#9789;</button>
+<div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
+            </header>
+            <main class="site-main">
+<article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>Project</div><h1>Version-sensitive data</h1><p class="site-doc-lead">Footprint, memory, test size, compile baselines and documentation metrics to re-measure and synchronize on every release.</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre># Version-sensitive data and release recheck checklist
+
+&gt; This document records figures that change with implementation, optimization, toolchain and documentation size. They are release baselines to re-measure, not permanent specifications. README may quote these figures, but every release must refresh both language versions from that release's measurements.
+
+## Current baseline: v2.3.6
+
+&gt; `v2.3.6` does not change the main library runtime or public API. Full self-tests and compile benchmarks are inherited from the last complete `v2.3.5` baseline and were not rerun for this user-authorized release scope. Demo binary size and documentation page count are measured from the current tree.
+
+| Item | Current record | Scope and interpretation | Main location |
+| --- | --- | --- | --- |
+| Current version | **2.3.6** | Single source of truth: `ZUFYUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. | Chinese/English README, CHANGELOG, documentation site |
+| Demo Release binary | **3,791 KiB** (3,881,984 bytes) | Current Demo `ZufyUI.exe` built with MSVC `Release / x64` on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag. | README section “Size, memory and measured data” |
+| Selective-linkage probes | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake probes from the same `Release / x64` toolchain. They illustrate the header-only footprint after selective linking; different probes contain different feature sets. | README, this document |
+| Optional Demo dependency | `WebView2Loader.dll` **159,112 bytes** (about 155.4 KiB) | Required only by the Demo and Release package; excluded from the main library and the 3,791 KiB `ZufyUI.exe`. SDK and licences are recorded in `THIRD_PARTY_NOTICES.md`. | Release package, README, third-party notices |
+| Demo mean memory | **Approximately 120–160 MB** | Main `ZufyUI.exe` process during normal interaction in a **2000×1400** window at **DPI 200%** with Acrylic enabled. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. External processes such as WebView2 are excluded. | README, this document |
+| Full self-test size | **17,053 assertions / 0 failures** per configuration | Last complete runtime baseline from v2.3.5 across ten modules and Release/Debug × x64/x86. `v2.3.6` has no runtime changes and was not rerun, so this baseline is inherited. | README “Quality and verification”, test logs |
+| Focused regression | `native-hwnd-host` **36 assertions** | Covers external-HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction. | README, test results |
+| Compile performance | Warm cache **644 ms**; PCH single module **10.41 s**; Core probe **9.06 s**; aggregate Widgets probe **12.89 s** | Last complete single run from v2.3.5 on the current machine and MSVC toolchain. `v2.3.6` was not rerun; it remains the previous library-layer regression baseline. | README, `build/cmake/benchmarks/latest.json` |
+| Documentation size | **318 HTML pages / 0 broken internal links** | Generated by `tools/build_docs.py` and scanned by `tools/check_repo.ps1`; changes when pages or navigation entries are added. | README, release report |
+| Feature captures and Demo claims | Four images: Theme / Data / HWND / Charts | Captures must come from the current Demo. Retake them when control layout, sample actions, theme rendering or interface language changes. HWND art keeps the user-provided native PNG crops and does not synthesize page pixels. | `docs/images/promo-*`, Chinese/English README |
+| Platform, dependencies and boundaries | Windows 10 / 11, C++20 MSVC; WebView2 Demo-only | Update when adding platform fallbacks, changing dependencies, or adding/removing material limitations. | README, API, Known limitations |
+
+## Required rechecks for every version
+
+- [ ] **Version and release wording**: confirm README, CHANGELOG, API and documentation site all identify the new version.
+- [ ] **Demo `Release / x64` binary size**: read `ZufyUI.exe` in bytes after rebuilding; report bytes and Windows Explorer KiB so KB / KiB are never mixed.
+- [ ] **Optional DLL size and licences**: when upgrading the WebView2 SDK, Loader or package contents, update sizes, versions and third-party notices.
+- [ ] **Demo memory range**: sample the same scenario and state OS, configuration, window pixels, DPI, backdrop, whether WebView2 is active, the memory metric and duration. Explain material improvements or regressions.
+- [ ] **Compile performance**: run `tools/benchmark_build.ps1 -Platform x64 -Configuration Release` and record this release's `latest.json`; never copy old results as current measurements.
+- [ ] **Test scope and result**: read module count, assertion totals, failures and extended-matrix justification from this release's logs. If tests were only compiled, say “built only”.
+- [ ] **Link-probe sizes**: re-measure Core / All smoke after module-boundary, aggregate-header or CMake-target changes; do not present stale probes as current.
+- [ ] **Documentation page count and link scan**: rebuild `docs/site/`, run full `tools/check_repo.ps1`, and synchronize both README files plus this checklist.
+- [ ] **Captures, API coverage and wording**: when the Demo adds or removes public controls, refresh feature images, alt text, coverage statements and Known limitations; delete obsolete assets.
+- [ ] **Community references and licences**: whenever this release references the community fork or changes third-party SDKs, update `THIRD_PARTY_NOTICES.md`, README and the site's Third-party contributions section.
+
+## Measurement and reporting rules
+
+1. **Binary size**: report `bytes` and `KiB`; state platform, architecture, configuration, compiler and whether symbols are included. Compare the optimized `Release / x64` EXE, not PDB or object files.
+2. **Memory**: state whether the number is Working Set, Private Bytes or Commit Size; never mix them. Count external WebView2, Shell and third-party processes separately. Never present a peak as a mean.
+3. **Compile performance**: state warm/cold cache, probe name, compiler/toolchain and machine context. Single-machine results are longitudinal regression data only.
+4. **Footprint conclusion**: ZufyUI is header-only and has no fixed library-file size. Report both the selective-linkage range and the near-full Demo upper bound so one executable is never presented as a universal fixed cost.
+5. **Stale data**: if a metric was not re-measured for this release, mark it “previous baseline, not re-measured” in the release report or omit it; do not label it as a current measurement.
+
+## Minimum release report fields
+
+```text
+ZufyUI version:
+OS / build:
+Compiler / SDK:
+Configuration / architecture:
+Demo EXE bytes / KiB:
+Optional DLL sizes:
+Memory metric / range / workload / window / DPI / backdrop:
+Benchmark timestamp / results:
+Test run id / modules / assertions / failures:
+Extended matrix trigger and results:
+Documentation pages / broken links:
+Screenshots and README claims refreshed: yes/no + note
+```
+
+Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, both README files, and regenerate `docs/site/`.
+</pre></div></div><div class="site-prose">
+<blockquote>
+<p>This document records figures that change with implementation, optimization, toolchain and documentation size. They are release baselines to re-measure, not permanent specifications. README may quote these figures, but every release must refresh both language versions from that release's measurements.</p>
+</blockquote>
+<h2 id="current-baseline-v236">Current baseline: v2.3.6</h2>
+<blockquote>
+<p><code>v2.3.6</code> does not change the main library runtime or public API. Full self-tests and compile benchmarks are inherited from the last complete <code>v2.3.5</code> baseline and were not rerun for this user-authorized release scope. Demo binary size and documentation page count are measured from the current tree.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Current record</th>
+<th>Scope and interpretation</th>
+<th>Main location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Current version</td>
+<td><strong>2.3.6</strong></td>
+<td>Single source of truth: <code>ZUFYUI_VERSION_STRING</code> in <code>src/include/ZufyUI/core/Foundation.h</code>.</td>
+<td>Chinese/English README, CHANGELOG, documentation site</td>
+</tr>
+<tr>
+<td>Demo Release binary</td>
+<td><strong>3,791 KiB</strong> (3,881,984 bytes)</td>
+<td>Current Demo <code>ZufyUI.exe</code> built with MSVC <code>Release / x64</code> on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag.</td>
+<td>README section “Size, memory and measured data”</td>
+</tr>
+<tr>
+<td>Selective-linkage probes</td>
+<td>Core smoke <strong>36.5 KiB</strong>; All smoke <strong>599 KiB</strong></td>
+<td>CMake probes from the same <code>Release / x64</code> toolchain. They illustrate the header-only footprint after selective linking; different probes contain different feature sets.</td>
+<td>README, this document</td>
+</tr>
+<tr>
+<td>Optional Demo dependency</td>
+<td><code>WebView2Loader.dll</code> <strong>159,112 bytes</strong> (about 155.4 KiB)</td>
+<td>Required only by the Demo and Release package; excluded from the main library and the 3,791 KiB <code>ZufyUI.exe</code>. SDK and licences are recorded in <code>THIRD_PARTY_NOTICES.md</code>.</td>
+<td>Release package, README, third-party notices</td>
+</tr>
+<tr>
+<td>Demo mean memory</td>
+<td><strong>Approximately 120–160 MB</strong></td>
+<td>Main <code>ZufyUI.exe</code> process during normal interaction in a <strong>2000×1400</strong> window at <strong>DPI 200%</strong> with Acrylic enabled. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. External processes such as WebView2 are excluded.</td>
+<td>README, this document</td>
+</tr>
+<tr>
+<td>Full self-test size</td>
+<td><strong>17,053 assertions / 0 failures</strong> per configuration</td>
+<td>Last complete runtime baseline from v2.3.5 across ten modules and Release/Debug × x64/x86. <code>v2.3.6</code> has no runtime changes and was not rerun, so this baseline is inherited.</td>
+<td>README “Quality and verification”, test logs</td>
+</tr>
+<tr>
+<td>Focused regression</td>
+<td><code>native-hwnd-host</code> <strong>36 assertions</strong></td>
+<td>Covers external-HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction.</td>
+<td>README, test results</td>
+</tr>
+<tr>
+<td>Compile performance</td>
+<td>Warm cache <strong>644 ms</strong>; PCH single module <strong>10.41 s</strong>; Core probe <strong>9.06 s</strong>; aggregate Widgets probe <strong>12.89 s</strong></td>
+<td>Last complete single run from v2.3.5 on the current machine and MSVC toolchain. <code>v2.3.6</code> was not rerun; it remains the previous library-layer regression baseline.</td>
+<td>README, <code>build/cmake/benchmarks/latest.json</code></td>
+</tr>
+<tr>
+<td>Documentation size</td>
+<td><strong>318 HTML pages / 0 broken internal links</strong></td>
+<td>Generated by <code>tools/build_docs.py</code> and scanned by <code>tools/check_repo.ps1</code>; changes when pages or navigation entries are added.</td>
+<td>README, release report</td>
+</tr>
+<tr>
+<td>Feature captures and Demo claims</td>
+<td>Four images: Theme / Data / HWND / Charts</td>
+<td>Captures must come from the current Demo. Retake them when control layout, sample actions, theme rendering or interface language changes. HWND art keeps the user-provided native PNG crops and does not synthesize page pixels.</td>
+<td><code>docs/images/promo-*</code>, Chinese/English README</td>
+</tr>
+<tr>
+<td>Platform, dependencies and boundaries</td>
+<td>Windows 10 / 11, C++20 MSVC; WebView2 Demo-only</td>
+<td>Update when adding platform fallbacks, changing dependencies, or adding/removing material limitations.</td>
+<td>README, API, Known limitations</td>
+</tr>
+</tbody>
+</table>
+<h2 id="required-rechecks-for-every-version">Required rechecks for every version</h2>
+<ul>
+<li>[ ] <strong>Version and release wording</strong>: confirm README, CHANGELOG, API and documentation site all identify the new version.</li>
+<li>[ ] <strong>Demo <code>Release / x64</code> binary size</strong>: read <code>ZufyUI.exe</code> in bytes after rebuilding; report bytes and Windows Explorer KiB so KB / KiB are never mixed.</li>
+<li>[ ] <strong>Optional DLL size and licences</strong>: when upgrading the WebView2 SDK, Loader or package contents, update sizes, versions and third-party notices.</li>
+<li>[ ] <strong>Demo memory range</strong>: sample the same scenario and state OS, configuration, window pixels, DPI, backdrop, whether WebView2 is active, the memory metric and duration. Explain material improvements or regressions.</li>
+<li>[ ] <strong>Compile performance</strong>: run <code>tools/benchmark_build.ps1 -Platform x64 -Configuration Release</code> and record this release's <code>latest.json</code>; never copy old results as current measurements.</li>
+<li>[ ] <strong>Test scope and result</strong>: read module count, assertion totals, failures and extended-matrix justification from this release's logs. If tests were only compiled, say “built only”.</li>
+<li>[ ] <strong>Link-probe sizes</strong>: re-measure Core / All smoke after module-boundary, aggregate-header or CMake-target changes; do not present stale probes as current.</li>
+<li>[ ] <strong>Documentation page count and link scan</strong>: rebuild <code>docs/site/</code>, run full <code>tools/check_repo.ps1</code>, and synchronize both README files plus this checklist.</li>
+<li>[ ] <strong>Captures, API coverage and wording</strong>: when the Demo adds or removes public controls, refresh feature images, alt text, coverage statements and Known limitations; delete obsolete assets.</li>
+<li>[ ] <strong>Community references and licences</strong>: whenever this release references the community fork or changes third-party SDKs, update <code>THIRD_PARTY_NOTICES.md</code>, README and the site's Third-party contributions section.</li>
+</ul>
+<h2 id="measurement-and-reporting-rules">Measurement and reporting rules</h2>
+<ol>
+<li><strong>Binary size</strong>: report <code>bytes</code> and <code>KiB</code>; state platform, architecture, configuration, compiler and whether symbols are included. Compare the optimized <code>Release / x64</code> EXE, not PDB or object files.</li>
+<li><strong>Memory</strong>: state whether the number is Working Set, Private Bytes or Commit Size; never mix them. Count external WebView2, Shell and third-party processes separately. Never present a peak as a mean.</li>
+<li><strong>Compile performance</strong>: state warm/cold cache, probe name, compiler/toolchain and machine context. Single-machine results are longitudinal regression data only.</li>
+<li><strong>Footprint conclusion</strong>: ZufyUI is header-only and has no fixed library-file size. Report both the selective-linkage range and the near-full Demo upper bound so one executable is never presented as a universal fixed cost.</li>
+<li><strong>Stale data</strong>: if a metric was not re-measured for this release, mark it “previous baseline, not re-measured” in the release report or omit it; do not label it as a current measurement.</li>
+</ol>
+<h2 id="minimum-release-report-fields">Minimum release report fields</h2>
+<div class="code-container">
+<div class="code-header">
+<span class="code-language">text</span>
+<button class="copy-btn" onclick="copyCode('code-9210c64e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+</div>
+<div class="highlight"><pre><span></span>ZufyUI version:
+OS / build:
+Compiler / SDK:
+Configuration / architecture:
+Demo EXE bytes / KiB:
+Optional DLL sizes:
+Memory metric / range / workload / window / DPI / backdrop:
+Benchmark timestamp / results:
+Test run id / modules / assertions / failures:
+Extended matrix trigger and results:
+Documentation pages / broken links:
+Screenshots and README claims refreshed: yes/no + note
+</pre></div>
+<pre id="code-9210c64e" style="display: none;">ZufyUI version:
+OS / build:
+Compiler / SDK:
+Configuration / architecture:
+Demo EXE bytes / KiB:
+Optional DLL sizes:
+Memory metric / range / workload / window / DPI / backdrop:
+Benchmark timestamp / results:
+Test run id / modules / assertions / failures:
+Extended matrix trigger and results:
+Documentation pages / broken links:
+Screenshots and README claims refreshed: yes/no + note</pre>
+</div>
+<p>Whenever any value above changes, update this file, <code>docs/RELEASE_METRICS.md</code>, both README files, and regenerate <code>docs/site/</code>.</p></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../engineering/index.html"><small>&#8592; Previous</small><strong>Engineering</strong></a><a class="next" href="../changelog/index.html"><small>Next &#8594;</small><strong>Changelog</strong></a></nav></div><aside class="site-toc" id="siteToc"><div class="site-toc-head"><div class="site-toc-title">On this page</div><button class="site-toc-collapse" id="siteTocCollapse" type="button" aria-expanded="true" title="Collapse contents" aria-label="Collapse contents"><span>&#8250;</span></button></div><div class="site-toc-indicator" id="siteTocIndicator" aria-hidden="true"></div><div class="site-toc-body"><ul class="toc-list"><li class="toc-item" data-toc="current-baseline-v236"><div class="toc-row"><a href="#current-baseline-v236" data-target="current-baseline-v236">Current baseline: v2.3.6</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="required-rechecks-for-every-version"><div class="toc-row"><a href="#required-rechecks-for-every-version" data-target="required-rechecks-for-every-version">Required rechecks for every version</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="measurement-and-reporting-rules"><div class="toc-row"><a href="#measurement-and-reporting-rules" data-target="measurement-and-reporting-rules">Measurement and reporting rules</a><span class="toc-caret-space"></span></div></li><li class="toc-item" data-toc="minimum-release-report-fields"><div class="toc-row"><a href="#minimum-release-report-fields" data-target="minimum-release-report-fields">Minimum release report fields</a><span class="toc-caret-space"></span></div></li></ul></div></aside></div></article>
+            </main>
+            <footer class="site-footer">
+                <span>ZufyUI Documentation</span>
+                <span>Generated with ZufyDocs</span>
+            </footer>
+        </div>
+    </div>
+    <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
+<pre class="site-raw-source" id="siteRawSource"># Version-sensitive data and release recheck checklist
+
+&gt; This document records figures that change with implementation, optimization, toolchain and documentation size. They are release baselines to re-measure, not permanent specifications. README may quote these figures, but every release must refresh both language versions from that release's measurements.
+
+## Current baseline: v2.3.6
+
+&gt; `v2.3.6` does not change the main library runtime or public API. Full self-tests and compile benchmarks are inherited from the last complete `v2.3.5` baseline and were not rerun for this user-authorized release scope. Demo binary size and documentation page count are measured from the current tree.
+
+| Item | Current record | Scope and interpretation | Main location |
+| --- | --- | --- | --- |
+| Current version | **2.3.6** | Single source of truth: `ZUFYUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. | Chinese/English README, CHANGELOG, documentation site |
+| Demo Release binary | **3,791 KiB** (3,881,984 bytes) | Current Demo `ZufyUI.exe` built with MSVC `Release / x64` on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag. | README section “Size, memory and measured data” |
+| Selective-linkage probes | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake probes from the same `Release / x64` toolchain. They illustrate the header-only footprint after selective linking; different probes contain different feature sets. | README, this document |
+| Optional Demo dependency | `WebView2Loader.dll` **159,112 bytes** (about 155.4 KiB) | Required only by the Demo and Release package; excluded from the main library and the 3,791 KiB `ZufyUI.exe`. SDK and licences are recorded in `THIRD_PARTY_NOTICES.md`. | Release package, README, third-party notices |
+| Demo mean memory | **Approximately 120–160 MB** | Main `ZufyUI.exe` process during normal interaction in a **2000×1400** window at **DPI 200%** with Acrylic enabled. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. External processes such as WebView2 are excluded. | README, this document |
+| Full self-test size | **17,053 assertions / 0 failures** per configuration | Last complete runtime baseline from v2.3.5 across ten modules and Release/Debug × x64/x86. `v2.3.6` has no runtime changes and was not rerun, so this baseline is inherited. | README “Quality and verification”, test logs |
+| Focused regression | `native-hwnd-host` **36 assertions** | Covers external-HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction. | README, test results |
+| Compile performance | Warm cache **644 ms**; PCH single module **10.41 s**; Core probe **9.06 s**; aggregate Widgets probe **12.89 s** | Last complete single run from v2.3.5 on the current machine and MSVC toolchain. `v2.3.6` was not rerun; it remains the previous library-layer regression baseline. | README, `build/cmake/benchmarks/latest.json` |
+| Documentation size | **318 HTML pages / 0 broken internal links** | Generated by `tools/build_docs.py` and scanned by `tools/check_repo.ps1`; changes when pages or navigation entries are added. | README, release report |
+| Feature captures and Demo claims | Four images: Theme / Data / HWND / Charts | Captures must come from the current Demo. Retake them when control layout, sample actions, theme rendering or interface language changes. HWND art keeps the user-provided native PNG crops and does not synthesize page pixels. | `docs/images/promo-*`, Chinese/English README |
+| Platform, dependencies and boundaries | Windows 10 / 11, C++20 MSVC; WebView2 Demo-only | Update when adding platform fallbacks, changing dependencies, or adding/removing material limitations. | README, API, Known limitations |
+
+## Required rechecks for every version
+
+- [ ] **Version and release wording**: confirm README, CHANGELOG, API and documentation site all identify the new version.
+- [ ] **Demo `Release / x64` binary size**: read `ZufyUI.exe` in bytes after rebuilding; report bytes and Windows Explorer KiB so KB / KiB are never mixed.
+- [ ] **Optional DLL size and licences**: when upgrading the WebView2 SDK, Loader or package contents, update sizes, versions and third-party notices.
+- [ ] **Demo memory range**: sample the same scenario and state OS, configuration, window pixels, DPI, backdrop, whether WebView2 is active, the memory metric and duration. Explain material improvements or regressions.
+- [ ] **Compile performance**: run `tools/benchmark_build.ps1 -Platform x64 -Configuration Release` and record this release's `latest.json`; never copy old results as current measurements.
+- [ ] **Test scope and result**: read module count, assertion totals, failures and extended-matrix justification from this release's logs. If tests were only compiled, say “built only”.
+- [ ] **Link-probe sizes**: re-measure Core / All smoke after module-boundary, aggregate-header or CMake-target changes; do not present stale probes as current.
+- [ ] **Documentation page count and link scan**: rebuild `docs/site/`, run full `tools/check_repo.ps1`, and synchronize both README files plus this checklist.
+- [ ] **Captures, API coverage and wording**: when the Demo adds or removes public controls, refresh feature images, alt text, coverage statements and Known limitations; delete obsolete assets.
+- [ ] **Community references and licences**: whenever this release references the community fork or changes third-party SDKs, update `THIRD_PARTY_NOTICES.md`, README and the site's Third-party contributions section.
+
+## Measurement and reporting rules
+
+1. **Binary size**: report `bytes` and `KiB`; state platform, architecture, configuration, compiler and whether symbols are included. Compare the optimized `Release / x64` EXE, not PDB or object files.
+2. **Memory**: state whether the number is Working Set, Private Bytes or Commit Size; never mix them. Count external WebView2, Shell and third-party processes separately. Never present a peak as a mean.
+3. **Compile performance**: state warm/cold cache, probe name, compiler/toolchain and machine context. Single-machine results are longitudinal regression data only.
+4. **Footprint conclusion**: ZufyUI is header-only and has no fixed library-file size. Report both the selective-linkage range and the near-full Demo upper bound so one executable is never presented as a universal fixed cost.
+5. **Stale data**: if a metric was not re-measured for this release, mark it “previous baseline, not re-measured” in the release report or omit it; do not label it as a current measurement.
+
+## Minimum release report fields
+
+```text
+ZufyUI version:
+OS / build:
+Compiler / SDK:
+Configuration / architecture:
+Demo EXE bytes / KiB:
+Optional DLL sizes:
+Memory metric / range / workload / window / DPI / backdrop:
+Benchmark timestamp / results:
+Test run id / modules / assertions / failures:
+Extended matrix trigger and results:
+Documentation pages / broken links:
+Screenshots and README claims refreshed: yes/no + note
+```
+
+Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, both README files, and regenerate `docs/site/`.
+</pre>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-2ffd9954cd.js";</script>
+    <script src="../../assets/zufydocs/runtime-9d2f083823.js"></script>
+</body>
+</html>
