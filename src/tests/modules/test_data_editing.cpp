@@ -1020,6 +1020,129 @@ static void test_data_view_auto_sizing() {
         CHECK(tree.GetColumnWidth(1) > stableCol + 80.0f);
         CHECK(tree.GetNodeRowHeight(nodes[0]) > initialRoot);
     }
+
+    // Regression: structural edits must keep arbitrary/provider content and
+    // async cell caches attached to the same source row and column.
+    {
+        TableView table;
+        table.SetWidth(520.0f);
+        table.SetHeight(140.0f);
+        std::unordered_map<long long, std::shared_ptr<Label>> made;
+        table.SetCellContentProvider(3, 2, [&](int row, int col) -> std::shared_ptr<UIElement> {
+            auto label = std::make_shared<Label>(L"r" + std::to_wstring(row) + L"c" + std::to_wstring(col));
+            label->SetUseCache(false);
+            made[TableView::CellKey(row, col)] = label;
+            return label;
+        });
+        table.Arrange(Rect(0.0f, 0.0f, 520.0f, 140.0f));
+        table.RefreshChildren();
+        auto old00 = table.GetCellContent(0, 0);
+        auto old01 = table.GetCellContent(0, 1);
+        CHECK(old00 && old01);
+        table.InsertRow(0);
+        table.Arrange(Rect(0.0f, 0.0f, 520.0f, 140.0f));
+        table.RefreshChildren();
+        CHECK(table.GetCellContent(1, 0) == old00);
+        CHECK(table.GetCellContent(1, 1) == old01);
+        CHECK(table.GetCellContent(0, 0) != old00);
+        table.RemoveRow(0);
+        table.Arrange(Rect(0.0f, 0.0f, 520.0f, 140.0f));
+        table.RefreshChildren();
+        CHECK(table.GetCellContent(0, 0) == old00);
+        table.InsertColumn(0);
+        table.Arrange(Rect(0.0f, 0.0f, 520.0f, 140.0f));
+        table.RefreshChildren();
+        CHECK(table.GetCellContent(0, 1) == old00);
+        table.RemoveColumn(0);
+        table.Arrange(Rect(0.0f, 0.0f, 520.0f, 140.0f));
+        table.RefreshChildren();
+        CHECK(table.GetCellContent(0, 0) == old00);
+    }
+
+    {
+        // Auto width sampling is an invalidation-driven operation. Repeated
+        // selection/layout must not re-run the content provider.
+        TableView table;
+        table.SetWidth(420.0f);
+        table.SetHeight(120.0f);
+        table.SetAutoColumnWidth(true);
+        int providerCalls = 0;
+        table.SetCellContentProvider(20, 2, [&](int row, int col) -> std::shared_ptr<UIElement> {
+            ++providerCalls;
+            auto label = std::make_shared<Label>(L"item " + std::to_wstring(row) + L":" + std::to_wstring(col));
+            label->SetUseCache(false);
+            return label;
+        });
+        table.Arrange(Rect(0.0f, 0.0f, 420.0f, 120.0f));
+        table.RefreshChildren();
+        const int afterFirstLayout = providerCalls;
+        for (int i = 0; i < 20; ++i) {
+            table.SetCurrentCell(i % 3, i % 2);
+            table.RefreshChildren();
+        }
+        CHECK(providerCalls == afterFirstLayout);
+    }
+
+    {
+        // A virtual ListView owns provider content. Removing a source row must
+        // detach the removed control and move later cached controls down.
+        ListView list;
+        list.SetWidth(360.0f);
+        list.SetHeight(120.0f);
+        std::vector<std::shared_ptr<Label>> rows;
+        list.SetItemContentProvider(3, [&](int row) -> std::shared_ptr<UIElement> {
+            auto label = std::make_shared<Label>(L"virtual row " + std::to_wstring(row));
+            label->SetUseCache(false);
+            rows.push_back(label);
+            return label;
+        });
+        list.Arrange(Rect(0.0f, 0.0f, 360.0f, 120.0f));
+        list.RefreshChildren();
+        auto first = list.GetItemContent(0);
+        auto second = list.GetItemContent(1);
+        CHECK(first && second);
+        list.RemoveItem(0);
+        CHECK(!first || first->GetParent() == nullptr);
+        CHECK(list.GetItemCount() == 2);
+        CHECK(list.GetItemContent(0) == second);
+        CHECK(list.GetItemContent(1) != nullptr);
+
+        auto box = std::make_shared<ColumnBox>();
+        auto hosted = std::make_shared<Button>(L"hosted");
+        box->AddChild(hosted);
+        CHECK(!list.AddItemContent(hosted));
+        CHECK(hosted->GetParent() == box.get());
+    }
+
+    {
+        // Reducing TreeView columns discards controls for columns that no
+        // longer exist; restoring columns must not resurrect stale controls.
+        TreeView tree;
+        tree.SetWidth(420.0f);
+        tree.SetHeight(120.0f);
+        tree.SetColumnCount(3);
+        tree.SetHeaderVisible(false);
+        std::vector<std::shared_ptr<TreeNode>> nodes;
+        for (int i = 0; i < 3; ++i) nodes.push_back(tree.AddRoot(L"node " + std::to_wstring(i)));
+        tree.SetNodeContentProvider([&](const std::shared_ptr<TreeNode>&, int col) -> std::shared_ptr<UIElement> {
+            if (col == 0) return nullptr;
+            auto label = std::make_shared<Label>(L"cell");
+            label->SetUseCache(false);
+            return label;
+        });
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 120.0f));
+        tree.RefreshChildren();
+        CHECK(tree.GetCachedNodeContentCount() >= 3);
+        auto oldCol1 = tree.GetNodeContent(nodes[0], 1);
+        CHECK(oldCol1 != nullptr);
+        tree.SetColumnCount(1);
+        CHECK(tree.GetCachedNodeContentCount() == 0);
+        CHECK(!oldCol1 || oldCol1->GetParent() == nullptr);
+        tree.SetColumnCount(3);
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 120.0f));
+        tree.RefreshChildren();
+        CHECK(tree.GetNodeContent(nodes[0], 1) != oldCol1);
+    }
 }
 
 int main(int argc, char** argv) {

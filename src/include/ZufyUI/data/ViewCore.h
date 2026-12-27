@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
+#include <stdexcept>
+#include <string>
 
 namespace ZufyUI {
 
@@ -262,42 +264,58 @@ namespace ZufyUI {
         int mergeGap = 8,
         int densePreload = 64,
         int sparsePreload = 4) {
-        std::vector<SourceRange> raw;
-        if (valueCount <= 0 || keys.empty()) return raw;
+        if (valueCount <= 0 || keys.empty()) return {};
         keys.erase(std::remove_if(keys.begin(), keys.end(), [valueCount](int k) {
             return k < 0 || k >= valueCount;
         }), keys.end());
-        if (keys.empty()) return raw;
+        if (keys.empty()) return {};
         std::sort(keys.begin(), keys.end());
         keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
 
         mergeGap = max(0, mergeGap);
         densePreload = max(0, densePreload);
         sparsePreload = max(0, sparsePreload);
+        // First group nearby keys, then decide density per group. A single
+        // "dense only when the whole viewport is one group" test is unsafe:
+        // keys such as 0,8,16,... merge into one giant range yet are sparse.
+        struct Bucket { std::vector<int> keys; };
+        std::vector<Bucket> buckets;
         for (int key : keys) {
-            if (raw.empty() || key - raw.back().last > mergeGap) {
-                raw.push_back({ key, key });
-            } else {
-                raw.back().last = key;
-            }
-        }
-
-        // A dense viewport (for example the original 0..N ordering) keeps the
-        // existing generous overscan. Reordered/filtered keys only preload a
-        // few neighbors so random permutations cannot collapse into a giant
-        // request spanning thousands of unrelated source rows.
-        const bool dense = raw.size() == 1 &&
-            raw.front().count() <= max(1, (int)keys.size() * 2);
-        const int pad = dense ? densePreload : sparsePreload;
-        std::vector<SourceRange> out;
-        out.reserve(raw.size());
-        for (SourceRange r : raw) {
-            r.first = max(0, r.first - pad);
-            r.last = min(valueCount - 1, r.last + pad);
-            if (!out.empty() && r.first <= out.back().last + 1)
-                out.back().last = max(out.back().last, r.last);
+            if (buckets.empty() || key - buckets.back().keys.back() > mergeGap)
+                buckets.push_back({ { key } });
             else
-                out.push_back(r);
+                buckets.back().keys.push_back(key);
+        }
+        std::vector<SourceRange> out;
+        out.reserve(keys.size());
+        auto append = [&](int first, int last) {
+            first = max(0, first);
+            last = min(valueCount - 1, last);
+            if (first > last) return;
+            if (!out.empty() && first <= out.back().last + 1)
+                out.back().last = max(out.back().last, last);
+            else
+                out.push_back({ first, last });
+        };
+        const bool wholeViewDense = buckets.size() == 1 &&
+            (buckets.front().keys.back() - buckets.front().keys.front() + 1) <=
+                max(1, (int)buckets.front().keys.size() * 2);
+        for (const auto& bucket : buckets) {
+            const int first = bucket.keys.front();
+            const int last = bucket.keys.back();
+            const int span = last - first + 1;
+            const bool dense = span <= max(1, (int)bucket.keys.size() * 2);
+            if (wholeViewDense) {
+                append(first - densePreload, last + densePreload);
+            } else if (dense) {
+                append(first - sparsePreload, last + sparsePreload);
+            } else {
+                // A chain of sparse keys (for example 0,8,16,...) must stay
+                // as independent visible-row requests. Padding each key by the
+                // same gap would immediately collapse them into one huge range.
+                for (int key : bucket.keys)
+                    append(key, key);
+            }
         }
         return out;
     }
@@ -330,5 +348,27 @@ namespace ZufyUI {
         std::vector<std::vector<ViewLabelData>> rows;
     };
     using AsyncCellFetcher = std::function<AsyncCellBatch(int first, int count, AsyncCancelToken, AsyncProgress)>;
+
+    namespace viewcore {
+    template<class Batch>
+    inline void ValidateAsyncRowBatch(const Batch& batch, int expectedFirst, int expectedCount,
+                                      const char* label = "Async batch") {
+        if (batch.first != expectedFirst)
+            throw std::runtime_error(std::string(label) + " first index mismatch");
+        if ((int)batch.rows.size() != expectedCount)
+            throw std::runtime_error(std::string(label) + " row count mismatch");
+    }
+
+    inline void ValidateAsyncCellBatch(const AsyncCellBatch& batch, int expectedFirst,
+                                       int expectedCount, int expectedColumns) {
+        ValidateAsyncRowBatch(batch, expectedFirst, expectedCount, "Async cell batch");
+        if (batch.cols != expectedColumns)
+            throw std::runtime_error("Async cell batch column count mismatch");
+        for (const auto& row : batch.rows) {
+            if ((int)row.size() != expectedColumns)
+                throw std::runtime_error("Async cell row width mismatch");
+        }
+    }
+    } // namespace viewcore
 
 } // namespace ZufyUI

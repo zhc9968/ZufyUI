@@ -950,6 +950,20 @@ static void test_async_source_range_planning() {
                    tv.GetItemText(7, 0) == L"random 7";
         }));
     }
+
+    // Regression: a chain whose gaps equal the merge threshold must not turn
+    // into one giant range. It becomes one exact small request per sparse key.
+    {
+        std::vector<int> keys;
+        for (int i = 0; i < 64; ++i) keys.push_back(i * 8);
+        auto ranges = viewcore::PlanSourceRanges(keys, 600);
+        CHECK(ranges.size() == keys.size());
+        int rows = 0;
+        for (const auto& r : ranges) rows += r.count();
+        CHECK(rows == (int)keys.size());
+        CHECK(viewcore::SourceRangesContain(ranges, 0));
+        CHECK(viewcore::SourceRangesContain(ranges, 63 * 8));
+    }
 }
 
 static bool HasVisibleLabelText(UIElement& view, const std::wstring& text) {
@@ -1168,6 +1182,54 @@ static void test_async_loading_failures() {
         PumpFor(60);
         CHECK(root->children.empty());
         CHECK(loadedSignals == 0 && failedSignals == 0);
+    }
+
+    // Invalid async responses are a protocol error, not data for another row.
+    // The wrong first index enters the same failure/retry state as a thrown
+    // provider and must not cause automatic request storms.
+    {
+        ListView list;
+        list.SetWidth(320.0f);
+        list.SetHeight(140.0f);
+        std::atomic<int> attempts{ 0 };
+        int failures = 0;
+        list.AsyncLoadFailed.connect([&](std::exception_ptr) { ++failures; });
+        list.SetAsyncItemProvider(8, [&](int first, int count, AsyncCancelToken, AsyncProgress) {
+            attempts.fetch_add(1);
+            ListView::AsyncRowBatch batch;
+            batch.first = first + 1; // protocol violation
+            batch.rows.assign((size_t)count, L"wrong-row");
+            return batch;
+        });
+        list.Arrange(Rect(0.0f, 0.0f, 320.0f, 140.0f));
+        list.RefreshChildren();
+        CHECK(PumpUntil([&]() { return list.HasAsyncLoadFailed(); }));
+        CHECK(failures == 1);
+        CHECK(list.GetAsyncLoadError().find(L"first index mismatch") != std::wstring::npos);
+        const int afterFailure = attempts.load();
+        for (int i = 0; i < 8; ++i) list.RefreshChildren();
+        CHECK(attempts.load() == afterFailure);
+    }
+
+    // A short cell batch or wrong column count fails deterministically.
+    {
+        TableView table;
+        table.SetWidth(320.0f);
+        table.SetHeight(140.0f);
+        int failures = 0;
+        table.AsyncLoadFailed.connect([&](std::exception_ptr) { ++failures; });
+        table.SetAsyncCellLabelProvider(8, 2, [](int first, int count, AsyncCancelToken, AsyncProgress) {
+            AsyncCellBatch batch;
+            batch.first = first;
+            batch.cols = 1; // requested 2 columns
+            for (int r = 0; r < count; ++r) batch.rows.push_back({ ViewLabelData{ .text = L"invalid" } });
+            return batch;
+        });
+        table.Arrange(Rect(0.0f, 0.0f, 320.0f, 140.0f));
+        table.RefreshChildren();
+        CHECK(PumpUntil([&]() { return table.HasAsyncLoadFailed(); }));
+        CHECK(failures == 1);
+        CHECK(table.GetAsyncLoadError().find(L"column count mismatch") != std::wstring::npos);
     }
 }
 

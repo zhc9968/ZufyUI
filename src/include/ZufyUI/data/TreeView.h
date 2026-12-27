@@ -303,6 +303,33 @@ namespace ZufyUI {
             asyncNodeLabelFailed_ = false;
             asyncNodeLabelError_.clear();
             nodeLabelApplied_.clear();
+            // Content maps are keyed by (node, column). Removing columns must
+            // detach and discard cells that no longer exist, otherwise restoring
+            // the column count would resurrect stale controls in the wrong slot.
+            for (auto& entry : nodeContents_) {
+                for (auto it = entry.second.begin(); it != entry.second.end(); ) {
+                    if (it->first >= count) {
+                        if (it->second) it->second->SetParent(nullptr);
+                        it = entry.second.erase(it);
+                    } else {
+                        ++it;
+                    }
+                }
+            }
+            for (auto it = nodeContents_.begin(); it != nodeContents_.end(); )
+                it = it->second.empty() ? nodeContents_.erase(it) : std::next(it);
+            for (auto& entry : nodeContentCache_) {
+                for (auto it = entry.second.begin(); it != entry.second.end(); ) {
+                    if (it->first >= count) {
+                        if (it->second) it->second->SetParent(nullptr);
+                        it = entry.second.erase(it);
+                    } else {
+                        ++it;
+                    }
+                }
+            }
+            for (auto it = nodeContentCache_.begin(); it != nodeContentCache_.end(); )
+                it = it->second.empty() ? nodeContentCache_.erase(it) : std::next(it);
             columnWidths_.assign(count, DefaultMinColumnWidth);
             columnWidthOverrides_.clear();
             autoColumnWidths_.clear();
@@ -1241,25 +1268,17 @@ namespace ZufyUI {
         bool IsNodeEnabled(std::shared_ptr<TreeNode> node) const { return node ? node->enabled : false; }
 
         void ScrollToNode(std::shared_ptr<TreeNode> node) {
-            int idx = GetVisibleIndex(node);
-            if (idx < 0) return;
-            float itemTop = GetRowTop(idx);
-            float itemBottom = itemTop + VisibleRowHeight(idx);
-            float headerOffset = headerVisible_ ? headerHeight_ : 0;
-            float viewportHeight = arrangedRect_.height - headerOffset - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0);
-            if (itemTop < scrollOffsetY_) {
-                targetScrollOffsetY_ = itemTop;
-            }
-            else if (itemBottom > scrollOffsetY_ + viewportHeight) {
-                targetScrollOffsetY_ = itemBottom - viewportHeight;
-            }
-            targetScrollOffsetY_ = clamp(targetScrollOffsetY_, 0.0f, maxScrollY_);
+            EnsureVisible(node);
             RequestRepaint();
         }
 
         // ---------- 滚动位置（刷新时保留滚动用）----------
         float GetScrollOffsetY() const { return Snap(scrollOffsetY_); }
-        void SetScrollOffsetY(float v) { scrollOffsetY_ = targetScrollOffsetY_ = clamp(v, 0.0f, maxScrollY_); RequestRepaint(); }
+        void SetScrollOffsetY(float v) {
+            pendingEnsureNode_.reset();
+            scrollOffsetY_ = targetScrollOffsetY_ = clamp(v, 0.0f, maxScrollY_);
+            RequestRepaint();
+        }
 
         // ---------- 表头设置 ----------
         void SetHeaderVisible(bool visible) { headerVisible_ = visible; autoRowMeasureSignature_ = 0; UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
@@ -1449,7 +1468,7 @@ namespace ZufyUI {
 
         void ArrangeOverride(const Rect& finalRect) override {
             UIElement::ArrangeOverride(finalRect);
-            if (autoColumnWidth_) autoColumnDirty_ = true;
+            if (autoColumnWidth_) autoColumnRefreshCached_ = true;
             UpdateScrollInfo();
             UpdateIndicatorTarget();
             childrenDirty_ = true;              // 重排过 → 可见节点 Label 列表必须重建
@@ -1611,8 +1630,10 @@ namespace ZufyUI {
             asyncNodeLoading_ = true;
             auto alive = asyncNodeAlive_;
             asyncNodeLabelFlow_.Start(AsyncOwner(alive),
-                [fetch = asyncNodeLabelFetcher_, first = first, count = count](AsyncCancelToken token, AsyncProgress progress) {
-                    return fetch(first, count, token, progress);
+                [fetch = asyncNodeLabelFetcher_, first = first, count = count, expectedCols = columnCount_](AsyncCancelToken token, AsyncProgress progress) {
+                    auto batch = fetch(first, count, token, progress);
+                    viewcore::ValidateAsyncCellBatch(batch, first, count, expectedCols);
+                    return batch;
                 },
                 [this, alive](AsyncCellBatch batch) {
                     if (!alive->load()) return;
@@ -2152,6 +2173,7 @@ namespace ZufyUI {
                     EmitMultiSelection();
                 }
                 if (marqueeActive_) {
+                    pendingEnsureNode_.reset();
                     marqueeCurCX_ = cx;
                     marqueeCurCY_ = cy;
                     float top = arrangedRect_.y + ho;
@@ -2250,12 +2272,14 @@ namespace ZufyUI {
                 D2D1_RECT_F thumbRect = D2D1::RectF(arrangedRect_.x + arrangedRect_.width - scrollBarWidth_, thumbY,
                     arrangedRect_.x + arrangedRect_.width, thumbY + thumbLength);
                 if (y >= thumbRect.top && y <= thumbRect.bottom) {
+                    pendingEnsureNode_.reset();
                     isDraggingVertical_ = true;
                     dragStartMouseY_ = y;
                     dragStartScrollY_ = scrollOffsetY_;
                     return;
                 }
                 else {
+                    pendingEnsureNode_.reset();
                     float ratio = (y - trackY - thumbLength / 2) / (trackHeight - thumbLength);
                     targetScrollOffsetY_ = clamp(ratio * maxScrollY_, 0.0f, maxScrollY_);
                     RequestRepaint();
@@ -2398,6 +2422,7 @@ namespace ZufyUI {
 
         bool OnMouseWheel(float deltaX, float deltaY) override {
             CancelEditForModelChange();
+            if (deltaY != 0) pendingEnsureNode_.reset();
             bool handled = false;
             if (deltaY != 0 && maxScrollY_ > 0) {
                 targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - deltaY * scrollWheelStep_, 0.0f, maxScrollY_);
@@ -2646,13 +2671,13 @@ namespace ZufyUI {
             marqueeFillBrush_.Reset();
             marqueeBorderBrush_.Reset();
             for (auto& n : nodeContents_)
-                for (auto& c : n.second) if (c.second) c.second->ReleaseDeviceResources();
+                for (auto& c : n.second) if (c.second) c.second->ReleaseDeviceResourcesRecursive();
             for (auto& n : nodeContentCache_)
-                for (auto& c : n.second) if (c.second) c.second->ReleaseDeviceResources();
+                for (auto& c : n.second) if (c.second) c.second->ReleaseDeviceResourcesRecursive();
             {   // 单元格文本是 TreeNode::columns 里的真实 Label，不在 GetChildren() 里 → 递归释放
                 std::function<void(const std::shared_ptr<TreeNode>&)> rel = [&](const std::shared_ptr<TreeNode>& nd) {
                     if (!nd) return;
-                    for (auto& c : nd->columns) if (c) c->ReleaseDeviceResources();
+                    for (auto& c : nd->columns) if (c) c->ReleaseDeviceResourcesRecursive();
                     for (auto& ch : nd->children) rel(ch);
                 };
                 for (auto& r : roots_) rel(r);
@@ -2857,6 +2882,41 @@ namespace ZufyUI {
             }
             return wanted + autoColumnPadding_.left + autoColumnPadding_.right;
         }
+        float MeasureCachedNodeNaturalWidth(const std::shared_ptr<TreeNode>& node, int column, bool& found) {
+            found = false;
+            if (!node) return 0.0f;
+            const float baseX = ContentToLocalX(0.0f);
+            float leading = 0.0f;
+            if (column == 0) {
+                FirstColDecor decor = GetFirstColDecor(node, FLT_MAX / 4.0f);
+                leading = max(0.0f, decor.textLeft - baseX);
+            }
+            std::shared_ptr<UIElement> content;
+            if (auto it = nodeContents_.find(node.get()); it != nodeContents_.end()) {
+                if (auto c = it->second.find(column); c != it->second.end()) content = c->second;
+            }
+            if (!content) {
+                if (auto it = nodeContentCache_.find(node.get()); it != nodeContentCache_.end()) {
+                    if (auto c = it->second.find(column); c != it->second.end()) content = c->second;
+                }
+            }
+            if (content) {
+                found = true;
+                content->Measure(Size(FLT_MAX, FLT_MAX));
+                return leading + content->GetDesiredSize().width +
+                    nodeContentPadding_.left + nodeContentPadding_.right +
+                    autoColumnPadding_.left + autoColumnPadding_.right;
+            }
+            if (column >= 0 && column < (int)node->columns.size() && node->columns[(size_t)column]) {
+                found = true;
+                auto label = node->columns[(size_t)column];
+                PrepareNodeCellLabel(label, node);
+                label->Measure(Size(FLT_MAX, FLT_MAX));
+                return leading + label->GetDesiredSize().width +
+                    autoColumnPadding_.left + autoColumnPadding_.right;
+            }
+            return 0.0f;
+        }
         float MeasureAutoNodeHeight(int visibleIndex, const std::shared_ptr<TreeNode>& node) {
             if (!node) return autoRowHeightRange_.Clamp(rowHeight_);
             float wanted = 0.0f;
@@ -2944,7 +3004,45 @@ namespace ZufyUI {
                     childrenDirty_ = true;
                     lastVisibleCount_ = -1;
                 }
+                if (nodeContentProvider_) {
+                    // Width probes are measurement-only; schedule the normal
+                    // ownership pass to detach non-visible sample controls.
+                    childrenDirty_ = true;
+                    lastVisibleCount_ = -1;
+                }
                 autoColumnDirty_ = false;
+                autoColumnRefreshCached_ = false;
+            }
+            else if (autoColumnWidth_ && autoColumnRefreshCached_ && columnCount_ > 0 && viewportWidth > 0.0f) {
+                std::vector<float> widths = autoColumnWidths_.empty()
+                    ? std::vector<float>((size_t)columnCount_, DefaultMinColumnWidth)
+                    : autoColumnWidths_;
+                widths.resize((size_t)columnCount_, DefaultMinColumnWidth);
+                bool changed = false;
+                for (int col = 0; col < columnCount_; ++col) {
+                    if (columnWidthOverrides_.count(col)) continue;
+                    float wanted = GetColumnWidth(col);
+                    for (int i = 0; i < sampleCount; ++i) {
+                        if (i >= (int)visibleNodes_.size()) break;
+                        bool found = false;
+                        const float natural = MeasureCachedNodeNaturalWidth(visibleNodes_[(size_t)i], col, found);
+                        if (found) wanted = max(wanted, natural);
+                    }
+                    const float clamped = autoColumnWidthRange_.Clamp(
+                        max(DefaultMinColumnWidth, wanted));
+                    if (fabs(clamped - widths[(size_t)col]) > 0.01f) {
+                        widths[(size_t)col] = clamped;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    autoColumnWidths_ = std::move(widths);
+                    ++columnLayoutVersion_;
+                    autoRowMeasureSignature_ = 0;
+                    childrenDirty_ = true;
+                    lastVisibleCount_ = -1;
+                }
+                autoColumnRefreshCached_ = false;
             }
 
             if (autoRowHeight_) {
@@ -2958,6 +3056,12 @@ namespace ZufyUI {
                     last = min(last, (int)visibleNodes_.size() - 1);
                 }
                 bool rowChanged = false;
+                int anchorVi = -1;
+                float anchorTop = 0.0f;
+                if (!visibleNodes_.empty() && first >= 0 && first < (int)visibleNodes_.size()) {
+                    anchorVi = first;
+                    anchorTop = GetRowTop(anchorVi);
+                }
                 if (!visibleNodes_.empty() && first >= 0) {
                     for (int vi = first; vi <= last; ++vi) {
                         auto node = visibleNodes_[(size_t)vi];
@@ -2972,7 +3076,16 @@ namespace ZufyUI {
                         }
                     }
                 }
-                if (rowChanged && UsingAnimatedPlacements()) RebuildRowLayout();
+                if (rowChanged) {
+                    if (UsingAnimatedPlacements()) RebuildRowLayout();
+                    if (anchorVi >= 0 && anchorVi < (int)visibleNodes_.size()) {
+                        const float delta = GetRowTop(anchorVi) - anchorTop;
+                        if (fabs(delta) > 0.001f) {
+                            scrollOffsetY_ += delta;
+                            targetScrollOffsetY_ += delta;
+                        }
+                    }
+                }
             }
             autoMetricsRunning_ = false;
         }
@@ -3480,9 +3593,11 @@ namespace ZufyUI {
 
             scrollViewport_.x.SetMetrics(viewportWidth, totalWidth);
             scrollViewport_.y.SetMetrics(viewportHeight, contentHeight);
+            if (pendingEnsureNode_) ApplyEnsureVisibleTarget(pendingEnsureNode_);
         }
 
-        void EnsureVisible(std::shared_ptr<TreeNode> node) {
+        std::shared_ptr<TreeNode> pendingEnsureNode_;
+        void ApplyEnsureVisibleTarget(const std::shared_ptr<TreeNode>& node) {
             int idx = GetVisibleIndex(node);
             if (idx < 0) return;
             float itemTop = GetRowTop(idx);
@@ -3496,6 +3611,11 @@ namespace ZufyUI {
                 targetScrollOffsetY_ = itemBottom - viewportHeight;
             }
             targetScrollOffsetY_ = clamp(targetScrollOffsetY_, 0.0f, maxScrollY_);
+        }
+        void EnsureVisible(std::shared_ptr<TreeNode> node) {
+            if (!node) return;
+            pendingEnsureNode_ = node;
+            ApplyEnsureVisibleTarget(node);
         }
 
         void UpdateIndicatorTarget() {
@@ -3565,6 +3685,7 @@ namespace ZufyUI {
         }
 
         void HandleVerticalScrollDrag(float mouseY) {
+            pendingEnsureNode_.reset();
             float headerOffset = headerVisible_ ? headerHeight_ : 0;
             float trackY = arrangedRect_.y + headerOffset;
             float trackHeight = arrangedRect_.height - headerOffset - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0);
@@ -3770,6 +3891,7 @@ namespace ZufyUI {
         std::vector<float> autoColumnWidths_;
         std::unordered_set<int> columnWidthOverrides_;
         bool autoColumnDirty_ = true;
+        bool autoColumnRefreshCached_ = false;
         std::shared_ptr<Label> autoSizeProbe_;
         bool stretchLastColumn_ = true;   // 内容窄于视口时，多余宽度补给最后一列
         std::vector<std::wstring> headerLabels_;

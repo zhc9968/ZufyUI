@@ -71,6 +71,8 @@ namespace ZufyUI {
         float LocalToContentX(float lx) const { return lx - arrangedRect_.x + Snap(scrollOffsetX_); }
         float GetScrollOffsetY() const { return Snap(scrollOffsetY_); }
         void SetScrollOffsetY(float v) {
+            pendingEnsureVisibleRow_ = -1;
+            pendingEnsureVisibleColumn_ = -1;
             scrollOffsetY_ = targetScrollOffsetY_ = clamp(v, 0.0f, maxScrollY_);
             RequestRepaint();
         }
@@ -313,6 +315,7 @@ namespace ZufyUI {
                 cellText_[row][(size_t)col] = label->GetText();
             PrepareCellLabel(label, col); label->SetParent(this);
             childrenDirty_ = true; InvalidateCellPool();
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         void SetItem(int row, int col, const std::wstring& text) {
@@ -323,6 +326,7 @@ namespace ZufyUI {
             richCells_.erase(CellKey(row, col));                          // 纯文本覆盖富项
             virtualCellText_.erase(CellKey(row, col));
             childrenDirty_ = true; InvalidateCellPool();
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         using CellLabelProvider = std::function<void(int, int, Label&)>;
@@ -346,6 +350,7 @@ namespace ZufyUI {
             asyncLoadError_.clear();
             richCells_.clear();
             virtualCellText_.clear();
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             InvalidateCellPool();
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
@@ -356,6 +361,7 @@ namespace ZufyUI {
             SetRowCount(rows);
             cellLabelProvider_ = nullptr;
             asyncCellFetcher_ = std::move(fetcher);
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             asyncCellCache_.clear();
             if (asyncCellFlow_) asyncCellFlow_.Cancel();
             asyncCellWanted_.clear(); asyncCellPending_.clear(); asyncCellRangeIndex_ = 0;
@@ -415,6 +421,7 @@ namespace ZufyUI {
             }
             cellContents_[key] = content;
             content->SetParent(this);
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             UpdateScrollInfo();
             InvalidateLayout(); RequestRepaint();
@@ -435,6 +442,7 @@ namespace ZufyUI {
             }
             if (changed) {
                 childrenDirty_ = true; lastChildrenSig_ = ~0ull;
+                if (autoColumnWidth_) autoColumnDirty_ = true;
                 UpdateScrollInfo();
                 InvalidateLayout(); RequestRepaint();
             }
@@ -451,6 +459,7 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             DetachProviderCellContents();
             cellContentProvider_ = std::move(provider);
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             if (cols != colCount_) SetColumnCount(cols);
             if (rows != rowCount_) SetRowCount(rows);
             cellContentCache_.clear();
@@ -460,6 +469,7 @@ namespace ZufyUI {
         }
         void SetCellContentPadding(const Thickness& padding) {
             cellContentPadding_ = padding;
+            if (autoColumnWidth_) autoColumnDirty_ = true;
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             autoRowMeasureSignature_ = 0;
             UpdateScrollInfo();
@@ -780,6 +790,14 @@ namespace ZufyUI {
             for (auto& kv : cellContents_) {
                 int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
                 if (r >= 0 && r < rowCount_) newContents[CellKey(oldToNew[r], c)] = kv.second;
+            }
+            {
+                std::unordered_map<long long, ViewLabelData> newAsync;
+                for (auto& kv : asyncCellCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (r >= 0 && r < rowCount_) newAsync[CellKey(oldToNew[r], c)] = std::move(kv.second);
+                }
+                asyncCellCache_ = std::move(newAsync);
             }
             childrenView_.clear();
             DetachProviderCellContents();
@@ -1170,6 +1188,7 @@ namespace ZufyUI {
 
         void ArrangeOverride(const Rect& finalRect) override {
             UIElement::ArrangeOverride(finalRect);
+            if (autoColumnWidth_) autoColumnRefreshCached_ = true;
             UpdateScrollInfo();
             UpdateIndicatorTarget();
             childrenDirty_ = true;              // 重排过 → 可见单元格列表必须重建
@@ -1272,8 +1291,10 @@ namespace ZufyUI {
             const auto range = asyncCellPending_[asyncCellRangeIndex_++];
             auto alive = asyncCellAlive_;
             asyncCellFlow_.Start(AsyncOwner(alive),
-                [fetch = asyncCellFetcher_, range](AsyncCancelToken token, AsyncProgress progress) {
-                    return fetch(range.first, range.count(), token, progress);
+                [fetch = asyncCellFetcher_, range, expectedCols = colCount_](AsyncCancelToken token, AsyncProgress progress) {
+                    auto batch = fetch(range.first, range.count(), token, progress);
+                    viewcore::ValidateAsyncCellBatch(batch, range.first, range.count(), expectedCols);
+                    return batch;
                 },
                 [this, alive](AsyncCellBatch batch) {
                     if (!alive->load()) return;
@@ -1721,6 +1742,8 @@ namespace ZufyUI {
                     UpdateIndicatorTarget();
                 }
                 if (marqueeActive_) {
+                    pendingEnsureVisibleRow_ = -1;
+                    pendingEnsureVisibleColumn_ = -1;
                     marqueeCurCX_ = cx;
                     marqueeCurCY_ = cy;
                     if (y < arrangedRect_.y + ho + 10.0f) targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - 14.0f, 0.0f, maxScrollY_);
@@ -1832,12 +1855,16 @@ namespace ZufyUI {
                 D2D1_RECT_F thumbRect = D2D1::RectF(arrangedRect_.x + arrangedRect_.width - scrollBarWidth_, thumbY,
                     arrangedRect_.x + arrangedRect_.width, thumbY + thumbLength);
                 if (y >= thumbRect.top && y <= thumbRect.bottom) {
+                    pendingEnsureVisibleRow_ = -1;
+                    pendingEnsureVisibleColumn_ = -1;
                     isDraggingVertical_ = true;
                     dragStartMouseY_ = y;
                     dragStartScrollY_ = scrollOffsetY_;
                     return;
                 }
                 else {
+                    pendingEnsureVisibleRow_ = -1;
+                    pendingEnsureVisibleColumn_ = -1;
                     float ratio = (y - trackY - thumbLength / 2) / (trackHeight - thumbLength);
                     targetScrollOffsetY_ = clamp(ratio * maxScrollY_, 0.0f, maxScrollY_);
                     RequestRepaint();
@@ -1914,6 +1941,10 @@ namespace ZufyUI {
         }
         bool OnMouseWheel(float deltaX, float deltaY) override {
             CancelEditForModelChange();
+            if (deltaY != 0) {
+                pendingEnsureVisibleRow_ = -1;
+                pendingEnsureVisibleColumn_ = -1;
+            }
             bool handled = false;
             if (deltaY != 0 && maxScrollY_ > 0) {
                 targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - deltaY * scrollWheelStep_, 0.0f, maxScrollY_);
@@ -2045,9 +2076,9 @@ namespace ZufyUI {
             marqueeFillBrush_.Reset();
             marqueeBorderBrush_.Reset();
             rowCheckBrush_.Reset();
-            for (auto& kv : richCells_) if (kv.second) kv.second->ReleaseDeviceResources();
-            for (auto& kv : cellContents_) if (kv.second) kv.second->ReleaseDeviceResources();
-            for (auto& kv : cellContentCache_) if (kv.second) kv.second->ReleaseDeviceResources();
+            for (auto& kv : richCells_) if (kv.second) kv.second->ReleaseDeviceResourcesRecursive();
+            for (auto& kv : cellContents_) if (kv.second) kv.second->ReleaseDeviceResourcesRecursive();
+            for (auto& kv : cellContentCache_) if (kv.second) kv.second->ReleaseDeviceResourcesRecursive();
             for (auto& l : pool_) if (l) l->ReleaseDeviceResources();
             UIElement::ReleaseDeviceResources();
         }
@@ -2110,6 +2141,43 @@ namespace ZufyUI {
                 }
             }
             return width + autoColumnPadding_.left + autoColumnPadding_.right;
+        }
+        float MeasureCachedCellNaturalWidth(int row, int col, bool& found) {
+            found = false;
+            const long long key = CellKey(row, col);
+            std::shared_ptr<UIElement> content;
+            if (auto it = cellContents_.find(key); it != cellContents_.end()) content = it->second;
+            else if (auto it = cellContentCache_.find(key); it != cellContentCache_.end()) content = it->second;
+            if (content) {
+                found = true;
+                content->Measure(Size(FLT_MAX, FLT_MAX));
+                return content->GetDesiredSize().width +
+                    cellContentPadding_.left + cellContentPadding_.right +
+                    autoColumnPadding_.left + autoColumnPadding_.right;
+            }
+            if (auto rich = richCells_.find(key); rich != richCells_.end() && rich->second) {
+                found = true;
+                PrepareCellLabel(rich->second, col);
+                rich->second->Measure(Size(FLT_MAX, FLT_MAX));
+                return rich->second->GetDesiredSize().width +
+                    autoColumnPadding_.left + autoColumnPadding_.right;
+            }
+            if (asyncCellFetcher_) {
+                if (asyncCellCache_.find(key) == asyncCellCache_.end()) return 0.0f;
+                found = true;
+                PrepareAutoProbeCell(row, col);
+                autoSizeProbe_->Measure(Size(FLT_MAX, FLT_MAX));
+                return autoSizeProbe_->GetDesiredSize().width +
+                    autoColumnPadding_.left + autoColumnPadding_.right;
+            }
+            if (!cellLabelProvider_) {
+                found = true;
+                PrepareAutoProbeCell(row, col);
+                autoSizeProbe_->Measure(Size(FLT_MAX, FLT_MAX));
+                return autoSizeProbe_->GetDesiredSize().width +
+                    autoColumnPadding_.left + autoColumnPadding_.right;
+            }
+            return 0.0f;
         }
         float MeasureAutoRowHeight(int sourceRow) {
             float wanted = 0.0f;
@@ -2207,7 +2275,48 @@ namespace ZufyUI {
                     childrenDirty_ = true;
                     lastChildrenSig_ = ~0ull;
                 }
+                if (cellContentProvider_) {
+                    // Width probes may create provider content for offscreen
+                    // sample rows. Force the ownership pass to run so only the
+                    // visible projection survives this frame.
+                    childrenDirty_ = true;
+                    lastChildrenSig_ = ~0ull;
+                }
                 autoColumnDirty_ = false;
+                autoColumnRefreshCached_ = false;
+            }
+            else if (autoColumnWidth_ && autoColumnRefreshCached_ && colCount_ > 0 && viewportWidth > 0.0f) {
+                // Live content resizing: re-measure only already-owned visible
+                // sample controls. Never invoke a provider just because a
+                // selection/layout pass happened.
+                std::vector<float> widths = autoColumnWidths_.empty()
+                    ? std::vector<float>((size_t)colCount_, DefaultMinColumnWidth)
+                    : autoColumnWidths_;
+                widths.resize((size_t)colCount_, DefaultMinColumnWidth);
+                bool changed = false;
+                for (int col = 0; col < colCount_; ++col) {
+                    if (columnWidthOverrides_.count(col)) continue;
+                    float wanted = GetColumnWidth(col);
+                    for (int source : autoColumnSampleKeys_) {
+                        bool found = false;
+                        const float natural = MeasureCachedCellNaturalWidth(source, col, found);
+                        if (found) wanted = max(wanted, natural);
+                    }
+                    const float clamped = autoColumnWidthRange_.Clamp(
+                        max(DefaultMinColumnWidth, wanted));
+                    if (fabs(clamped - widths[(size_t)col]) > 0.01f) {
+                        widths[(size_t)col] = clamped;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    autoColumnWidths_ = std::move(widths);
+                    autoRowMeasureSignature_ = 0;
+                    InvalidateCellPool();
+                    childrenDirty_ = true;
+                    lastChildrenSig_ = ~0ull;
+                }
+                autoColumnRefreshCached_ = false;
             }
 
             if (autoRowHeight_) {
@@ -2226,6 +2335,11 @@ namespace ZufyUI {
                 }
                 if (!view_.empty() && firstRow <= lastRow) {
                     EnsureView();
+                    const int anchorVi = RowAtY(Snap(scrollOffsetY_));
+                    const int anchorSource = (anchorVi >= 0 && anchorVi < (int)view_.size())
+                        ? view_[(size_t)anchorVi] : -1;
+                    const float anchorTop = anchorVi >= 0 ? RowTop(anchorVi) : 0.0f;
+                    bool rowChanged = false;
                     for (int vi = firstRow; vi <= lastRow; ++vi) {
                         const int source = view_[(size_t)vi];
                         if (rowHeights_.count(source)) continue;
@@ -2234,6 +2348,17 @@ namespace ZufyUI {
                         if (old == autoRowHeights_.end() || fabs(old->second - measured) > 0.01f) {
                             autoRowHeights_[source] = measured;
                             rowMetrics_.SetExtent(vi, measured);
+                            rowChanged = true;
+                        }
+                    }
+                    if (rowChanged && anchorSource >= 0) {
+                        const int avi = VisibleOfSource(anchorSource);
+                        if (avi >= 0) {
+                            const float delta = RowTop(avi) - anchorTop;
+                            if (fabs(delta) > 0.001f) {
+                                scrollOffsetY_ += delta;
+                                targetScrollOffsetY_ += delta;
+                            }
                         }
                     }
                 }
@@ -2502,6 +2627,37 @@ namespace ZufyUI {
             std::unordered_map<long long, std::wstring> nt;
             for (auto& kv : cellTips_) { int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first); if (r >= index) r++; nt[CellKey(r, c)] = kv.second; }
             cellTips_ = std::move(nt);
+            // Fixed and provider-created cell content, plus async cell data, are
+            // keyed by (source row, column). They must follow the same source-row
+            // mapping as text and metadata or an inserted/removed row would show
+            // another row's control.
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContents_.size());
+                for (auto& kv : cellContents_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    moved[CellKey(r >= index ? r + 1 : r, c)] = kv.second;
+                }
+                cellContents_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContentCache_.size());
+                for (auto& kv : cellContentCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    moved[CellKey(r >= index ? r + 1 : r, c)] = kv.second;
+                }
+                cellContentCache_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, ViewLabelData> moved;
+                moved.reserve(asyncCellCache_.size());
+                for (auto& kv : asyncCellCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    moved[CellKey(r >= index ? r + 1 : r, c)] = std::move(kv.second);
+                }
+                asyncCellCache_ = std::move(moved);
+            }
         }
         void OnRowRemoved(int index) {
             std::unordered_set<int> nd;
@@ -2522,6 +2678,36 @@ namespace ZufyUI {
             std::unordered_map<long long, std::wstring> nt;
             for (auto& kv : cellTips_) { int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first); if (r == index) continue; if (r > index) r--; nt[CellKey(r, c)] = kv.second; }
             cellTips_ = std::move(nt);
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContents_.size());
+                for (auto& kv : cellContents_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (r == index) { if (kv.second) kv.second->SetParent(nullptr); continue; }
+                    moved[CellKey(r > index ? r - 1 : r, c)] = kv.second;
+                }
+                cellContents_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContentCache_.size());
+                for (auto& kv : cellContentCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (r == index) { if (kv.second) kv.second->SetParent(nullptr); continue; }
+                    moved[CellKey(r > index ? r - 1 : r, c)] = kv.second;
+                }
+                cellContentCache_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, ViewLabelData> moved;
+                moved.reserve(asyncCellCache_.size());
+                for (auto& kv : asyncCellCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (r == index) continue;
+                    moved[CellKey(r > index ? r - 1 : r, c)] = std::move(kv.second);
+                }
+                asyncCellCache_ = std::move(moved);
+            }
         }
         void OnColumnInserted(int index) {
             { std::unordered_set<int> nhc; for (int c : hiddenColumns_) nhc.insert(c >= index ? c + 1 : c); hiddenColumns_ = std::move(nhc); }
@@ -2534,6 +2720,33 @@ namespace ZufyUI {
             std::unordered_map<long long, std::wstring> nt;
             for (auto& kv : cellTips_) { int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first); if (c >= index) c++; nt[CellKey(r, c)] = kv.second; }
             cellTips_ = std::move(nt);
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContents_.size());
+                for (auto& kv : cellContents_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    moved[CellKey(r, c >= index ? c + 1 : c)] = kv.second;
+                }
+                cellContents_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContentCache_.size());
+                for (auto& kv : cellContentCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    moved[CellKey(r, c >= index ? c + 1 : c)] = kv.second;
+                }
+                cellContentCache_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, ViewLabelData> moved;
+                moved.reserve(asyncCellCache_.size());
+                for (auto& kv : asyncCellCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    moved[CellKey(r, c >= index ? c + 1 : c)] = std::move(kv.second);
+                }
+                asyncCellCache_ = std::move(moved);
+            }
             autoColumnWidths_.clear();
             autoColumnDirty_ = true;
             autoRowMeasureSignature_ = 0;
@@ -2549,13 +2762,42 @@ namespace ZufyUI {
             std::unordered_map<long long, std::wstring> nt;
             for (auto& kv : cellTips_) { int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first); if (c == index) continue; if (c > index) c--; nt[CellKey(r, c)] = kv.second; }
             cellTips_ = std::move(nt);
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContents_.size());
+                for (auto& kv : cellContents_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (c == index) { if (kv.second) kv.second->SetParent(nullptr); continue; }
+                    moved[CellKey(r, c > index ? c - 1 : c)] = kv.second;
+                }
+                cellContents_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, std::shared_ptr<UIElement>> moved;
+                moved.reserve(cellContentCache_.size());
+                for (auto& kv : cellContentCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (c == index) { if (kv.second) kv.second->SetParent(nullptr); continue; }
+                    moved[CellKey(r, c > index ? c - 1 : c)] = kv.second;
+                }
+                cellContentCache_ = std::move(moved);
+            }
+            {
+                std::unordered_map<long long, ViewLabelData> moved;
+                moved.reserve(asyncCellCache_.size());
+                for (auto& kv : asyncCellCache_) {
+                    int r = CellKeyRow(kv.first), c = CellKeyCol(kv.first);
+                    if (c == index) continue;
+                    moved[CellKey(r, c > index ? c - 1 : c)] = std::move(kv.second);
+                }
+                asyncCellCache_ = std::move(moved);
+            }
             autoColumnWidths_.clear();
             autoColumnDirty_ = true;
             autoRowMeasureSignature_ = 0;
         }
 
         void UpdateScrollInfo() {
-            if (autoColumnWidth_) autoColumnDirty_ = true;
             EnsureAutoMetrics();
             RebuildRowMetrics();
             float totalContentWidth = 0;
@@ -2582,10 +2824,13 @@ namespace ZufyUI {
 
             scrollViewport_.x.SetMetrics(viewportWidth, totalContentWidth);
             scrollViewport_.y.SetMetrics(viewportHeight, totalContentHeight);
+            if (pendingEnsureVisibleRow_ >= 0 && pendingEnsureVisibleColumn_ >= 0)
+                ApplyEnsureVisibleTarget(pendingEnsureVisibleRow_, pendingEnsureVisibleColumn_);
         }
 
-        void EnsureVisible(int row, int col) {
-            if (row < 0 || col < 0) return;
+        int pendingEnsureVisibleRow_ = -1;
+        int pendingEnsureVisibleColumn_ = -1;
+        void ApplyEnsureVisibleTarget(int row, int col) {
             int vi = VisibleOfSource(row);
             if (vi < 0) return;
             float rowTop = headerHeight_ + RowTop(vi);
@@ -2609,8 +2854,16 @@ namespace ZufyUI {
             }
             targetScrollOffsetX_ = clamp(targetScrollOffsetX_, 0.0f, maxScrollX_);
         }
+        void EnsureVisible(int row, int col) {
+            if (row < 0 || col < 0) return;
+            pendingEnsureVisibleRow_ = row;
+            pendingEnsureVisibleColumn_ = col;
+            ApplyEnsureVisibleTarget(row, col);
+        }
 
         void HandleVerticalScrollDrag(float mouseY) {
+            pendingEnsureVisibleRow_ = -1;
+            pendingEnsureVisibleColumn_ = -1;
             float trackY = arrangedRect_.y + (headerVisible_ ? headerHeight_ : 0.0f);
             float trackHeight = arrangedRect_.height - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0) - (headerVisible_ ? headerHeight_ : 0.0f);
             float thumbLength = max(scrollBarMinLength_, trackHeight * (trackHeight / (maxScrollY_ + trackHeight)));
@@ -2839,6 +3092,7 @@ namespace ZufyUI {
         std::vector<float> autoColumnWidths_;
         std::unordered_set<int> columnWidthOverrides_;
         bool autoColumnDirty_ = true;
+        bool autoColumnRefreshCached_ = false;
         std::shared_ptr<Label> autoSizeProbe_;
         int selectedRow_, selectedCol_;
         int hoveredRow_, hoveredCol_;

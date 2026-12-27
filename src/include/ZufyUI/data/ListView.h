@@ -213,6 +213,7 @@ namespace ZufyUI {
         using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
         bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {}) {
             if (!content || ContentRowOf(content.get()) >= 0) return false;
+            if (content->GetParent() && content->GetParent() != this) return false;
             auto _rg = RenderGuard();
             if (virtual_) {
                 if (virtualProvider_ || asyncFetcher_) return false;
@@ -241,6 +242,7 @@ namespace ZufyUI {
             if (!content || row < 0 || row >= GetItemCount()) return false;
             const int owner = ContentRowOf(content.get());
             if (owner >= 0 && owner != row) return false;
+            if (content->GetParent() && content->GetParent() != this) return false;
             CancelEditForModelChange();
             auto _rg = RenderGuard();
             childrenView_.clear();
@@ -367,16 +369,47 @@ namespace ZufyUI {
         void RemoveItem(int index) {
             CancelEditForModelChange();
             if (virtual_) {
-                if (virtualProvider_ || asyncFetcher_) return;
+                if (virtualProvider_ || asyncFetcher_ || asyncLabelFetcher_) return;
                 if (index < 0 || index >= GetItemCount()) return;
+                auto _rg = RenderGuard();
+                auto shiftKey = [index](int key) { return key > index ? key - 1 : key; };
                 virtualOverrides_.erase(index);
                 std::unordered_map<int, std::wstring> moved;
-                for (auto& kv : virtualOverrides_) if (kv.first > index) moved[kv.first - 1] = std::move(kv.second); else moved[kv.first] = std::move(kv.second);
+                for (auto& kv : virtualOverrides_) if (kv.first != index) moved[shiftKey(kv.first)] = std::move(kv.second);
                 virtualOverrides_ = std::move(moved);
+                auto remapMap = [&](auto& map) {
+                    using Mapped = typename std::decay_t<decltype(map)>::mapped_type;
+                    std::unordered_map<int, Mapped> next;
+                    next.reserve(map.size());
+                    for (auto& kv : map) {
+                        if (kv.first == index) {
+                            if constexpr (std::is_same_v<Mapped, std::shared_ptr<UIElement>>)
+                                if (kv.second) kv.second->SetParent(nullptr);
+                            if constexpr (std::is_same_v<Mapped, std::shared_ptr<Label>>)
+                                if (kv.second) kv.second->SetParent(nullptr);
+                            continue;
+                        }
+                        next[shiftKey(kv.first)] = std::move(kv.second);
+                    }
+                    map = std::move(next);
+                };
+                remapMap(virtualContents_);
+                remapMap(contentProviderCache_);
+                remapMap(richRows_);
+                remapMap(virtualLabelText_);
+                remapMap(rowTextColors_);
+                remapMap(rowTips_);
+                {
+                    std::unordered_set<int> next;
+                    for (int r : disabledRows_) if (r != index) next.insert(shiftKey(r));
+                    disabledRows_ = std::move(next);
+                }
                 ShiftHeightMapForRemove(itemHeightOverrides_, index);
                 ShiftHeightMapForRemove(autoItemHeights_, index);
                 itemMetricsDirty_ = true;
-                --virtualCount_; viewDirty_ = true; childrenDirty_ = true;
+                --virtualCount_;
+                selectedIndex_ = selectedIndex_ == index ? -1 : (selectedIndex_ > index ? selectedIndex_ - 1 : selectedIndex_);
+                viewDirty_ = true; childrenDirty_ = true; lastChildrenSig_ = ~0ull;
                 UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); return;
             }
             auto _rg = RenderGuard();
@@ -1391,6 +1424,7 @@ namespace ZufyUI {
             int prevHover = hoveredIndex_;
             bool prevScrollHover = isScrollBarHovered_;
             if (isDraggingScroll_) {
+                pendingEnsureVisible_ = -1;
                 float trackY = arrangedRect_.y;
                 float trackHeight = arrangedRect_.height;
                 float thumbLength = max(scrollBarMinLength_, trackHeight * (trackHeight / (maxScrollY_ + trackHeight)));
@@ -1411,6 +1445,7 @@ namespace ZufyUI {
                     UpdateIndicatorTarget();
                 }
                 if (marqueeActive_) {
+                    pendingEnsureVisible_ = -1;
                     marqueeCurCX_ = cx;
                     marqueeCurCY_ = cy;
                     if (y < arrangedRect_.y + 10.0f) targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - 14.0f, 0.0f, maxScrollY_);
@@ -1473,12 +1508,14 @@ namespace ZufyUI {
                     float thumbY = trackY + (trackHeight - thumbLength) * (Snap(scrollOffsetY_) / maxScrollY_);
                     D2D1_RECT_F thumbRect = D2D1::RectF(trackX, thumbY, trackX + scrollBarWidth_, thumbY + thumbLength);
                     if (y >= thumbRect.top && y <= thumbRect.bottom) {
+                        pendingEnsureVisible_ = -1;
                         isDraggingScroll_ = true;
                         dragStartMouseY_ = y;
                         dragStartScrollY_ = scrollOffsetY_;
                         return;
                     }
                     else {
+                        pendingEnsureVisible_ = -1;
                         float ratio = (y - trackY - thumbLength / 2) / (trackHeight - thumbLength);
                         targetScrollOffsetY_ = clamp(ratio * maxScrollY_, 0.0f, maxScrollY_);
                         RequestRepaint();
@@ -1574,6 +1611,7 @@ namespace ZufyUI {
         bool OnMouseWheel(float deltaX, float deltaY) override {
             CancelEditForModelChange();
             if (maxScrollY_ > 0) {
+                pendingEnsureVisible_ = -1;
                 targetScrollOffsetY_ = clamp(targetScrollOffsetY_ - deltaY * scrollWheelStep_, 0.0f, maxScrollY_);
                 RequestRepaint();
                 return true;
@@ -1701,6 +1739,9 @@ namespace ZufyUI {
             for (auto& label : items_) if (label) label->ReleaseDeviceResources();
             for (auto& label : pool_) if (label) label->ReleaseDeviceResources();           // 池化可见行 Label
             for (auto& kv : richRows_) if (kv.second) kv.second->ReleaseDeviceResources();   // 虚拟模式富项整行 Label
+            for (auto& content : customContents_) if (content) content->ReleaseDeviceResourcesRecursive();
+            for (auto& kv : virtualContents_) if (kv.second) kv.second->ReleaseDeviceResourcesRecursive();
+            for (auto& kv : contentProviderCache_) if (kv.second) kv.second->ReleaseDeviceResourcesRecursive();
             UIElement::ReleaseDeviceResources();
         }
 
@@ -1766,7 +1807,9 @@ namespace ZufyUI {
             auto alive = asyncAlive_;
             asyncLabelFlow_.Start(AsyncOwner(alive),
                 [fetch = asyncLabelFetcher_, range](AsyncCancelToken token, AsyncProgress progress) {
-                    return fetch(range.first, range.count(), token, progress);
+                    auto batch = fetch(range.first, range.count(), token, progress);
+                    viewcore::ValidateAsyncRowBatch(batch, range.first, range.count(), "Async label batch");
+                    return batch;
                 },
                 [this, alive](AsyncLabelBatch batch) {
                     if (!alive->load()) return;
@@ -1825,7 +1868,9 @@ namespace ZufyUI {
             auto alive = asyncAlive_;
             asyncFlow_.Start(AsyncOwner(alive),
                 [fetch = asyncFetcher_, range](AsyncCancelToken token, AsyncProgress progress) {
-                    return fetch(range.first, range.count(), token, progress);
+                    auto batch = fetch(range.first, range.count(), token, progress);
+                    viewcore::ValidateAsyncRowBatch(batch, range.first, range.count(), "Async row batch");
+                    return batch;
                 },
                 [this, alive](AsyncRowBatch batch) {
                     if (!alive->load()) return;
@@ -1944,11 +1989,7 @@ namespace ZufyUI {
         }
 
         int pendingEnsureVisible_ = -1;
-        void EnsureVisible(int index) {
-            if (index < 0) return;
-            // Before the first arrangement there is no viewport. Computing a
-            // scroll offset against height=0 hides even the first selected row.
-            if (arrangedRect_.height <= 0) { pendingEnsureVisible_ = index; return; }
+        void ApplyEnsureVisibleTarget(int index) {
             int vi = VisibleOfSource(index);
             if (vi < 0) return;
             float itemTop = RowTopAt(vi);
@@ -1960,6 +2001,14 @@ namespace ZufyUI {
                 targetScrollOffsetY_ = itemBottom - arrangedRect_.height;
             }
             targetScrollOffsetY_ = clamp(targetScrollOffsetY_, 0.0f, maxScrollY_);
+        }
+        void EnsureVisible(int index) {
+            if (index < 0) return;
+            pendingEnsureVisible_ = index;
+            // Before the first arrangement there is no viewport. Computing a
+            // scroll offset against height=0 hides even the first selected row.
+            if (arrangedRect_.height <= 0) return;
+            ApplyEnsureVisibleTarget(index);
         }
 
         void UpdateIndicatorTarget() {
@@ -2400,6 +2449,15 @@ namespace ZufyUI {
         bool MeasureAutoVisibleItems() {
             if (!autoItemHeight_) return false;
             bool anyChanged = false;
+            int anchorSource = -1;
+            float anchorTop = 0.0f;
+            if (!view_.empty()) {
+                const int avi = RowAtContentY(Snap(scrollOffsetY_));
+                if (avi >= 0 && avi < (int)view_.size()) {
+                    anchorSource = view_[(size_t)avi];
+                    anchorTop = RowTopAt(avi);
+                }
+            }
             for (int pass = 0; pass < 8; ++pass) {
                 const float width = ItemLabelWidth();
                 if (fabs(width - autoItemMeasureWidth_) > 0.01f) {
@@ -2407,6 +2465,17 @@ namespace ZufyUI {
                     autoItemHeights_.clear();
                     itemMetricsDirty_ = true;
                     EnsureItemMetrics();
+                    if (anchorSource >= 0) {
+                        const int avi = VisibleOfSource(anchorSource);
+                        if (avi >= 0) {
+                            const float delta = RowTopAt(avi) - anchorTop;
+                            if (fabs(delta) > 0.001f) {
+                                scrollOffsetY_ += delta;
+                                targetScrollOffsetY_ += delta;
+                            }
+                            anchorTop = RowTopAt(avi);
+                        }
+                    }
                     anyChanged = true;
                 }
                 const float snapped = Snap(scrollOffsetY_);
@@ -2421,6 +2490,7 @@ namespace ZufyUI {
                 }
                 if (first < 0 || last < first) break;
                 last = min(last, (int)view_.size() - 1);
+                const float passAnchorTop = RowTopAt(first);
                 bool passChanged = false;
                 for (int vi = first; vi <= last; ++vi) {
                     const int source = view_[(size_t)vi];
@@ -2435,6 +2505,11 @@ namespace ZufyUI {
                     }
                 }
                 if (!passChanged) break;
+                const float delta = RowTopAt(first) - passAnchorTop;
+                if (fabs(delta) > 0.001f) {
+                    scrollOffsetY_ += delta;
+                    targetScrollOffsetY_ += delta;
+                }
             }
             if (anyChanged) {
                 UpdateScrollInfo();
@@ -2445,6 +2520,7 @@ namespace ZufyUI {
                     itemMetricsDirty_ = true;
                     EnsureItemMetrics();
                 }
+                if (pendingEnsureVisible_ >= 0) ApplyEnsureVisibleTarget(pendingEnsureVisible_);
             }
             return anyChanged;
         }
