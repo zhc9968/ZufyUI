@@ -1,41 +1,43 @@
 ###block_green_start
 **Recommended**
 
-- Use `SetPathCodec` to map any path language to segments; a filesystem is only one possible validator/codec.
+- Inject synchronous/asynchronous rows through ViewDataSource or an explicit provider; compose ordering, filtering and history at the data layer.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Segment clicks navigate; only the blank trailing region begins editing, and the first edit must expose the full path.
+- Check request revision and object lifetime before an async page returns; stale batches must never overwrite newer data.
 ###block_orange_end
 
 ###block_red_start
 **Error**
 
-- Never hard-wire the address bar to filesystem paths; missing/invalid errors must flow through the public validation hooks.
+- This is an imperative data source: it binds no ViewModel and parses no declarative column definition.
 ###block_red_end
 
-- A leading icon/text, path segments, separators, overflow menu and trailing blank edit area are connected to any path language through codec and validator callbacks.
+- `ViewDataSource` or an explicit provider supplies rows; DataGrid adds column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing.
 
 ```cpp
-class Breadcrumb : public GridLayout {
+struct ViewDataSource {
+    int rows = 0, columns = 1;
+    std::function<std::wstring(int,int)> read;
+    std::function<void(int,int,const std::wstring&)> write;
+    std::function<int(int)> parent;
+    std::function<std::wstring(int)> header;
+};
+class DataGrid : public TableView {
 public:
-    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
-    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
-    ZSignal<int> Navigate;
-    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
-    void SetPath(const std::vector<std::wstring>&);
-    void SetPathText(const std::wstring&);
-    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
-    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
-    void SetPathCodec(PathParser, PathFormatter);
-    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
-    void SetPathValidator(std::function<bool(const std::wstring&)>);
-    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
-    void BeginEdit(); void CommitEdit(); void CancelEdit();
-    bool IsError() const; bool ValidatePath(const std::wstring&) const;
-    std::shared_ptr<TextBox> GetEditor() const;
-    void NavigateTo(int index);
+    void SetSource(std::shared_ptr<ViewDataSource>);
+    bool SetServerSource(GridFetcher, GridQuery = {});
+    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
+    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
+    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
+    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
+    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
+    bool EditCell(int row, int column, const std::wstring&);
+    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
+    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
+    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
 };
 ```

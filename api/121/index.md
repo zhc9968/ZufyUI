@@ -1,38 +1,39 @@
-```cpp
-#include "ZufyUI.h"
-#include "ZufyUIWidgets.h"
-#include "ZufyUIDsl.h"
-
-using namespace ZufyUI;
-using namespace ZufyUI::dsl;
-
-int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
-    auto nameBox = ZTxt().placeholder(L"在这里输入...");
-    auto greeting = ZLbl(L"你好，等待输入...");
-    auto greetBtn = ZBtn(L"打招呼");
-
-    auto root = ZCol(
-        ZRow(ZLbl(L"你的名字："), nameBox).spacing(12),
-        greeting.vWeight(1),
-        ZRow(greetBtn).spacing(12)
-    ).spacing(10).margin(Thickness(20));
-
-    greetBtn.on<&Button::Clicked>([nameBox, greeting] {
-        auto name = nameBox->GetText();
-        greeting->SetText(name.empty() ? L"你好，陌生人。" : L"你好，" + name + L"！");
-    });
-
-    return ZApp().title(L"ZufyUI DSL 示例").size(760, 520).root(root).run();
-}
-```
-
-- `ZTxt()` / `ZLbl()` / `ZBtn()` 返回**已经创建好的控件句柄**；`nameBox` 不是空壳。
-- 不需要先写 `Ref<TextBox>()` 再“等它变成控件”。
-- `ZApp().run()` 内部已经 `Create → 应用配置 → Show → Run`，不要额外 `win->Show()`。
-- 如果项目启用了预编译头，文件第一行需要 `#include "pch.h"`；这是工程配置，不属于 ZufyUI API。
-
 ###block_green_start
-**推荐写法**
+**推荐**
 
-能内联就内联：`ZRow(ZLbl(L"名字"), ZTxt().placeholder(L"..."))`。只有后面还要读取/修改某个控件时，才用 `auto nameBox = ZTxt()` 保存句柄；不要用空 `Ref<T>()` 占位。
+- 图层只用 C++ 结构和 Add* 方法创建；颜色/几何状态用 VisualState，交互接 InputLayers。
 ###block_green_end
+
+###block_orange_start
+**警告**
+
+- 命中与绘制必须共用同一形状、局部 DIP 和状态进度。
+###block_orange_end
+
+- 图层由 C++ `Add*` API 创建，每个图层维护 `VisualState`，绘制和命中共享同一几何。
+
+```cpp
+class DrawSurface : public UIElement {
+public:
+    uint64_t AddRectangle(const Rect&, StyleFill);
+    uint64_t AddRoundedRectangle(const Rect&, float radius, StyleFill);
+    uint64_t AddEllipse(const Rect&, StyleFill);
+    uint64_t AddLine(D2D1_POINT_2F, D2D1_POINT_2F, Color, float width = 1.0f);
+    uint64_t AddPolyline(std::vector<PointF>, Color, float width = 1.0f);
+    uint64_t AddPolygon(const Rect&, std::vector<PointF>, StyleFill);
+    uint64_t AddPath(const Rect&, std::function<ComPtr<ID2D1PathGeometry>(ID2D1RenderTarget*)>, StyleFill);
+    uint64_t AddText(const Rect&, std::wstring, FontSpec, Color);
+    uint64_t AddImage(const Rect&, std::shared_ptr<Image>);
+    uint64_t AddCustom(const Rect&, std::function<void(ID2D1RenderTarget*, const Rect&)>);
+    bool SetLayerFill(uint64_t, VisualState, StyleFill);
+    bool SetLayerStroke(uint64_t, Color, float width = 1.0f);
+    bool SetLayerHitShape(uint64_t, HitShape::Test);
+    std::optional<VisualState> GetLayerVisualState(uint64_t id) const;
+    void SetVisualState(VisualState, float durationSeconds = 0.14f);
+    ZSignal<uint64_t> LayerClicked; ZSignal<VisualState> VisualStateChanged;
+};
+ComPtr<ID2D1PathGeometry> VectorGeometry(ID2D1RenderTarget*, std::span<const BYTE>, D2D1_RECT_F);
+ComPtr<ID2D1PathGeometry> SvgPathGeometry(ID2D1RenderTarget*, const std::wstring&, D2D1_RECT_F, D2D1_RECT_F);
+ComPtr<ID2D1PathGeometry> CombineVectorGeometry(ID2D1RenderTarget*, ID2D1Geometry*, ID2D1Geometry*, D2D1_COMBINE_MODE);
+float VectorGeometryLength(ID2D1Geometry*);
+```

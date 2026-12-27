@@ -60,7 +60,7 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ### Data views and Flyout editing
 
-`ListView` supports virtualization, multi-select, checkboxes, filtering, sorting, arbitrary `UIElement` row content and button mode; `TableView`, `DataGrid` and `TreeView` provide data operations and column control. User editing always opens a separate Flyout with replaceable content and appearance; validation failures keep it open, and the caller writes back the model. The image shows grouped TableView action cards and a real open Flyout.
+`ListView`, `TableView` and `TreeView` support arbitrary `UIElement` content, content-based auto row height/column width, stable fixed sampling, and async loading with error text, placeholders and explicit retry, alongside virtualization, multi-select, filtering, sorting and button mode. User editing always opens a separate Flyout with replaceable content and appearance; validation failures keep it open, and the caller writes back the model. The image shows grouped TableView action cards and a real open Flyout.
 
 <p class="zf-feature-shot">
   <img loading="lazy" src="docs/images/promo-data.en.png" alt="Grouped TableView action cards and a real open Flyout editor">
@@ -89,15 +89,15 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ## Size, memory and measured data
 
-> These are snapshots for `v2.3.6` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
+> These are snapshots for `v2.3.7` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
 
 | Metric | Observed | Measurement scope |
 | --- | --- | --- |
-| **Demo Release binary** | **3,791 KiB** (3,881,984 bytes, about 3.7 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
+| **Demo Release binary** | **4,018.5 KiB** (4,114,944 bytes, about 3.9 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
 | **Selective-linkage range** | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake link probes built with the same `Release / x64` toolchain. ZufyUI is header-only and has no fixed `ZufyUI.dll` or `.lib` footprint; the resulting EXE depends on the used modules plus CRT and Windows imports. The executable includes system import thunks and a small program entry point. |
-| **Demo mean memory** | **Approximately 120–160 MB** | Main `ZufyUI.exe` process during normal interaction in a **2000×1400** window at **DPI 200%** with Acrylic enabled. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. Memory owned by external processes such as WebView2 is excluded. |
+| **Demo mean memory** | **Approximately 151–156 MB Working Set** (20-sample mean **155.8 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 177.9 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. |
 
-The same toolchain also records these compile benchmarks: 644 ms warm test-cache preparation, 10.41 s PCH-backed single-module compile, 9.06 s clean Core probe and 12.89 s aggregate Widgets probe. All figures are regression baselines for this version, not universal guarantees across hardware.
+This release's compile benchmark on the same toolchain: 614 ms warm test-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction). All figures are regression baselines for this version, not universal guarantees across hardware.
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.en.md"><strong>Engineering guide</strong><br><span>Folders, script responsibilities, build and test outputs</span></a></p>
@@ -210,20 +210,17 @@ Output is written to ignored `temp/ascii/`, preserving runtime strings with esca
 
 ## Quality and verification
 
-`v2.3.6` refreshes the README, documentation site and Demo presentation without changing public library APIs, control runtime behaviour or the default Fluent Provider. The full verification baseline is inherited from `v2.3.5`; local popup builds and the full self-test matrix were not repeated for this release scope, while the GitHub Release workflow still rebuilds and packages the Demo from tag `v2.3.6`.
+`v2.3.7` adds data-view auto sizing, arbitrary cell/node content, async failure states and retry, and fixes TableView auto column widths drifting while scrolling. This release covers layout and data-control runtime only; it does not change system interop, platform ABI or threading entry points, so the default `Release | x64` full build and self-test scope was used.
 
 | Check | Result |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| `Debug / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| `Release / x86` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| `Debug / x86` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| WebView2 smoke | x64 / x86 Release pass: `ready=completed=succeeded=visibleChild=lifecycle=1`, final source `https://www.example.com/` |
-| Module checks | CMake Core/Data/All smokes; multi-TU x64 Release/Debug and x86 Release; x64 named modules Release/Debug all pass |
-| `native-hwnd-host` | 36 assertions cover external-HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction |
-| Documentation gate | 318 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
+| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,304 assertions / 0 failures** (`test_async` 7,127, `test_data_editing` 269, `test_style_safety` 8,368) |
+| Demo page check | `--verify-lazy-pages` passed 30/30 pages |
+| Extended matrix | Not triggered: this release does not change system, platform or ABI behaviour; v2.3.5 matrix results remain historical baselines |
+| Module/system specials | Module boundaries, named-module interfaces and HWND/WebView2 interop are unchanged; related checks retain the v2.3.5 baseline and were not rerun |
+| Documentation gate | 324 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
 
-The most recent full runtime x64 Release compile benchmark comes from `v2.3.5`: 644 ms warm test-cache preparation, 10.41 s PCH-backed single-module compile, 9.06 s clean Core probe and 12.89 s aggregate Widgets probe. `v2.3.6` did not rerun that benchmark; it remains the previous library-layer regression baseline.
+This release's x64 Release compile benchmark: 614 ms warm test-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction).
 
 These are automated results for the current repository and toolchain. They are not exhaustive coverage of every GPU, DPI, Windows build, IME, touch/pen device or long-running scenario.
 
@@ -248,8 +245,9 @@ These are automated results for the current repository and toolchain. They are n
 
 ## Versions and releases
 
-> Current version: **2.3.6**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
+> Current version: **2.3.7**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.7**: ListView / TableView / TreeView auto row height and column width, stable sampling, arbitrary cell/node content, async failure state and explicit retry; fixes scroll-driven auto-width and row-height jitter.
 - **2.3.6**: README and bilingual documentation entry points, real-render feature images, measured footprint and memory, version-sensitive release recheck checklist and Gallery presentation refresh; no public runtime API change.
 - **2.3.5**: external HWND re-parenting, sizing and lifetime fixes; real WebView2 Demo, `native-hwnd-host` regression and `--webview2-smoke`; automatic Demo zip and SHA256 on GitHub Releases.
 - **2.3.4**: TextEdit viewport virtualization and 100k-line stress test.

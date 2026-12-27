@@ -1,13 +1,13 @@
 ###block_green_start
 **推荐**
 
-- 把 VectorGeometry 当作可缩放矢量图片资源：解析 SVG path data、归一化坐标，再查询几何/长度。
+- 从 `ZufyUIProfessional.h` 按需选 LogViewer、CodeEditor、Hex/JsonViewer、Markdown、ImageViewer、Dock、Ribbon 或 Diagram。
 ###block_green_end
 
-###block_orange_start
-**警告**
+###block_red_start
+**错误**
 
-- 它不承载界面结构或控件逻辑；不要把路径数据当成声明式 UI 描述。
-###block_orange_end
+- PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 已移出官方 API；FileExplorer 只作为独立扩展规划。
+###block_red_end
 
-- `ZufyUIVector.h` 提供 SVG path data 解析、归一化路径、几何组合和长度查询，是图片资源而非 UI 树。
+- `ZufyUIProfessional.h` 提供日志、代码、终端、十六进制、JSON、Markdown、图像、停靠、Ribbon、节点图和 WebView2 宿主适配；私有组合控件不进入主库。

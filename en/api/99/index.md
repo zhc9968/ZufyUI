@@ -1,19 +1,21 @@
-For WebView2 CompositionController, video/capture, or anything that **renders into DComp**.
+###block_green_start
+**Recommended**
+
+- Call the real Windows Shell file/colour dialogs and leave owner, filters, folder and multi-select policy to the caller.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Cancellation returns an empty optional, not an error; distinguish cancel, no selection and validation failure.
+###block_orange_end
 
 ```cpp
-IUnknown* Window::CreateExternalVisual();
-void Window::SetExternalVisualBounds(IUnknown* visual, float x, float y, float w, float h);
-void Window::RemoveExternalVisual(IUnknown* visual);
-int  Window::AddOverlaySync(std::function<void()>);
-void Window::RemoveOverlaySync(int id);
-void Window::SyncOverlays();
+struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
+struct FileDialogOptions {
+    std::wstring title, initialDir, defaultFileName, defaultExtension;
+    std::vector<FileFilter> filters; int filterIndex = 1;
+    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
+};
 ```
-
-- Returns a WinRT `ContainerVisual` (inserted at the top of the root visual) to pass to `controller->put_RootVisualTarget(visual)`; set its position/size in `Arrange` via `SetExternalVisualBounds` (DIP, converted to physical pixels internally).
-- `AddOverlaySync/RemoveOverlaySync/SyncOverlays` let external-window hosts (e.g. `HwndView`) register a sync callback; usually not called directly.
-
-###block_red_start
-**Pitfall**
-
-- on device loss/rebuild the visual tree is recreated → listen to `Window::DeviceLost`, call `CreateExternalVisual` again and re-attach.
-###block_red_end
+- Based on `IFileDialog`/`ChooseColor`; `forceFilesystem=true` forces a filesystem path.

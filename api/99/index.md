@@ -1,19 +1,21 @@
-适合 WebView2 CompositionController、视频/采集等**能渲染进 DComp** 的内容。
+###block_green_start
+**推荐**
+
+- 始终调用真实 Windows Shell 文件/颜色对话框，并把 owner、过滤器、文件夹、多选策略交给调用方。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 取消返回空 optional，不代表错误；调用方要区分取消、无选择和路径校验失败。
+###block_orange_end
 
 ```cpp
-IUnknown* Window::CreateExternalVisual();
-void Window::SetExternalVisualBounds(IUnknown* visual, float x, float y, float w, float h);
-void Window::RemoveExternalVisual(IUnknown* visual);
-int  Window::AddOverlaySync(std::function<void()>);
-void Window::RemoveOverlaySync(int id);
-void Window::SyncOverlays();
+struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
+struct FileDialogOptions {
+    std::wstring title, initialDir, defaultFileName, defaultExtension;
+    std::vector<FileFilter> filters; int filterIndex = 1;
+    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
+};
 ```
-
-- 返回一个 WinRT `ContainerVisual`（已插到根视觉最上层），交给 `controller->put_RootVisualTarget(visual)`；元素 `Arrange` 时用 `SetExternalVisualBounds` 设位置/尺寸（DIP，内部换算物理像素）。
-- `AddOverlaySync/RemoveOverlaySync/SyncOverlays` 供 `HwndView` 等“外部窗口宿主”注册同步回调，一般无需直接调用。
-
-###block_red_start
-**易错**
-
-- 设备丢失/重建后视觉树会重建 → 监听 `Window::DeviceLost`，重新 `CreateExternalVisual` 并重挂。
-###block_red_end
+- 基于 `IFileDialog`/`ChooseColor`；`forceFilesystem=true` 强制文件系统路径（否则可能返回虚拟项）。

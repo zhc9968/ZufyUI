@@ -1,12 +1,22 @@
-| 容易写成 | 正确写法 | 原因 |
-|---|---|---|
-| `ZufyUI::Dsl` | `ZufyUI::dsl` | 命名空间是小写 `dsl` |
-| `Col(...)` / `Row(...)` | `ZCol(...)` / `ZRow(...)` | 短工厂统一 `Z` 前缀 |
-| `Ref<TextBox>()` | `ZTxt()` | 默认 Ref 是空句柄，不是工厂 |
-| `SetPlaceholderText(...)` | `SetPlaceholder(...)` / `.placeholder(...)` | 实际 API 名不同 |
-| `ToggleSwitch(L"开关")` | `ZToggle(true)` + 旁边 `ZLbl` | `ZToggle` 只接收 bool，不带标签 |
-| `Button::OnClicked` / `.On(...)` | `.on<&Button::Clicked>(...)` 或 `Connect` | ZufyUI 使用信号槽 |
-| `auto app = ZApp().title(...)` | 直接链 `.run()`，或 `WindowApp app = ZApp()` | 链式返回左值引用，拷贝被删除 |
-| `ZApp().root(Col(...))` | `ZApp().root(ZCol(...))` | root 需要 `Ref<Layout>`，短工厂是 `ZCol` |
+- `auto nameBox = ZTxt();` 返回 `Ref<TextBox>`，内部持有真实的 `std::shared_ptr<TextBox>`；`auto` 把类型藏起来，正常使用不需要写出 `Ref`。
+- `Ref<T>()` 是**空句柄**，不是工厂：它不会创建控件，`ZRow` / `ZCol` 会忽略它，直接 `->` 访问会得到空指针。普通界面不需要用它。
+- 只有“类成员先声明、之后再赋值”或“明确需要可空引用”才用默认空 `Ref`；即使是这种场景，也建议优先用 `std::shared_ptr<T>` + 成员初始化。
+- 不想用 `Ref` 的链式糖时，DSL 容器也直接接受 `shared_ptr`，事件改回核心 `Connect` 即可：
 
-> 同时 `using namespace ZufyUI;` 和 `using namespace ZufyUI::dsl;` 是允许的：短工厂都有 `Z` 前缀，不会和类名冲突。
+```cpp
+auto nameBox = std::make_shared<TextBox>();
+nameBox->SetPlaceholder(L"在这里输入...");
+
+auto root = ZCol(
+    ZRow(ZLbl(L"你的名字："), nameBox).spacing(12)
+);
+
+nameBox->Connect(nameBox->TextChanged, [](const std::wstring&) {});
+```
+
+- 类成员示例（不推荐把空 Ref 当普通构造）：
+
+```cpp
+dsl::Ref<Label> status_;          // 空句柄，等待赋值
+status_ = dsl::ZLbl(L"就绪");     // 赋值后才指向真实控件
+```

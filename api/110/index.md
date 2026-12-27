@@ -1,41 +1,43 @@
 ###block_green_start
 **推荐**
 
-- 用 `SetPathCodec` 把任意路径语言转成段；文件系统只是其中一种 validator/codec。
+- 同步/异步行都通过 ViewDataSource 或显式 provider 注入；列顺序、筛选、编辑历史由数据层组合。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 点路径段只导航，点右侧空白才进入编辑；首次编辑应显示完整路径而不是单个字符。
+- 异步页返回前检查请求 revision/对象生命周期；过期批次不能覆盖新数据。
 ###block_orange_end
 
 ###block_red_start
 **错误**
 
-- 不要把地址栏焊死在文件系统；不存在路径/非法路径的错误态必须由开放校验接口表达。
+- 这是纯指令式数据源，不绑定 ViewModel，也不解析声明式列定义。
 ###block_red_end
 
-- 由前导图标/文字、路径段、分隔符、溢出菜单和右侧空白编辑区组成；通过 codec 与 validator 连接任意路径语言。
+- 数据层以 `ViewDataSource` 或显式 provider 提供行；DataGrid 提供列顺序、排序筛选、编辑历史、CSV 导入导出与 Flyout 单元格编辑。
 
 ```cpp
-class Breadcrumb : public GridLayout {
+struct ViewDataSource {
+    int rows = 0, columns = 1;
+    std::function<std::wstring(int,int)> read;
+    std::function<void(int,int,const std::wstring&)> write;
+    std::function<int(int)> parent;
+    std::function<std::wstring(int)> header;
+};
+class DataGrid : public TableView {
 public:
-    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
-    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
-    ZSignal<int> Navigate;
-    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
-    void SetPath(const std::vector<std::wstring>&);
-    void SetPathText(const std::wstring&);
-    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
-    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
-    void SetPathCodec(PathParser, PathFormatter);
-    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
-    void SetPathValidator(std::function<bool(const std::wstring&)>);
-    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
-    void BeginEdit(); void CommitEdit(); void CancelEdit();
-    bool IsError() const; bool ValidatePath(const std::wstring&) const;
-    std::shared_ptr<TextBox> GetEditor() const;
-    void NavigateTo(int index);
+    void SetSource(std::shared_ptr<ViewDataSource>);
+    bool SetServerSource(GridFetcher, GridQuery = {});
+    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
+    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
+    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
+    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
+    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
+    bool EditCell(int row, int column, const std::wstring&);
+    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
+    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
+    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
 };
 ```

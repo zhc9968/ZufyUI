@@ -1,20 +1,49 @@
+ListView、TableView、DataGrid、TreeView 的用户编辑统一使用 **独立 Flyout**，不在单元格内塞编辑控件。双击、F2 或配置后的 Enter 打开 Flyout；目标行/单元格/节点只作为锚点。库不修改数据模型，提交回调负责写回。
+
+```cpp
+enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
+enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
+struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
+struct DataEditorSession {
+    std::shared_ptr<UIElement> content;
+    std::shared_ptr<UIElement> focusTarget;
+    std::function<std::wstring()> readValue;
+    std::function<void(const std::wstring&)> setError;
+    std::function<void()> activate;
+    bool allowEmptyRead = false;
+};
+using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
+using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
+using DataEditFlyoutFactory = std::function<void(Flyout&)>;
+// Shared by ListView / TableView / DataGrid / TreeView:
+void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
+void SetEditorFactory(DataEditorFactory factory);
+void SetEditValidator(DataEditValidator validator);
+void SetEditCommitter(DataEditCommitter committer);
+void SetEditorFlyout(DataEditFlyoutFactory factory);
+void SetEditTriggers(DataEditTriggers triggers);
+bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
+bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
+const std::wstring& GetEditError() const;
+```
+
 ###block_green_start
 **推荐**
 
-- 通过系列/数据 API 填值，再设值轴、网格、图例与标签；动画只作用于视觉进度。
+- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮；只需要改内容时优先使用 `SetEditorFactory`。
+- 工厂返回的 `content` 是完全由用户控制的 `UIElement`（可包含任意按钮、布局、输入控件、预览）。用提供的 `actions.commit()` / `actions.cancel()` / `actions.setError()` 驱动会话；自己提供 `readValue` 或用 `allowEmptyRead` + 自定义提交逻辑。
+- 需要改 Flyout 本身（Placement、Alignment、最大尺寸、箭头、阴影、拖动、Pin、背景等）时使用 `SetEditorFlyout`，它在每次打开前收到原始 `Flyout&`。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 实时更新值不应重播整段进场动画；固定范围时明确设置 min/max 防止坐标跳动。
+- `DataEditorFactory` 返回的 `content` 必须是新建且未挂载父级/窗口的元素；库把它作为 Flyout 内容拥有并在关闭时释放。
+- `DataEditValidator` / `DataEditCommitter` 返回 `DataEditResult::Reject(message)` 时 Flyout 保持打开并显示错误；只有接受后才关闭并发出 `EditCommitted`。
+- Esc、点击外部或调用 `CancelEdit()` 会取消并发出 `EditCanceled`，不会调用提交回调。普通列表/表格视图滚动会取消编辑；DataGrid 的结构/数据源变化也会取消。
+- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`Undo` / `Redo` 保持兼容；`DataGrid` 的编辑历史仍由它自己维护。
 ###block_orange_end
 
-```cpp
-enum class Orientation { Vertical, Horizontal };   // v1.18.0补全 Horizontal 实现
-enum class StackMode { Grouped, Stacked, PercentStacked, Overlapped };
-void SetOrientation(Orientation);  void SetStackMode(StackMode);
-void SetBarGap(float 0..0.9);  void SetStackBarRatio(float 0.1..1);  void SetGroupGap(float 0..0.9);
-void SetCornerRadius(float);  void SetBarOutline(float w, Color c=...);
-void SetBarColor(int s, int c, Color);  void SetSelectedCategory(int c);
-```
+- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调。

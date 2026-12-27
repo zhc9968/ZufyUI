@@ -1,32 +1,41 @@
 ###block_green_start
 **Recommended**
 
-- Choose Hour/Minute/Second precision and min/max time; invalid fields enter error state and Apply disables.
+- Use `SetPathCodec` to map any path language to segments; a filesystem is only one possible validator/codec.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Invalid drafts preview an explicit invalid-time state; fixing input restores validity immediately, never pretending the old value committed.
+- Segment clicks navigate; only the blank trailing region begins editing, and the first edit must expose the full path.
 ###block_orange_end
 
-- The default button opens a Flyout with a large preview and hour/minute/second fields; Now, Cancel and Apply share one equal bottom row.
+###block_red_start
+**Error**
+
+- Never hard-wire the address bar to filesystem paths; missing/invalid errors must flow through the public validation hooks.
+###block_red_end
+
+- A leading icon/text, path segments, separators, overflow menu and trailing blank edit area are connected to any path language through codec and validator callbacks.
 
 ```cpp
-class TimePicker : public RowBox {
+class Breadcrumb : public GridLayout {
 public:
-    enum class SelectionPrecision { Hour, Minute, Second };
-    void SetTime(int hour, int minute, int second = 0, bool notify = true);
-    SYSTEMTIME GetTime() const;
-    void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
-    bool SetTimeLimits(int minH, int minM, int minS, int maxH, int maxM, int maxS);
-    bool SetMinTime(int hour, int minute = 0, int second = 0);
-    bool SetMaxTime(int hour, int minute = 59, int second = 59);
-    void ClearTimeLimits(); bool HasTimeLimits() const;
-    SYSTEMTIME GetMinTime() const; SYSTEMTIME GetMaxTime() const;
-    bool IsDraftValid() const;
-    bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
-    std::wstring GetPreviewText() const;
-    std::shared_ptr<Flyout> GetPopup() const;
+    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
+    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
+    ZSignal<int> Navigate;
+    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
+    void SetPath(const std::vector<std::wstring>&);
+    void SetPathText(const std::wstring&);
+    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
+    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
+    void SetPathCodec(PathParser, PathFormatter);
+    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
+    void SetPathValidator(std::function<bool(const std::wstring&)>);
+    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
+    void BeginEdit(); void CommitEdit(); void CancelEdit();
+    bool IsError() const; bool ValidatePath(const std::wstring&) const;
+    std::shared_ptr<TextBox> GetEditor() const;
+    void NavigateTo(int index);
 };
 ```

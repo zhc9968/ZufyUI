@@ -68,7 +68,7 @@ Light / Dark / HighContrast 与默认 `FluentStyleProvider` 均可通过 `StyleP
 
 ### 数据视图与 Flyout 编辑
 
-`ListView` 支持虚拟化、多选、勾选、筛选、排序、任意 `UIElement` 行内容与按钮模式；`TableView`、`DataGrid`、`TreeView` 提供数据操作与列控制。用户编辑统一进入独立 Flyout，可替换编辑内容和外观，校验失败保持打开，写回由调用方负责。右图展示分组后的 TableView 操作卡片及实际打开的 Flyout。
+`ListView`、`TableView`、`TreeView` 支持任意 `UIElement` 内容、按内容自动测量行高/列宽、稳定的固定采样集合，以及带错误文本、占位与显式重试的异步加载；同时保留虚拟化、多选、筛选、排序与按钮模式。用户编辑统一进入独立 Flyout，可替换编辑内容和外观，校验失败保持打开，写回由调用方负责。右图展示分组后的 TableView 操作卡片及实际打开的 Flyout。
 
 <p class="zf-feature-shot">
   <img loading="lazy" src="docs/images/promo-data.zh.png" alt="分组后的 TableView 操作卡片与实际打开的 Flyout 编辑器">
@@ -97,15 +97,15 @@ Light / Dark / HighContrast 与默认 `FluentStyleProvider` 均可通过 `StyleP
 
 ## 体积、内存与实测数据
 
-> 以下为当前 `v2.3.6` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。
+> 以下为当前 `v2.3.7` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。
 
 | 指标 | 当前观测 | 测量口径 |
 | --- | --- | --- |
-| **Demo Release 二进制** | **3,791 KiB**（3,881,984 bytes，约 3.7 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
+| **Demo Release 二进制** | **4,018.5 KiB**（4,114,944 bytes，约 3.9 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
 | **按需链接范围** | Core smoke **36.5 KiB**；All smoke **599 KiB** | 同一 `Release / x64` 工具链的 CMake 链接探针。ZufyUI 是纯头文件库，没有固定的 `ZufyUI.dll` 或 `.lib` 体积；最终 EXE 取决于实际使用的模块与 CRT / 系统导入，包含系统符号与少量程序入口。 |
-| **Demo 平均内存** | **约 120–160 MB** | `ZufyUI.exe` 主进程日常交互观测，测试窗口 **2000×1400**、**DPI 200%**、启用 Acrylic。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证，后续版本仍会继续优化。WebView2 等外部进程内存另计。 |
+| **Demo 平均内存** | **约 151–156 MB Working Set**（本次 20 次采样均值 **155.8 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 177.9 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证，后续版本仍会继续优化。 |
 
-同一工具链上已记录的编译基准还包括：热测试缓存准备 644 ms、共享 PCH 下单模块编译 10.41 s、干净 Core 探针 9.06 s、聚合 Widgets 探针 12.89 s。上述数字均为版本间回归基线，不是跨硬件普遍保证。
+本版本同工具链编译基准：热测试缓存准备 614 ms、共享 PCH 下单模块编译 6.625 s、干净 Core 探针 11.707 s、聚合 Widgets 探针 17.028 s（节省 31.2%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.md"><strong>工程说明</strong><br><span>目录结构、脚本职责、构建与测试产物</span></a></p>
@@ -218,20 +218,17 @@ python tools/export_ascii.py --force
 
 ## 质量与验证
 
-`v2.3.6` 是文档站与 Demo 展示整理版本，不修改主库 API、控件运行时或默认 Fluent Provider。完整验证基线沿用 `v2.3.5`；按本次发布范围不重复执行会弹窗的本地构建与完整自测，GitHub Release 工作流仍会从 `v2.3.6` 标签重新构建并打包 Demo。
+`v2.3.7` 增加数据视图自动尺寸、任意单元格/节点内容、异步失败与重试，并修复 TableView 滚动时自动列宽漂移。本版本覆盖布局与数据控件运行时，未修改系统互操作、平台 ABI 或线程入口，因此按默认测试矩阵只执行 `Release | x64` 完整构建与自测。
 
 | 验证项 | 结果 |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,053 项 / 0 失败** |
-| `Debug / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,053 项 / 0 失败** |
-| `Release / x86` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,053 项 / 0 失败** |
-| `Debug / x86` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,053 项 / 0 失败** |
-| WebView2 smoke | x64 / x86 Release 均通过：`ready=completed=succeeded=visibleChild=lifecycle=1`，最终来源 `https://www.example.com/` |
-| 模块专项 | CMake Core/Data/All smoke；multi-TU x64 Release/Debug 与 x86 Release；x64 named modules Release/Debug 全部通过 |
-| `native-hwnd-host` | 36 项断言覆盖外部 HWND 重父化、样式、尺寸、区域裁剪、显隐、脱离与销毁 |
-| 文档门禁 | 318 个 HTML 页面、0 个内部链接缺失；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
+| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,304 项 / 0 失败**（`test_async` 7,127、`test_data_editing` 269、`test_style_safety` 8,368） |
+| Demo 页面验收 | `--verify-lazy-pages` 30/30 页通过 |
+| 扩展矩阵 | 本版本不涉及系统/平台/ABI 改动，未触发 Debug/x86；v2.3.5 的对应基线保留为历史记录 |
+| 模块与系统专项 | 本版本未修改模块边界、named-module 接口或 HWND/WebView2 互操作；相关专项沿用 v2.3.5 基线未复测 |
+| 文档门禁 | 324 个 HTML 页面、0 个内部链接缺失；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
 
-库层最近一次完整 x64 Release 编译基准来自 `v2.3.5`：热测试缓存准备 644 ms、共享 PCH 下单模块 10.41 s、干净 Core 探针 9.06 s、聚合 Widgets 探针 12.89 s。`v2.3.6` 未重跑该基准，继续作为版本间回归比较的上一版库层基线。
+本版本 x64 Release 编译基准：热测试缓存准备 614 ms、共享 PCH 下单模块 6.625 s、干净 Core 探针 11.707 s、聚合 Widgets 探针 17.028 s（节省 31.2%）。
 
 以上为当前仓库和本机工具链的自动化结果，不等同于所有 GPU、DPI、Windows 版本、输入法、触摸/笔设备和长期运行场景的穷尽验证。
 
@@ -256,8 +253,9 @@ python tools/export_ascii.py --force
 
 ## 版本与发布
 
-> 当前版本：**2.3.6**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本：**2.3.7**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.7**：ListView / TableView / TreeView 自动行高与列宽、稳定采样、任意单元格/节点内容、异步失败态与显式重试；修复滚动导致自动列宽与行高抖动。
 - **2.3.6**：README / 双语文档门面、真实渲染功能图、体积与内存实测数据、版本敏感发布复测清单及 Gallery 展示整理；无主库运行时 API 变更。
 - **2.3.5**：外部 HWND 重父化、尺寸与生命周期修正；真实 WebView2 Demo、`native-hwnd-host` 回归与 `--webview2-smoke`；GitHub Release 自动发布 Demo 包与 SHA256。
 - **2.3.4**：`TextEdit` 视口虚拟化与 10 万行压力测试。
@@ -432,22 +430,22 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 本文记录会随实现、优化、工具链和文档规模变化的数据。它不是“永远不变的规格”，而是每次版本更新必须重新测量的发布基线。README 中可以引用这些数字，但发布前必须以本版本的实测结果为准，同时更新中英文版本。
 
-## 当前基线：v2.3.6
+## 当前基线：v2.3.7
 
-> `v2.3.6` 未修改主库运行时或公开 API；完整自测与编译基准沿用 `v2.3.5` 的最后一次完整基线，本次按用户授权未重跑。Demo 二进制与文档页数为当前工作树实测。
+> `v2.3.7` 修改了数据视图运行时与公开 API，按默认测试矩阵执行 `Release | x64` 完整构建、Demo/Debugger、10 个模块自测、页面构造验收、内存采样、编译基准与文档站重建。系统互操作、平台 ABI 与线程入口未变，因此不扩展 Debug/x86 矩阵。
 
 | 项目 | 当前记录 | 口径与说明 | 主要位置 |
 | --- | --- | --- | --- |
-| 当前版本号 | **2.3.6** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZUFYUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
-| Demo Release 二进制 | **3,791 KiB**（3,881,984 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
+| 当前版本号 | **2.3.7** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZUFYUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
+| Demo Release 二进制 | **4,018.5 KiB**（4,114,944 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
 | 按需链接探针 | Core smoke **36.5 KiB**；All smoke **599 KiB** | 同一 `Release / x64` 工具链的 CMake 探针，仅用于展示 header-only 按需链接后的体积范围；不同探针的功能集合不同。 | README、本文 |
 | Demo 可选外部依赖 | `WebView2Loader.dll` **159,112 bytes**（约 155.4 KiB） | 仅 Demo / Release 包需要，不计入主库或 3,791 KiB 的 `ZufyUI.exe`。SDK 与许可证见 `THIRD_PARTY_NOTICES.md`。 | Release 包、README、第三方声明 |
-| Demo 平均内存 | **约 120–160 MB** | `ZufyUI.exe` 主进程日常交互观测；窗口 **2000×1400**、**DPI 200%**、启用 Acrylic。DPI 200% 使同逻辑尺寸的光栅像素数达到 100% 时的 4 倍，并提高 Direct2D / DirectComposition 表面与离屏缓存占用。WebView2 等外部进程另计。 | README、本文 |
-| 完整自测规模 | 每套配置 **17,053 项 / 0 失败** | 最近一次完整运行时基线来自 `v2.3.5` 的 10 个测试模块，覆盖 Release/Debug × x64/x86；`v2.3.6` 无运行时改动且未重跑，沿用该基线。 | README“质量与验证”、测试日志 |
-| 专项回归 | `native-hwnd-host` **36 项断言** | 覆盖外部 HWND 重父化、样式、尺寸、区域裁剪、显隐、脱离与销毁。 | README、测试结果 |
-| 编译性能 | 热缓存准备 **644 ms**；PCH 单模块 **10.41 s**；Core 探针 **9.06 s**；Widgets 聚合探针 **12.89 s** | `v2.3.5` 在当前机器与 MSVC 工具链上的最后一次完整单次测量；`v2.3.6` 未重跑，沿用为上一版库层回归基线。 | README、`build/cmake/benchmarks/latest.json` |
-| 文档站规模 | **318 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 生成后由 `tools/check_repo.ps1` 扫描；新增文档或导航页面后数字会变化。 | README、发布报告 |
-| 功能截图与 Demo 描述 | Theme / Data / HWND / Charts 四张功能图 | 截图必须取自当前 Demo；控件布局、示例按钮、主题渲染或界面语言变化后应重拍。HWND 图保留用户提供的原始 PNG 裁切，不合成网页画面。 | `docs/images/promo-*`、中英文 README |
+| Demo 平均内存 | **151.4–156.0 MB Working Set，均值 155.8 MB；Private Bytes 均值 177.9 MB** | Windows 11、`Release / x64` 主进程，默认 1000×700 逻辑窗口在 DPI 200% 下为 **2000×1400** 像素，启用 Acrylic，WebView2 未打开；启动 8 s 后每 0.75 s 采样一次，共 20 次。外部进程另计；单机单次样本不是最低内存保证。 | README、本文 |
+| 完整自测规模 | **17,304 项 / 0 失败** | `v2.3.7` 的 10 个测试模块，在 Windows 11 上执行 `Release / x64`；`test_async` 7,127、`test_controls` 543、`test_core_layout` 266、`test_data_editing` 269、`test_flyout` 114、`test_input_controls` 279、`test_professional` 251、`test_signals` 55、`test_style_safety` 8,368、`test_uia_threading` 32。扩展矩阵因未改系统/平台/ABI 行为而未触发。 | README“质量与验证”、`build/tests/results/x64/Release/20261228-075104-35108/summary.txt` |
+| 专项回归 | `--verify-lazy-pages` 30/30 页；`test_data_editing` 269 项、`test_async` 7,127 项 | 数据视图任意内容、自动尺寸、稳定采样、结构变更重映射、非法异步响应校验、异步失败重试与页面懒惰构造；`native-hwnd-host` 36 项仍包含在 `test_controls` 中但本版本未单独扩矩阵。 | README、测试结果 |
+| 编译性能 | 热缓存准备 **614 ms**；PCH 单模块 **6.625 s**；Core 探针 **11.707 s**；Widgets 聚合探针 **17.028 s**（节省 31.2%） | `v2.3.7` 最终代码在当前机器与 MSVC `Release / x64` 工具链上的单次实测。 | README、`build/cmake/benchmarks/latest.json` |
+| 文档站规模 | **324 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 生成后由 `tools/check_repo.ps1` 扫描；新增三个 API 章节后为 324 个 HTML 文件。 | README、发布报告 |
+| 功能截图与 Demo 描述 | Theme / Data / HWND / Charts 四张功能图 | 本版本数据页新增自动尺寸与失败态验收卡，四张功能图沿用 v2.3.6 实拍，未宣称新卡已入图；下一次视觉发布应重拍 Data 图。HWND 图保留用户提供的原始 PNG 裁切，不合成网页画面。 | `docs/images/promo-*`、中英文 README |
 | 平台、依赖与边界 | Windows 10 / 11、C++20 MSVC；WebView2 仅 Demo | 新增平台回退、改变依赖、取消或增加重要限制时必须同步修改。 | README、API、已知限制 |
 
 ## 每次版本更新必须复测的项目
@@ -496,7 +494,17 @@ Screenshots and README claims refreshed: yes/no + note
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.6**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.7**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-28 — 数据视图自动尺寸、任意内容与异步失败态（v2.3.7）
+- **ListView / TableView / TreeView 自动尺寸**：ListView 支持按源行高度覆盖、按可用宽度自动测量行高、上下界与垂直留白；TableView / TreeView 支持自动列宽、自动行高、限制、padding 与显式重算。手动列宽或行/节点高度覆盖优先于自动测量，清除覆盖后恢复自动策略。
+- **稳定采样，不再随滚动漂移**：TableView / TreeView 的自动列宽改为固定采样当前视图顺序的前 N 行（默认 128，`0` 为全量），滚动不会改变采样集；宽度变化不再清空已测量的离屏行高度。修复 Demo 最后一个表格滚动时首列在 198 / 218 px 间跳动、行高回落导致可视区抖动的问题。
+- **任意单元格与节点内容**：TableView 新增 `SetCellContent` / `ClearCellContent` / `SetCellContentProvider` 等 API，TreeView 新增 `SetNodeContent` / `ClearNodeContent` / `SetNodeContentProvider` 等 API，与 ListView 的任意内容模型一致；可见区域内按需绑定、交互控件消费点击、排序与重置同步生命周期，离屏 provider 缓存会裁剪并解除父级。
+- **异步加载失败与重试**：三个视图的异步 provider 失败时不再只静默留空，而是保存错误信息、显示可定制的加载/失败占位、发出 `AsyncLoadFailed(std::exception_ptr)`，并提供 `IsAsyncLoading` / `HasAsyncLoadFailed` / `GetAsyncLoadError` / `RetryAsyncLoad`；TreeView 的按需子节点另有 `IsNodeLoading` / `IsNodeLoadFailed` / `RetryAsyncNodeLoad(node)`。重试只能由调用方显式发起，不会无限自动重试。
+- **范围调度与缓存**：异步抓取改为缺失范围规划与顺序调度，滚动/筛选变化只请求当前需要的范围；自定义内容与异步缓存随源行移动、插入、删除、排序与重置同步失效，避免陈旧行或悬空父级。
+- **Demo 与文档**：Demo 数据页整理为同一套可视化验收，可操作自动行高/列宽、稳定采样、表格/树形任意内容与异步失败重试；中英文 API 参考新增三个 v2.3.7 章节，标记推荐、警告与版本。
+- **独立审核加固**：DSH 只读审查后补上自动行高滚动锚点与定位重算、结构增删/物理排序时 TableView 内容与异步缓存重映射、TreeView 减列清理陈旧节点内容、ListView 虚拟删行内容迁移与既有父级拒绝、设备资源递归释放；异步 batch 现在严格校验 `first`、行数、列数与每行列数，非法响应进入失败态而非错行或请求风暴。稀疏源键规划也修复了步长等于合并阈值时退化成巨大区间的问题。
+- **验证**：默认 `Release | x64` 完整重建 Demo 与 ZufyUIDebugger，10 个测试模块 **17,304 项 / 0 失败**（Release x64 单配置，系统互操作未变不扩矩阵）；`--verify-lazy-pages` 30/30 页通过。Demo `ZufyUI.exe` **4,018.5 KiB（4,114,944 bytes）**；默认 1000×700 逻辑窗口（DPI 200%，即 2000×1400 像素）Acrylic 下 20 次采样 Working Set 151.4–156.0 MB、均值 155.8 MB，Private Bytes 均值 177.9 MB。编译基准：热缓存准备 614 ms、PCH 单模块 6.625 s、干净 Core 11.707 s、聚合 Widgets 17.028 s（节省 31.2%）。文档站重建为 **324 个 HTML 页面**。
 
 ### 2026-12-26 — README 门面、文档站与 Gallery 展示整理（v2.3.6）
 - **README 与双语文档门面**：重写中英文 README 的定位、核心能力、快速开始、质量验证与已知边界；首屏采用 Fluent 蓝白 HTML 结构与三张黑白 SVG 图标，中段四张功能图分别展示 StyleProvider 多主题真实渲染、带 Flyout 的 TableView、真实 WebView2 打开 Bilibili / YouTube / Google，以及启用 Bézier 平滑、面积填充、标记与阴影的 LineChart。README 图片移除手工跳转链接，交由文档站统一图片预览处理。
@@ -830,7 +838,7 @@ Screenshots and README claims refreshed: yes/no + note
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.6`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.7`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1283,7 +1291,7 @@ Screenshots and README claims refreshed: yes/no + note
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.6**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.3.7**。
 
 ---
 
@@ -3361,7 +3369,7 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 - `SortItems()` 会重排 `items_` 并**清空多选/勾选**；`SortView` 只改**可见序**。
 - 池化下改行文本走 `SetTextFast`，且容器宽度变化必须重测（`v1.18.0` 修：新增 `poolW_`，宽度变也重测，修省略号错位）。
 - `SetFilter` / `SetViewComparator` 把 `std::function` **存在控件里**；按引用捕获外部变量会有悬空风险。虚拟模式下比较器每次都会调 `GetItemText`，大表请先快照文本，避免重复哈希查找。
-- `SetItemHeight` 会把高度夹到 ≥1；但 `TableView::SetRowHeight` / `TreeView::SetRowHeight` **没有夹取**，传 0 会让行高计算/命中测试失效——行高必须 > 0。
+- `SetItemHeight`、`SetRowHeight`、`SetItemHeightAt`、`SetRowHeightAt`、`SetNodeRowHeight` 都会把高度夹到 ≥1；需要按内容自动计算时使用各自 `Auto*` API，不要用 0 代替自动模式。
 - `ListView` 的按钮模式把普通/悬停/选中背景都画成内缩圆角矩形；Y 轴指示器按行中心缓动。
 ###block_red_end
 
@@ -3402,6 +3410,51 @@ int GetHoveredIndex() const;
 ###block_orange_end
 
 - **`版本`**：`v2.3.0` 新增任意内容、懒加载 provider、按钮模式统一内容区与交互路由。
+
+---
+
+# ListView 自动行高与异步失败（v2.3.7）
+
+ListView 支持固定行高、按源行手动覆盖、按当前宽度自动测量三种模式。自动模式优先服从手动行高覆盖；新行滚入视口时补测，并用首个可见行做滚动锚点补偿。自动列宽与行高缓存不会因滚动位置改变采样集合。
+
+```cpp
+inline static float DefaultAutoItemHeightMin = 8.0f;
+inline static float DefaultAutoItemHeightMax = 4096.0f;
+void SetItemHeightAt(int sourceRow, float height);
+bool ClearItemHeightAt(int sourceRow);
+float GetItemHeightAt(int sourceRow) const;
+void SetAutoItemHeight(bool enable);
+bool IsAutoItemHeight() const;
+void SetAutoItemHeightLimits(float minimum, float maximum);
+float GetAutoItemHeightMin() const;
+float GetAutoItemHeightMax() const;
+void SetAutoItemHeightPadding(float verticalPadding);
+float GetAutoItemHeightPadding() const;
+void RecalculateItemHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**推荐**
+
+- 富内容行或需要随可用宽度换行的行启用 `SetAutoItemHeight(true)`，再用 `SetAutoItemHeightLimits` 和 `SetAutoItemHeightPadding` 限定上下界与上下留白。
+- 异步 provider 抛异常时，用 `SetAsyncPlaceholder` 给出明确的加载/失败文案，并订阅 `AsyncLoadFailed` 或读取 `GetAsyncLoadError()`；由用户点击后退避调用 `RetryAsyncLoad()`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 旧的成功缓存行在失败后仍可继续显示；失败状态不会自动无限重试，`RetryAsyncLoad()` 只在失败态返回 `true` 并重新调度缺失范围。
+- 手动 `SetItemHeightAt` / `SetAutoItemHeight(false)` 会改变后续行高策略；富内容内容尺寸变化后应调用 `NotifyChanged` 或 `RecalculateItemHeights`，不要依赖滚动触发隐式全量重测。
+- 异步 label/row batch 的 `first` 与行数必须严格等于请求范围；响应契约不匹配会进入失败态并发出 `AsyncLoadFailed`，错误响应不会写入缓存，也不会自动重试。
+###block_orange_end
+
+- **`版本`**：`v2.3.7` 新增按源行高度覆盖、自动行高与限制、异步加载/失败占位和重试查询。
 
 ---
 
@@ -3450,8 +3503,71 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 **易错**
 
 - 默认 `Cell` 选择；行/单元格元数据随插入/删除/排序**重映射**；隐藏列不参与命中。
-- `SetRowHeight` 不会夹取，行高必须 > 0；传 0 会破坏行高计算/命中测试。按行覆盖的 `SetRowHeightAt` 会夹到 ≥8。
+- `SetRowHeight` 与 `SetRowHeightAt` 都夹到 ≥1；自动行高需显式 `SetAutoRowHeight(true)`，不要靠传 0。
+- 自动列宽默认只采样当前视图顺序的前 128 行；滚动不会改变采样集合。需要完整扫描时设 `SetAutoColumnWidthSampleRows(0)`。
 ###block_red_end
+
+---
+
+# TableView 任意内容、自动尺寸与异步失败（v2.3.7）
+
+任意 `UIElement` 可作为单元格内容；自动列宽、自动行高、异步加载失败状态与重试均提供显式 API，provider 内容按需绑定到可见区域并在失效时释放父级。
+
+```cpp
+using CellContentProvider = std::function<std::shared_ptr<UIElement>(int row, int col)>;
+bool SetCellContent(int row, int col, std::shared_ptr<UIElement> content);
+bool ClearCellContent(int row, int col);
+std::shared_ptr<UIElement> GetCellContent(int row, int col) const;
+bool SetCellContentProvider(int rows, int cols, CellContentProvider provider);
+void SetCellContentPadding(const Thickness& padding);
+const Thickness& GetCellContentPadding() const;
+size_t GetCachedCellContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+bool AsyncCellsFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+bool RetryCells();
+```
+
+###block_green_start
+**推荐**
+
+- 单元格里放按钮、开关、输入框等交互控件时，控件的点击由自身消费；空白区域仍按表格行/单元格规则命中。大表优先 `SetCellContentProvider`，不要一次性创建所有单元格。
+- 自动列宽使用固定采样集合，默认 128 行；如果数据列可能超过采样范围，启动时调用 `SetAutoColumnWidthSampleRows(n)` 或设 `0` 全量扫描，之后滚动不会改变列宽。
+- 异步单元格加载失败后显示失败占位并保持最后一次成功缓存，调用者订阅 `AsyncLoadFailed`，读取 `GetAsyncLoadError()`，再显式 `RetryAsyncLoad()` / `RetryCells()`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 同一个 `UIElement` 不能绑定多个单元格；替换内容会解除旧内容父级但不会销毁调用方仍持有的 `shared_ptr`。
+- `SetColumnWidth` 为单列设置手动覆盖；`ClearColumnWidth` 才把该列交还给自动列宽。手动行高覆盖优先于自动行高。
+- TableView 没有 `NotifyChanged` / `NotifyReset`；provider 数据变化后调用 `RefreshCells()`，需要刷新自动尺寸时显式 `RecalculateColumnWidths()` / `RecalculateRowHeights()`。View 内滚动或重复选中不会重新调用 provider。
+- 异步单元格 batch 的 `first`、总列数 `cols`、行数与每行宽度必须严格匹配请求；不匹配会进入失败态并发出 `AsyncLoadFailed`，不会写到别的行/列，也不会自动无限重试。
+###block_orange_end
+
+- **`版本`**：`v2.3.7` 新增任意单元格内容、自动列宽/行高、固定采样集合、异步失败状态与重试。
 
 ---
 
@@ -3539,6 +3655,70 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`版本`**：`BeginUpdate`/`SetNodeText`/tooltip + 并发 `v1.15.0`；首列省略号修 `v1.16.0`；`Get/SetScrollOffsetY` + `ScrollToNode` + 节点 `bgColor` `v1.17.0`；`SetStretchLastColumn` 末列补宽 `v1.27.2`。
 - **v1.27.2 列宽补充**：`SetStretchLastColumn(true)`（默认）在内容总宽小于视口时把剩余宽度补给最后一列，避免单列树中文标签被 40px 最小列宽截成 `...`；`SetStretchLastColumn(false)` 恢复固定列宽行为。
+
+---
+
+# TreeView 任意内容、自动尺寸与异步失败（v2.3.7）
+
+TreeView 可以把任意 `UIElement` 放入节点列，自动测量列宽与节点行高，并对节点标签和按需子节点加载分别提供失败状态、错误文本与重试入口。
+
+```cpp
+using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
+bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
+bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
+std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
+void SetNodeContentProvider(NodeContentProvider provider);
+void SetNodeContentPadding(const Thickness& padding);
+const Thickness& GetNodeContentPadding() const;
+size_t GetCachedNodeContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
+bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
+bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
+bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**推荐**
+
+- 树节点承载开关、按钮或复合布局时，为 provider 返回的节点内容保持稳定节点身份；虚拟化区域离开视口后 provider 缓存会被裁剪，滚回时按需重建。
+- 自动行高适用于中英文换行和自定义内容；自动列宽默认只采样当前视图顺序前 128 行，设 `SetAutoColumnWidthSampleRows(0)` 可改为全量扫描，滚动不会触发隐式重采样。
+- 按需子节点加载用 `IsNodeLoading` / `IsNodeLoadFailed` 显示当前节点状态并调用 `RetryAsyncNodeLoad(node)`；节点标签异步加载则用 `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- `SetNodeContent` 的同一元素只能属于一个节点列；替换、清除、折叠虚拟缓存和重置会解除旧父级，但不会替调用方销毁其仍持有的 `shared_ptr`。
+- 手动 `SetColumnWidth` / `SetNodeRowHeight` 会覆盖对应列或节点的自动测量；`ClearColumnWidth` / `ClearNodeRowHeight` 恢复自动策略。已绑定的可见内容尺寸变化会在下一次布局中基于已缓存控件重新测量；其他数据/内容变化后仍需显式重算，不要依赖滚动。
+- `RetryAsyncLoad()` 只重试节点标签批量加载；单个子节点失败必须调用 `RetryAsyncNodeLoad(node)`。失败不会自动无限重试。
+- 节点标签 batch 的 `first`、`cols`、行数与每行宽度必须严格匹配请求，否则进入失败态并发出 `AsyncLoadFailed`，不会把错误数据绑定到其他节点。
+###block_orange_end
+
+- **`版本`**：`v2.3.7` 新增 TreeView 任意节点内容、自动列宽/行高、固定采样集合、节点异步加载失败态与重试。
 
 ---
 
@@ -5035,7 +5215,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.6`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.3.7`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。

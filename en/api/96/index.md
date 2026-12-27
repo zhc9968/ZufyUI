@@ -1,21 +1,31 @@
 ###block_green_start
 **Recommended**
 
-- Call the real Windows Shell file/colour dialogs and leave owner, filters, folder and multi-select policy to the caller.
+- PieChart has zero default stretch weight; give it an explicit size or layout weight, then add slices.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Cancellation returns an empty optional, not an error; distinguish cancel, no selection and validation failure.
+- Paint radius, hit radius and wheel zoom must share the same zoom value.
 ###block_orange_end
 
 ```cpp
-struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
-struct FileDialogOptions {
-    std::wstring title, initialDir, defaultFileName, defaultExtension;
-    std::vector<FileFilter> filters; int filterIndex = 1;
-    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
-};
+enum class LabelMode { None, Percent, Value, LabelAndPercent };
+ZSignal<int> SliceClicked;
+void AddSlice(const std::wstring& label, double value, Color = auto);
+void Clear();   int SliceCount() const;
+void SetDonut(float ratio);   // 0=pie, 0.5=donut
+void SetStartAngle(float deg);   void SetClockwise(bool);   void SetSliceGap(float deg);
+void SetLabelMode(LabelMode);   void SetShowLegend(bool);   void SetPalette(...);
+void SetZoom(float);   float GetZoom() const;   // v1.18.0: wheel zoom 0.4..4
+bool OnMouseWheel(float,float) override;         // draw radius and hit-test share zoom_
+void SetAnimationEnabled(bool);
 ```
-- Based on `IFileDialog`/`ChooseColor`; `forceFilesystem=true` forces a filesystem path.
+
+###block_red_start
+**Pitfall**
+
+- `PieChart` default stretch weight is 0 — needs an explicit size or layout weight.
+- labels use leader lines — on the right half, text is left-aligned just after the leader end; on the left half, right-aligned just before it.
+###block_red_end

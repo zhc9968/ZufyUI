@@ -1,15 +1,12 @@
-```cpp
-const detail::FrameStats& DebugStats() const;
-std::wstring detail::DumpFrameStats(Window*);
+| Wrong | Correct | Why |
+|---|---|---|
+| `ZufyUI::Dsl` | `ZufyUI::dsl` | the namespace is lowercase `dsl` |
+| `Col(...)` / `Row(...)` | `ZCol(...)` / `ZRow(...)` | short factories use the `Z` prefix |
+| `Ref<TextBox>()` | `ZTxt()` | a default Ref is an empty handle, not a factory |
+| `SetPlaceholderText(...)` | `SetPlaceholder(...)` / `.placeholder(...)` | the actual API name differs |
+| `ToggleSwitch(L"switch")` | `ZToggle(true)` plus a separate `ZLbl` | `ZToggle` takes only a bool, no label |
+| `Button::OnClicked` / `.On(...)` | `.on<&Button::Clicked>(...)` or `Connect` | ZufyUI uses signals/slots |
+| `auto app = ZApp().title(...)` | chain into `.run()`, or `WindowApp app = ZApp()` | chaining returns an lvalue reference and copying is deleted |
+| `ZApp().root(Col(...))` | `ZApp().root(ZCol(...))` | root needs `Ref<Layout>`; the factory is `ZCol` |
 
-struct detail::FrameStats {
-    unsigned long long frame;
-    double deltaTimeMs, frameIntervalMs, advanceMs;
-    double renderMs, cacheMs, composeMs, presentMs, frameMs;
-    int elementCount, visibleCount, pendingRepaint, activeAnims;
-};
-```
-- `deltaTimeMs` is the clamped animation step; `frameIntervalMs` is the unclamped wall-clock interval between `AdvanceFrame` calls.
-- `advanceMs` covers layout/animation/collection, `cacheMs` the cache pre-pass, `composeMs` the swap-chain target `BeginDraw → EndDraw`, `presentMs` includes blocking waits, and `frameMs` is the full `RenderFrame` wall time.
-- Compatibility field `renderMs = cacheMs + composeMs` and no longer includes Present wait. All counts are current-frame snapshots; `visibleCount` is never accumulated across frames.
-- `DumpFrameStats()` prints `interval / dt / advance / render / cache / compose / present / frameWall` plus element counts.
+> Using both `using namespace ZufyUI;` and `using namespace ZufyUI::dsl;` is allowed: every short factory has the `Z` prefix, so it does not collide with class names.

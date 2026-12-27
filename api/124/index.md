@@ -1,21 +1,38 @@
-直接链到 `.run()`：
-
 ```cpp
-return ZApp()
-    .title(L"ZufyUI DSL 示例")
-    .size(760, 520)
-    .root(ZCol(ZLbl(L"你好")))
-    .run();
+#include "ZufyUI.h"
+#include "ZufyUIWidgets.h"
+#include "ZufyUIDsl.h"
+
+using namespace ZufyUI;
+using namespace ZufyUI::dsl;
+
+int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
+    auto nameBox = ZTxt().placeholder(L"在这里输入...");
+    auto greeting = ZLbl(L"你好，等待输入...");
+    auto greetBtn = ZBtn(L"打招呼");
+
+    auto root = ZCol(
+        ZRow(ZLbl(L"你的名字："), nameBox).spacing(12),
+        greeting.vWeight(1),
+        ZRow(greetBtn).spacing(12)
+    ).spacing(10).margin(Thickness(20));
+
+    greetBtn.on<&Button::Clicked>([nameBox, greeting] {
+        auto name = nameBox->GetText();
+        greeting->SetText(name.empty() ? L"你好，陌生人。" : L"你好，" + name + L"！");
+    });
+
+    return ZApp().title(L"ZufyUI DSL 示例").size(760, 520).root(root).run();
+}
 ```
 
-需要保存 builder 时，先构造再分步调用：
+- `ZTxt()` / `ZLbl()` / `ZBtn()` 返回**已经创建好的控件句柄**；`nameBox` 不是空壳。
+- 不需要先写 `Ref<TextBox>()` 再“等它变成控件”。
+- `ZApp().run()` 内部已经 `Create → 应用配置 → Show → Run`，不要额外 `win->Show()`。
+- 如果项目启用了预编译头，文件第一行需要 `#include "pch.h"`；这是工程配置，不属于 ZufyUI API。
 
-```cpp
-WindowApp app = ZApp();
-app.title(L"ZufyUI DSL 示例");
-app.size(760, 520);
-app.root(ZCol(ZLbl(L"你好")));
-return app.run();
-```
+###block_green_start
+**推荐写法**
 
-不要写 `auto app = ZApp().title(...)`：链式方法返回 `WindowApp&`，而 `WindowApp` 拷贝构造被删除，所以这条会编译失败。`WindowApp` 可移动但不可拷贝；直接链到 `.run()`，或先 `WindowApp app = ZApp();` 是正确写法。
+能内联就内联：`ZRow(ZLbl(L"名字"), ZTxt().placeholder(L"..."))`。只有后面还要读取/修改某个控件时，才用 `auto nameBox = ZTxt()` 保存句柄；不要用空 `Ref<T>()` 占位。
+###block_green_end
