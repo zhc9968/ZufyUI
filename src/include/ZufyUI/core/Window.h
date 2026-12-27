@@ -1502,6 +1502,41 @@ namespace ZufyUI {
             return styleCache_.size();
         }
 
+        // Window-level policy for per-element offscreen bitmap caches. This is
+        // a soft budget: caches needed by the current visible frame are never
+        // evicted. Only offscreen entries are trimmed, so Card's default cache
+        // choice and all shadow rendering quality remain unchanged.
+        struct RenderCachePolicy {
+            bool enabled = true;
+            uint64_t byteBudget = 64ull * 1024ull * 1024ull;
+            uint32_t offscreenGraceMs = 1200;
+        };
+        struct RenderCacheStats {
+            uint64_t bytes = 0;
+            uint64_t visibleBytes = 0;
+            uint64_t offscreenBytes = 0;
+            uint64_t peakBytes = 0;
+            uint64_t evictedBytes = 0;
+            size_t entries = 0;
+            size_t visibleEntries = 0;
+            size_t offscreenEntries = 0;
+            size_t evictions = 0;
+            size_t bypasses = 0;
+        };
+        void SetRenderCachePolicy(const RenderCachePolicy& policy) {
+            renderCachePolicy_ = policy;
+            TrimRenderCacheInternal(false, GetTickCount64());
+        }
+        RenderCachePolicy GetRenderCachePolicy() const { return renderCachePolicy_; }
+        RenderCacheStats GetRenderCacheStats() const {
+            return CollectRenderCacheStats(renderFrameSerial_);
+        }
+        // Force-evict every cache entry that is not used by the current visible
+        // frame. Returns the number of backing-store bytes released.
+        uint64_t TrimRenderCache() {
+            return TrimRenderCacheInternal(true, GetTickCount64());
+        }
+
         StyleSnapshot ResolveStyle(
             const UIElement* element, std::wstring_view part,
             StyleState state, const StyleSnapshot& fluentDefaults,
@@ -2316,13 +2351,21 @@ namespace ZufyUI {
             for (auto* c : elem->GetChildren()) CollectNonParticipating(c, phase, out);
         }
 
+        bool IsRenderVisible() const {
+            if (!hwnd_ || !IsWindow(hwnd_) || !IsWindowVisible(hwnd_) || IsIconic(hwnd_)) return false;
+            DWORD cloaked = 0;
+            if (SUCCEEDED(DwmGetWindowAttribute(hwnd_, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != 0)
+                return false;
+            return true;
+        }
+
         // 由 UIElement 直接路由，多窗口互不干扰
         void MarkRepaint(UIElement* elem) {
             if (!elem) return;
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与帧绘制/显式 LockRender 临界区串行
             deferredRepaints_.erase(elem);
             pendingRepaint_.insert(elem);
-            if (displayClock_.Running() && hwnd_ && IsWindowVisible(hwnd_) && !IsIconic(hwnd_))
+            if (displayClock_.Running() && IsRenderVisible())
                 displayClock_.Request();
         }
         // UIElement 析构时反向注销：pendingRepaint_ 里的裸指针不得指向已销毁元素（防将来有人解引用）
@@ -3328,6 +3371,8 @@ namespace ZufyUI {
 
                 // 将缓存位图（ID2D1Bitmap1）绘制到主 RT
                 if (elem->cacheBitmap_) {
+                    elem->cacheLastVisibleFrame_ = renderFrameSerial_;
+                    elem->cacheLastVisibleTick_ = cacheFrameTick_;
                     Rect r = elem->GetArrangedRect();
                     float scaleX = (float)dpi_ / 96.0f;   // DPI 一帧内恒定
                     float scaleY = (float)dpi_ / 96.0f;
@@ -3713,6 +3758,101 @@ namespace ZufyUI {
             deferredRepaints_.clear();
         }
 
+        RenderCacheStats CollectRenderCacheStats(uint64_t frameSerial) const {
+            RenderCacheStats stats;
+            const auto visit = [&](UIElement* elem, const auto& self) -> void {
+                if (!elem) return;
+                if (elem->cacheBitmap_) {
+                    const D2D1_SIZE_U px = elem->cacheBitmap_->GetPixelSize();
+                    const uint64_t bytes = (uint64_t)px.width * (uint64_t)px.height * 4ull;
+                    stats.bytes += bytes;
+                    ++stats.entries;
+                    if (elem->cacheLastVisibleFrame_ == frameSerial) {
+                        stats.visibleBytes += bytes;
+                        ++stats.visibleEntries;
+                    } else {
+                        stats.offscreenBytes += bytes;
+                        ++stats.offscreenEntries;
+                    }
+                }
+                for (UIElement* child : elem->GetChildren()) self(child, self);
+            };
+            visit(rootElement_.get(), visit);
+            visit(customTitleBar_.get(), visit);
+            visit(menuBar_.get(), visit);
+            visit(statusBar_.get(), visit);
+            stats.peakBytes = renderCacheStats_.peakBytes;
+            stats.evictedBytes = renderCacheStats_.evictedBytes;
+            stats.evictions = renderCacheStats_.evictions;
+            stats.bypasses = renderCacheStats_.bypasses;
+            if (stats.bytes > stats.peakBytes) stats.peakBytes = stats.bytes;
+            return stats;
+        }
+
+        uint64_t TrimRenderCacheInternal(bool force, unsigned long long nowTick) {
+            struct Entry { UIElement* element; uint64_t bytes; unsigned long long lastTick; };
+            std::vector<Entry> offscreen;
+            const auto collect = [&](UIElement* elem, const auto& self) -> void {
+                if (!elem) return;
+                if (elem->cacheBitmap_) {
+                    const D2D1_SIZE_U px = elem->cacheBitmap_->GetPixelSize();
+                    const uint64_t bytes = (uint64_t)px.width * (uint64_t)px.height * 4ull;
+                    if (elem->cacheLastVisibleFrame_ != renderFrameSerial_)
+                        offscreen.push_back({ elem, bytes, elem->cacheLastVisibleTick_ });
+                }
+                for (UIElement* child : elem->GetChildren()) self(child, self);
+            };
+            collect(rootElement_.get(), collect);
+            collect(customTitleBar_.get(), collect);
+            collect(menuBar_.get(), collect);
+            collect(statusBar_.get(), collect);
+            auto evict = [&](const Entry& entry) -> uint64_t {
+                if (!entry.element || !entry.element->cacheBitmap_) return 0;
+                const D2D1_SIZE_U px = entry.element->cacheBitmap_->GetPixelSize();
+                const uint64_t bytes = (uint64_t)px.width * (uint64_t)px.height * 4ull;
+                entry.element->cacheBitmap_.Reset();
+                entry.element->cacheValid_ = false;
+                entry.element->cacheLastVisibleFrame_ = 0;
+                entry.element->cacheLastVisibleTick_ = 0;
+                return bytes;
+            };
+            uint64_t released = 0;
+            if (force) {
+                for (const Entry& entry : offscreen) released += evict(entry);
+            } else if (renderCachePolicy_.enabled) {
+                // Expire entries that have been offscreen past the grace first.
+                for (const Entry& entry : offscreen) {
+                    const bool stale = renderCachePolicy_.byteBudget == 0 ||
+                        (nowTick >= entry.lastTick &&
+                         nowTick - entry.lastTick >= renderCachePolicy_.offscreenGraceMs);
+                    if (stale) released += evict(entry);
+                }
+                RenderCacheStats current = CollectRenderCacheStats(renderFrameSerial_);
+                if (current.bytes > renderCachePolicy_.byteBudget) {
+                    uint64_t excess = current.bytes - renderCachePolicy_.byteBudget;
+                    std::vector<Entry> lru;
+                    lru.reserve(offscreen.size());
+                    for (const Entry& entry : offscreen)
+                        if (entry.element && entry.element->cacheBitmap_) lru.push_back(entry);
+                    std::sort(lru.begin(), lru.end(), [](const Entry& a, const Entry& b) {
+                        return a.lastTick < b.lastTick;
+                    });
+                    for (const Entry& entry : lru) {
+                        if (excess == 0) break;
+                        const uint64_t bytes = evict(entry);
+                        released += bytes;
+                        excess = bytes >= excess ? 0 : excess - bytes;
+                    }
+                }
+            }
+            RenderCacheStats stats = CollectRenderCacheStats(renderFrameSerial_);
+            stats.evictedBytes += released;
+            if (released) ++stats.evictions;
+            if (stats.bytes > stats.peakBytes) stats.peakBytes = stats.bytes;
+            renderCacheStats_ = stats;
+            return released;
+        }
+
         void CollectVisibleCachedElements(UIElement* elem, std::unordered_set<UIElement*>& set) {
             if (!elem || !elem->IsVisible()) return;
             if (elem->UseCache()) {
@@ -3731,6 +3871,8 @@ namespace ZufyUI {
             // 源窗口保持上一帧，松开后下一帧统一补绘即可。
             const bool _dbg = detail::DebugEnabled();
             const double _t0 = _dbg ? detail::NowMs() : 0.0;
+            ++renderFrameSerial_;
+            cacheFrameTick_ = GetTickCount64();
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
@@ -3783,6 +3925,10 @@ namespace ZufyUI {
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
             }
+            // Keep only a bounded set of reusable offscreen entry bitmaps.
+            // Visible entries were stamped by ComposeImpl above and are never
+            // evicted by this pass.
+            TrimRenderCacheInternal(false, cacheFrameTick_);
             // 正式合成不会访问离屏/不可见元素。把本帧未消费的脏标记转入延迟队列：
             //   - 不算作当前帧活动工作，不会让静态窗口永久续帧；
             //   - 不丢失 pending，元素滚回/重新可见时 DrawDirtyCaches 会在同一帧先重建缓存再 blit。
@@ -4087,7 +4233,7 @@ namespace ZufyUI {
 
             if (displayClock_.Running()) {
                 displayClock_.SetLimit(GetFrameRateLimit());
-                if (IsWindowVisible(hwnd_) && !IsIconic(hwnd_) && HasRenderWork()) displayClock_.Request();
+                if (IsRenderVisible() && HasRenderWork()) displayClock_.Request();
                 else displayClock_.Cancel();
             }
         }
@@ -4895,7 +5041,7 @@ namespace ZufyUI {
         void UpdateTimerState() {
             bool shouldRun = false;
             if (hwnd_ && IsWindow(hwnd_)) {
-                shouldRun = IsWindowVisible(hwnd_) && !IsIconic(hwnd_);
+                shouldRun = IsRenderVisible();
             }
             if (shouldRun) displayClock_.UpdateMonitor(false);
             const int limit = GetFrameRateLimit();
@@ -5161,6 +5307,10 @@ namespace ZufyUI {
         // 手动背景（BackdropMode::Manual）：缓存桌面壁纸的独立合成器图层，位于内容层下方
         ComPtr<ISpriteVisual> wallpaperVisual_;
         ComPtr<ICompositionBrush> wallpaperBrush_;   // 进程级共享 Mica 表面的窗口引用
+        RenderCachePolicy renderCachePolicy_{};
+        RenderCacheStats renderCacheStats_{};
+        uint64_t renderFrameSerial_ = 0;
+        unsigned long long cacheFrameTick_ = 0;
         int wallpaperVirtX_ = 0, wallpaperVirtY_ = 0, wallpaperVirtW_ = 0, wallpaperVirtH_ = 0;
         // 亚克力噪点：动态生成的小位图，用 wrap 平铺铺满（受 AcrylicNoiseOpacity 控制）
         ComPtr<ID2D1Bitmap> noiseBitmap_;

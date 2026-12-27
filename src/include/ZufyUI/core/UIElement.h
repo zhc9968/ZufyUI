@@ -167,6 +167,11 @@ namespace ZufyUI {
         ComPtr<ID2D1Bitmap1> cacheBitmap_;   // 元素缓存：device-scoped（可被另一 DC 读，跨线程渲染前提）
         // 缓存尺寸记录
         Size cacheSize_;
+        // Window-managed recency for the per-element bitmap cache. These
+        // fields live on the element so eviction never keeps raw pointers in
+        // a separate registry that could outlive a destroyed element.
+        uint64_t cacheLastVisibleFrame_ = 0;
+        unsigned long long cacheLastVisibleTick_ = 0;
 
         // ---------- 事件 ----------
         void SetHitTestVisible(bool visible) {

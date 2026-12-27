@@ -814,6 +814,54 @@ static void test_offscreen_cache_culling() {
         w.RenderNowSync();
         CHECK(!child->DebugCacheValid());         // no bleed reaches the clip anymore
     }
+    {
+        // Window-level budget/LRU: evict offscreen entry bitmaps, never evict
+        // the visible working set, and report live byte accounting.
+        Window w;
+        CHECK(w.Create(480, 300, L"offscreen-cache-budget"));
+        Window::RenderCachePolicy policy;
+        policy.enabled = true;
+        policy.byteBudget = 300ull * 1024ull;
+        policy.offscreenGraceMs = 0;
+        w.SetRenderCachePolicy(policy);
+        CHECK(w.GetRenderCachePolicy().byteBudget == policy.byteBudget);
+        CHECK(w.GetRenderCachePolicy().offscreenGraceMs == 0);
+        auto viewer = std::make_shared<ScrollViewer>();
+        viewer->SetVerticalScrollBarVisibility(ScrollViewer::ScrollBarVisibility::Always);
+        viewer->SetVerticalStretchWeight(1.0f);
+        auto content = std::make_shared<ColumnBox>();
+        std::vector<std::shared_ptr<Label>> labels;
+        for (int i = 0; i < 80; ++i) {
+            auto label = std::make_shared<Label>(L"budget cache probe " + std::to_wstring(i));
+            label->SetWidth(420.0f);
+            label->SetHeight(84.0f);
+            content->AddChild(label);
+            labels.push_back(label);
+        }
+        viewer->SetContent(content);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(viewer);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        auto stats = w.GetRenderCacheStats();
+        CHECK(stats.entries > 0 && stats.visibleEntries > 0);
+        CHECK(stats.bytes == stats.visibleBytes + stats.offscreenBytes);
+        CHECK(labels.front()->DebugCacheBytes() > 0);
+        const uint64_t bottomOffset = max(0.0f, labels.back()->GetArrangedRect().y - 60.0f);
+        viewer->ScrollTo(0.0f, bottomOffset, false);
+        Sleep(2);
+        w.RenderNowSync();
+        CHECK(labels.front()->DebugCacheBytes() == 0);
+        CHECK(labels.back()->DebugCacheValid());
+        stats = w.GetRenderCacheStats();
+        CHECK(stats.entries > 0 && stats.visibleEntries > 0);
+        CHECK(stats.bytes == stats.visibleBytes);   // soft budget never evicts visible entries
+        CHECK(stats.offscreenEntries == 0);
+        const uint64_t trimmed = w.TrimRenderCache();
+        (void)trimmed;
+        stats = w.GetRenderCacheStats();
+        CHECK(stats.offscreenEntries == 0);
+    }
     SetDebugEnabled(oldDebug);
 }
 
