@@ -45,7 +45,7 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 - `SortItems()` rearranges `items_` and **clears multi-selection/checks**; `SortView` only changes **visible order**.
 - pooled text uses `SetTextFast`, and the container must re-measure on width change (`v1.18.0` adds `poolW_` to re-measure on width change, fixing stale ellipsis).
 - `SetFilter` / `SetViewComparator` store the `std::function` **inside the control**; captures by reference can dangle. In virtual mode the comparator calls `GetItemText` for every comparison — snapshot text first for large tables to avoid repeated hash lookups.
-- `SetItemHeight` clamps to ≥1; however `TableView::SetRowHeight` / `TreeView::SetRowHeight` do **not** clamp, so 0 breaks row-height math and hit-testing — row height must be > 0.
+- `SetItemHeight`, `SetRowHeight`, `SetItemHeightAt`, `SetRowHeightAt` and `SetNodeRowHeight` all clamp to ≥1; use the corresponding `Auto*` API for content sizing instead of passing 0.
 - `ListView` button mode paints normal, hover and selected rows as inset rounded rectangles, and the Y-axis indicator eases between row centres.
 ###block_red_end
 

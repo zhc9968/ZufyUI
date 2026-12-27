@@ -2,22 +2,22 @@
 
 > 本文记录会随实现、优化、工具链和文档规模变化的数据。它不是“永远不变的规格”，而是每次版本更新必须重新测量的发布基线。README 中可以引用这些数字，但发布前必须以本版本的实测结果为准，同时更新中英文版本。
 
-## 当前基线：v2.3.6
+## 当前基线：v2.3.7
 
-> `v2.3.6` 未修改主库运行时或公开 API；完整自测与编译基准沿用 `v2.3.5` 的最后一次完整基线，本次按用户授权未重跑。Demo 二进制与文档页数为当前工作树实测。
+> `v2.3.7` 修改了数据视图运行时与公开 API，按默认测试矩阵执行 `Release | x64` 完整构建、Demo/Debugger、10 个模块自测、页面构造验收、内存采样、编译基准与文档站重建。系统互操作、平台 ABI 与线程入口未变，因此不扩展 Debug/x86 矩阵。
 
 | 项目 | 当前记录 | 口径与说明 | 主要位置 |
 | --- | --- | --- | --- |
-| 当前版本号 | **2.3.6** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZUFYUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
-| Demo Release 二进制 | **3,791 KiB**（3,881,984 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
+| 当前版本号 | **2.3.7** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZUFYUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
+| Demo Release 二进制 | **4,018.5 KiB**（4,114,944 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
 | 按需链接探针 | Core smoke **36.5 KiB**；All smoke **599 KiB** | 同一 `Release / x64` 工具链的 CMake 探针，仅用于展示 header-only 按需链接后的体积范围；不同探针的功能集合不同。 | README、本文 |
 | Demo 可选外部依赖 | `WebView2Loader.dll` **159,112 bytes**（约 155.4 KiB） | 仅 Demo / Release 包需要，不计入主库或 3,791 KiB 的 `ZufyUI.exe`。SDK 与许可证见 `THIRD_PARTY_NOTICES.md`。 | Release 包、README、第三方声明 |
-| Demo 平均内存 | **约 120–160 MB** | `ZufyUI.exe` 主进程日常交互观测；窗口 **2000×1400**、**DPI 200%**、启用 Acrylic。DPI 200% 使同逻辑尺寸的光栅像素数达到 100% 时的 4 倍，并提高 Direct2D / DirectComposition 表面与离屏缓存占用。WebView2 等外部进程另计。 | README、本文 |
-| 完整自测规模 | 每套配置 **17,053 项 / 0 失败** | 最近一次完整运行时基线来自 `v2.3.5` 的 10 个测试模块，覆盖 Release/Debug × x64/x86；`v2.3.6` 无运行时改动且未重跑，沿用该基线。 | README“质量与验证”、测试日志 |
-| 专项回归 | `native-hwnd-host` **36 项断言** | 覆盖外部 HWND 重父化、样式、尺寸、区域裁剪、显隐、脱离与销毁。 | README、测试结果 |
-| 编译性能 | 热缓存准备 **644 ms**；PCH 单模块 **10.41 s**；Core 探针 **9.06 s**；Widgets 聚合探针 **12.89 s** | `v2.3.5` 在当前机器与 MSVC 工具链上的最后一次完整单次测量；`v2.3.6` 未重跑，沿用为上一版库层回归基线。 | README、`build/cmake/benchmarks/latest.json` |
-| 文档站规模 | **318 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 生成后由 `tools/check_repo.ps1` 扫描；新增文档或导航页面后数字会变化。 | README、发布报告 |
-| 功能截图与 Demo 描述 | Theme / Data / HWND / Charts 四张功能图 | 截图必须取自当前 Demo；控件布局、示例按钮、主题渲染或界面语言变化后应重拍。HWND 图保留用户提供的原始 PNG 裁切，不合成网页画面。 | `docs/images/promo-*`、中英文 README |
+| Demo 平均内存 | **151.4–156.0 MB Working Set，均值 155.8 MB；Private Bytes 均值 177.9 MB** | Windows 11、`Release / x64` 主进程，默认 1000×700 逻辑窗口在 DPI 200% 下为 **2000×1400** 像素，启用 Acrylic，WebView2 未打开；启动 8 s 后每 0.75 s 采样一次，共 20 次。外部进程另计；单机单次样本不是最低内存保证。 | README、本文 |
+| 完整自测规模 | **17,304 项 / 0 失败** | `v2.3.7` 的 10 个测试模块，在 Windows 11 上执行 `Release / x64`；`test_async` 7,127、`test_controls` 543、`test_core_layout` 266、`test_data_editing` 269、`test_flyout` 114、`test_input_controls` 279、`test_professional` 251、`test_signals` 55、`test_style_safety` 8,368、`test_uia_threading` 32。扩展矩阵因未改系统/平台/ABI 行为而未触发。 | README“质量与验证”、`build/tests/results/x64/Release/20261228-075104-35108/summary.txt` |
+| 专项回归 | `--verify-lazy-pages` 30/30 页；`test_data_editing` 269 项、`test_async` 7,127 项 | 数据视图任意内容、自动尺寸、稳定采样、结构变更重映射、非法异步响应校验、异步失败重试与页面懒惰构造；`native-hwnd-host` 36 项仍包含在 `test_controls` 中但本版本未单独扩矩阵。 | README、测试结果 |
+| 编译性能 | 热缓存准备 **614 ms**；PCH 单模块 **6.625 s**；Core 探针 **11.707 s**；Widgets 聚合探针 **17.028 s**（节省 31.2%） | `v2.3.7` 最终代码在当前机器与 MSVC `Release / x64` 工具链上的单次实测。 | README、`build/cmake/benchmarks/latest.json` |
+| 文档站规模 | **324 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 生成后由 `tools/check_repo.ps1` 扫描；新增三个 API 章节后为 324 个 HTML 文件。 | README、发布报告 |
+| 功能截图与 Demo 描述 | Theme / Data / HWND / Charts 四张功能图 | 本版本数据页新增自动尺寸与失败态验收卡，四张功能图沿用 v2.3.6 实拍，未宣称新卡已入图；下一次视觉发布应重拍 Data 图。HWND 图保留用户提供的原始 PNG 裁切，不合成网页画面。 | `docs/images/promo-*`、中英文 README |
 | 平台、依赖与边界 | Windows 10 / 11、C++20 MSVC；WebView2 仅 Demo | 新增平台回退、改变依赖、取消或增加重要限制时必须同步修改。 | README、API、已知限制 |
 
 ## 每次版本更新必须复测的项目

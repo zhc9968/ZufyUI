@@ -1,65 +1,40 @@
 ###block_green_start
 **推荐**
 
-- 优先通过语义 ThemeRole 取色；大表面保留约 40% 透明度让窗口 Acrylic/Mica 透出。
+- 拖放优先元素级 `SetDropTargetEnabled`/`Drag*` 信号；图片可作拖源，Expander 用内容与展开 API。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 显式调用过 `Set*Color` 的控件会锁定颜色，主题切换不再覆盖；想继续换肤就不要提前写死颜色。
+- 拖放更新会重新检查可见、启用、只读与生命周期；回调里隐藏/销毁目标会自动离开并取消效果。
 ###block_orange_end
 
 ###block_red_start
 **错误**
 
-- `Backdrop` 是窗口基色；显式设置 tint 后主题不会替你改回来，别把它当成控件背景色。
+- 禁止重新引入 `IDragSourceHelper::InitializeFromWindow`；Shell 在部分系统会在错误路径 `GlobalFree` 造成崩溃。
 ###block_red_end
 
-```cpp
-// 语义色角色（按“角色”取色，而不是按控件）
-enum class ThemeRole { Text, TextSecondary, TextDisabled, TextOnAccent,
-    Surface, SurfaceAlt, SurfaceRaised, Backdrop, Overlay,
-    Control, ControlHover, ControlPressed, ControlDisabled,
-    Accent, AccentHover, AccentPressed,
-    Border, Divider, FocusRing, Selection,
-    ScrollTrack, ScrollThumb, ScrollThumbHover,
-    Danger, Warning, Success, Info, Shadow, Count };
-struct Theme { Color colors[(int)ThemeRole::Count]; FontSpec font, fontCaption, fontMono;
-    float cornerRadius; float surfaceOpacity; bool isDark; std::wstring name;
-    Color Get(ThemeRole) const;   void Set(ThemeRole, Color);
-    static Theme Light();   static Theme Dark();   static Theme HighContrast(); };
+> 拖放由 `ZufyUIDragDrop.h` 提供（`ZufyUI.h` 末尾已包含）。应用内默认 MOVE，跨应用 COPY。
 
-// 应用级
-void ThemeManager::SetAppTheme(const Theme&);   void ThemeManager::SetLight/DarkAppTheme();
-Theme& ThemeManager::AppTheme();   bool ThemeManager::IsDark();
-void ThemeManager::SetSurfaceOpacity(float);   float ThemeManager::GetSurfaceOpacity();
-// 跟随系统（注册表 AppsUseLightTheme + DWM AccentColor；WM_SETTINGCHANGE 等自动重解析）
-void ThemeManager::SetFollowSystem(bool);   bool ThemeManager::IsFollowingSystem();
-bool ThemeManager::SystemPrefersDark();   Color ThemeManager::SystemAccent();   Theme ThemeManager::SystemTheme();
-// 测试钩子：模拟系统主题（绕过注册表）
-void ThemeManager::DebugForceSystemTheme(bool enable, bool dark, bool highContrast);
-// 色差重映射：任意硬编码色 → 主题色（精确表，未命中原样返回、保留 alpha）
-void ThemeManager::SetColorMap(std::unordered_map<uint32_t, Color>);   Color ThemeManager::Map(Color);
-// 钩子注册：返回 RAII HookHandle（析构自动断开）；库内部固定钩子用 RegisterHookPermanent
-HookHandle ThemeManager::RegisterHook(std::function<void(const Theme&)>);
-HookHandle ThemeManager::RegisterSubtreeApplier(std::function<void(UIElement*, const Theme&)>);
-// 调试：主题名 + 各 Role 的 AARRGGBB（调试通道命令 23 GetTheme）
-std::wstring ThemeManager::Dump();
-
-// 窗口级
-void Window::SetTheme(const Theme&);   const Theme& Window::GetTheme();
-void Window::SetUseAppTheme(bool = true);   bool Window::IsUsingAppTheme();   void Window::RefreshTheme();
-ZSignal<Window*> UIZSignals::ThemeChanged;   // nullptr=应用级
-ZSignal<Window*> UIZSignals::ThemeReapply;   // 页面/标签切换后重套可见子树
-```
-- 取色优先级：**实例显式设色 > 窗口主题 > 应用主题**。控件只要被显式调用过任何 `Set*Color`，就标记为“用户设色”，主题切换**不再覆盖它**；其余控件跟随主题。
-- `Theme::surfaceOpacity` 默认 `0.40`，用于 Card、List/Table/Tree、Tab 内容、Expander、Drawer 等大表面，让窗口 Acrylic/Mica 透出；高对比度默认 `1.0`。可通过 `ThemeManager::SetSurfaceOpacity()` 全局调整，或用元素 `SetSurfaceOpacity()` / `StyleTokens::SurfaceOpacity` 局部覆盖。
+- 同控件内文本拖动：源端先删原选区、再按落点插入并左移修正；目标端检测私有格式 `ZufyUI.TextSource` 跳过重复插入。
+- `DragData` 按 `GlobalSize` 有界读取 HGLOBAL，不假设载荷已终止；文本在缓冲区中找不到 `L'\0'`、文件列表为空或结构非法、格式/存储介质不匹配时返回空结果，`GetFormatData` 会先清空输出。
+- `DragDataBuilder` 会忽略含嵌入 NUL 的文本、空文件列表、含空路径/NUL 的路径列表和无效自定义格式名；没有任何有效载荷时 `Window::BeginDrag` 返回 `DROPEFFECT_NONE`。
+- 落点在每次拖动更新时重新检查有效启用、可见、只读和元素生命周期；目标在回调中隐藏、禁用或被销毁时会派发离开并取消效果。窗口在 `IDataObject::SetData(..., fRelease=TRUE)` 的不支持格式、介质不匹配和错误路径上也会释放 `STGMEDIUM`。
 
 ###block_red_start
 **易错**
 
-- `Backdrop` 是**窗口/背景基色**（浅色白、深色黑）；`SetBackdrop/SetBackgroundColor` 显式指定 tint 后主题不再改它。
+- `DragEventArgs.x/y` 是**元素相对 DIP**（不是屏幕像素）。
+- 拖放路由不持有会跨回调失效的裸目标；目标/窗口在 `DragEnter`、`DragOver`、`DragLeave` 或 `Drop` 中销毁后，旧悬停与数据对象会立即清理。`BeginDrag` 的已执行效果使用独立 receipt，`DoDragDrop` 期间源窗口销毁也不会在消息循环返回后访问已亡窗口。
+- `Expander` 的展开高度由动画进度进入 `Measure`，不再写用户可见的 `height_`；父布局仍会随动画收拢/推开后续元素。
+- 初始折叠时也会测量一次 content；展开状态的内容始终留在 `childrenView_` 中，避免折叠再展开后内容不显示。
+- 内容裁剪会留 at least 4px bleed（并叠加 content 自身 bleed），避免 ComboBox 边框/阴影/焦点环被切。
 ###block_red_end
 
-- **`版本`**：`v1.19.0` 引入；窗口周边（标题栏三件套）跟随**系统**主题而非窗口主题；`WM_SETTINGCHANGE/WM_THEMECHANGED/WM_DWMCOLORIZATIONCOLORCHANGED/WM_SYSCOLORCHANGE` 自动重解析。
+- **`版本`**：折叠/展开用与页面切换相同的 **smoothstep 缓动**；箭头随同一缓动**旋转**（收起向下 → 展开向上）。`v1.26.0` 修复首次展开未测量、折叠再展开内容丢失和内容裁剪。
+- **`版本`**：标题条悬停**高亮**（圆角）；`ComboBox` 下拉箭头同样改为随展开**旋转**的 chevron。
+- 图片展示用 `Label`：`SetImage` + `SetImageFit(true)`（等比缩放至完整可见）+ `SetDragSource`（拖出）。
+- **`版本`**：整窗接收——`Window::SetDropTargetEnabled(true)` + 窗口级 `DragEnter/DragOver/DragLeave/Drop`（`x/y` 为客户区 DIP）。
+- **`版本`**：`Expander::SetIcon(Icon, size)` 在标题前加图标；`TextEdit` 撤销/重做改为标准方案（撤销/重做都还原当时的选区与光标）。

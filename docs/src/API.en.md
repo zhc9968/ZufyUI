@@ -1994,7 +1994,7 @@ int GetHoveredIndex() const;
 
 ###chapter: ListView auto row height and async failure (v2.3.7)
 
-ListView supports fixed row height, per-source-row manual overrides and content-based auto measurement at the current width. Auto mode honors manual overrides first and re-measures only when width, data or an explicit recalculation changes, never because scrolling changed.
+ListView supports fixed row height, per-source-row manual overrides and content-based auto measurement at the current width. Auto mode honors manual overrides; newly entering rows are measured lazily and compensated against the first visible row as a scroll anchor. Auto column/row caches never change their sample set because scrolling changed.
 
 ```cpp
 inline static float DefaultAutoItemHeightMin = 8.0f;
@@ -2030,6 +2030,7 @@ bool RetryAsyncLoad();
 
 - Previously loaded rows remain displayable after a failure; failure never enters an unbounded automatic retry loop. `RetryAsyncLoad()` returns `true` only in the failed state and schedules missing ranges again.
 - Manual `SetItemHeightAt` / `SetAutoItemHeight(false)` changes the row-height policy. After content size changes call `NotifyChanged` or `RecalculateItemHeights`; do not rely on scrolling to trigger a hidden full re-measure.
+- Async label/row batches must return exactly the requested `first` index and row count; a contract mismatch enters the failed state, emits `AsyncLoadFailed`, never writes bad rows into cache and never retries automatically.
 ###block_orange_end
 
 - **`Version`**: `v2.3.7` adds per-source-row height overrides, auto item height and limits, async placeholders/failure state and retry queries.
@@ -2138,7 +2139,8 @@ bool RetryCells();
 
 - One `UIElement` cannot be bound to multiple cells; replacing content detaches the old parent but never destroys a `shared_ptr` still held by the caller.
 - `SetColumnWidth` is a per-column manual override; only `ClearColumnWidth` returns that column to auto width. Manual row-height overrides take precedence over auto row height.
-- After data changes call `NotifyChanged` / `NotifyReset` or `RefreshCells` and recalculate related auto metrics; async failure never retries forever automatically.
+- TableView has no `NotifyChanged` / `NotifyReset`; after provider data changes call `RefreshCells()`, and refresh auto metrics explicitly with `RecalculateColumnWidths()` / `RecalculateRowHeights()`. Scrolling or repeated selection inside the view never invokes the provider again.
+- Async cell batches must match the requested `first`, total `cols`, row count and per-row width exactly; a mismatch enters the failed state and emits `AsyncLoadFailed`, never writes into another row/column and never retries forever automatically.
 ###block_orange_end
 
 - **`Version`**: `v2.3.7` adds arbitrary cell content, auto column/row sizing, stable sampling, async failure state and retry.
@@ -2282,8 +2284,9 @@ bool RetryAsyncLoad();
 **Warning**
 
 - One element passed to `SetNodeContent` can belong to only one node column; replacement, clearing, virtual-cache collapse and reset detach the old parent without destroying the caller's `shared_ptr`.
-- Manual `SetColumnWidth` / `SetNodeRowHeight` overrides automatic measurement for that column or node; `ClearColumnWidth` / `ClearNodeRowHeight` restore auto policy. Recalculate explicitly after data or content-size changes instead of relying on scrolling.
+- Manual `SetColumnWidth` / `SetNodeRowHeight` overrides automatic measurement for that column or node; `ClearColumnWidth` / `ClearNodeRowHeight` restore auto policy. Resizes of already-bound visible content are re-measured from cached controls on the next layout pass; other data/content changes still require explicit recalculation instead of relying on scrolling.
 - `RetryAsyncLoad()` retries only batched node labels; retry a failed individual child load with `RetryAsyncNodeLoad(node)`. Failures never retry forever automatically.
+- Node-label batches must match the requested `first`, `cols`, row count and per-row width exactly; otherwise they enter the failed state and emit `AsyncLoadFailed` instead of binding wrong data to other nodes.
 ###block_orange_end
 
 - **`Version`**: `v2.3.7` adds arbitrary TreeView node content, auto column/row sizing, stable sampling, per-node async loading failure state and retry.

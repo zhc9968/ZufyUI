@@ -1989,7 +1989,7 @@ int GetHoveredIndex() const;
 
 ###chapter: ListView 自动行高与异步失败（v2.3.7）
 
-ListView 支持固定行高、按源行手动覆盖、按当前宽度自动测量三种模式。自动模式优先服从手动行高覆盖，并且只在宽度变化、数据重建或显式请求重算时更新度量，不随滚动位置变化。
+ListView 支持固定行高、按源行手动覆盖、按当前宽度自动测量三种模式。自动模式优先服从手动行高覆盖；新行滚入视口时补测，并用首个可见行做滚动锚点补偿。自动列宽与行高缓存不会因滚动位置改变采样集合。
 
 ```cpp
 inline static float DefaultAutoItemHeightMin = 8.0f;
@@ -2025,6 +2025,7 @@ bool RetryAsyncLoad();
 
 - 旧的成功缓存行在失败后仍可继续显示；失败状态不会自动无限重试，`RetryAsyncLoad()` 只在失败态返回 `true` 并重新调度缺失范围。
 - 手动 `SetItemHeightAt` / `SetAutoItemHeight(false)` 会改变后续行高策略；富内容内容尺寸变化后应调用 `NotifyChanged` 或 `RecalculateItemHeights`，不要依赖滚动触发隐式全量重测。
+- 异步 label/row batch 的 `first` 与行数必须严格等于请求范围；响应契约不匹配会进入失败态并发出 `AsyncLoadFailed`，错误响应不会写入缓存，也不会自动重试。
 ###block_orange_end
 
 - **`版本`**：`v2.3.7` 新增按源行高度覆盖、自动行高与限制、异步加载/失败占位和重试查询。
@@ -2133,7 +2134,8 @@ bool RetryCells();
 
 - 同一个 `UIElement` 不能绑定多个单元格；替换内容会解除旧内容父级但不会销毁调用方仍持有的 `shared_ptr`。
 - `SetColumnWidth` 为单列设置手动覆盖；`ClearColumnWidth` 才把该列交还给自动列宽。手动行高覆盖优先于自动行高。
-- 数据变化后调用 `NotifyChanged` / `NotifyReset` 或 `RefreshCells` 并重算相关自动度量；异步失败不会自动无限重试。
+- TableView 没有 `NotifyChanged` / `NotifyReset`；provider 数据变化后调用 `RefreshCells()`，需要刷新自动尺寸时显式 `RecalculateColumnWidths()` / `RecalculateRowHeights()`。View 内滚动或重复选中不会重新调用 provider。
+- 异步单元格 batch 的 `first`、总列数 `cols`、行数与每行宽度必须严格匹配请求；不匹配会进入失败态并发出 `AsyncLoadFailed`，不会写到别的行/列，也不会自动无限重试。
 ###block_orange_end
 
 - **`版本`**：`v2.3.7` 新增任意单元格内容、自动列宽/行高、固定采样集合、异步失败状态与重试。
@@ -2277,8 +2279,9 @@ bool RetryAsyncLoad();
 **警告**
 
 - `SetNodeContent` 的同一元素只能属于一个节点列；替换、清除、折叠虚拟缓存和重置会解除旧父级，但不会替调用方销毁其仍持有的 `shared_ptr`。
-- 手动 `SetColumnWidth` / `SetNodeRowHeight` 会覆盖对应列或节点的自动测量；`ClearColumnWidth` / `ClearNodeRowHeight` 恢复自动策略。数据或内容尺寸变化后显式重算，不能依赖滚动。
+- 手动 `SetColumnWidth` / `SetNodeRowHeight` 会覆盖对应列或节点的自动测量；`ClearColumnWidth` / `ClearNodeRowHeight` 恢复自动策略。已绑定的可见内容尺寸变化会在下一次布局中基于已缓存控件重新测量；其他数据/内容变化后仍需显式重算，不要依赖滚动。
 - `RetryAsyncLoad()` 只重试节点标签批量加载；单个子节点失败必须调用 `RetryAsyncNodeLoad(node)`。失败不会自动无限重试。
+- 节点标签 batch 的 `first`、`cols`、行数与每行宽度必须严格匹配请求，否则进入失败态并发出 `AsyncLoadFailed`，不会把错误数据绑定到其他节点。
 ###block_orange_end
 
 - **`版本`**：`v2.3.7` 新增 TreeView 任意节点内容、自动列宽/行高、固定采样集合、节点异步加载失败态与重试。

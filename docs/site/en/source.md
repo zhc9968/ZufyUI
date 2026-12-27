@@ -68,7 +68,7 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ### Data views and Flyout editing
 
-`ListView` supports virtualization, multi-select, checkboxes, filtering, sorting, arbitrary `UIElement` row content and button mode; `TableView`, `DataGrid` and `TreeView` provide data operations and column control. User editing always opens a separate Flyout with replaceable content and appearance; validation failures keep it open, and the caller writes back the model. The image shows grouped TableView action cards and a real open Flyout.
+`ListView`, `TableView` and `TreeView` support arbitrary `UIElement` content, content-based auto row height/column width, stable fixed sampling, and async loading with error text, placeholders and explicit retry, alongside virtualization, multi-select, filtering, sorting and button mode. User editing always opens a separate Flyout with replaceable content and appearance; validation failures keep it open, and the caller writes back the model. The image shows grouped TableView action cards and a real open Flyout.
 
 <p class="zf-feature-shot">
   <img loading="lazy" src="docs/images/promo-data.en.png" alt="Grouped TableView action cards and a real open Flyout editor">
@@ -97,15 +97,15 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ## Size, memory and measured data
 
-> These are snapshots for `v2.3.6` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
+> These are snapshots for `v2.3.7` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
 
 | Metric | Observed | Measurement scope |
 | --- | --- | --- |
-| **Demo Release binary** | **3,791 KiB** (3,881,984 bytes, about 3.7 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
+| **Demo Release binary** | **4,018.5 KiB** (4,114,944 bytes, about 3.9 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
 | **Selective-linkage range** | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake link probes built with the same `Release / x64` toolchain. ZufyUI is header-only and has no fixed `ZufyUI.dll` or `.lib` footprint; the resulting EXE depends on the used modules plus CRT and Windows imports. The executable includes system import thunks and a small program entry point. |
-| **Demo mean memory** | **Approximately 120–160 MB** | Main `ZufyUI.exe` process during normal interaction in a **2000×1400** window at **DPI 200%** with Acrylic enabled. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. Memory owned by external processes such as WebView2 is excluded. |
+| **Demo mean memory** | **Approximately 151–156 MB Working Set** (20-sample mean **155.8 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 177.9 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. |
 
-The same toolchain also records these compile benchmarks: 644 ms warm test-cache preparation, 10.41 s PCH-backed single-module compile, 9.06 s clean Core probe and 12.89 s aggregate Widgets probe. All figures are regression baselines for this version, not universal guarantees across hardware.
+This release's compile benchmark on the same toolchain: 614 ms warm test-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction). All figures are regression baselines for this version, not universal guarantees across hardware.
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.en.md"><strong>Engineering guide</strong><br><span>Folders, script responsibilities, build and test outputs</span></a></p>
@@ -218,20 +218,17 @@ Output is written to ignored `temp/ascii/`, preserving runtime strings with esca
 
 ## Quality and verification
 
-`v2.3.6` refreshes the README, documentation site and Demo presentation without changing public library APIs, control runtime behaviour or the default Fluent Provider. The full verification baseline is inherited from `v2.3.5`; local popup builds and the full self-test matrix were not repeated for this release scope, while the GitHub Release workflow still rebuilds and packages the Demo from tag `v2.3.6`.
+`v2.3.7` adds data-view auto sizing, arbitrary cell/node content, async failure states and retry, and fixes TableView auto column widths drifting while scrolling. This release covers layout and data-control runtime only; it does not change system interop, platform ABI or threading entry points, so the default `Release | x64` full build and self-test scope was used.
 
 | Check | Result |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| `Debug / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| `Release / x86` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| `Debug / x86` | Demo + `ZufyUIDebugger` built; ten modules, **17,053 assertions / 0 failures** |
-| WebView2 smoke | x64 / x86 Release pass: `ready=completed=succeeded=visibleChild=lifecycle=1`, final source `https://www.example.com/` |
-| Module checks | CMake Core/Data/All smokes; multi-TU x64 Release/Debug and x86 Release; x64 named modules Release/Debug all pass |
-| `native-hwnd-host` | 36 assertions cover external-HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction |
-| Documentation gate | 318 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
+| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,304 assertions / 0 failures** (`test_async` 7,127, `test_data_editing` 269, `test_style_safety` 8,368) |
+| Demo page check | `--verify-lazy-pages` passed 30/30 pages |
+| Extended matrix | Not triggered: this release does not change system, platform or ABI behaviour; v2.3.5 matrix results remain historical baselines |
+| Module/system specials | Module boundaries, named-module interfaces and HWND/WebView2 interop are unchanged; related checks retain the v2.3.5 baseline and were not rerun |
+| Documentation gate | 324 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
 
-The most recent full runtime x64 Release compile benchmark comes from `v2.3.5`: 644 ms warm test-cache preparation, 10.41 s PCH-backed single-module compile, 9.06 s clean Core probe and 12.89 s aggregate Widgets probe. `v2.3.6` did not rerun that benchmark; it remains the previous library-layer regression baseline.
+This release's x64 Release compile benchmark: 614 ms warm test-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction).
 
 These are automated results for the current repository and toolchain. They are not exhaustive coverage of every GPU, DPI, Windows build, IME, touch/pen device or long-running scenario.
 
@@ -256,8 +253,9 @@ These are automated results for the current repository and toolchain. They are n
 
 ## Versions and releases
 
-> Current version: **2.3.6**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
+> Current version: **2.3.7**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.7**: ListView / TableView / TreeView auto row height and column width, stable sampling, arbitrary cell/node content, async failure state and explicit retry; fixes scroll-driven auto-width and row-height jitter.
 - **2.3.6**: README and bilingual documentation entry points, real-render feature images, measured footprint and memory, version-sensitive release recheck checklist and Gallery presentation refresh; no public runtime API change.
 - **2.3.5**: external HWND re-parenting, sizing and lifetime fixes; real WebView2 Demo, `native-hwnd-host` regression and `--webview2-smoke`; automatic Demo zip and SHA256 on GitHub Releases.
 - **2.3.4**: TextEdit viewport virtualization and 100k-line stress test.
@@ -432,22 +430,22 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > This document records figures that change with implementation, optimization, toolchain and documentation size. They are release baselines to re-measure, not permanent specifications. README may quote these figures, but every release must refresh both language versions from that release's measurements.
 
-## Current baseline: v2.3.6
+## Current baseline: v2.3.7
 
-> `v2.3.6` does not change the main library runtime or public API. Full self-tests and compile benchmarks are inherited from the last complete `v2.3.5` baseline and were not rerun for this user-authorized release scope. Demo binary size and documentation page count are measured from the current tree.
+> `v2.3.7` changes data-view runtime behaviour and public APIs. Under the default test matrix it ran a full `Release | x64` build, Demo/Debugger build, ten self-test modules, page-construction verification, memory sampling, compile benchmarks and documentation-site rebuild. System interop, platform ABI and threading entry points are unchanged, so Debug/x86 were not added.
 
 | Item | Current record | Scope and interpretation | Main location |
 | --- | --- | --- | --- |
-| Current version | **2.3.6** | Single source of truth: `ZUFYUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. | Chinese/English README, CHANGELOG, documentation site |
-| Demo Release binary | **3,791 KiB** (3,881,984 bytes) | Current Demo `ZufyUI.exe` built with MSVC `Release / x64` on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag. | README section “Size, memory and measured data” |
+| Current version | **2.3.7** | Single source of truth: `ZUFYUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. | Chinese/English README, CHANGELOG, documentation site |
+| Demo Release binary | **4,018.5 KiB** (4,114,944 bytes) | Current Demo `ZufyUI.exe` built with MSVC `Release / x64` on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag. | README section “Size, memory and measured data” |
 | Selective-linkage probes | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake probes from the same `Release / x64` toolchain. They illustrate the header-only footprint after selective linking; different probes contain different feature sets. | README, this document |
 | Optional Demo dependency | `WebView2Loader.dll` **159,112 bytes** (about 155.4 KiB) | Required only by the Demo and Release package; excluded from the main library and the 3,791 KiB `ZufyUI.exe`. SDK and licences are recorded in `THIRD_PARTY_NOTICES.md`. | Release package, README, third-party notices |
-| Demo mean memory | **Approximately 120–160 MB** | Main `ZufyUI.exe` process during normal interaction in a **2000×1400** window at **DPI 200%** with Acrylic enabled. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. External processes such as WebView2 are excluded. | README, this document |
-| Full self-test size | **17,053 assertions / 0 failures** per configuration | Last complete runtime baseline from v2.3.5 across ten modules and Release/Debug × x64/x86. `v2.3.6` has no runtime changes and was not rerun, so this baseline is inherited. | README “Quality and verification”, test logs |
-| Focused regression | `native-hwnd-host` **36 assertions** | Covers external-HWND re-parenting, style, sizing, region clipping, visibility, detach and destruction. | README, test results |
-| Compile performance | Warm cache **644 ms**; PCH single module **10.41 s**; Core probe **9.06 s**; aggregate Widgets probe **12.89 s** | Last complete single run from v2.3.5 on the current machine and MSVC toolchain. `v2.3.6` was not rerun; it remains the previous library-layer regression baseline. | README, `build/cmake/benchmarks/latest.json` |
-| Documentation size | **318 HTML pages / 0 broken internal links** | Generated by `tools/build_docs.py` and scanned by `tools/check_repo.ps1`; changes when pages or navigation entries are added. | README, release report |
-| Feature captures and Demo claims | Four images: Theme / Data / HWND / Charts | Captures must come from the current Demo. Retake them when control layout, sample actions, theme rendering or interface language changes. HWND art keeps the user-provided native PNG crops and does not synthesize page pixels. | `docs/images/promo-*`, Chinese/English README |
+| Demo mean memory | **151.4–156.0 MB Working Set, mean 155.8 MB; Private Bytes mean 177.9 MB** | Windows 11, `Release / x64` main process, default 1000×700 logical window (**2000×1400** pixels at DPI 200%), Acrylic enabled, WebView2 closed. Samples were taken 8 s after launch, every 0.75 s, 20 samples. External processes are excluded; a single-machine sample is not a minimum-memory guarantee. | README, this document |
+| Full self-test size | **17,304 assertions / 0 failures** | `v2.3.7`, ten test modules on Windows 11 under `Release / x64`: `test_async` 7,127, `test_controls` 543, `test_core_layout` 266, `test_data_editing` 269, `test_flyout` 114, `test_input_controls` 279, `test_professional` 251, `test_signals` 55, `test_style_safety` 8,368, `test_uia_threading` 32. Extended matrix was not triggered because no system/platform/ABI behaviour changed. | README “Quality and verification”, `build/tests/results/x64/Release/20261228-075104-35108/summary.txt` |
+| Focused regression | `--verify-lazy-pages` 30/30 pages; `test_data_editing` 269 checks, `test_async` 7,127 checks | Arbitrary data-view content, auto sizing, stable sampling, structural-edit cache remapping, invalid async-response validation, async failure/retry and lazy page construction. The 36 `native-hwnd-host` assertions remain inside `test_controls`; no separate matrix was run. | README, test results |
+| Compile performance | Warm cache **614 ms**; PCH single module **6.625 s**; Core probe **11.707 s**; aggregate Widgets probe **17.028 s** (31.2% reduction) | One measured run of the final v2.3.7 code on the current machine and MSVC `Release / x64` toolchain. | README, `build/cmake/benchmarks/latest.json` |
+| Documentation size | **324 HTML pages / 0 broken internal links** | Generated by `tools/build_docs.py` and scanned by `tools/check_repo.ps1`; three new API chapters bring the generated site to 324 HTML files. | README, release report |
+| Feature captures and Demo claims | Four images: Theme / Data / HWND / Charts | This release adds auto-size and failure-state acceptance cards to data pages; the four feature images remain v2.3.6 captures and make no claim that the new cards are pictured. Retake the Data image at the next visual release. HWND art keeps the user-provided native PNG crops and does not synthesize page pixels. | `docs/images/promo-*`, Chinese/English README |
 | Platform, dependencies and boundaries | Windows 10 / 11, C++20 MSVC; WebView2 Demo-only | Update when adding platform fallbacks, changing dependencies, or adding/removing material limitations. | README, API, Known limitations |
 
 ## Required rechecks for every version
@@ -496,7 +494,17 @@ Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, b
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.6** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.3.7** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2026-12-28 — data-view auto sizing, arbitrary content and async failure states (v2.3.7)
+- **ListView / TableView / TreeView auto sizing**: ListView adds per-source-row height overrides, content-based row-height measurement at the available width, limits and vertical padding; TableView / TreeView add auto column width, auto row height, limits, padding and explicit recalculation. Manual column widths and row/node height overrides take precedence over auto measurement, and clearing an override restores auto policy.
+- **Stable sampling without scroll drift**: TableView / TreeView auto column width now samples a fixed set comprising the first N rows in current view order (128 by default, `0` scans all). Scrolling never changes the sample set, and width changes no longer discard measured heights for offscreen rows. This fixes the Demo's last table where column 0 jumped between 198 and 218 px while scrolling and row-height fallback disturbed the visible range.
+- **Arbitrary cell and node content**: TableView adds `SetCellContent` / `ClearCellContent` / `SetCellContentProvider` and TreeView adds `SetNodeContent` / `ClearNodeContent` / `SetNodeContentProvider`, following ListView's arbitrary-content model. Content binds on demand within the visible region, interactive controls consume pointer input, sorting/reset follows content lifetime, and offscreen provider cache entries are pruned and detached from their parent.
+- **Async failure and retry**: when an async provider in any of the three views throws, it records the error, shows customizable loading/failed placeholders, emits `AsyncLoadFailed(std::exception_ptr)`, and exposes `IsAsyncLoading` / `HasAsyncLoadFailed` / `GetAsyncLoadError` / `RetryAsyncLoad`. TreeView on-demand child loading additionally provides `IsNodeLoading` / `IsNodeLoadFailed` / `RetryAsyncNodeLoad(node)`. Retry is always caller initiated and never loops automatically.
+- **Range scheduling and cache correctness**: async fetching now plans missing source ranges and schedules them sequentially, so scroll/filter changes request only currently needed ranges. Custom-content and async caches follow source-row moves, inserts, removals, sorting and reset invalidation, preventing stale rows or dangling parents.
+- **Demo and documentation**: the Demo's data pages are consolidated into a visual acceptance surface covering auto row height/column width, stable sampling, table/tree arbitrary content and async failure/retry. The bilingual API reference adds three v2.3.7 chapters with Recommended, Warning and Version markers.
+- **Independent-audit hardening**: after the read-only DSH review, added auto-row-height scroll anchoring and target re-evaluation, remapped TableView content and async caches for structural row/column edits and physical sorting, pruned stale TreeView node content when columns shrink, migrated/remapped virtual ListView content on row removal and rejected already-parented content, and made device-resource release recursive. Async batches now validate `first`, row/column counts and per-row width; invalid responses enter the failed state instead of writing to wrong rows or causing a request storm. Sparse source-range planning no longer collapses into a giant interval when gaps equal the merge threshold.
+- **Verification**: the default `Release | x64` full rebuild of Demo and ZufyUIDebugger passed **17,304 assertions / 0 failures** across 10 modules (single Release x64 configuration; no extended matrix because system interop is unchanged); `--verify-lazy-pages` passed 30/30 pages. Demo `ZufyUI.exe` is **4,018.5 KiB (4,114,944 bytes)**. In the default 1000×700 logical window at DPI 200% (2000×1400 pixels) with Acrylic, 20 samples measured Working Set 151.4–156.0 MB with a 155.8 MB mean and Private Bytes mean 177.9 MB. Compile benchmark: 614 ms warm-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction). The documentation site rebuilt to **324 HTML pages**.
 
 ### 2026-12-26 — README, documentation site and Gallery presentation refresh (v2.3.6)
 - **Bilingual README and documentation entry points**: rewrote project scope, core capabilities, quick start, quality evidence and known boundaries in both README files. The hero uses a Fluent blue-white HTML structure with three monochrome SVG icons; four feature images show real StyleProvider theme renders, TableView with its open Flyout, real WebView2 pages for Bilibili / YouTube / Google, and LineChart with Bézier smoothing, area fill, markers and shadow enabled. Manual image jump links were removed because the documentation runtime already provides image preview.
@@ -830,7 +838,7 @@ Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, b
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.6`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.7`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1282,7 +1290,7 @@ Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, b
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.6**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.7**.
 
 ---
 
@@ -3365,7 +3373,7 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 - `SortItems()` rearranges `items_` and **clears multi-selection/checks**; `SortView` only changes **visible order**.
 - pooled text uses `SetTextFast`, and the container must re-measure on width change (`v1.18.0` adds `poolW_` to re-measure on width change, fixing stale ellipsis).
 - `SetFilter` / `SetViewComparator` store the `std::function` **inside the control**; captures by reference can dangle. In virtual mode the comparator calls `GetItemText` for every comparison — snapshot text first for large tables to avoid repeated hash lookups.
-- `SetItemHeight` clamps to ≥1; however `TableView::SetRowHeight` / `TreeView::SetRowHeight` do **not** clamp, so 0 breaks row-height math and hit-testing — row height must be > 0.
+- `SetItemHeight`, `SetRowHeight`, `SetItemHeightAt`, `SetRowHeightAt` and `SetNodeRowHeight` all clamp to ≥1; use the corresponding `Auto*` API for content sizing instead of passing 0.
 - `ListView` button mode paints normal, hover and selected rows as inset rounded rectangles, and the Y-axis indicator eases between row centres.
 ###block_red_end
 
@@ -3406,6 +3414,51 @@ int GetHoveredIndex() const;
 ###block_orange_end
 
 - **`Version`**: `v2.3.0` adds arbitrary content, lazy providers, unified button-mode content bounds and interactive routing.
+
+---
+
+# ListView auto row height and async failure (v2.3.7)
+
+ListView supports fixed row height, per-source-row manual overrides and content-based auto measurement at the current width. Auto mode honors manual overrides; newly entering rows are measured lazily and compensated against the first visible row as a scroll anchor. Auto column/row caches never change their sample set because scrolling changed.
+
+```cpp
+inline static float DefaultAutoItemHeightMin = 8.0f;
+inline static float DefaultAutoItemHeightMax = 4096.0f;
+void SetItemHeightAt(int sourceRow, float height);
+bool ClearItemHeightAt(int sourceRow);
+float GetItemHeightAt(int sourceRow) const;
+void SetAutoItemHeight(bool enable);
+bool IsAutoItemHeight() const;
+void SetAutoItemHeightLimits(float minimum, float maximum);
+float GetAutoItemHeightMin() const;
+float GetAutoItemHeightMax() const;
+void SetAutoItemHeightPadding(float verticalPadding);
+float GetAutoItemHeightPadding() const;
+void RecalculateItemHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**Recommended**
+
+- Enable `SetAutoItemHeight(true)` for rich-content rows or wrapping labels, then use `SetAutoItemHeightLimits` and `SetAutoItemHeightPadding` to bound height and vertical inset.
+- When an async provider throws, supply explicit loading/failed text with `SetAsyncPlaceholder`, subscribe to `AsyncLoadFailed` or read `GetAsyncLoadError()`, and call `RetryAsyncLoad()` only from an explicit user action/backoff.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Previously loaded rows remain displayable after a failure; failure never enters an unbounded automatic retry loop. `RetryAsyncLoad()` returns `true` only in the failed state and schedules missing ranges again.
+- Manual `SetItemHeightAt` / `SetAutoItemHeight(false)` changes the row-height policy. After content size changes call `NotifyChanged` or `RecalculateItemHeights`; do not rely on scrolling to trigger a hidden full re-measure.
+- Async label/row batches must return exactly the requested `first` index and row count; a contract mismatch enters the failed state, emits `AsyncLoadFailed`, never writes bad rows into cache and never retries automatically.
+###block_orange_end
+
+- **`Version`**: `v2.3.7` adds per-source-row height overrides, auto item height and limits, async placeholders/failure state and retry queries.
 
 ---
 
@@ -3454,8 +3507,71 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 **Pitfall**
 
 - default `Cell` selection; row/cell metadata **remaps** with insert/remove/sort; hidden columns don't hit-test.
-- `SetRowHeight` does not clamp; row height must be > 0, or row-height math and hit-testing break. The per-row `SetRowHeightAt` clamps to ≥8.
+- `SetRowHeight` and `SetRowHeightAt` both clamp to ≥1; enable `SetAutoRowHeight(true)` explicitly instead of passing 0.
+- Auto column width samples the first 128 rows in current view order by default; scrolling does not change the sample set. Use `SetAutoColumnWidthSampleRows(0)` to scan every row.
 ###block_red_end
+
+---
+
+# TableView arbitrary content, auto sizing and async failure (v2.3.7)
+
+Any `UIElement` can be hosted in a cell. Auto column width, auto row height, async failure state and retry are explicit APIs; provider content is bound on demand inside the visible area and detached from its parent when invalidated.
+
+```cpp
+using CellContentProvider = std::function<std::shared_ptr<UIElement>(int row, int col)>;
+bool SetCellContent(int row, int col, std::shared_ptr<UIElement> content);
+bool ClearCellContent(int row, int col);
+std::shared_ptr<UIElement> GetCellContent(int row, int col) const;
+bool SetCellContentProvider(int rows, int cols, CellContentProvider provider);
+void SetCellContentPadding(const Thickness& padding);
+const Thickness& GetCellContentPadding() const;
+size_t GetCachedCellContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+bool AsyncCellsFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+bool RetryCells();
+```
+
+###block_green_start
+**Recommended**
+
+- Interactive controls inside cells consume their own clicks; empty cell space still follows table row/cell hit rules. Use `SetCellContentProvider` for large tables instead of creating every cell up front.
+- Auto column width uses a stable sample set (first 128 rows by default). If a column can exceed that window, configure `SetAutoColumnWidthSampleRows(n)` at startup or pass `0` to scan all rows; scrolling never changes the measured width.
+- On async cell failure show the failed placeholder while retaining the last successful cache, subscribe to `AsyncLoadFailed`, read `GetAsyncLoadError()`, then explicitly call `RetryAsyncLoad()` / `RetryCells()`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- One `UIElement` cannot be bound to multiple cells; replacing content detaches the old parent but never destroys a `shared_ptr` still held by the caller.
+- `SetColumnWidth` is a per-column manual override; only `ClearColumnWidth` returns that column to auto width. Manual row-height overrides take precedence over auto row height.
+- TableView has no `NotifyChanged` / `NotifyReset`; after provider data changes call `RefreshCells()`, and refresh auto metrics explicitly with `RecalculateColumnWidths()` / `RecalculateRowHeights()`. Scrolling or repeated selection inside the view never invokes the provider again.
+- Async cell batches must match the requested `first`, total `cols`, row count and per-row width exactly; a mismatch enters the failed state and emits `AsyncLoadFailed`, never writes into another row/column and never retries forever automatically.
+###block_orange_end
+
+- **`Version`**: `v2.3.7` adds arbitrary cell content, auto column/row sizing, stable sampling, async failure state and retry.
 
 ---
 
@@ -3543,6 +3659,70 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`Version`**: `BeginUpdate`/`SetNodeText`/tooltip + concurrency `v1.15.0`; first-column ellipsis fix `v1.16.0`; `Get/SetScrollOffsetY` + `ScrollToNode` + `bgColor` `v1.17.0`; `SetStretchLastColumn` last-column fill `v1.27.2`.
 - **v1.27.2 column fill**: `SetStretchLastColumn(true)` (default) gives the remaining width to the last column when total content is narrower than the viewport, preventing single-column Chinese labels from being truncated to `...` by the 40px minimum width; `SetStretchLastColumn(false)` restores fixed widths.
+
+---
+
+# TreeView arbitrary content, auto sizing and async failure (v2.3.7)
+
+TreeView can host any `UIElement` in a node column, measure column width and node row height automatically, and expose separate failure text/state/retry paths for async node labels and on-demand child loading.
+
+```cpp
+using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
+bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
+bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
+std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
+void SetNodeContentProvider(NodeContentProvider provider);
+void SetNodeContentPadding(const Thickness& padding);
+const Thickness& GetNodeContentPadding() const;
+size_t GetCachedNodeContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
+bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
+bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
+bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**Recommended**
+
+- For switches, buttons or composite layouts hosted in tree cells, keep a stable node identity for provider content; provider cache entries outside the virtual viewport are pruned and recreated on demand when scrolled back.
+- Auto row height handles wrapped multilingual labels and custom content. Auto column width samples only the first 128 rows in current view order by default; `SetAutoColumnWidthSampleRows(0)` scans all rows, and scrolling never triggers hidden resampling.
+- For on-demand child loading, use `IsNodeLoading` / `IsNodeLoadFailed` and call `RetryAsyncNodeLoad(node)` for that node. For async node labels use `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- One element passed to `SetNodeContent` can belong to only one node column; replacement, clearing, virtual-cache collapse and reset detach the old parent without destroying the caller's `shared_ptr`.
+- Manual `SetColumnWidth` / `SetNodeRowHeight` overrides automatic measurement for that column or node; `ClearColumnWidth` / `ClearNodeRowHeight` restore auto policy. Resizes of already-bound visible content are re-measured from cached controls on the next layout pass; other data/content changes still require explicit recalculation instead of relying on scrolling.
+- `RetryAsyncLoad()` retries only batched node labels; retry a failed individual child load with `RetryAsyncNodeLoad(node)`. Failures never retry forever automatically.
+- Node-label batches must match the requested `first`, `cols`, row count and per-row width exactly; otherwise they enter the failed state and emit `AsyncLoadFailed` instead of binding wrong data to other nodes.
+###block_orange_end
+
+- **`Version`**: `v2.3.7` adds arbitrary TreeView node content, auto column/row sizing, stable sampling, per-node async loading failure state and retry.
 
 ---
 
@@ -5036,7 +5216,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.6`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.7`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

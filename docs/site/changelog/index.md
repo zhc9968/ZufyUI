@@ -2,7 +2,17 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.6**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.7**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-28 — 数据视图自动尺寸、任意内容与异步失败态（v2.3.7）
+- **ListView / TableView / TreeView 自动尺寸**：ListView 支持按源行高度覆盖、按可用宽度自动测量行高、上下界与垂直留白；TableView / TreeView 支持自动列宽、自动行高、限制、padding 与显式重算。手动列宽或行/节点高度覆盖优先于自动测量，清除覆盖后恢复自动策略。
+- **稳定采样，不再随滚动漂移**：TableView / TreeView 的自动列宽改为固定采样当前视图顺序的前 N 行（默认 128，`0` 为全量），滚动不会改变采样集；宽度变化不再清空已测量的离屏行高度。修复 Demo 最后一个表格滚动时首列在 198 / 218 px 间跳动、行高回落导致可视区抖动的问题。
+- **任意单元格与节点内容**：TableView 新增 `SetCellContent` / `ClearCellContent` / `SetCellContentProvider` 等 API，TreeView 新增 `SetNodeContent` / `ClearNodeContent` / `SetNodeContentProvider` 等 API，与 ListView 的任意内容模型一致；可见区域内按需绑定、交互控件消费点击、排序与重置同步生命周期，离屏 provider 缓存会裁剪并解除父级。
+- **异步加载失败与重试**：三个视图的异步 provider 失败时不再只静默留空，而是保存错误信息、显示可定制的加载/失败占位、发出 `AsyncLoadFailed(std::exception_ptr)`，并提供 `IsAsyncLoading` / `HasAsyncLoadFailed` / `GetAsyncLoadError` / `RetryAsyncLoad`；TreeView 的按需子节点另有 `IsNodeLoading` / `IsNodeLoadFailed` / `RetryAsyncNodeLoad(node)`。重试只能由调用方显式发起，不会无限自动重试。
+- **范围调度与缓存**：异步抓取改为缺失范围规划与顺序调度，滚动/筛选变化只请求当前需要的范围；自定义内容与异步缓存随源行移动、插入、删除、排序与重置同步失效，避免陈旧行或悬空父级。
+- **Demo 与文档**：Demo 数据页整理为同一套可视化验收，可操作自动行高/列宽、稳定采样、表格/树形任意内容与异步失败重试；中英文 API 参考新增三个 v2.3.7 章节，标记推荐、警告与版本。
+- **独立审核加固**：DSH 只读审查后补上自动行高滚动锚点与定位重算、结构增删/物理排序时 TableView 内容与异步缓存重映射、TreeView 减列清理陈旧节点内容、ListView 虚拟删行内容迁移与既有父级拒绝、设备资源递归释放；异步 batch 现在严格校验 `first`、行数、列数与每行列数，非法响应进入失败态而非错行或请求风暴。稀疏源键规划也修复了步长等于合并阈值时退化成巨大区间的问题。
+- **验证**：默认 `Release | x64` 完整重建 Demo 与 ZufyUIDebugger，10 个测试模块 **17,304 项 / 0 失败**（Release x64 单配置，系统互操作未变不扩矩阵）；`--verify-lazy-pages` 30/30 页通过。Demo `ZufyUI.exe` **4,018.5 KiB（4,114,944 bytes）**；默认 1000×700 逻辑窗口（DPI 200%，即 2000×1400 像素）Acrylic 下 20 次采样 Working Set 151.4–156.0 MB、均值 155.8 MB，Private Bytes 均值 177.9 MB。编译基准：热缓存准备 614 ms、PCH 单模块 6.625 s、干净 Core 11.707 s、聚合 Widgets 17.028 s（节省 31.2%）。文档站重建为 **324 个 HTML 页面**。
 
 ### 2026-12-26 — README 门面、文档站与 Gallery 展示整理（v2.3.6）
 - **README 与双语文档门面**：重写中英文 README 的定位、核心能力、快速开始、质量验证与已知边界；首屏采用 Fluent 蓝白 HTML 结构与三张黑白 SVG 图标，中段四张功能图分别展示 StyleProvider 多主题真实渲染、带 Flyout 的 TableView、真实 WebView2 打开 Bilibili / YouTube / Google，以及启用 Bézier 平滑、面积填充、标记与阴影的 LineChart。README 图片移除手工跳转链接，交由文档站统一图片预览处理。
@@ -336,7 +346,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.6`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.7`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

@@ -1,17 +1,12 @@
-###block_green_start
-**推荐**
-
-- 只有确实需要任务栏身份/通知归属时才注册 AUMID，并显式提供身份信息。
-###block_green_end
-
-###block_orange_start
-**警告**
-
-- 应用注册涉及用户级注册表和图标缓存；必须尊重显式授权宏，退出时清理自己写入的内容。
-###block_orange_end
-
 ```cpp
-struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
-bool RegisterApp(const AppInfo&);     // 或 Application::Instance().RegisterApp(info)
+class Image { int Width() const; int Height() const; bool IsNull() const; ... };
+static std::shared_ptr<Image> Image::FromHBITMAP(HBITMAP, bool premultipliedAlpha = true);   // 从文件/资源/HICON/流加载
+class ImageDeviceCache { /* 按渲染目标缓存的设备位图 */ };
 ```
-- 默认只设 AUMID（零文件/注册表副作用）；定义 `ZUFYUI_ALLOW_APP_REGISTRATION` 才会写 `%LOCALAPPDATA%\ZufyUI\AppReg\...` 与 `HKCU\...\AppUserModelId`（让 Win10/11 toast 显示应用名/图标），退出自动清理。
+- 设备丢失时（`UIZSignals::DeviceReset`）应释放与渲染目标绑定的位图缓存。
+- `Image::FromHBITMAP(hbmp, premultipliedAlpha = true)` 默认按 **HBITMAP 的 alpha 通道处理**；Shell 图标或 GDI+ 生成的 alpha 位图可传 `false`；32bpp 无 alpha 的位图按不透明处理。
+
+###block_red_start
+**易错**
+
+###block_red_end

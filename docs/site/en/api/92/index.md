@@ -1,18 +1,12 @@
-###block_green_start
-**Recommended**
+> Header `ZufyUICharts.h`. `ChartBase` centralizes plot geometry, "nice" ticks, category axis, grid, legend, palette, internal scrollbars, sticky axes, hover/hit, Ctrl-zoom, drag-pan, entrance animation; `BarChart`/`LineChart` implement only `DrawData`.
 
-- Combine series, markers, area fill and axes through explicit chart APIs; separate data updates from style updates.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- Colours, markers and area alpha are explicit visual state; theme changes must not leave stale paint values inside Draw.
-###block_orange_end
-
+Minimal example:
 ```cpp
-enum class Marker { None, Circle, Square };
-void SetLineWidth(float);  void SetSmooth(bool);  void SetDashed(bool);
-void SetShowMarkers(bool);  void SetMarkerSize(float);  void SetMarker(Marker);
-void SetAreaFill(bool on, float alpha=0.25f);
+#include "ZufyUICharts.h"
+auto chart = std::make_shared<BarChart>();
+chart->AddSeries(L"Sales");
+chart->AddCategory(L"Q1"); chart->AddCategory(L"Q2"); chart->AddCategory(L"Q3");
+chart->SetSeriesValues(0, { 12.0, 30.0, 22.0 });
+chart->SetWidth(420); chart->SetHeight(260);   // size comes from the chart itself — set it or give a layout weight
+root->AddChild(chart);
 ```

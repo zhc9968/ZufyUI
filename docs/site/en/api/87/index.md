@@ -1,59 +1,57 @@
+Any `UIElement` can be hosted in a cell. Auto column width, auto row height, async failure state and retry are explicit APIs; provider content is bound on demand inside the visible area and detached from its parent when invalidated.
+
+```cpp
+using CellContentProvider = std::function<std::shared_ptr<UIElement>(int row, int col)>;
+bool SetCellContent(int row, int col, std::shared_ptr<UIElement> content);
+bool ClearCellContent(int row, int col);
+std::shared_ptr<UIElement> GetCellContent(int row, int col) const;
+bool SetCellContentProvider(int rows, int cols, CellContentProvider provider);
+void SetCellContentPadding(const Thickness& padding);
+const Thickness& GetCellContentPadding() const;
+size_t GetCachedCellContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+bool AsyncCellsFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+bool RetryCells();
+```
+
 ###block_green_start
 **Recommended**
 
-- Normal mode keeps hierarchy/header support; NavigationView uses single-column button mode with theme-owned row backgrounds.
+- Interactive controls inside cells consume their own clicks; empty cell space still follows table row/cell hit rules. Use `SetCellContentProvider` for large tables instead of creating every cell up front.
+- Auto column width uses a stable sample set (first 128 rows by default). If a column can exceed that window, configure `SetAutoColumnWidthSampleRows(n)` at startup or pass `0` to scan all rows; scrolling never changes the measured width.
+- On async cell failure show the failed placeholder while retaining the last successful cache, subscribe to `AsyncLoadFailed`, read `GetAsyncLoadError()`, then explicitly call `RetryAsyncLoad()` / `RetryCells()`.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Indicator height ratio is global: same-level moves ease on Y; cross-level moves settle Y then enter/ease-out on X.
+- One `UIElement` cannot be bound to multiple cells; replacing content detaches the old parent but never destroys a `shared_ptr` still held by the caller.
+- `SetColumnWidth` is a per-column manual override; only `ClearColumnWidth` returns that column to auto width. Manual row-height overrides take precedence over auto row height.
+- TableView has no `NotifyChanged` / `NotifyReset`; after provider data changes call `RefreshCells()`, and refresh auto metrics explicitly with `RecalculateColumnWidths()` / `RecalculateRowHeights()`. Scrolling or repeated selection inside the view never invokes the provider again.
+- Async cell batches must match the requested `first`, total `cols`, row count and per-row width exactly; a mismatch enters the failed state and emits `AsyncLoadFailed`, never writes into another row/column and never retries forever automatically.
 ###block_orange_end
 
-```cpp
-enum class SelectionMode { Single, Extended, Multi };   enum class CheckMode { Linked, Independent };
-ZSignal<std::shared_ptr<TreeNode>> SelectionChanged, NodeClicked, ItemDoubleClicked, ItemRightClicked;
-ZSignal<std::shared_ptr<TreeNode>,bool> ExpandChanged;   ZSignal<int> HeaderClicked;
-ZSignal<std::shared_ptr<TreeNode>, TreeNode::CheckState> ItemCheckStateChanged;
-void SetColumnCount(int);  void SetHeaderLabels(const std::vector<std::wstring>&);  void SetColumnWidth(int,float);
-using NodeLabelProvider = std::function<void(const std::shared_ptr<TreeNode>&, int, Label&)>;
-void SetNodeLabelProvider(NodeLabelProvider);   void RefreshNodeLabels();
-void SetAsyncNodeLabelProvider(AsyncCellFetcher);
-void SetRichTextClip(Label::RichTextClip);
-void SetStretchLastColumn(bool);  bool GetStretchLastColumn() const;   // v1.27.2
-void SetButtonMode(bool);  bool IsButtonMode() const;
-void SetButtonSpacing(float);  float GetButtonSpacing() const;
-void SetButtonCornerRadius(float);  float GetButtonCornerRadius() const;
-std::shared_ptr<TreeNode> AddRoot(const std::wstring&);   std::shared_ptr<TreeNode> AddChild(parent, const std::wstring&);
-void RemoveNode(node);  void RemoveChildren(node);  void MoveNode(node, newParent, int index);  void Clear();
-void BeginUpdate();  void EndUpdate();                       // v1.15.0: defer BuildVisibleList (avoids O(N^2))
-void SetLazyLoader(std::function<void(std::shared_ptr<TreeNode>)>);   // called before expanding a node
-void SetNodeText(node,int col,const std::wstring&);   void SetNodeTooltip(node, ...);   void SetNodeIcon(node, ...);   void SetNodeHasChildren(node, bool);
-void ExpandNode(node,bool);  void ExpandAll();  void CollapseAll();  void ExpandToDepth(int);
-void SetExpandAnimationDuration(float seconds);  float GetExpandAnimationDuration() const;
-float GetNodeExpandProgress(node) const;  bool HasActiveExpandAnimation() const;
-void SetDefaultExpandDepth(int);                             // affects only future inserts
-void SetFilter(std::function<bool(const std::shared_ptr<TreeNode>&)>);   void Search(const std::wstring&);
-void SetSelectionMode(SelectionMode);  void SetSelectedNode(node);  std::vector<std::shared_ptr<TreeNode>> GetSelectedNodes() const;
-void SetCheckable(bool enable);  void SetCheckableShallow(bool enable);  void SetCheckMode(CheckMode);
-void SetNodeCheckable(node, bool);   void SetNodeCheckableRecursive(node, bool);
-void SetNodeEnabled(node, bool);     void SetNodeEnabledRecursive(node, bool);
-void SetNodeCheckState(node, TreeNode::CheckState);
-void SetNodeCheckStateFull(node, TreeNode::CheckState, bool updateChildren, bool updateParent);
-float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToNode(node);   // v1.17.0
-```
-
-###block_red_start
-**Pitfall**
-
-- `Search` keeps a hit node **plus its ancestor chain**; `SetDefaultExpandDepth` affects only **future** inserts; `CheckMode::Linked` auto-computes `PartiallyChecked`.
-- `GetVisibleNodeAt` indexes the **visible list rebuilt after the latest update**, not the source/tree order.
-- `MoveNode` refuses to move a node into its own descendant (returns `false` and leaves the tree unchanged); ignoring the return value makes the move look successful.
-- Node expansion/collapse uses a 0.18-second continuous, reversible animation by default: the subtree grows through its real height, child rows are revealed by ancestor clipping, and the chevron rotates with progress. Set the duration to 0 for immediate state changes.
-- `SetButtonMode(true)` targets navigation: it forces one column, hides the header and grid, makes the root surface transparent without an outer border, disables marquee selection by default, and paints each normal, hover and selected row as an explicitly inset rounded button; `SetButtonSpacing` / `SetButtonCornerRadius` control spacing and corners.
-- In button mode the rounded background covers the full row, including disclosure glyph, text and rounded indicator; the indicator's left edge aligns with the button's visible left edge. `NavigationView` starts with child pages collapsed and writes `ExpandChanged` back to its model, so rebuilding the visible list does not re-expand every page.
-- The regular TreeView indicator is drawn independently of rows and uses two transitions: when old and new nodes have the same depth (or in button mode), X stays fixed and only Y eases like ListView; across depths, Y snaps to the target row while X holds briefly, then moves at a steady rate and decelerates smoothly into the target indentation. Vertical height keeps the same `IndicatorHeightRatio` convention as ListView and the rest of the library.
-###block_red_end
-
-- **`Version`**: `BeginUpdate`/`SetNodeText`/tooltip + concurrency `v1.15.0`; first-column ellipsis fix `v1.16.0`; `Get/SetScrollOffsetY` + `ScrollToNode` + `bgColor` `v1.17.0`; `SetStretchLastColumn` last-column fill `v1.27.2`.
-- **v1.27.2 column fill**: `SetStretchLastColumn(true)` (default) gives the remaining width to the last column when total content is narrower than the viewport, preventing single-column Chinese labels from being truncated to `...` by the 40px minimum width; `SetStretchLastColumn(false)` restores fixed widths.
+- **`Version`**: `v2.3.7` adds arbitrary cell content, auto column/row sizing, stable sampling, async failure state and retry.

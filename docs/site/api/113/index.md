@@ -1,32 +1,41 @@
 ###block_green_start
 **推荐**
 
-- 选择 Hour/Minute/Second 精度并设置上下限；无效字段由控件进入错误态并禁用应用。
+- 用 `SetPathCodec` 把任意路径语言转成段；文件系统只是其中一种 validator/codec。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 错误态下预览明确显示无效时间；修正输入后立即恢复，不保留旧合法值伪装成功。
+- 点路径段只导航，点右侧空白才进入编辑；首次编辑应显示完整路径而不是单个字符。
 ###block_orange_end
 
-- 默认按钮打开带大号预览和时分秒编辑器的 Flyout；底部“现在 / 取消 / 应用”等宽排列。
+###block_red_start
+**错误**
+
+- 不要把地址栏焊死在文件系统；不存在路径/非法路径的错误态必须由开放校验接口表达。
+###block_red_end
+
+- 由前导图标/文字、路径段、分隔符、溢出菜单和右侧空白编辑区组成；通过 codec 与 validator 连接任意路径语言。
 
 ```cpp
-class TimePicker : public RowBox {
+class Breadcrumb : public GridLayout {
 public:
-    enum class SelectionPrecision { Hour, Minute, Second };
-    void SetTime(int hour, int minute, int second = 0, bool notify = true);
-    SYSTEMTIME GetTime() const;
-    void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
-    bool SetTimeLimits(int minH, int minM, int minS, int maxH, int maxM, int maxS);
-    bool SetMinTime(int hour, int minute = 0, int second = 0);
-    bool SetMaxTime(int hour, int minute = 59, int second = 59);
-    void ClearTimeLimits(); bool HasTimeLimits() const;
-    SYSTEMTIME GetMinTime() const; SYSTEMTIME GetMaxTime() const;
-    bool IsDraftValid() const;
-    bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
-    std::wstring GetPreviewText() const;
-    std::shared_ptr<Flyout> GetPopup() const;
+    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
+    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
+    ZSignal<int> Navigate;
+    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
+    void SetPath(const std::vector<std::wstring>&);
+    void SetPathText(const std::wstring&);
+    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
+    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
+    void SetPathCodec(PathParser, PathFormatter);
+    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
+    void SetPathValidator(std::function<bool(const std::wstring&)>);
+    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
+    void BeginEdit(); void CommitEdit(); void CancelEdit();
+    bool IsError() const; bool ValidatePath(const std::wstring&) const;
+    std::shared_ptr<TextBox> GetEditor() const;
+    void NavigateTo(int index);
 };
 ```
