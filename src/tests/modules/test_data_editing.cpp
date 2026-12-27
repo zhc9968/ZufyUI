@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // src/tests/modules/test_data_editing.cpp
 // User-editable data views (Flyout editing) and arbitrary ListView content.
 // ============================================================================
@@ -475,12 +475,562 @@ static void test_list_arbitrary_content_and_button_mode() {
     CHECK(virtualList->GetItemCount() == 0);
 }
 
+static void test_table_arbitrary_control_cells() {
+    std::printf("TableView arbitrary UIElement cells and bounded provider\n");
+    Window window;
+    CHECK(window.Create(760, 540, L"table-any-content"));
+    auto root = std::make_shared<ColumnBox>();
+    root->SetMargin(Thickness(12.0f));
+    window.SetRootLayout(root);
+
+    auto table = std::make_shared<TableView>();
+    table->SetWidth(420.0f);
+    table->SetHeight(150.0f);
+    table->SetRowHeight(28.0f);
+    table->SetColumnCount(2);
+    table->SetRowCount(3);
+    table->SetCellContentPadding(Thickness(2.0f));
+    int clicks = 0;
+    auto button = std::make_shared<Button>(L"CellAction");
+    button->SetWidth(96.0f);
+    button->SetHeight(22.0f);
+    button->Clicked.connect([&] { ++clicks; });
+    auto toggle = std::make_shared<ToggleSwitch>(false);
+    toggle->SetLabel(L"CellToggle");
+    CHECK(table->SetCellContent(0, 0, button));
+    CHECK(table->SetCellContent(0, 0, button)); // idempotent same owner/key
+    CHECK(table->SetCellContent(0, 1, toggle));
+    table->SetItem(0, 1, L"b");
+    table->SetItem(1, 1, L"a");
+    table->SetItem(2, 1, L"c");
+    table->SetRowHeight(28.0f);
+    root->AddChild(table);
+    window.Show();
+    window.RenderNowSync();
+    CHECK(table->GetCellContent(0, 0) == button);
+    CHECK(button->GetParent() == table.get());
+    const Rect tableR = table->GetArrangedRect();
+    const Rect buttonR = button->GetArrangedRect();
+    CHECK(buttonR.x >= tableR.x);
+    CHECK(buttonR.x + buttonR.width <= tableR.x + tableR.width);
+    CHECK(ClickElement(button.get()));
+    CHECK(clicks == 1);
+    CHECK(toggle->GetParent() == table.get());
+    CHECK(ClickElement(toggle.get()));
+    CHECK(toggle->IsOn());
+    table->UpdateAnimation(0.06f);
+    CHECK(toggle->DebugAnimationProgress() > 0.0f && toggle->DebugAnimationProgress() < 1.0f);
+    table->UpdateAnimation(0.30f);
+    CHECK(toggle->DebugAnimationProgress() >= 0.999f);
+
+    // Sorting the model remaps pinned content with its source row.
+    table->SortByColumn(1, true);
+    CHECK(table->GetCellContent(1, 0) == button);
+    CHECK(table->GetCellContent(0, 0) == nullptr);
+    CHECK(table->GetCellContent(1, 1) == toggle);
+    window.RenderNowSync();
+    CHECK(ClickElement(button.get()));
+    CHECK(clicks == 2);
+
+    // Provider cells materialize only for the visible viewport and evict
+    // previous rows after scrolling instead of growing with visited rows.
+    auto providerTable = std::make_shared<TableView>();
+    providerTable->SetWidth(420.0f);
+    providerTable->SetHeight(126.0f);
+    providerTable->SetRowHeight(26.0f);
+    int created = 0;
+    std::unordered_map<int, int> providerClicks;
+    CHECK(providerTable->SetCellContentProvider(500, 2, [&](int row, int col) -> std::shared_ptr<UIElement> {
+        if (col != 0) return nullptr;
+        ++created;
+        auto b = std::make_shared<Button>(L"#" + std::to_wstring(row));
+        b->SetWidth(84.0f);
+        b->SetHeight(20.0f);
+        b->Clicked.connect([&providerClicks, row] { ++providerClicks[row]; });
+        return b;
+    }));
+    root->AddChild(providerTable);
+    window.RenderNowSync();
+    CHECK(created > 0 && created < 20);
+    CHECK(providerTable->GetCachedCellContentCount() == (size_t)created);
+    auto firstContent = providerTable->GetCellContent(0, 0);
+    CHECK(firstContent && firstContent->GetParent() == providerTable.get());
+    providerTable->ScrollToCell(400, 0);
+    providerTable->UpdateAnimation(100.0f);
+    window.RenderNowSync();
+    CHECK(providerTable->GetCachedCellContentCount() < 20);
+    if (firstContent) CHECK(firstContent->GetParent() == nullptr);
+    auto farContent = providerTable->GetCellContent(400, 0);
+    CHECK(farContent && farContent->GetParent() == providerTable.get());
+    if (auto* farButton = FindFirstOfType<Button>(farContent.get())) {
+        CHECK(ClickElement(farButton));
+        CHECK(providerClicks[400] == 1);
+    } else {
+        CHECK(false);
+    }
+
+    // Explicit clear detaches without touching external shared ownership.
+    CHECK(table->ClearCellContent(1, 0));
+    CHECK(button->GetParent() == nullptr);
+    CHECK(table->GetCellContent(1, 0) == nullptr);
+}
+
+static void test_tree_arbitrary_control_nodes() {
+    std::printf("TreeView arbitrary UIElement node content and lifecycle\n");
+    Window window;
+    CHECK(window.Create(820, 560, L"tree-any-content"));
+    auto root = std::make_shared<ColumnBox>();
+    root->SetMargin(Thickness(12.0f));
+    window.SetRootLayout(root);
+
+    auto tree = std::make_shared<TreeView>();
+    tree->SetWidth(460.0f);
+    tree->SetHeight(150.0f);
+    tree->SetRowHeight(30.0f);
+    tree->SetColumnCount(2);
+    tree->SetHeaderLabels({ L"节点", L"控件" });
+    tree->SetColumnWidth(0, 200.0f);
+    tree->SetColumnWidth(1, 200.0f);
+    tree->SetNodeContentPadding(Thickness(3.0f));
+    tree->SetUseCache(false);
+    for (int i = 0; i < 120; ++i)
+        tree->AddRoot(std::vector<std::wstring>{ L"node " + std::to_wstring(i), L"" });
+
+    int created = 0;
+    std::unordered_map<int, int> toggles;
+    tree->SetNodeContentProvider([&](const std::shared_ptr<TreeNode>& node, int col) -> std::shared_ptr<UIElement> {
+        if (!node || col != 1) return nullptr;
+        ++created;
+        int id = std::stoi(node->columns[0]->GetText().substr(5));
+        auto toggle = std::make_shared<ToggleSwitch>(false);
+        toggle->SetLabel(L"En " + std::to_wstring(id));
+        toggle->Connect(toggle->Toggled, [&toggles, id](bool) { ++toggles[id]; });
+        return toggle;
+    });
+    root->AddChild(tree);
+    window.Show();
+    window.RenderNowSync();
+    CHECK(created > 0 && created < 24);
+    CHECK(tree->GetCachedNodeContentCount() == (size_t)created);
+    auto firstNode = tree->GetRootAt(0);
+    auto firstContent = tree->GetNodeContent(firstNode, 1);
+    CHECK(firstContent && firstContent->GetParent() == tree.get());
+    auto* firstToggle = FindFirstOfType<ToggleSwitch>(firstContent.get());
+    CHECK(firstToggle != nullptr);
+    if (firstToggle) {
+        CHECK(ClickElement(firstToggle));
+        CHECK(firstToggle->IsOn());
+        CHECK(toggles[0] == 1);
+        tree->UpdateAnimation(0.06f);
+        CHECK(firstToggle->DebugAnimationProgress() > 0.0f &&
+              firstToggle->DebugAnimationProgress() < 1.0f);
+        tree->UpdateAnimation(0.30f);
+        CHECK(firstToggle->DebugAnimationProgress() >= 0.999f);
+    }
+
+    // Scrolling far away evicts provider-created controls and clears parent.
+    tree->ScrollToNode(tree->GetRootAt(110));
+    tree->UpdateAnimation(100.0f);
+    window.RenderNowSync();
+    CHECK(tree->GetCachedNodeContentCount() < 24);
+    if (firstContent) CHECK(firstContent->GetParent() == nullptr);
+    auto farNode = tree->GetRootAt(110);
+    auto farContent = tree->GetNodeContent(farNode, 1);
+    CHECK(farContent && farContent->GetParent() == tree.get());
+
+    // Explicit pinned content follows node lifetime and is detached on remove.
+    auto pinned = std::make_shared<Button>(L"Pinned node action");
+    CHECK(tree->SetNodeContent(firstNode, 0, pinned));
+    CHECK(pinned->GetParent() == tree.get());
+    tree->RemoveNode(firstNode);
+    CHECK(pinned->GetParent() == nullptr);
+    CHECK(tree->GetNodeContent(firstNode, 0) == nullptr);
+
+    // Removing a subtree detaches provider content owned by descendants.
+    auto parent = tree->AddRoot(std::vector<std::wstring>{ L"parent", L"" });
+    auto child = tree->AddChild(parent, std::vector<std::wstring>{ L"child", L"" });
+    tree->ExpandNode(parent, false);
+    auto childToggle = std::make_shared<ToggleSwitch>(false);
+    CHECK(tree->SetNodeContent(child, 1, childToggle));
+    CHECK(childToggle->GetParent() == tree.get());
+    tree->RemoveNode(parent);
+    CHECK(childToggle->GetParent() == nullptr);
+}
+
+static bool Near(float a, float b, float epsilon = 0.75f) {
+    return fabs(a - b) <= epsilon;
+}
+
+static void test_data_view_auto_sizing() {
+    std::printf("Data views: variable size metrics, auto sizing, live updates and overrides\n");
+
+    viewcore::RowMetrics metrics;
+    metrics.ResetExtents({ 20.0f, 40.0f, 30.0f }, 20.0f);
+    CHECK(Near(metrics.Top(1), 20.0f, 0.01f));
+    CHECK(Near(metrics.Top(2), 60.0f, 0.01f));
+    CHECK(metrics.RowAt(0.0f) == 0);
+    CHECK(metrics.RowAt(20.0f) == 1);
+    CHECK(metrics.RowAt(59.9f) == 1);
+    CHECK(metrics.RowAt(60.0f) == 2);
+    CHECK(metrics.FirstBottomAfter(20.0f) == 1);
+    CHECK(metrics.LastTopBefore(60.0f) == 1);
+    metrics.SetExtent(0, 50.0f);
+    CHECK(Near(metrics.Top(2), 90.0f, 0.01f));
+    CHECK(metrics.RowAt(45.0f) == 0);
+
+    // ListView: content desired height, min/max clamp, per-source override,
+    // live content resize, reverse sorting and filtering.
+    {
+        ListView list;
+        list.SetWidth(280.0f);
+        list.SetHeight(190.0f);
+        list.SetItemContentPadding(Thickness(2.0f, 2.0f, 2.0f, 2.0f));
+        CHECK(list.SetItemContentProvider(6, [](int row) -> std::shared_ptr<UIElement> {
+            auto label = std::make_shared<Label>(L"row " + std::to_wstring(row));
+            label->SetUseCache(false);
+            label->SetWidth(80.0f);
+            label->SetHeight(20.0f + row * 8.0f);
+            return label;
+        }));
+        list.SetAutoItemHeightLimits(12.0f, 50.0f);
+        list.SetAutoItemHeight(true);
+        list.Arrange(Rect(0.0f, 0.0f, 280.0f, 190.0f));
+        list.RefreshChildren();
+        CHECK(Near(list.GetItemHeightAt(0), 24.0f));
+        CHECK(Near(list.GetItemHeightAt(1), 32.0f));
+        CHECK(Near(list.GetItemHeightAt(2), 40.0f));
+        CHECK(Near(list.GetItemHeightAt(3), 48.0f));
+        CHECK(Near(list.GetItemHeightAt(4), 50.0f));
+        CHECK(Near(list.GetItemHeightAt(5), 50.0f));
+        auto row0 = list.GetItemContent(0);
+        auto row2 = list.GetItemContent(2);
+        CHECK(row0 && row2);
+        if (row0 && row2) {
+            CHECK(Near(row2->GetArrangedRect().y - row0->GetArrangedRect().y, 56.0f));
+            CHECK(Near(row0->GetArrangedRect().height, 20.0f));
+        }
+
+        list.SetItemHeightAt(1, 64.0f);
+        list.Arrange(Rect(0.0f, 0.0f, 280.0f, 190.0f));
+        list.RefreshChildren();
+        CHECK(Near(list.GetItemHeightAt(1), 64.0f));
+        CHECK(list.ClearItemHeightAt(1));
+        list.Arrange(Rect(0.0f, 0.0f, 280.0f, 190.0f));
+        list.RefreshChildren();
+        CHECK(Near(list.GetItemHeightAt(1), 32.0f));
+
+        row0 = list.GetItemContent(0);
+        CHECK(row0);
+        if (row0) {
+            row0->SetHeight(42.0f);
+            list.Arrange(Rect(0.0f, 0.0f, 280.0f, 190.0f));
+            list.RefreshChildren();
+            CHECK(Near(list.GetItemHeightAt(0), 46.0f));
+        }
+
+        list.SetAutoItemHeightLimits(10.0f, 38.0f);
+        list.Arrange(Rect(0.0f, 0.0f, 280.0f, 190.0f));
+        list.RefreshChildren();
+        CHECK(Near(list.GetItemHeightAt(0), 38.0f));
+        CHECK(Near(list.GetItemHeightAt(2), 38.0f));
+
+        list.SetAutoItemHeightLimits(12.0f, 50.0f);
+        list.SetViewComparator([](int a, int b) { return a < b; });
+        list.SortView(false);
+        list.SetFilter([](int source) { return (source & 1) == 0; });
+        list.Arrange(Rect(0.0f, 0.0f, 280.0f, 190.0f));
+        list.RefreshChildren();
+        CHECK(list.VisibleCount() == 3);
+        CHECK(list.SourceOfVisible(0) == 4);
+        CHECK(list.SourceOfVisible(2) == 0);
+        CHECK(Near(list.GetItemHeightAt(4), 50.0f));
+        CHECK(Near(list.GetItemHeightAt(2), 40.0f));
+        CHECK(Near(list.GetItemHeightAt(0), 46.0f));
+        auto sortedFirst = list.GetItemContent(4);
+        CHECK(sortedFirst && sortedFirst->GetArrangedRect().y >= list.GetArrangedRect().y - 0.5f);
+    }
+
+    // TableView: auto column width from arbitrary cell content + text/header,
+    // auto row height, live resize, manual overrides and source-row remapping.
+    {
+        TableView table;
+        table.SetColumnCount(2);
+        table.SetRowCount(4);
+        table.SetWidth(380.0f);
+        table.SetHeight(200.0f);
+        table.SetCellContentPadding(Thickness(1.0f, 1.0f, 1.0f, 1.0f));
+        table.SetAutoColumnWidthPadding(Thickness(8.0f, 2.0f, 8.0f, 2.0f));
+        table.SetAutoColumnWidthLimits(40.0f, 260.0f);
+        table.SetAutoRowHeightLimits(10.0f, 80.0f);
+        table.SetAutoRowHeightPadding(2.0f);
+        const float widths[] = { 60.0f, 120.0f, 90.0f, 70.0f };
+        const float heights[] = { 32.0f, 52.0f, 40.0f, 36.0f };
+        CHECK(table.SetCellContentProvider(4, 2, [&](int row, int col) -> std::shared_ptr<UIElement> {
+            if (col != 0) return nullptr;
+            auto label = std::make_shared<Label>(L"cell " + std::to_wstring(row));
+            label->SetUseCache(false);
+            label->SetWidth(widths[row]);
+            label->SetHeight(heights[row]);
+            return label;
+        }));
+        for (int r = 0; r < 4; ++r) table.SetItem(r, 1, L"item " + std::to_wstring(r));
+        table.SetHorizontalHeaderLabels({ L"Control", L"Description" });
+        table.SetAutoColumnWidth(true);
+        table.SetAutoRowHeight(true);
+        table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+        table.RefreshChildren();
+        CHECK(Near(table.GetColumnWidth(0), 138.0f));
+        CHECK(table.GetColumnWidth(1) >= 40.0f);
+        CHECK(Near(table.GetRowHeightAt(0), 38.0f));
+        CHECK(Near(table.GetRowHeightAt(1), 58.0f));
+        CHECK(Near(table.GetRowHeightAt(2), 46.0f));
+        CHECK(Near(table.GetRowHeightAt(3), 42.0f));
+
+        auto firstCell = table.GetCellContent(0, 0);
+        auto secondCell = table.GetCellContent(1, 0);
+        CHECK(firstCell && secondCell);
+        if (firstCell && secondCell)
+            CHECK(Near(secondCell->GetArrangedRect().y - firstCell->GetArrangedRect().y, 38.0f));
+
+        table.SetRowHeightAt(1, 70.0f);
+        table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+        table.RefreshChildren();
+        CHECK(Near(table.GetRowHeightAt(1), 70.0f));
+        CHECK(table.ClearRowHeightAt(1));
+        table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+        table.RefreshChildren();
+        CHECK(Near(table.GetRowHeightAt(1), 58.0f));
+
+        table.SetColumnWidth(0, 100.0f);
+        CHECK(Near(table.GetColumnWidth(0), 100.0f));
+        table.ClearColumnWidth(0);
+        table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+        table.RefreshChildren();
+        CHECK(Near(table.GetColumnWidth(0), 138.0f));
+
+        firstCell = table.GetCellContent(0, 0);
+        CHECK(firstCell);
+        if (firstCell) {
+            firstCell->SetWidth(150.0f);
+            firstCell->SetHeight(48.0f);
+            table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+            table.RefreshChildren();
+            CHECK(Near(table.GetColumnWidth(0), 168.0f));
+            CHECK(Near(table.GetRowHeightAt(0), 54.0f));
+        }
+
+        table.SetRowHeightAt(1, 70.0f);
+        table.SortByColumn(1, false);
+        table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+        table.RefreshChildren();
+        CHECK(table.GetCellContent(2, 0) != nullptr);
+        CHECK(Near(table.GetRowHeightAt(2), 70.0f));
+        CHECK(table.ClearRowHeightAt(2));
+        table.Arrange(Rect(0.0f, 0.0f, 380.0f, 200.0f));
+        table.RefreshChildren();
+        CHECK(Near(table.GetRowHeightAt(2), 46.0f));
+    }
+
+    // TreeView: auto node height/column width, live resize, manual overrides,
+    // collapse/expand animation and cached heights after visibility changes.
+    {
+        TreeView tree;
+        tree.SetWidth(420.0f);
+        tree.SetHeight(200.0f);
+        tree.SetColumnCount(2);
+        tree.SetHeaderLabels({ L"Node", L"Control" });
+        tree.SetHeaderVisible(false);
+        tree.SetNodeContentPadding(Thickness(1.0f, 1.0f, 1.0f, 1.0f));
+        tree.SetAutoColumnWidthPadding(Thickness(8.0f, 2.0f, 8.0f, 2.0f));
+        tree.SetAutoColumnWidthLimits(40.0f, 260.0f);
+        tree.SetAutoRowHeightLimits(10.0f, 90.0f);
+        tree.SetAutoRowHeightPadding(2.0f);
+        tree.SetExpandAnimationDuration(0.0f);
+        auto root = tree.AddRoot(std::vector<std::wstring>{ L"Root", L"" });
+        auto child = tree.AddChild(root, std::vector<std::wstring>{ L"Child", L"" });
+        auto leaf = tree.AddChild(child, std::vector<std::wstring>{ L"Leaf", L"" });
+        auto addNodeControl = [](float width, float height) {
+            auto label = std::make_shared<Label>(L"node control");
+            label->SetUseCache(false);
+            label->SetWidth(width);
+            label->SetHeight(height);
+            return label;
+        };
+        auto rootControl = addNodeControl(70.0f, 36.0f);
+        auto childControl = addNodeControl(160.0f, 50.0f);
+        auto leafControl = addNodeControl(90.0f, 30.0f);
+        CHECK(tree.SetNodeContent(root, 1, rootControl));
+        CHECK(tree.SetNodeContent(child, 1, childControl));
+        CHECK(tree.SetNodeContent(leaf, 1, leafControl));
+        tree.ExpandNode(root, true);
+        tree.ExpandNode(child, true);
+        tree.SetAutoColumnWidth(true);
+        tree.SetAutoRowHeight(true);
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 200.0f));
+        tree.RefreshChildren();
+        CHECK(tree.GetVisibleNodeCount() == 3);
+        CHECK(Near(tree.GetColumnWidth(1), 178.0f));
+        CHECK(Near(tree.GetNodeRowHeight(root), 42.0f));
+        CHECK(Near(tree.GetNodeRowHeight(child), 56.0f));
+        CHECK(Near(tree.GetNodeRowHeight(leaf), 36.0f));
+        CHECK(tree.GetNodeAtY(1.0f) == root);
+        CHECK(tree.GetNodeAtY(42.5f) == child);
+        CHECK(tree.GetNodeAtY(42.0f + 56.0f + 1.0f) == leaf);
+
+        tree.SetNodeRowHeight(child, 72.0f);
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 200.0f));
+        tree.RefreshChildren();
+        CHECK(Near(tree.GetNodeRowHeight(child), 72.0f));
+        CHECK(tree.GetNodeAtY(42.0f + 72.0f + 1.0f) == leaf);
+        CHECK(tree.ClearNodeRowHeight(child));
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 200.0f));
+        tree.RefreshChildren();
+        CHECK(Near(tree.GetNodeRowHeight(child), 56.0f));
+
+        tree.SetColumnWidth(1, 120.0f);
+        CHECK(Near(tree.GetColumnWidth(1), 120.0f));
+        tree.ClearColumnWidth(1);
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 200.0f));
+        tree.RefreshChildren();
+        CHECK(Near(tree.GetColumnWidth(1), 178.0f));
+
+        childControl->SetWidth(220.0f);
+        childControl->SetHeight(62.0f);
+        rootControl->SetHeight(40.0f);
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 200.0f));
+        tree.RefreshChildren();
+        CHECK(Near(tree.GetColumnWidth(1), 238.0f));
+        CHECK(Near(tree.GetNodeRowHeight(child), 68.0f));
+        CHECK(Near(tree.GetNodeRowHeight(root), 46.0f));
+
+        tree.SetExpandAnimationDuration(0.16f);
+        tree.ExpandNode(root, false);
+        tree.UpdateAnimation(0.04f);
+        tree.RefreshChildren();
+        CHECK(tree.GetVisibleNodeCount() == 3);
+        CHECK(Near(tree.GetNodeRowHeight(root), 46.0f));
+        CHECK(Near(tree.GetNodeRowHeight(child), 68.0f));
+        tree.UpdateAnimation(0.30f);
+        tree.RefreshChildren();
+        CHECK(tree.GetVisibleNodeCount() == 1);
+        CHECK(Near(tree.GetNodeRowHeight(root), 46.0f));
+        tree.ExpandNode(root, true);
+        tree.UpdateAnimation(0.30f);
+        tree.RefreshChildren();
+        CHECK(tree.GetVisibleNodeCount() == 3);
+        CHECK(Near(tree.GetNodeRowHeight(child), 68.0f));
+        CHECK(Near(tree.GetNodeRowHeight(leaf), 36.0f));
+    }
+
+    // Regression: auto column widths must be independent of scroll position,
+    // and a width recomputation must not evict row heights for offscreen rows.
+    {
+        TableView table;
+        table.SetWidth(600.0f);
+        table.SetHeight(150.0f);
+        table.SetCellContentPadding(Thickness(3.0f, 3.0f, 3.0f, 3.0f));
+        table.SetAutoColumnWidthPadding(Thickness(8.0f, 2.0f, 8.0f, 2.0f));
+        table.SetAutoColumnWidthLimits(88.0f, 360.0f);
+        table.SetAutoRowHeightLimits(34.0f, 86.0f);
+        table.SetAutoRowHeightPadding(2.0f);
+        table.SetAutoColumnWidth(true);
+        table.SetAutoRowHeight(true);
+        table.SetCellContentProvider(5, 2, [](int row, int col) -> std::shared_ptr<UIElement> {
+            if (col != 0) return nullptr;
+            auto label = std::make_shared<Label>(L"row " + std::to_wstring(row));
+            label->SetUseCache(false);
+            label->SetWidth(116.0f + row * 20.0f);
+            label->SetHeight(28.0f + row * 8.0f);
+            return label;
+        });
+        table.Arrange(Rect(0.0f, 0.0f, 600.0f, 150.0f));
+        table.RefreshChildren();
+        const float wideCol = table.GetColumnWidth(0);
+        const float initialRow0 = table.GetRowHeightAt(0);
+
+        table.SetAutoColumnWidthSampleRows(1);
+        table.RefreshChildren();
+        const float firstRowCol = table.GetColumnWidth(0);
+        CHECK(firstRowCol < wideCol - 40.0f);
+        table.SetAutoColumnWidthSampleRows(128);
+        table.RefreshChildren();
+        CHECK(Near(table.GetColumnWidth(0), wideCol));
+
+        table.SetScrollOffsetY(100000.0f);
+        table.RefreshChildren();
+        CHECK(Near(table.GetColumnWidth(0), wideCol));
+        CHECK(Near(table.GetRowHeightAt(0), initialRow0));
+        table.SetScrollOffsetY(0.0f);
+        table.RefreshChildren();
+        CHECK(Near(table.GetColumnWidth(0), wideCol));
+        CHECK(Near(table.GetRowHeightAt(0), initialRow0));
+
+        auto first = table.GetCellContent(0, 0);
+        CHECK(first != nullptr);
+        if (first) {
+            first->SetWidth(280.0f);
+            first->SetHeight(44.0f);
+            table.Arrange(Rect(0.0f, 0.0f, 600.0f, 150.0f));
+            table.RefreshChildren();
+            CHECK(table.GetColumnWidth(0) > wideCol + 50.0f);
+            CHECK(table.GetRowHeightAt(0) > initialRow0);
+        }
+    }
+
+    {
+        TreeView tree;
+        tree.SetWidth(420.0f);
+        tree.SetHeight(96.0f);
+        tree.SetColumnCount(2);
+        tree.SetHeaderVisible(false);
+        tree.SetNodeContentPadding(Thickness(1.0f, 1.0f, 1.0f, 1.0f));
+        tree.SetAutoColumnWidthPadding(Thickness(8.0f, 2.0f, 8.0f, 2.0f));
+        tree.SetAutoRowHeightPadding(2.0f);
+        tree.SetAutoColumnWidth(true);
+        tree.SetAutoRowHeight(true);
+        std::vector<std::shared_ptr<Label>> controls;
+        std::vector<std::shared_ptr<TreeNode>> nodes;
+        for (int row = 0; row < 8; ++row) {
+            auto node = tree.AddRoot(std::vector<std::wstring>{ L"node " + std::to_wstring(row), L"" });
+            auto label = std::make_shared<Label>(L"control " + std::to_wstring(row));
+            label->SetUseCache(false);
+            label->SetWidth(40.0f + row * 10.0f);
+            label->SetHeight(30.0f + row * 2.0f);
+            tree.SetNodeContent(node, 1, label);
+            controls.push_back(label);
+            nodes.push_back(node);
+        }
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 96.0f));
+        tree.RefreshChildren();
+        const float stableCol = tree.GetColumnWidth(1);
+        const float initialRoot = tree.GetNodeRowHeight(nodes[0]);
+        tree.ScrollToNode(nodes.back());
+        tree.UpdateAnimation(100.0f);
+        tree.RefreshChildren();
+        CHECK(Near(tree.GetColumnWidth(1), stableCol));
+        CHECK(Near(tree.GetNodeRowHeight(nodes[0]), initialRoot));
+        tree.SetScrollOffsetY(0.0f);
+        tree.RefreshChildren();
+        CHECK(Near(tree.GetColumnWidth(1), stableCol));
+
+        controls[0]->SetWidth(240.0f);
+        controls[0]->SetHeight(48.0f);
+        tree.Arrange(Rect(0.0f, 0.0f, 420.0f, 96.0f));
+        tree.RefreshChildren();
+        CHECK(tree.GetColumnWidth(1) > stableCol + 80.0f);
+        CHECK(tree.GetNodeRowHeight(nodes[0]) > initialRoot);
+    }
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "table-flyout-edit", test_table_flyout_edit_validation_and_cancel },
         { "custom-flyout-content", test_custom_flyout_content_and_config },
         { "list-tree-grid-edit", test_list_and_tree_flyout_editing },
         { "list-arbitrary-content", test_list_arbitrary_content_and_button_mode },
+        { "table-arbitrary-content", test_table_arbitrary_control_cells },
+        { "tree-arbitrary-content", test_tree_arbitrary_control_nodes },
+        { "auto-sizing", test_data_view_auto_sizing },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "data-editing");
 }

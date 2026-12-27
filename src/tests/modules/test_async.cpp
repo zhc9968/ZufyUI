@@ -756,11 +756,428 @@ static void test_async_cancel_race() {
     CHECK(races == 0);
 }
 
+static void test_async_source_range_planning() {
+    std::printf("Async source-key planning: reverse / random / filtered views\n");
+    detail::InitializeUIThread();
+    if (!detail::g_uiDispatcherWindow) {
+        std::printf("  [skip] UI dispatcher unavailable\n");
+        return;
+    }
+
+    // Pure planning checks: source order is canonical, sparse ranges stay small,
+    // and dense sequential viewports retain the existing generous overscan.
+    {
+        const auto sparse = viewcore::PlanSourceRanges({ 90, 12, 75, 31, 48 }, 100);
+        CHECK(sparse.size() == 5);
+        int total = 0;
+        for (int key : { 90, 12, 75, 31, 48 }) CHECK(viewcore::SourceRangesContain(sparse, key));
+        for (const auto& r : sparse) total += r.count();
+        CHECK(total < 91);
+
+        const auto dense = viewcore::PlanSourceRanges({ 40, 41, 42, 43 }, 100);
+        CHECK(dense.size() == 1);
+        CHECK(dense[0].first == 0);
+        CHECK(dense[0].last == 99);
+
+        const auto duplicate = viewcore::PlanSourceRanges({ 7, 7, 7 }, 10);
+        CHECK(duplicate.size() == 1);
+        CHECK(viewcore::SourceRangesContain(duplicate, 7));
+    }
+
+    // ListView text provider, reverse-sorted view. The old code used
+    // view_[first]..view_[last] and returned immediately because 19 > 16.
+    {
+        ListView lv;
+        lv.SetWidth(320.0f);
+        lv.SetHeight(126.0f);
+        lv.SetItemHeight(30.0f);
+        std::mutex requestMutex;
+        std::vector<std::pair<int, int>> requests;
+        lv.SetAsyncItemProvider(20, [&](int first, int count, AsyncCancelToken token, AsyncProgress) {
+            {
+                std::lock_guard<std::mutex> lock(requestMutex);
+                requests.push_back({ first, count });
+            }
+            ListView::AsyncRowBatch batch;
+            batch.first = first;
+            for (int i = first; i < first + count; ++i) {
+                if (token.IsCancellationRequested()) break;
+                batch.rows.push_back(L"row " + std::to_wstring(i));
+            }
+            return batch;
+        });
+        lv.SetViewComparator([](int a, int b) { return a < b; });
+        lv.SortView(false); // descending: 19,18,17,16,...
+        lv.Arrange(Rect(0, 0, 320.0f, 126.0f));
+        lv.RefreshChildren();
+        CHECK(lv.SourceOfVisible(0) == 19);
+        CHECK(lv.SourceOfVisible(1) == 18);
+        CHECK(lv.SourceOfVisible(2) == 17);
+        CHECK(lv.SourceOfVisible(3) == 16);
+        CHECK(PumpUntil([&]() {
+            lv.RefreshChildren();
+            return lv.GetItemText(19) == L"row 19" &&
+                   lv.GetItemText(18) == L"row 18" &&
+                   lv.GetItemText(17) == L"row 17" &&
+                   lv.GetItemText(16) == L"row 16";
+        }));
+        std::lock_guard<std::mutex> lock(requestMutex);
+        CHECK(!requests.empty());
+    }
+
+    // ListView rich-label provider, filtered sparse view. Only multiples of 30
+    // are visible; the plan must not degrade into one 0..90 bounding request.
+    {
+        ListView lv;
+        lv.SetWidth(320.0f);
+        lv.SetHeight(126.0f);
+        lv.SetItemHeight(30.0f);
+        std::mutex requestMutex;
+        std::vector<std::pair<int, int>> requests;
+        lv.SetAsyncLabelProvider(120, [&](int first, int count, AsyncCancelToken token, AsyncProgress) {
+            {
+                std::lock_guard<std::mutex> lock(requestMutex);
+                requests.push_back({ first, count });
+            }
+            AsyncLabelBatch batch;
+            batch.first = first;
+            for (int i = first; i < first + count; ++i) {
+                if (token.IsCancellationRequested()) break;
+                ViewLabelData d;
+                LabelRun run;
+                run.text = L"rich " + std::to_wstring(i);
+                d.runs.push_back(run);
+                batch.rows.push_back(std::move(d));
+            }
+            return batch;
+        });
+        lv.SetFilter([](int source) { return source % 30 == 0; });
+        lv.Arrange(Rect(0, 0, 320.0f, 126.0f));
+        lv.RefreshChildren();
+        CHECK(lv.SourceOfVisible(0) == 0);
+        CHECK(lv.SourceOfVisible(3) == 90);
+        CHECK(PumpUntil([&]() {
+            lv.RefreshChildren();
+            return lv.GetItemText(0) == L"rich 0" &&
+                   lv.GetItemText(30) == L"rich 30" &&
+                   lv.GetItemText(60) == L"rich 60" &&
+                   lv.GetItemText(90) == L"rich 90";
+        }));
+        int requestedRows = 0;
+        {
+            std::lock_guard<std::mutex> lock(requestMutex);
+            CHECK(!requests.empty());
+            for (const auto& r : requests) requestedRows += r.second;
+        }
+        CHECK(requestedRows < 91);
+    }
+
+    // TableView reverse and random mappings. Visible source rows are not
+    // view_[first]..view_[last]; every visible source row must be delivered.
+    {
+        TableView tv;
+        tv.SetWidth(420.0f);
+        tv.SetHeight(190.0f);
+        tv.SetViewComparator([](int a, int b) { return a < b; });
+        tv.SortView(false);
+        tv.SetAsyncCellLabelProvider(20, 2, [](int first, int count, AsyncCancelToken token, AsyncProgress) {
+            AsyncCellBatch batch;
+            batch.first = first;
+            batch.cols = 2;
+            for (int r = first; r < first + count; ++r) {
+                if (token.IsCancellationRequested()) break;
+                std::vector<ViewLabelData> row;
+                for (int c = 0; c < 2; ++c) {
+                    ViewLabelData d;
+                    LabelRun run;
+                    run.text = L"cell " + std::to_wstring(r) + L"," + std::to_wstring(c);
+                    d.runs.push_back(run);
+                    row.push_back(std::move(d));
+                }
+                batch.rows.push_back(std::move(row));
+            }
+            return batch;
+        });
+        tv.Arrange(Rect(0, 0, 420.0f, 190.0f));
+        tv.RefreshChildren();
+        CHECK(tv.SourceOfVisible(0) == 19);
+        CHECK(tv.SourceOfVisible(1) == 18);
+        CHECK(PumpUntil([&]() {
+            tv.RefreshChildren();
+            return tv.GetItemText(19, 0) == L"cell 19,0" &&
+                   tv.GetItemText(18, 1) == L"cell 18,1" &&
+                   tv.GetItemText(17, 0) == L"cell 17,0";
+        }));
+    }
+
+    {
+        TableView tv;
+        tv.SetWidth(420.0f);
+        tv.SetHeight(190.0f);
+        const std::vector<int> order = {
+            15, 2, 19, 7, 12, 0, 18, 5, 11, 3,
+            16, 8, 14, 1, 17, 9, 13, 4, 10, 6
+        };
+        std::vector<int> rank(order.size());
+        for (int i = 0; i < (int)order.size(); ++i) rank[(size_t)order[(size_t)i]] = i;
+        tv.SetViewComparator([rank](int a, int b) { return rank[(size_t)a] < rank[(size_t)b]; });
+        tv.SortView(true);
+        tv.SetAsyncCellLabelProvider(20, 1, [](int first, int count, AsyncCancelToken token, AsyncProgress) {
+            AsyncCellBatch batch;
+            batch.first = first;
+            batch.cols = 1;
+            for (int r = first; r < first + count; ++r) {
+                if (token.IsCancellationRequested()) break;
+                ViewLabelData d;
+                LabelRun run;
+                run.text = L"random " + std::to_wstring(r);
+                d.runs.push_back(run);
+                batch.rows.push_back({ std::move(d) });
+            }
+            return batch;
+        });
+        tv.Arrange(Rect(0, 0, 420.0f, 190.0f));
+        tv.RefreshChildren();
+        CHECK(tv.SourceOfVisible(0) == 15);
+        CHECK(tv.SourceOfVisible(1) == 2);
+        CHECK(tv.SourceOfVisible(2) == 19);
+        CHECK(tv.SourceOfVisible(3) == 7);
+        CHECK(PumpUntil([&]() {
+            tv.RefreshChildren();
+            return tv.GetItemText(15, 0) == L"random 15" &&
+                   tv.GetItemText(2, 0) == L"random 2" &&
+                   tv.GetItemText(19, 0) == L"random 19" &&
+                   tv.GetItemText(7, 0) == L"random 7";
+        }));
+    }
+}
+
+static bool HasVisibleLabelText(UIElement& view, const std::wstring& text) {
+    view.RefreshChildren();
+    for (UIElement* element : view.GetChildren()) {
+        auto* label = dynamic_cast<Label*>(element);
+        if (label && label->GetText() == text) return true;
+    }
+    return false;
+}
+
+static void test_async_loading_failures() {
+    std::printf("Async loading failures: placeholders, retry and tree lazy children\n");
+    detail::InitializeUIThread();
+    if (!detail::g_uiDispatcherWindow) {
+        std::printf("  [skip] UI dispatcher unavailable\n");
+        return;
+    }
+
+    // ListView text provider fails once, shows the failed placeholder, stops
+    // automatic request storms, and recovers after RetryAsyncLoad().
+    {
+        ListView list;
+        list.SetWidth(320.0f);
+        list.SetHeight(150.0f);
+        list.SetAsyncPlaceholder(L"loading-list", L"failed-list");
+        std::atomic<int> attempts{ 0 };
+        int failureSignals = 0;
+        std::exception_ptr reportedError;
+        list.AsyncLoadFailed.connect([&](std::exception_ptr error) {
+            ++failureSignals;
+            reportedError = error;
+        });
+        list.SetAsyncItemProvider(20, [&](int first, int count, AsyncCancelToken, AsyncProgress) {
+            const int attempt = attempts.fetch_add(1);
+            if (attempt == 0) throw std::runtime_error("list boom");
+            ListView::AsyncRowBatch batch;
+            batch.first = first;
+            for (int i = first; i < first + count; ++i)
+                batch.rows.push_back(L"retry-row " + std::to_wstring(i));
+            return batch;
+        });
+        list.Arrange(Rect(0.0f, 0.0f, 320.0f, 150.0f));
+        list.RefreshChildren();
+        CHECK(list.GetItemText(0) == L"loading-list");
+        CHECK(PumpUntil([&]() { return list.HasAsyncLoadFailed(); }));
+        CHECK(!list.IsAsyncLoading());
+        CHECK(failureSignals == 1 && reportedError != nullptr);
+        CHECK(list.GetAsyncLoadError().find(L"list boom") != std::wstring::npos);
+        list.RefreshChildren();
+        CHECK(list.GetItemText(0) == L"failed-list");
+        const int afterFailure = attempts.load();
+        list.RefreshChildren();
+        PumpFor(35);
+        CHECK(attempts.load() == afterFailure);
+        CHECK(list.RetryAsyncLoad());
+        list.RefreshChildren();
+        CHECK(PumpUntil([&]() {
+            list.RefreshChildren();
+            return list.GetItemText(0) == L"retry-row 0";
+        }));
+        CHECK(!list.HasAsyncLoadFailed() && !list.IsAsyncLoading());
+        CHECK(attempts.load() >= 2);
+    }
+
+    // TableView exposes both the unified failure API and the community-style
+    // AsyncCellsFailed / RetryCells / SetCellPlaceholder aliases.
+    {
+        TableView table;
+        table.SetWidth(360.0f);
+        table.SetHeight(150.0f);
+        table.SetCellPlaceholder(L"loading-cell", L"failed-cell");
+        std::atomic<int> attempts{ 0 };
+        int failureSignals = 0;
+        table.AsyncLoadFailed.connect([&](std::exception_ptr) { ++failureSignals; });
+        table.SetAsyncCellLabelProvider(20, 2, [&](int first, int count, AsyncCancelToken, AsyncProgress) {
+            const int attempt = attempts.fetch_add(1);
+            if (attempt == 0) throw std::runtime_error("cell boom");
+            AsyncCellBatch batch;
+            batch.first = first;
+            batch.cols = 2;
+            for (int r = first; r < first + count; ++r) {
+                std::vector<ViewLabelData> row;
+                for (int c = 0; c < 2; ++c) {
+                    ViewLabelData d;
+                    d.text = L"cell-retry " + std::to_wstring(r) + L"," + std::to_wstring(c);
+                    row.push_back(std::move(d));
+                }
+                batch.rows.push_back(std::move(row));
+            }
+            return batch;
+        });
+        table.Arrange(Rect(0.0f, 0.0f, 360.0f, 150.0f));
+        table.RefreshChildren();
+        CHECK(PumpUntil([&]() { return table.AsyncCellsFailed(); }));
+        CHECK(failureSignals == 1 && !table.IsAsyncLoading());
+        CHECK(table.GetAsyncLoadError().find(L"cell boom") != std::wstring::npos);
+        CHECK(HasVisibleLabelText(table, L"failed-cell"));
+        const int afterFailure = attempts.load();
+        table.RefreshChildren();
+        PumpFor(35);
+        CHECK(attempts.load() == afterFailure);
+        CHECK(table.RetryCells());
+        table.RefreshChildren();
+        CHECK(PumpUntil([&]() {
+            table.RefreshChildren();
+            return table.GetItemText(0, 0) == L"cell-retry 0,0";
+        }));
+        CHECK(!table.AsyncCellsFailed());
+    }
+
+    // TreeView node-label provider uses the same failure / retry contract.
+    {
+        TreeView tree;
+        tree.SetColumnCount(1);
+        tree.SetWidth(320.0f);
+        tree.SetHeight(150.0f);
+        tree.SetAsyncPlaceholder(L"loading-node", L"failed-node");
+        tree.AddRoot(L"node");
+        std::atomic<int> attempts{ 0 };
+        int failureSignals = 0;
+        tree.AsyncLoadFailed.connect([&](std::exception_ptr) { ++failureSignals; });
+        tree.SetAsyncNodeLabelProvider([&](int first, int count, AsyncCancelToken, AsyncProgress) {
+            const int attempt = attempts.fetch_add(1);
+            if (attempt == 0) throw std::runtime_error("node label boom");
+            AsyncCellBatch batch;
+            batch.first = first;
+            batch.cols = 1;
+            for (int i = first; i < first + count; ++i) {
+                ViewLabelData d;
+                d.text = L"node-retry " + std::to_wstring(i);
+                batch.rows.push_back({ std::move(d) });
+            }
+            return batch;
+        });
+        tree.Arrange(Rect(0.0f, 0.0f, 320.0f, 150.0f));
+        tree.RefreshChildren();
+        CHECK(PumpUntil([&]() { return tree.HasAsyncLoadFailed(); }));
+        CHECK(failureSignals == 1 && !tree.IsAsyncLoading());
+        CHECK(tree.GetAsyncLoadError().find(L"node label boom") != std::wstring::npos);
+        CHECK(HasVisibleLabelText(tree, L"failed-node"));
+        const int afterFailure = attempts.load();
+        tree.RefreshChildren();
+        PumpFor(35);
+        CHECK(attempts.load() == afterFailure);
+        CHECK(tree.RetryAsyncLoad());
+        tree.RefreshChildren();
+        CHECK(PumpUntil([&]() {
+            tree.RefreshChildren();
+            return HasVisibleLabelText(tree, L"node-retry 0");
+        }));
+        CHECK(!tree.HasAsyncLoadFailed());
+    }
+
+    // Async lazy tree children: failure signal, per-node failed state, explicit
+    // retry, successful insertion, plus cancellation when the node is removed.
+    {
+        TreeView tree;
+        tree.SetColumnCount(1);
+        auto root = tree.AddRoot(L"remote root");
+        root->userData = (void*)0x51A7;
+        std::atomic<int> requests{ 0 };
+        int failedSignals = 0, loadedSignals = 0;
+        tree.NodeChildrenFailed.connect([&](std::shared_ptr<TreeNode>, std::exception_ptr error) {
+            if (error) ++failedSignals;
+        });
+        tree.NodeChildrenLoaded.connect([&](std::shared_ptr<TreeNode>) { ++loadedSignals; });
+        tree.SetAsyncLazyLoader([&](void* parentKey, AsyncCancelToken) {
+            if (parentKey != (void*)0x51A7) throw std::runtime_error("wrong parent key");
+            if (requests.fetch_add(1) == 0) throw std::runtime_error("tree children boom");
+            AsyncTreeNodeData child;
+            child.columns = { L"remote child" };
+            child.userData = nullptr;
+            child.hasChildren = false;
+            return std::vector<AsyncTreeNodeData>{ std::move(child) };
+        });
+        tree.ExpandNode(root, true);
+        CHECK(tree.IsNodeLoading(root));
+        CHECK(PumpUntil([&]() { return tree.IsNodeLoadFailed(root); }));
+        CHECK(!tree.IsNodeLoading(root) && failedSignals == 1);
+        CHECK(root->children.empty());
+        CHECK(tree.RetryAsyncNodeLoad(root));
+        CHECK(tree.IsNodeLoading(root));
+        CHECK(PumpUntil([&]() {
+            tree.RefreshChildren();
+            return root->children.size() == 1 && !tree.IsNodeLoading(root);
+        }));
+        CHECK(loadedSignals == 1 && !tree.IsNodeLoadFailed(root));
+        CHECK(tree.GetVisibleNodeCount() == 2);
+        CHECK(tree.GetNodeText(root->children[0], 0) == L"remote child");
+    }
+
+    {
+        TreeView tree;
+        tree.SetColumnCount(1);
+        auto root = tree.AddRoot(L"cancel root");
+        std::atomic<bool> entered{ false };
+        std::atomic<bool> release{ false };
+        int failedSignals = 0, loadedSignals = 0;
+        tree.NodeChildrenFailed.connect([&](std::shared_ptr<TreeNode>, std::exception_ptr) { ++failedSignals; });
+        tree.NodeChildrenLoaded.connect([&](std::shared_ptr<TreeNode>) { ++loadedSignals; });
+        tree.SetAsyncLazyLoader([&](void*, AsyncCancelToken token) {
+            entered.store(true);
+            while (!release.load()) {
+                if (token.IsCancellationRequested()) token.ThrowIfCancellationRequested();
+                Sleep(2);
+            }
+            AsyncTreeNodeData stale;
+            stale.columns = { L"stale child" };
+            return std::vector<AsyncTreeNodeData>{ std::move(stale) };
+        });
+        tree.ExpandNode(root, true);
+        CHECK(PumpUntil([&]() { return entered.load(); }));
+        tree.RemoveNode(root);
+        release.store(true);
+        PumpFor(60);
+        CHECK(root->children.empty());
+        CHECK(loadedSignals == 0 && failedSignals == 0);
+    }
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "async-edge", test_async_edge_cases },
         { "viewcore", test_viewcore_list_example },
         { "virtual-label", test_virtual_label_stress },
+        { "async-source-plan", test_async_source_range_planning },
+        { "async-failure", test_async_loading_failures },
         { "async-runtime", test_async_runtime },
         { "async-random", test_async_randomized },
         { "async-race", test_async_cancel_race },

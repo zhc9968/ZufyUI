@@ -1947,7 +1947,7 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 - `SortItems()` 会重排 `items_` 并**清空多选/勾选**；`SortView` 只改**可见序**。
 - 池化下改行文本走 `SetTextFast`，且容器宽度变化必须重测（`v1.18.0` 修：新增 `poolW_`，宽度变也重测，修省略号错位）。
 - `SetFilter` / `SetViewComparator` 把 `std::function` **存在控件里**；按引用捕获外部变量会有悬空风险。虚拟模式下比较器每次都会调 `GetItemText`，大表请先快照文本，避免重复哈希查找。
-- `SetItemHeight` 会把高度夹到 ≥1；但 `TableView::SetRowHeight` / `TreeView::SetRowHeight` **没有夹取**，传 0 会让行高计算/命中测试失效——行高必须 > 0。
+- `SetItemHeight`、`SetRowHeight`、`SetItemHeightAt`、`SetRowHeightAt`、`SetNodeRowHeight` 都会把高度夹到 ≥1；需要按内容自动计算时使用各自 `Auto*` API，不要用 0 代替自动模式。
 - `ListView` 的按钮模式把普通/悬停/选中背景都画成内缩圆角矩形；Y 轴指示器按行中心缓动。
 ###block_red_end
 
@@ -1986,6 +1986,48 @@ int GetHoveredIndex() const;
 ###block_orange_end
 
 - **`版本`**：`v2.3.0` 新增任意内容、懒加载 provider、按钮模式统一内容区与交互路由。
+
+###chapter: ListView 自动行高与异步失败（v2.3.7）
+
+ListView 支持固定行高、按源行手动覆盖、按当前宽度自动测量三种模式。自动模式优先服从手动行高覆盖，并且只在宽度变化、数据重建或显式请求重算时更新度量，不随滚动位置变化。
+
+```cpp
+inline static float DefaultAutoItemHeightMin = 8.0f;
+inline static float DefaultAutoItemHeightMax = 4096.0f;
+void SetItemHeightAt(int sourceRow, float height);
+bool ClearItemHeightAt(int sourceRow);
+float GetItemHeightAt(int sourceRow) const;
+void SetAutoItemHeight(bool enable);
+bool IsAutoItemHeight() const;
+void SetAutoItemHeightLimits(float minimum, float maximum);
+float GetAutoItemHeightMin() const;
+float GetAutoItemHeightMax() const;
+void SetAutoItemHeightPadding(float verticalPadding);
+float GetAutoItemHeightPadding() const;
+void RecalculateItemHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**推荐**
+
+- 富内容行或需要随可用宽度换行的行启用 `SetAutoItemHeight(true)`，再用 `SetAutoItemHeightLimits` 和 `SetAutoItemHeightPadding` 限定上下界与上下留白。
+- 异步 provider 抛异常时，用 `SetAsyncPlaceholder` 给出明确的加载/失败文案，并订阅 `AsyncLoadFailed` 或读取 `GetAsyncLoadError()`；由用户点击后退避调用 `RetryAsyncLoad()`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 旧的成功缓存行在失败后仍可继续显示；失败状态不会自动无限重试，`RetryAsyncLoad()` 只在失败态返回 `true` 并重新调度缺失范围。
+- 手动 `SetItemHeightAt` / `SetAutoItemHeight(false)` 会改变后续行高策略；富内容内容尺寸变化后应调用 `NotifyChanged` 或 `RecalculateItemHeights`，不要依赖滚动触发隐式全量重测。
+###block_orange_end
+
+- **`版本`**：`v2.3.7` 新增按源行高度覆盖、自动行高与限制、异步加载/失败占位和重试查询。
 
 ###chapter: TableView
 
@@ -2033,8 +2075,68 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 **易错**
 
 - 默认 `Cell` 选择；行/单元格元数据随插入/删除/排序**重映射**；隐藏列不参与命中。
-- `SetRowHeight` 不会夹取，行高必须 > 0；传 0 会破坏行高计算/命中测试。按行覆盖的 `SetRowHeightAt` 会夹到 ≥8。
+- `SetRowHeight` 与 `SetRowHeightAt` 都夹到 ≥1；自动行高需显式 `SetAutoRowHeight(true)`，不要靠传 0。
+- 自动列宽默认只采样当前视图顺序的前 128 行；滚动不会改变采样集合。需要完整扫描时设 `SetAutoColumnWidthSampleRows(0)`。
 ###block_red_end
+
+###chapter: TableView 任意内容、自动尺寸与异步失败（v2.3.7）
+
+任意 `UIElement` 可作为单元格内容；自动列宽、自动行高、异步加载失败状态与重试均提供显式 API，provider 内容按需绑定到可见区域并在失效时释放父级。
+
+```cpp
+using CellContentProvider = std::function<std::shared_ptr<UIElement>(int row, int col)>;
+bool SetCellContent(int row, int col, std::shared_ptr<UIElement> content);
+bool ClearCellContent(int row, int col);
+std::shared_ptr<UIElement> GetCellContent(int row, int col) const;
+bool SetCellContentProvider(int rows, int cols, CellContentProvider provider);
+void SetCellContentPadding(const Thickness& padding);
+const Thickness& GetCellContentPadding() const;
+size_t GetCachedCellContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+bool AsyncCellsFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+bool RetryCells();
+```
+
+###block_green_start
+**推荐**
+
+- 单元格里放按钮、开关、输入框等交互控件时，控件的点击由自身消费；空白区域仍按表格行/单元格规则命中。大表优先 `SetCellContentProvider`，不要一次性创建所有单元格。
+- 自动列宽使用固定采样集合，默认 128 行；如果数据列可能超过采样范围，启动时调用 `SetAutoColumnWidthSampleRows(n)` 或设 `0` 全量扫描，之后滚动不会改变列宽。
+- 异步单元格加载失败后显示失败占位并保持最后一次成功缓存，调用者订阅 `AsyncLoadFailed`，读取 `GetAsyncLoadError()`，再显式 `RetryAsyncLoad()` / `RetryCells()`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 同一个 `UIElement` 不能绑定多个单元格；替换内容会解除旧内容父级但不会销毁调用方仍持有的 `shared_ptr`。
+- `SetColumnWidth` 为单列设置手动覆盖；`ClearColumnWidth` 才把该列交还给自动列宽。手动行高覆盖优先于自动行高。
+- 数据变化后调用 `NotifyChanged` / `NotifyReset` 或 `RefreshCells` 并重算相关自动度量；异步失败不会自动无限重试。
+###block_orange_end
+
+- **`版本`**：`v2.3.7` 新增任意单元格内容、自动列宽/行高、固定采样集合、异步失败状态与重试。
 
 ###chapter: TreeNode（普通结构体）
 
@@ -2119,6 +2221,67 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`版本`**：`BeginUpdate`/`SetNodeText`/tooltip + 并发 `v1.15.0`；首列省略号修 `v1.16.0`；`Get/SetScrollOffsetY` + `ScrollToNode` + 节点 `bgColor` `v1.17.0`；`SetStretchLastColumn` 末列补宽 `v1.27.2`。
 - **v1.27.2 列宽补充**：`SetStretchLastColumn(true)`（默认）在内容总宽小于视口时把剩余宽度补给最后一列，避免单列树中文标签被 40px 最小列宽截成 `...`；`SetStretchLastColumn(false)` 恢复固定列宽行为。
+
+###chapter: TreeView 任意内容、自动尺寸与异步失败（v2.3.7）
+
+TreeView 可以把任意 `UIElement` 放入节点列，自动测量列宽与节点行高，并对节点标签和按需子节点加载分别提供失败状态、错误文本与重试入口。
+
+```cpp
+using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
+bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
+bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
+std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
+void SetNodeContentProvider(NodeContentProvider provider);
+void SetNodeContentPadding(const Thickness& padding);
+const Thickness& GetNodeContentPadding() const;
+size_t GetCachedNodeContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
+bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
+bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
+bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**推荐**
+
+- 树节点承载开关、按钮或复合布局时，为 provider 返回的节点内容保持稳定节点身份；虚拟化区域离开视口后 provider 缓存会被裁剪，滚回时按需重建。
+- 自动行高适用于中英文换行和自定义内容；自动列宽默认只采样当前视图顺序前 128 行，设 `SetAutoColumnWidthSampleRows(0)` 可改为全量扫描，滚动不会触发隐式重采样。
+- 按需子节点加载用 `IsNodeLoading` / `IsNodeLoadFailed` 显示当前节点状态并调用 `RetryAsyncNodeLoad(node)`；节点标签异步加载则用 `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- `SetNodeContent` 的同一元素只能属于一个节点列；替换、清除、折叠虚拟缓存和重置会解除旧父级，但不会替调用方销毁其仍持有的 `shared_ptr`。
+- 手动 `SetColumnWidth` / `SetNodeRowHeight` 会覆盖对应列或节点的自动测量；`ClearColumnWidth` / `ClearNodeRowHeight` 恢复自动策略。数据或内容尺寸变化后显式重算，不能依赖滚动。
+- `RetryAsyncLoad()` 只重试节点标签批量加载；单个子节点失败必须调用 `RetryAsyncNodeLoad(node)`。失败不会自动无限重试。
+###block_orange_end
+
+- **`版本`**：`v2.3.7` 新增 TreeView 任意节点内容、自动列宽/行高、固定采样集合、节点异步加载失败态与重试。
 
 ###chapter: 数据控件 Flyout 编辑（v2.3.0）
 

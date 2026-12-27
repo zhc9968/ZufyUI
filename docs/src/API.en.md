@@ -1952,7 +1952,7 @@ std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStat
 - `SortItems()` rearranges `items_` and **clears multi-selection/checks**; `SortView` only changes **visible order**.
 - pooled text uses `SetTextFast`, and the container must re-measure on width change (`v1.18.0` adds `poolW_` to re-measure on width change, fixing stale ellipsis).
 - `SetFilter` / `SetViewComparator` store the `std::function` **inside the control**; captures by reference can dangle. In virtual mode the comparator calls `GetItemText` for every comparison — snapshot text first for large tables to avoid repeated hash lookups.
-- `SetItemHeight` clamps to ≥1; however `TableView::SetRowHeight` / `TreeView::SetRowHeight` do **not** clamp, so 0 breaks row-height math and hit-testing — row height must be > 0.
+- `SetItemHeight`, `SetRowHeight`, `SetItemHeightAt`, `SetRowHeightAt` and `SetNodeRowHeight` all clamp to ≥1; use the corresponding `Auto*` API for content sizing instead of passing 0.
 - `ListView` button mode paints normal, hover and selected rows as inset rounded rectangles, and the Y-axis indicator eases between row centres.
 ###block_red_end
 
@@ -1991,6 +1991,48 @@ int GetHoveredIndex() const;
 ###block_orange_end
 
 - **`Version`**: `v2.3.0` adds arbitrary content, lazy providers, unified button-mode content bounds and interactive routing.
+
+###chapter: ListView auto row height and async failure (v2.3.7)
+
+ListView supports fixed row height, per-source-row manual overrides and content-based auto measurement at the current width. Auto mode honors manual overrides first and re-measures only when width, data or an explicit recalculation changes, never because scrolling changed.
+
+```cpp
+inline static float DefaultAutoItemHeightMin = 8.0f;
+inline static float DefaultAutoItemHeightMax = 4096.0f;
+void SetItemHeightAt(int sourceRow, float height);
+bool ClearItemHeightAt(int sourceRow);
+float GetItemHeightAt(int sourceRow) const;
+void SetAutoItemHeight(bool enable);
+bool IsAutoItemHeight() const;
+void SetAutoItemHeightLimits(float minimum, float maximum);
+float GetAutoItemHeightMin() const;
+float GetAutoItemHeightMax() const;
+void SetAutoItemHeightPadding(float verticalPadding);
+float GetAutoItemHeightPadding() const;
+void RecalculateItemHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**Recommended**
+
+- Enable `SetAutoItemHeight(true)` for rich-content rows or wrapping labels, then use `SetAutoItemHeightLimits` and `SetAutoItemHeightPadding` to bound height and vertical inset.
+- When an async provider throws, supply explicit loading/failed text with `SetAsyncPlaceholder`, subscribe to `AsyncLoadFailed` or read `GetAsyncLoadError()`, and call `RetryAsyncLoad()` only from an explicit user action/backoff.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Previously loaded rows remain displayable after a failure; failure never enters an unbounded automatic retry loop. `RetryAsyncLoad()` returns `true` only in the failed state and schedules missing ranges again.
+- Manual `SetItemHeightAt` / `SetAutoItemHeight(false)` changes the row-height policy. After content size changes call `NotifyChanged` or `RecalculateItemHeights`; do not rely on scrolling to trigger a hidden full re-measure.
+###block_orange_end
+
+- **`Version`**: `v2.3.7` adds per-source-row height overrides, auto item height and limits, async placeholders/failure state and retry queries.
 
 ###chapter: TableView
 
@@ -2038,8 +2080,68 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 **Pitfall**
 
 - default `Cell` selection; row/cell metadata **remaps** with insert/remove/sort; hidden columns don't hit-test.
-- `SetRowHeight` does not clamp; row height must be > 0, or row-height math and hit-testing break. The per-row `SetRowHeightAt` clamps to ≥8.
+- `SetRowHeight` and `SetRowHeightAt` both clamp to ≥1; enable `SetAutoRowHeight(true)` explicitly instead of passing 0.
+- Auto column width samples the first 128 rows in current view order by default; scrolling does not change the sample set. Use `SetAutoColumnWidthSampleRows(0)` to scan every row.
 ###block_red_end
+
+###chapter: TableView arbitrary content, auto sizing and async failure (v2.3.7)
+
+Any `UIElement` can be hosted in a cell. Auto column width, auto row height, async failure state and retry are explicit APIs; provider content is bound on demand inside the visible area and detached from its parent when invalidated.
+
+```cpp
+using CellContentProvider = std::function<std::shared_ptr<UIElement>(int row, int col)>;
+bool SetCellContent(int row, int col, std::shared_ptr<UIElement> content);
+bool ClearCellContent(int row, int col);
+std::shared_ptr<UIElement> GetCellContent(int row, int col) const;
+bool SetCellContentProvider(int rows, int cols, CellContentProvider provider);
+void SetCellContentPadding(const Thickness& padding);
+const Thickness& GetCellContentPadding() const;
+size_t GetCachedCellContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+bool AsyncCellsFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+bool RetryCells();
+```
+
+###block_green_start
+**Recommended**
+
+- Interactive controls inside cells consume their own clicks; empty cell space still follows table row/cell hit rules. Use `SetCellContentProvider` for large tables instead of creating every cell up front.
+- Auto column width uses a stable sample set (first 128 rows by default). If a column can exceed that window, configure `SetAutoColumnWidthSampleRows(n)` at startup or pass `0` to scan all rows; scrolling never changes the measured width.
+- On async cell failure show the failed placeholder while retaining the last successful cache, subscribe to `AsyncLoadFailed`, read `GetAsyncLoadError()`, then explicitly call `RetryAsyncLoad()` / `RetryCells()`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- One `UIElement` cannot be bound to multiple cells; replacing content detaches the old parent but never destroys a `shared_ptr` still held by the caller.
+- `SetColumnWidth` is a per-column manual override; only `ClearColumnWidth` returns that column to auto width. Manual row-height overrides take precedence over auto row height.
+- After data changes call `NotifyChanged` / `NotifyReset` or `RefreshCells` and recalculate related auto metrics; async failure never retries forever automatically.
+###block_orange_end
+
+- **`Version`**: `v2.3.7` adds arbitrary cell content, auto column/row sizing, stable sampling, async failure state and retry.
 
 ###chapter: TreeNode (plain struct)
 
@@ -2124,6 +2226,67 @@ float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToN
 
 - **`Version`**: `BeginUpdate`/`SetNodeText`/tooltip + concurrency `v1.15.0`; first-column ellipsis fix `v1.16.0`; `Get/SetScrollOffsetY` + `ScrollToNode` + `bgColor` `v1.17.0`; `SetStretchLastColumn` last-column fill `v1.27.2`.
 - **v1.27.2 column fill**: `SetStretchLastColumn(true)` (default) gives the remaining width to the last column when total content is narrower than the viewport, preventing single-column Chinese labels from being truncated to `...` by the 40px minimum width; `SetStretchLastColumn(false)` restores fixed widths.
+
+###chapter: TreeView arbitrary content, auto sizing and async failure (v2.3.7)
+
+TreeView can host any `UIElement` in a node column, measure column width and node row height automatically, and expose separate failure text/state/retry paths for async node labels and on-demand child loading.
+
+```cpp
+using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
+bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
+bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
+std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
+void SetNodeContentProvider(NodeContentProvider provider);
+void SetNodeContentPadding(const Thickness& padding);
+const Thickness& GetNodeContentPadding() const;
+size_t GetCachedNodeContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
+bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
+bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
+bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
+###block_green_start
+**Recommended**
+
+- For switches, buttons or composite layouts hosted in tree cells, keep a stable node identity for provider content; provider cache entries outside the virtual viewport are pruned and recreated on demand when scrolled back.
+- Auto row height handles wrapped multilingual labels and custom content. Auto column width samples only the first 128 rows in current view order by default; `SetAutoColumnWidthSampleRows(0)` scans all rows, and scrolling never triggers hidden resampling.
+- For on-demand child loading, use `IsNodeLoading` / `IsNodeLoadFailed` and call `RetryAsyncNodeLoad(node)` for that node. For async node labels use `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- One element passed to `SetNodeContent` can belong to only one node column; replacement, clearing, virtual-cache collapse and reset detach the old parent without destroying the caller's `shared_ptr`.
+- Manual `SetColumnWidth` / `SetNodeRowHeight` overrides automatic measurement for that column or node; `ClearColumnWidth` / `ClearNodeRowHeight` restore auto policy. Recalculate explicitly after data or content-size changes instead of relying on scrolling.
+- `RetryAsyncLoad()` retries only batched node labels; retry a failed individual child load with `RetryAsyncNodeLoad(node)`. Failures never retry forever automatically.
+###block_orange_end
+
+- **`Version`**: `v2.3.7` adds arbitrary TreeView node content, auto column/row sizing, stable sampling, per-node async loading failure state and retry.
 
 ###chapter: Data-control Flyout editing (v2.3.0)
 

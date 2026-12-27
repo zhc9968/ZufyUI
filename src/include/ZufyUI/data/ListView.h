@@ -30,6 +30,8 @@ namespace ZufyUI {
         inline static float DefaultScrollWheelStep = 30.0f;
         inline static float DefaultScrollAnimationSpeed = 10.0f;
         inline static float DefaultHoverAnimationSpeed = 10.0f;
+        inline static float DefaultAutoItemHeightMin = 8.0f;
+        inline static float DefaultAutoItemHeightMax = 4096.0f;
         inline static float DefaultWidth = 200.0f;
         inline static float DefaultHeight = 200.0f;
         inline static float DefaultHorizontalStretchWeight = 1.0f;
@@ -46,6 +48,7 @@ namespace ZufyUI {
         ZSignal<DataEditRequest, std::wstring> EditCommitted;
         ZSignal<DataEditRequest> EditCanceled;
         ZSignal<DataEditRequest, std::wstring> EditValidationFailed;
+        ZSignal<std::exception_ptr> AsyncLoadFailed;
         int GetContextRow() const { return lastContextRow_; }   // 最近一次右键所在行（-1=无）
         // 坐标换算辅助：内容坐标 <-> 控件本地坐标（含滚动偏移），避免散落各处 `arrangedRect_... - Snap(scrollOffset...)`
         // ListView 只有纵向滚动，X 无滚动偏移。
@@ -63,6 +66,9 @@ namespace ZufyUI {
             showScrollBar_(false), isDraggingScroll_(false),
             dragStartMouseY_(0.0f), dragStartScrollY_(0.0f),
             itemHeight_(DefaultItemHeight),
+            autoItemHeight_(false),
+            autoItemHeightRange_{ DefaultAutoItemHeightMin, DefaultAutoItemHeightMax },
+            autoItemHeightPadding_(0.0f),
             indicatorWidth_(DefaultIndicatorWidth),
             indicatorHeightRatio_(DefaultIndicatorHeightRatio),
             indicatorColor_(DefaultIndicatorColor),
@@ -194,11 +200,14 @@ namespace ZufyUI {
                 virtualOverrides_[src] = label->GetText();
                 label->SetParent(this);
                 richRows_[src] = label;
+                autoItemHeights_.erase(src);
             } else {
                 items_.push_back(label);
                 customContents_.push_back(nullptr);
                 label->SetParent(this);
+                autoItemHeights_.erase(GetItemCount() - 1);
             }
+            itemMetricsDirty_ = true;
             if (batchUpdate_ == 0) { UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
         }
         using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
@@ -221,6 +230,9 @@ namespace ZufyUI {
                 customContents_.back() = content;
                 content->SetParent(this);
             }
+            const int added = GetItemCount() - 1;
+            autoItemHeights_.erase(added);
+            itemMetricsDirty_ = true;
             childrenView_.clear(); childrenDirty_ = true;
             if (batchUpdate_ == 0) { UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
             return true;
@@ -249,6 +261,8 @@ namespace ZufyUI {
                 customContents_[(size_t)row] = content;
                 content->SetParent(this);
             }
+            autoItemHeights_.erase(row);
+            itemMetricsDirty_ = true;
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             InvalidateLayout(); RequestRepaint();
             return true;
@@ -274,6 +288,8 @@ namespace ZufyUI {
                 customContents_[(size_t)row].reset();
             }
             if (old) old->SetParent(nullptr);
+            autoItemHeights_.erase(row);
+            itemMetricsDirty_ = true;
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             InvalidateLayout(); RequestRepaint();
             return true;
@@ -290,6 +306,9 @@ namespace ZufyUI {
         }
         void SetItemContentPadding(const Thickness& padding) {
             itemContentPadding_ = padding;
+            autoItemHeights_.clear();
+            autoItemMeasureWidth_ = -1e30f;
+            itemMetricsDirty_ = true;
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             InvalidateLayout(); RequestRepaint();
         }
@@ -303,6 +322,7 @@ namespace ZufyUI {
             }
             return row < (int)customContents_.size() ? customContents_[(size_t)row] : nullptr;
         }
+        size_t GetCachedItemContentCount() const { return contentProviderCache_.size(); }
         void AddItem(const std::wstring& text) {
             if (virtual_) {
                 auto _rg = RenderGuard();
@@ -326,6 +346,9 @@ namespace ZufyUI {
             items_.insert(items_.begin() + index, label);
             customContents_.insert(customContents_.begin() + index, nullptr);
             label->SetParent(this);
+            ShiftHeightMapForInsert(itemHeightOverrides_, index, 1);
+            ShiftHeightMapForInsert(autoItemHeights_, index, 1);
+            itemMetricsDirty_ = true;
             if (selectedIndex_ >= index) selectedIndex_++;
             ShiftMultiSelForInsert(index, 1);
             if (batchUpdate_ == 0) { UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
@@ -350,7 +373,11 @@ namespace ZufyUI {
                 std::unordered_map<int, std::wstring> moved;
                 for (auto& kv : virtualOverrides_) if (kv.first > index) moved[kv.first - 1] = std::move(kv.second); else moved[kv.first] = std::move(kv.second);
                 virtualOverrides_ = std::move(moved);
-                --virtualCount_; viewDirty_ = true; childrenDirty_ = true; RequestRepaint(); return;
+                ShiftHeightMapForRemove(itemHeightOverrides_, index);
+                ShiftHeightMapForRemove(autoItemHeights_, index);
+                itemMetricsDirty_ = true;
+                --virtualCount_; viewDirty_ = true; childrenDirty_ = true;
+                UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); return;
             }
             auto _rg = RenderGuard();
             viewDirty_ = true;
@@ -369,6 +396,9 @@ namespace ZufyUI {
                 customContents_.erase(customContents_.begin() + index);
             }
             items_.erase(items_.begin() + index);
+            ShiftHeightMapForRemove(itemHeightOverrides_, index);
+            ShiftHeightMapForRemove(autoItemHeights_, index);
+            itemMetricsDirty_ = true;
             if (selectedIndex_ == index) selectedIndex_ = -1;
             else if (selectedIndex_ > index) selectedIndex_--;
             {
@@ -390,7 +420,17 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             childrenView_.clear(); childrenDirty_ = true;   // 立即清空（GetChildren 纯读化后防悬垂）
             viewDirty_ = true;
-            virtual_ = false; virtualProvider_ = nullptr; asyncFetcher_ = nullptr; asyncCache_.clear(); asyncLoading_ = false; virtualCount_ = 0; virtualOverrides_.clear();
+            if (asyncFlow_) asyncFlow_.Cancel();
+            if (asyncLabelFlow_) asyncLabelFlow_.Cancel();
+            virtual_ = false; virtualProvider_ = nullptr;
+            asyncFetcher_ = nullptr; asyncLabelFetcher_ = nullptr;
+            asyncCache_.clear(); asyncLabelCache_.clear();
+            asyncLoading_ = false;
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
+            asyncWanted_.clear(); asyncPending_.clear(); asyncRangeIndex_ = 0;
+            asyncLabelWanted_.clear(); asyncLabelPending_.clear(); asyncLabelRangeIndex_ = 0;
+            virtualCount_ = 0; virtualOverrides_.clear();
             DetachAllCustomContents();
             items_.clear();
             vtext_.clear();
@@ -406,6 +446,10 @@ namespace ZufyUI {
             itemTextColors_.clear();
             itemTips_.clear();
             rowTextColors_.clear();
+            itemHeightOverrides_.clear();
+            autoItemHeights_.clear();
+            autoItemMeasureWidth_ = -1e30f;
+            itemMetricsDirty_ = true;
             selectedIndex_ = -1;
             hoveredIndex_ = -1;
             scrollOffsetY_ = 0.0f;
@@ -432,6 +476,8 @@ namespace ZufyUI {
                 }
                 PrepareItemLabel(label); label->SetParent(this);
                 richRows_[index] = label; virtualOverrides_[index] = label->GetText();
+                autoItemHeights_.erase(index);
+                itemMetricsDirty_ = true;
                 childrenDirty_ = true; InvalidateLayout(); RequestRepaint();
                 return;
             }
@@ -452,6 +498,8 @@ namespace ZufyUI {
             childrenView_.clear(); childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             PrepareItemLabel(label);
             label->SetParent(this);
+            autoItemHeights_.erase(index);
+            itemMetricsDirty_ = true;
             InvalidateLayout();
             RequestRepaint();
         }
@@ -462,7 +510,12 @@ namespace ZufyUI {
                 virtualOverrides_[index] = text;
                 auto it = richRows_.find(index);
                 if (it != richRows_.end() && it->second) it->second->SetTextFast(text);
-                childrenDirty_ = true; RequestRepaint();
+                autoItemHeights_.erase(index);
+                itemMetricsDirty_ = true;
+                childrenDirty_ = true;
+                UpdateScrollInfo();
+                InvalidateLayout();
+                RequestRepaint();
                 return;
             }
             auto label = std::make_shared<Label>(text);
@@ -490,6 +543,9 @@ namespace ZufyUI {
                 customContents_.insert(customContents_.begin() + index + k, nullptr);
                 label->SetParent(this);
             }
+            ShiftHeightMapForInsert(itemHeightOverrides_, index, (int)texts.size());
+            ShiftHeightMapForInsert(autoItemHeights_, index, (int)texts.size());
+            itemMetricsDirty_ = true;
             ShiftMultiSelForInsert(index, (int)texts.size());
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
@@ -505,6 +561,28 @@ namespace ZufyUI {
             if (from < (int)customContents_.size()) customContents_.erase(customContents_.begin() + from);
             items_.insert(items_.begin() + to, item);
             customContents_.insert(customContents_.begin() + to, content);
+            std::vector<int> order(items_.size());
+            for (int i = 0; i < (int)order.size(); ++i) order[(size_t)i] = i;
+            // Height metadata follows the moved source row.
+            if (from < to) {
+                for (int i = from; i < to; ++i) order[(size_t)i] = i + 1;
+                order[(size_t)to] = from;
+            } else if (to < from) {
+                order[(size_t)to] = from;
+                for (int i = to + 1; i <= from; ++i) order[(size_t)i] = i - 1;
+            }
+            auto remapHeights = [&](std::unordered_map<int, float>& map) {
+                std::unordered_map<int, float> moved;
+                moved.reserve(map.size());
+                for (int ni = 0; ni < (int)order.size(); ++ni) {
+                    auto it = map.find(order[(size_t)ni]);
+                    if (it != map.end()) moved[ni] = it->second;
+                }
+                map = std::move(moved);
+            };
+            remapHeights(itemHeightOverrides_);
+            remapHeights(autoItemHeights_);
+            itemMetricsDirty_ = true;
             SetSelectedIndex(to);   // 选中跟随被移动项，并触发 SelectionChanged / EnsureVisible
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
             return true;
@@ -517,6 +595,11 @@ namespace ZufyUI {
             std::swap(items_[a], items_[b]);
             if (a < (int)customContents_.size() && b < (int)customContents_.size())
                 std::swap(customContents_[(size_t)a], customContents_[(size_t)b]);
+            SwapHeightMapEntries(itemHeightOverrides_, a, b);
+            SwapHeightMapEntries(autoItemHeights_, a, b);
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo();
+            InvalidateLayout();
             RequestRepaint();
         }
         // cmp 返回 true 表示 a 应排在 b 之前
@@ -626,7 +709,16 @@ namespace ZufyUI {
             return v;
         }
         // 勾选
-        void SetCheckable(bool enable) { itemsCheckable_ = enable; if (!enable) checked_.clear(); RequestRepaint(); }
+        void SetCheckable(bool enable) {
+            if (itemsCheckable_ == enable) return;
+            itemsCheckable_ = enable;
+            if (!enable) checked_.clear();
+            autoItemHeights_.clear();
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo();
+            InvalidateLayout();
+            RequestRepaint();
+        }
         bool IsCheckable() const { return itemsCheckable_; }
         void SetItemChecked(int index, bool checked) {
             if (index < 0 || index >= GetItemCount()) return;
@@ -681,9 +773,20 @@ namespace ZufyUI {
         std::wstring GetSelectedText() const { return GetItemText(selectedIndex_); }
 
         // 按钮模式设置
-        void SetButtonMode(bool enable) { buttonMode_ = enable; UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
+        void SetButtonMode(bool enable) {
+            if (buttonMode_ == enable) return;
+            buttonMode_ = enable;
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
+        }
         bool IsButtonMode() const { return buttonMode_; }
-        void SetButtonSpacing(float spacing) { buttonSpacing_ = max(0.0f, spacing); UpdateScrollInfo(); InvalidateLayout(); RequestRepaint(); }
+        void SetButtonSpacing(float spacing) {
+            spacing = max(0.0f, spacing);
+            if (buttonSpacing_ == spacing) return;
+            buttonSpacing_ = spacing;
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
+        }
 
         // ---------- 单项禁用 / 文字颜色 / ToolTip / 排序 ----------
         void SetItemDisabled(int index, bool disabled = true) {
@@ -761,9 +864,61 @@ namespace ZufyUI {
         void SetItemHeight(float height) {
             // 行高必须为正：Draw/命中/VisibleRange 都要除以它，0 会触发浮点除零并转 int UB。
             itemHeight_ = max(1.0f, height);
+            itemMetricsDirty_ = true;
             UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
         }
         float GetItemHeight() const { return itemHeight_; }
+        void SetItemHeightAt(int sourceRow, float height) {
+            if (sourceRow < 0 || sourceRow >= GetItemCount()) return;
+            itemHeightOverrides_[sourceRow] = max(1.0f, height);
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
+        }
+        bool ClearItemHeightAt(int sourceRow) {
+            if (itemHeightOverrides_.erase(sourceRow) == 0) return false;
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
+            return true;
+        }
+        float GetItemHeightAt(int sourceRow) const {
+            auto manual = itemHeightOverrides_.find(sourceRow);
+            if (manual != itemHeightOverrides_.end()) return manual->second;
+            if (autoItemHeight_) {
+                auto measured = autoItemHeights_.find(sourceRow);
+                if (measured != autoItemHeights_.end()) return measured->second;
+            }
+            return itemHeight_;
+        }
+        void SetAutoItemHeight(bool enable) {
+            if (autoItemHeight_ == enable) return;
+            autoItemHeight_ = enable;
+            autoItemHeights_.clear();
+            autoItemMeasureWidth_ = -1e30f;
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
+        }
+        bool IsAutoItemHeight() const { return autoItemHeight_; }
+        void SetAutoItemHeightLimits(float minimum, float maximum) {
+            autoItemHeightRange_ = viewcore::MakeSizeRange(minimum, maximum);
+            autoItemHeights_.clear();
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
+        }
+        float GetAutoItemHeightMin() const { return autoItemHeightRange_.minimum; }
+        float GetAutoItemHeightMax() const { return autoItemHeightRange_.maximum; }
+        void SetAutoItemHeightPadding(float verticalPadding) {
+            autoItemHeightPadding_ = max(0.0f, verticalPadding);
+            autoItemHeights_.clear();
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
+        }
+        float GetAutoItemHeightPadding() const { return autoItemHeightPadding_; }
+        void RecalculateItemHeights() {
+            autoItemHeights_.clear();
+            autoItemMeasureWidth_ = -1e30f;
+            itemMetricsDirty_ = true;
+            UpdateScrollInfo(); UpdateIndicatorTarget(); InvalidateLayout(); RequestRepaint();
+        }
         void SetIndicatorWidth(float width) { indicatorWidth_ = width; RequestRepaint(); }
         void SetIndicatorHeightRatio(float ratio) { indicatorHeightRatio_ = clamp(ratio, 0.1f, 1.0f); RequestRepaint(); }
         void SetIndicatorColor(Color color) {
@@ -879,15 +1034,18 @@ namespace ZufyUI {
         // 注意：必须在"滚动后"的坐标上 Arrange —— 因为 ComposeImpl 的裁剪剔除读 arrangedRect_，
         // 若只放变换、arrangedRect_ 停在原位，屏幕外的项会被误判为"裁剪区外"而整棵跳过（新项不出现）。
         void VisibleRange(int& first, int& last) const {
-            float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
             first = 0; last = -1;
-            if (eff <= 0.0f) return;
             EnsureView();
+            EnsureItemMetrics();
             int vc = (int)view_.size();
+            if (vc == 0) return;
             float snapped = Snap(scrollOffsetY_);
-            first = (int)(snapped / eff); if (first < 0) first = 0;
-            last = (int)((snapped + arrangedRect_.height) / eff);
-            if (last > vc - 1) last = vc - 1;
+            first = itemMetrics_.FirstBottomAfter(snapped);
+            last = itemMetrics_.LastTopBefore(snapped + max(0.0f, arrangedRect_.height));
+            if (first >= vc) { first = vc; last = vc - 1; return; }
+            if (last < first) last = first;
+            if (first < 0) first = 0;
+            last = min(last, vc - 1);
         }
         // 影响“可见子元素布局”的全部判据集中到一处 → 单一签名；以后新增状态只需改这里（防“加了状态忘了加判据”）
         uint64_t ChildrenSig() const {
@@ -895,8 +1053,10 @@ namespace ZufyUI {
             uint64_t s = 1469598103934665603ull;
             auto mix = [&](uint64_t v) { s = (s ^ v) * 1099511628211ull; };
             auto fb = [](float f) { uint32_t u; std::memcpy(&u, &f, sizeof(u)); return (uint64_t)u; };
+            EnsureItemMetrics();
             mix(fb(Snap(scrollOffsetY_)));
-            mix(fb(buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_));
+            mix(fb(itemMetrics_.Total()));
+            mix(autoItemHeight_ ? 1ull : 0ull);
             mix((uint64_t)view_.size());
             mix((uint64_t)(viewVersion_ + 1));
             mix(itemsCheckable_ ? 1ull : 0ull);
@@ -905,9 +1065,15 @@ namespace ZufyUI {
             return s;
         }
         void RefreshChildren() override {   // 只在 update/layout 阶段（UI 线程）调用；GetChildren 不再改树
-            float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
             float snapped = Snap(scrollOffsetY_);
             EnsureView();
+            EnsureItemMetrics();
+            if (autoItemHeight_) {
+                for (int pass = 0; pass < 4; ++pass) {
+                    if (!MeasureAutoVisibleItems()) break;
+                    EnsureItemMetrics();
+                }
+            }
             // 命中缓存要覆盖所有影响子元素布局的输入：滚动量、可见数、视图版本、行高、勾选框、容器矩形。
             uint64_t sig = ChildrenSig();
             if (!childrenDirty_ && sig == lastChildrenSig_)
@@ -915,7 +1081,7 @@ namespace ZufyUI {
             childrenDirty_ = false;
             lastChildrenSig_ = sig;
             childrenView_.clear();
-            if (eff <= 0.0f) return;
+            std::unordered_set<int> visibleProviderRows;
             float left = arrangedRect_.x + (buttonMode_ ? 4.0f : 0.0f) + 8.0f;   // 按钮模式 itemRect 左移 4（与原绘制一致）
             if (itemsCheckable_) left += 15.0f + 6.0f;
             float right = arrangedRect_.x + arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0) - 8.0f;
@@ -923,26 +1089,20 @@ namespace ZufyUI {
             int first, last; VisibleRange(first, last);
             RequestAsyncRows(first, last);
             int need = last - first + 1; if (need < 0) need = 0;
-            if (virtual_ && (int)pool_.size() < need) {
-                int old = (int)pool_.size();
-                pool_.resize(need); poolSrc_.resize(need, -1); poolW_.resize(need, -1e30f);
-                for (int k = old; k < need; ++k) {
-                pool_[k] = labelPool_.Acquire();
-                if (!pool_[k]) pool_[k] = std::make_shared<Label>();
-                PreparePoolLabel(pool_[k]); pool_[k]->SetParent(const_cast<ListView*>(this)); pool_[k]->SetTextFast(L"");
-                }
-            }
+            EnsureRowPool(need);
             for (int vi = first; vi <= last; ++vi) {
                 int src = (vi >= 0 && vi < (int)view_.size()) ? view_[vi] : -1;
                 if (src < 0) continue;
-                float y = arrangedRect_.y + vi * eff - snapped;      // 就地摆到滚动后的位置
+                const float rowHeight = RowHeightAtVisible(vi);
+                float y = arrangedRect_.y + RowTopAt(vi) - snapped;      // 就地摆到滚动后的位置
                 auto rowRect = [&](UIElement* el) {
                     float b = max(3.0f, el ? el->GetBleed() : 3.0f);   // 读元素自身 bleed（阴影/出血不被固定 3px 切掉）
-                    return Rect(left, y - b, w, itemHeight_ + b * 2.0f);
+                    return Rect(left, y - b, w, rowHeight + b * 2.0f);
                     };
                 Rect rowClip(arrangedRect_.x, arrangedRect_.y,
                     arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f), arrangedRect_.height);
                 if (auto content = ResolveItemContent(src)) {
+                    if (!virtualContents_.count(src)) visibleProviderRows.insert(src);
                     const Rect contentRect = ComputeItemContentRect(vi);
                     content->Measure(Size(contentRect.width, contentRect.height));
                     content->Arrange(contentRect);
@@ -959,32 +1119,12 @@ namespace ZufyUI {
                 std::shared_ptr<Label> rich = nullptr;
                 if (virtual_) { auto it = richRows_.find(src); if (it != richRows_.end()) rich = it->second; }
                 else if (src < (int)items_.size()) rich = items_[src];
-                if (rich) { rich->Measure(Size(w, itemHeight_)); rich->Arrange(rowRect(rich.get())); rich->SetClipRect(rowClip); childrenView_.push_back(rich.get()); continue; }
+                if (rich) { rich->Measure(Size(w, rowHeight)); rich->Arrange(rowRect(rich.get())); rich->SetClipRect(rowClip); childrenView_.push_back(rich.get()); continue; }
                 int k = vi - first;
                 auto& lb = pool_[k];
                 if (!lb) continue;
-                bool srcChanged = (poolSrc_[k] != src);
-                if (srcChanged) {
-                    poolSrc_[k] = src;
-                    PreparePoolLabel(lb);
-                    lb->ClearChildren();
-                    lb->SetImage(nullptr);
-                    lb->SetIcon(Icon::None);
-                    if (asyncLabelFetcher_) {
-                        auto ait = asyncLabelCache_.find(src);
-                        if (ait != asyncLabelCache_.end()) ApplyViewLabel(*lb, ait->second);
-                        else { ViewLabelData empty; ApplyViewLabel(*lb, empty); }
-                    }
-                    else if (itemLabelProvider_) {
-                        lb->SetTextFast(L"");
-                        itemLabelProvider_(src, *lb);
-                        virtualLabelText_[src] = lb->GetText();
-                    }
-                    else {
-                        lb->SetTextFast(SourceText(src));
-                    }
-                }   // 自身脏、不冒泡、不重绘
-                if (srcChanged || poolW_[k] != w) { poolW_[k] = w; lb->Measure(Size(w, itemHeight_)); }   // 宽度变也要重测（否则盒宽陈旧 → 省略号错位）
+                BindPoolLabelForWidth(k, src, w);
+                lb->Measure(Size(w, rowHeight));
                 {   // 颜色每帧设（Label::SetTextColor 颜色没变会短路）——修"颜色改了看不到"
                     auto cIt = rowTextColors_.find(src);
                     D2D1_COLOR_F tc = (cIt != rowTextColors_.end()) ? cIt->second : textColor_;
@@ -993,6 +1133,18 @@ namespace ZufyUI {
                 lb->Arrange(rowRect(lb.get()));
                 lb->SetClipRect(rowClip);              // 裁到内容视口（不压滚动条）
                 childrenView_.push_back(lb.get());
+            }
+            // Provider-created controls are viewport-owned. Pinned content set
+            // through Add/SetItemContent stays alive, while provider cache only
+            // keeps currently visible rows (plus provider-owned external refs).
+            // Detaching through SetParent recursively clears hover/focus/capture.
+            for (auto it = contentProviderCache_.begin(); it != contentProviderCache_.end(); ) {
+                if (!visibleProviderRows.count(it->first)) {
+                    if (it->second) it->second->SetParent(nullptr);
+                    it = contentProviderCache_.erase(it);
+                } else {
+                    ++it;
+                }
             }
             AppendEditFlyoutAnchor();
         }
@@ -1008,8 +1160,8 @@ namespace ZufyUI {
             if (!visible_) return;
 
             float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0);
-            float effectiveRowHeight = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-            if (effectiveRowHeight <= 0.0f) return;   // 防御：行高为 0 时不能做浮点除法
+            EnsureView();
+            EnsureItemMetrics();
 
             const StyleState rootState = GetStyleState();
             StyleSnapshot rootDefaults;
@@ -1046,20 +1198,18 @@ namespace ZufyUI {
             rt->PushAxisAlignedClip(clipRect, D2D1_ANTIALIAS_MODE_ALIASED);
 
             float snapped = Snap(scrollOffsetY_);
-            EnsureView();
             int vc = (int)view_.size();
-            int firstVisible = (int)(snapped / effectiveRowHeight);
-            int lastVisible = (int)((snapped + arrangedRect_.height) / effectiveRowHeight);
-            lastVisible = min(lastVisible, vc - 1);
-            if (firstVisible < 0) firstVisible = 0;
+            int firstVisible = 0, lastVisible = -1;
+            VisibleRange(firstVisible, lastVisible);
 
             IDWriteTextFormat* fmt = GetFontFormat();
 
             for (int vi = firstVisible; vi <= lastVisible && vi < vc; ++vi) {
                 int i = view_[vi];   // 源行号（选择/悬停/勾选/交替色都按它）
-                float itemY = arrangedRect_.y + vi * effectiveRowHeight - snapped;
+                const float rowHeight = RowHeightAtVisible(vi);
+                float itemY = arrangedRect_.y + RowTopAt(vi) - snapped;
                 D2D1_RECT_F itemRect = D2D1::RectF(arrangedRect_.x, itemY,
-                    arrangedRect_.x + viewportWidth, itemY + itemHeight_);
+                    arrangedRect_.x + viewportWidth, itemY + rowHeight);
 
                 if (buttonMode_) {
                     itemRect.left += 4.0f;
@@ -1158,9 +1308,13 @@ namespace ZufyUI {
 
             // 指示条（位置由 UpdateIndicatorTarget 按可见序算好）
             if (VisibleOfSource(selectedIndex_) >= 0) {
+                const int selectedVisible = VisibleOfSource(selectedIndex_);
+                const float selectedRowHeight = RowHeightAtVisible(selectedVisible);
+                const float selectedVisualHeight = max(1.0f, selectedRowHeight - RowSpacing());
                 float indicatorTop = arrangedRect_.y + indicatorY_ - Snap(scrollOffsetY_);
-                float indicatorHeight = itemHeight_ * indicatorHeightRatio_;
-                float indicatorOffset = (itemHeight_ - indicatorHeight) / 2.0f;
+                float indicatorHeight = selectedVisualHeight * indicatorHeightRatio_;
+                float indicatorOffset = RowSpacing() * 0.5f +
+                    (selectedVisualHeight - indicatorHeight) / 2.0f;
                 float drawTop = indicatorTop + indicatorOffset;
                 float drawBottom = drawTop + indicatorHeight;
 
@@ -1277,10 +1431,8 @@ namespace ZufyUI {
                 if (hoveredIndex_ != prevHover || isScrollBarHovered_ != prevScrollHover) RequestRepaint();
                 return;
             }
-            float effectiveRowHeight = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-            if (effectiveRowHeight <= 0.0f) { hoveredIndex_ = -1; return; }
             float relY = LocalToContentY(y);
-            int vi = (int)(relY / effectiveRowHeight);
+            int vi = RowAtContentY(relY);
             int src = (vi >= 0 && vi < VisibleCount()) ? SourceOfVisible(vi) : -1;
             hoveredIndex_ = src;
             if (virtual_) {
@@ -1299,10 +1451,8 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             lastContextRow_ = -1;
             if (arrangedRect_.Contains(x, y)) {
-                float effectiveRowHeight = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-                if (effectiveRowHeight <= 0.0f) return false;
                 float relY = LocalToContentY(y);
-                int vi = (int)(relY / effectiveRowHeight);
+                int vi = RowAtContentY(relY);
                 if (vi >= 0 && vi < VisibleCount()) {
                     lastContextRow_ = SourceOfVisible(vi);
                     ItemRightClicked(lastContextRow_);
@@ -1336,10 +1486,8 @@ namespace ZufyUI {
                     }
                 }
             }
-            float effectiveRowHeight = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-            if (effectiveRowHeight <= 0.0f) return;
             float relY = LocalToContentY(y);
-            int vi = (int)(relY / effectiveRowHeight);
+            int vi = RowAtContentY(relY);
             int idx = (vi >= 0 && vi < VisibleCount()) ? SourceOfVisible(vi) : -1;
 
             pressActive_ = true;
@@ -1351,9 +1499,8 @@ namespace ZufyUI {
 
             if (idx >= 0 && !IsItemDisabled(idx)) {
                 if (itemsCheckable_) {
-                    float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-                    float itemTop = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_);
-                    float cy = itemTop + itemHeight_ / 2.0f;
+                    float itemTop = arrangedRect_.y + RowTopAt(vi) - Snap(scrollOffsetY_);
+                    float cy = itemTop + RowHeightAtVisible(vi) / 2.0f;
                     float cbX = arrangedRect_.x + (buttonMode_ ? 4.0f : 0.0f) + 8.0f;   // 与 Draw/RefreshChildren 的按钮模式内缩 4px 对齐
                     if (x >= cbX && x <= cbX + 15.0f && y >= cy - 7.5f && y <= cy + 7.5f) {
                         SetItemChecked(idx, !IsItemChecked(idx));
@@ -1454,8 +1601,18 @@ namespace ZufyUI {
             case VK_DOWN: { int v = nextEnabled(cur + 1, 1); if (v >= 0) pick(v); break; }
             case VK_HOME: { int v = nextEnabled(0, 1); if (v >= 0) pick(v); break; }
             case VK_END: { int v = nextEnabled(vc - 1, -1); if (v >= 0) pick(v); break; }
-            case VK_PRIOR: { int page = max(1, (int)(arrangedRect_.height / itemHeight_)); pick(max(0, (cur < 0 ? 0 : cur) - page)); break; }
-            case VK_NEXT: { int page = max(1, (int)(arrangedRect_.height / itemHeight_)); pick(min(vc - 1, (cur < 0 ? 0 : cur) + page)); break; }
+            case VK_PRIOR: {
+                int first = 0, last = -1; VisibleRange(first, last);
+                int page = max(1, last - first);
+                pick(max(0, (cur < 0 ? 0 : cur) - page));
+                break;
+            }
+            case VK_NEXT: {
+                int first = 0, last = -1; VisibleRange(first, last);
+                int page = max(1, last - first);
+                pick(min(vc - 1, (cur < 0 ? 0 : cur) + page));
+                break;
+            }
             default: break;
             }
             KeyDown.Fire(key, lParam);
@@ -1513,6 +1670,11 @@ namespace ZufyUI {
             ConvergeValue(scrollHoverProgress_, isScrollBarHovered_ ? 1.0f : 0.0f, 0.001f);
             ConvergeValue(indicatorY_, targetIndicatorY_, 0.001f);
             ConvergeValue(scrollOffsetY_, targetScrollOffsetY_, 0.001f);
+            // Data-view children are owned through the visible projection rather
+            // than a normal Layout container. Forward the production animation
+            // tick so nested controls (ToggleSwitch, Button, ProgressBar, ...)
+            // animate even though they are reparented directly to this view.
+            for (UIElement* child : childrenView_) if (child) child->TickAnimation(deltaTime);
         }
 
         bool HasActiveAnimation() const override {
@@ -1547,49 +1709,143 @@ namespace ZufyUI {
         void EmitMultiSelection() {
             if (selectionMode_ != SelectionMode::Single) SelectionChangedMulti(GetSelectedIndices());
         }
-        void RequestAsyncLabels(int first, int last) {
-            if (!asyncLabelFetcher_ || first < 0 || last < first || view_.empty()) return;
-            int srcFirst = view_[min(first, (int)view_.size() - 1)];
-            int srcLast = view_[min(last, (int)view_.size() - 1)];
-            int count = srcLast - srcFirst + 1;
-            if (count <= 0) return;
-            const int preload = max(64, (count + 1) * 4);
-            srcFirst = max(0, srcFirst - preload);
-            srcLast = min(GetItemCount() - 1, srcLast + preload);
-            count = max(0, srcLast - srcFirst + 1);
-            if (asyncLoading_ && !(srcLast < asyncFirst_ || srcFirst >= asyncFirst_ + asyncCount_)) return;
-            bool allCached = true;
-            for (int i = srcFirst; i <= srcLast; ++i) if (asyncLabelCache_.find(i) == asyncLabelCache_.end()) { allCached = false; break; }
-            if (allCached) return;
-            asyncFirst_ = srcFirst;
-            asyncCount_ = count;
-            asyncLoading_ = true;
+        std::vector<int> AsyncRequiredSourceKeys(int first, int last) const {
+            std::vector<int> keys;
+            if (first < 0 || last < first || view_.empty()) return keys;
+            first = min(first, (int)view_.size() - 1);
+            last = min(last, (int)view_.size() - 1);
+            if (last < first) return keys;
+            keys.reserve((size_t)(last - first + 1));
+            for (int vi = first; vi <= last; ++vi) {
+                if (vi >= 0 && vi < (int)view_.size()) keys.push_back(view_[(size_t)vi]);
+            }
+            return keys;
+        }
+        void InvalidateAsyncPool() {
+            for (auto& source : poolSrc_) source = -1;
+            childrenDirty_ = true;
+            lastChildrenSig_ = ~0ull;
+            RequestRepaint();
+        }
+        void FinishAsyncPlan(std::unordered_map<int, ViewLabelData>& cache,
+                             const std::vector<viewcore::SourceRange>& wanted) {
+            for (auto it = cache.begin(); it != cache.end(); ) {
+                if (!viewcore::SourceRangesContain(wanted, it->first)) it = cache.erase(it);
+                else ++it;
+            }
+        }
+        void FinishAsyncPlan(std::unordered_map<int, std::wstring>& cache,
+                             const std::vector<viewcore::SourceRange>& wanted) {
+            for (auto it = cache.begin(); it != cache.end(); ) {
+                if (!viewcore::SourceRangesContain(wanted, it->first)) it = cache.erase(it);
+                else ++it;
+            }
+        }
+        template<class Batch, class Cache>
+        std::vector<viewcore::SourceRange> MissingAsyncRanges(
+            const std::vector<viewcore::SourceRange>& wanted, const Cache& cache) const {
+            std::vector<viewcore::SourceRange> missing;
+            for (const auto& range : wanted) {
+                bool need = false;
+                for (int source = range.first; source <= range.last; ++source) {
+                    if (cache.find(source) == cache.end()) { need = true; break; }
+                }
+                if (need) missing.push_back(range);
+            }
+            return missing;
+        }
+        void StartNextAsyncLabelRange() {
+            if (asyncLabelRangeIndex_ >= asyncLabelPending_.size()) {
+                asyncLoading_ = false;
+                FinishAsyncPlan(asyncLabelCache_, asyncLabelWanted_);
+                InvalidateAsyncPool();
+                InvalidateLayout();
+                return;
+            }
+            const auto range = asyncLabelPending_[asyncLabelRangeIndex_++];
             auto alive = asyncAlive_;
             asyncLabelFlow_.Start(AsyncOwner(alive),
-                [fetch = asyncLabelFetcher_, first = srcFirst, count = count](AsyncCancelToken token, AsyncProgress progress) {
-                    return fetch(first, count, token, progress);
+                [fetch = asyncLabelFetcher_, range](AsyncCancelToken token, AsyncProgress progress) {
+                    return fetch(range.first, range.count(), token, progress);
                 },
                 [this, alive](AsyncLabelBatch batch) {
                     if (!alive->load()) return;
                     auto _rg = RenderGuard();
-                    const int span = (int)batch.rows.size();
-                    const int keepFirst = max(0, batch.first - span * 2);
-                    const int keepLast = min(GetItemCount() - 1, batch.first + span * 2);
-                    for (auto it = asyncLabelCache_.begin(); it != asyncLabelCache_.end(); ) {
-                        if (it->first < keepFirst || it->first > keepLast) it = asyncLabelCache_.erase(it); else ++it;
-                    }
                     for (size_t i = 0; i < batch.rows.size(); ++i)
                         asyncLabelCache_[batch.first + (int)i] = std::move(batch.rows[i]);
-                    asyncLoading_ = false;
-                    for (auto& source : poolSrc_) source = -1;
-                    childrenDirty_ = true;
-                    lastChildrenSig_ = ~0ull;
-                    RequestRepaint();
+                    StartNextAsyncLabelRange();
                 },
-                [this, alive](std::exception_ptr) {
+                [this, alive](std::exception_ptr error) {
+                    if (!alive->load()) return;
+                    auto _rg = RenderGuard();
+                    asyncLoading_ = false;
+                    asyncFailed_ = true;
+                    asyncLoadError_ = viewcore::ExceptionMessage(error);
+                    asyncLabelPending_.clear();
+                    asyncLabelRangeIndex_ = 0;
+                    InvalidateAsyncPool();
+                    InvalidateLayout();
+                    RequestRepaint();
+                    AsyncLoadFailed(error);
+                },
+                {},
+                [this, alive]() {
                     if (!alive->load()) return;
                     asyncLoading_ = false;
                     RequestRepaint();
+                });
+        }
+        void RequestAsyncLabels(int first, int last) {
+            if (asyncFailed_ || !asyncLabelFetcher_ || first < 0 || last < first || view_.empty()) return;
+            const auto wanted = viewcore::PlanSourceRanges(
+                AsyncRequiredSourceKeys(first, last), GetItemCount());
+            if (wanted.empty()) return;
+            if (asyncLoading_ && viewcore::SameSourceRanges(wanted, asyncLabelWanted_)) return;
+            auto missing = MissingAsyncRanges<AsyncLabelBatch>(wanted, asyncLabelCache_);
+            if (missing.empty()) {
+                FinishAsyncPlan(asyncLabelCache_, wanted);
+                return;
+            }
+            if (asyncLoading_) asyncLabelFlow_.Cancel();
+            asyncLabelWanted_ = wanted;
+            asyncLabelPending_ = std::move(missing);
+            asyncLabelRangeIndex_ = 0;
+            asyncLoading_ = true;
+            StartNextAsyncLabelRange();
+        }
+        void StartNextAsyncRowRange() {
+            if (asyncRangeIndex_ >= asyncPending_.size()) {
+                asyncLoading_ = false;
+                FinishAsyncPlan(asyncCache_, asyncWanted_);
+                InvalidateAsyncPool();
+                InvalidateLayout();
+                return;
+            }
+            const auto range = asyncPending_[asyncRangeIndex_++];
+            auto alive = asyncAlive_;
+            asyncFlow_.Start(AsyncOwner(alive),
+                [fetch = asyncFetcher_, range](AsyncCancelToken token, AsyncProgress progress) {
+                    return fetch(range.first, range.count(), token, progress);
+                },
+                [this, alive](AsyncRowBatch batch) {
+                    if (!alive->load()) return;
+                    auto _rg = RenderGuard();
+                    for (size_t i = 0; i < batch.rows.size(); ++i)
+                        asyncCache_[batch.first + (int)i] = std::move(batch.rows[i]);
+                    StartNextAsyncRowRange();
+                },
+                [this, alive](std::exception_ptr error) {
+                    if (!alive->load()) return;
+                    auto _rg = RenderGuard();
+                    asyncLoading_ = false;
+                    asyncFailed_ = true;
+                    asyncLoadError_ = viewcore::ExceptionMessage(error);
+                    asyncPending_.clear();
+                    asyncRangeIndex_ = 0;
+                    InvalidateAsyncPool();
+                    InvalidateLayout();
+                    RequestRepaint();
+                    AsyncLoadFailed(error);
                 },
                 {},
                 [this, alive]() {
@@ -1600,55 +1856,22 @@ namespace ZufyUI {
         }
         void RequestAsyncRows(int first, int last) {
             if (asyncLabelFetcher_) { RequestAsyncLabels(first, last); return; }
-            if (!asyncFetcher_ || first < 0 || last < first || view_.empty()) return;
-            int srcFirst = view_[min(first, (int)view_.size() - 1)];
-            int srcLast = view_[min(last, (int)view_.size() - 1)];
-            int count = srcLast - srcFirst + 1;
-            if (count <= 0) return;
-            const int preload = max(64, (count + 1) * 4);
-            srcFirst = max(0, srcFirst - preload);
-            srcLast = min(GetItemCount() - 1, srcLast + preload);
-            count = max(0, srcLast - srcFirst + 1);
-            if (asyncLoading_ && !(srcLast < asyncFirst_ || srcFirst >= asyncFirst_ + asyncCount_)) return;
-            bool allCached = true;
-            for (int i = srcFirst; i <= srcLast; ++i) if (asyncCache_.find(i) == asyncCache_.end()) { allCached = false; break; }
-            if (allCached) return;
-            asyncFirst_ = srcFirst;
-            asyncCount_ = count;
+            if (asyncFailed_ || !asyncFetcher_ || first < 0 || last < first || view_.empty()) return;
+            const auto wanted = viewcore::PlanSourceRanges(
+                AsyncRequiredSourceKeys(first, last), GetItemCount());
+            if (wanted.empty()) return;
+            if (asyncLoading_ && viewcore::SameSourceRanges(wanted, asyncWanted_)) return;
+            auto missing = MissingAsyncRanges<AsyncRowBatch>(wanted, asyncCache_);
+            if (missing.empty()) {
+                FinishAsyncPlan(asyncCache_, wanted);
+                return;
+            }
+            if (asyncLoading_) asyncFlow_.Cancel();
+            asyncWanted_ = wanted;
+            asyncPending_ = std::move(missing);
+            asyncRangeIndex_ = 0;
             asyncLoading_ = true;
-            auto alive = asyncAlive_;
-            asyncFlow_.Start(AsyncOwner(alive),
-                [fetch = asyncFetcher_, first = srcFirst, count = count](AsyncCancelToken token, AsyncProgress progress) {
-                    return fetch(first, count, token, progress);
-                },
-                [this, alive](AsyncRowBatch batch) {
-                    if (!alive->load()) return;
-                    auto _rg = RenderGuard();
-                    const int span = (int)batch.rows.size();
-                    const int keepFirst = max(0, batch.first - span * 2);
-                    const int keepLast = min(GetItemCount() - 1, batch.first + span * 2);
-                    for (auto it = asyncCache_.begin(); it != asyncCache_.end(); ) {
-                        if (it->first < keepFirst || it->first > keepLast) it = asyncCache_.erase(it); else ++it;
-                    }
-                    for (size_t i = 0; i < batch.rows.size(); ++i)
-                        asyncCache_[batch.first + (int)i] = std::move(batch.rows[i]);
-                    asyncLoading_ = false;
-                    for (auto& source : poolSrc_) source = -1;
-                    childrenDirty_ = true;
-                    lastChildrenSig_ = ~0ull;
-                    RequestRepaint();
-                },
-                [this, alive](std::exception_ptr) {
-                    if (!alive->load()) return;
-                    asyncLoading_ = false;
-                    RequestRepaint();
-                },
-                {},
-                [this, alive]() {
-                    if (!alive->load()) return;
-                    asyncLoading_ = false;
-                    RequestRepaint();
-                });
+            StartNextAsyncRowRange();
         }
         void ReleaseRowPool() {
             for (auto& label : pool_) labelPool_.Release(label);
@@ -1670,7 +1893,6 @@ namespace ZufyUI {
         void ApplyMarqueeSelection() {
             float y0 = min(pressStartCY_, marqueeCurCY_);
             float y1 = max(pressStartCY_, marqueeCurCY_);
-            float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
             if (selectedIndex_ != -1) {
                 selectedIndex_ = -1;
                 SelectionChanged(-1);
@@ -1678,14 +1900,15 @@ namespace ZufyUI {
             EnsureView();
             std::unordered_set<int> prev = multiSel_;
             multiSel_.clear();
-            // 框选按"屏幕位置"选：位置 = 可见序 × 行高，只在命中窗口内遍历（O(命中数) 而非 O(N)）
+            EnsureItemMetrics();
             int vc = (int)view_.size();
-            int first = (eff > 0.0f) ? (int)(y0 / eff) : 0;
-            int last = (eff > 0.0f) ? (int)(y1 / eff) + 1 : vc - 1;
+            int first = itemMetrics_.FirstBottomAfter(y0);
+            int last = itemMetrics_.LastTopBefore(y1);
+            if (last < first) last = first;
             if (first < 0) first = 0;
             if (last > vc - 1) last = vc - 1;
             for (int vi = first; vi <= last; ++vi) {
-                float top = vi * eff, bottom = top + eff;
+                float top = RowTopAt(vi), bottom = top + RowPitchAt(vi);
                 if (!(bottom < y0 || top > y1)) multiSel_.insert(view_[vi]);
             }
             if (marqueeCheckSync_ && itemsCheckable_) {
@@ -1706,7 +1929,14 @@ namespace ZufyUI {
 
         void UpdateScrollInfo() {
             EnsureView();
-            float contentHeight = view_.size() * (buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_);
+            if (autoItemHeight_ && arrangedRect_.width > 0.0f && arrangedRect_.height > 0.0f &&
+                fabs(ItemLabelWidth() - autoItemMeasureWidth_) > 0.01f) {
+                autoItemMeasureWidth_ = ItemLabelWidth();
+                autoItemHeights_.clear();
+                itemMetricsDirty_ = true;
+            }
+            EnsureItemMetrics();
+            float contentHeight = itemMetrics_.Total();
             showScrollBar_ = contentHeight > arrangedRect_.height;
             scrollY_.SetMetrics(arrangedRect_.height, contentHeight);
             scrollOffsetY_ = clamp(scrollOffsetY_, 0.0f, maxScrollY_);
@@ -1721,9 +1951,8 @@ namespace ZufyUI {
             if (arrangedRect_.height <= 0) { pendingEnsureVisible_ = index; return; }
             int vi = VisibleOfSource(index);
             if (vi < 0) return;
-            float effectiveRowHeight = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-            float itemTop = vi * effectiveRowHeight;
-            float itemBottom = itemTop + itemHeight_;
+            float itemTop = RowTopAt(vi);
+            float itemBottom = itemTop + RowHeightAtVisible(vi);
             if (itemTop < scrollOffsetY_) {
                 targetScrollOffsetY_ = itemTop;
             }
@@ -1737,7 +1966,7 @@ namespace ZufyUI {
             EnsureView();
             int vi = (selectedIndex_ >= 0) ? VisibleOfSource(selectedIndex_) : -1;
             if (vi >= 0) {
-                targetIndicatorY_ = vi * (buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_);
+                targetIndicatorY_ = RowTopAt(vi);
             }
             // 选中项当前不可见：保持原 targetIndicatorY_（Draw 会按可见性跳过画），避免硬闪到 0
             if (indicatorY_ < 0.0f) indicatorY_ = targetIndicatorY_;
@@ -1796,7 +2025,8 @@ namespace ZufyUI {
             if (ov != virtualOverrides_.end()) return ov->second;
             if (asyncFetcher_) {
                 auto it = asyncCache_.find(src);
-                return it != asyncCache_.end() ? it->second : std::wstring(L"\u2026");
+                return it != asyncCache_.end() ? it->second :
+                    (asyncFailed_ ? asyncFailedText_ : asyncLoadingText_);
             }
             if (virtualProvider_) return virtualProvider_(src);
             if (asyncLabelFetcher_) {
@@ -1829,8 +2059,13 @@ namespace ZufyUI {
             asyncLabelFetcher_ = nullptr;
             asyncCache_.clear();
             asyncLabelCache_.clear();
+            if (asyncFlow_) asyncFlow_.Cancel();
             if (asyncLabelFlow_) asyncLabelFlow_.Cancel();
             asyncLoading_ = false;
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
+            asyncWanted_.clear(); asyncPending_.clear(); asyncRangeIndex_ = 0;
+            asyncLabelWanted_.clear(); asyncLabelPending_.clear(); asyncLabelRangeIndex_ = 0;
             virtualCount_ = max(0, n);
             virtualOverrides_.clear();
             virtualLabelText_.clear();
@@ -1844,6 +2079,10 @@ namespace ZufyUI {
             multiSel_.clear();
             rowTips_.clear();
             rowTextColors_.clear();
+            itemHeightOverrides_.clear();
+            autoItemHeights_.clear();
+            autoItemMeasureWidth_ = -1e30f;
+            itemMetricsDirty_ = true;
             filter_ = nullptr; viewCmp_ = nullptr; viewSortActive_ = false;
             selectedIndex_ = -1; hoveredIndex_ = -1;
             scrollOffsetY_ = 0.0f; targetScrollOffsetY_ = 0.0f;
@@ -1875,8 +2114,9 @@ namespace ZufyUI {
             virtualCount_ = max(0, n);
             asyncCache_.clear();
             asyncLoading_ = false;
-            asyncFirst_ = 0;
-            asyncCount_ = 0;
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
+            asyncWanted_.clear(); asyncPending_.clear(); asyncRangeIndex_ = 0;
             viewDirty_ = true; childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
@@ -1886,10 +2126,35 @@ namespace ZufyUI {
             virtualCount_ = max(0, n);
             asyncLabelCache_.clear();
             asyncLoading_ = false;
-            asyncFirst_ = 0;
-            asyncCount_ = 0;
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
+            asyncLabelWanted_.clear(); asyncLabelPending_.clear(); asyncLabelRangeIndex_ = 0;
             viewDirty_ = true; childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
+        }
+        void SetAsyncPlaceholder(std::wstring loading, std::wstring failed) {
+            asyncLoadingText_ = std::move(loading);
+            asyncFailedText_ = std::move(failed);
+            InvalidateAsyncPool();
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        bool IsAsyncLoading() const { return asyncLoading_; }
+        bool HasAsyncLoadFailed() const { return asyncFailed_; }
+        const std::wstring& GetAsyncLoadError() const { return asyncLoadError_; }
+        bool RetryAsyncLoad() {
+            if (!asyncFailed_) return false;
+            auto _rg = RenderGuard();
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
+            asyncPending_.clear();
+            asyncLabelPending_.clear();
+            asyncRangeIndex_ = 0;
+            asyncLabelRangeIndex_ = 0;
+            InvalidateAsyncPool();
+            InvalidateLayout();
+            RequestRepaint();
+            return true;
         }
         void NotifyReset(int n = -1) {
             CancelEditForModelChange();
@@ -1899,11 +2164,19 @@ namespace ZufyUI {
             asyncCache_.clear();
             asyncLabelCache_.clear();
             virtualLabelText_.clear();
+            itemHeightOverrides_.clear();
+            autoItemHeights_.clear();
+            autoItemMeasureWidth_ = -1e30f;
+            itemMetricsDirty_ = true;
             for (auto& kv : contentProviderCache_) if (kv.second) kv.second->SetParent(nullptr);
             contentProviderCache_.clear();
             asyncLoading_ = false;
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
             if (asyncFlow_) asyncFlow_.Cancel();
             if (asyncLabelFlow_) asyncLabelFlow_.Cancel();
+            asyncWanted_.clear(); asyncPending_.clear(); asyncRangeIndex_ = 0;
+            asyncLabelWanted_.clear(); asyncLabelPending_.clear(); asyncLabelRangeIndex_ = 0;
             viewDirty_ = true; childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
@@ -1914,14 +2187,23 @@ namespace ZufyUI {
             childrenView_.clear();
             for (int i = first; i < first + count; ++i) {
                 asyncCache_.erase(i); asyncLabelCache_.erase(i); virtualLabelText_.erase(i);
+                autoItemHeights_.erase(i);
                 if (auto it = contentProviderCache_.find(i); it != contentProviderCache_.end()) {
                     if (it->second) it->second->SetParent(nullptr);
                     contentProviderCache_.erase(it);
                 }
             }
+            itemMetricsDirty_ = true;
             asyncLoading_ = false;
+            asyncFailed_ = false;
+            asyncLoadError_.clear();
             if (asyncFlow_) asyncFlow_.Cancel();
+            if (asyncLabelFlow_) asyncLabelFlow_.Cancel();
+            asyncWanted_.clear(); asyncPending_.clear(); asyncRangeIndex_ = 0;
+            asyncLabelWanted_.clear(); asyncLabelPending_.clear(); asyncLabelRangeIndex_ = 0;
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
+            UpdateScrollInfo();
+            InvalidateLayout();
             RequestRepaint();
         }
         // 隐藏（只标记，不删数据）
@@ -1970,6 +2252,7 @@ namespace ZufyUI {
             srcToView_.assign((size_t)n, -1);
             for (int vi = 0; vi < (int)view_.size(); ++vi) srcToView_[(size_t)view_[vi]] = vi;
             viewVersion_++;
+            itemMetricsDirty_ = true;
         }
         std::unique_lock<std::recursive_mutex> RenderGuard() {
             Window* w = GetWindow();
@@ -1985,6 +2268,186 @@ namespace ZufyUI {
         }
 
     private:
+        float RowSpacing() const { return buttonMode_ ? buttonSpacing_ : 0.0f; }
+        float BaseRowPitch() const { return max(1.0f, itemHeight_) + RowSpacing(); }
+        float ItemLabelWidth() const {
+            float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float leftInset = (buttonMode_ ? 4.0f : 0.0f) + 8.0f +
+                (itemsCheckable_ ? 21.0f : 0.0f);
+            return max(1.0f, viewportWidth - leftInset - 8.0f);
+        }
+        float ItemContentWidth() const {
+            const float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float outer = viewportWidth - (buttonMode_ ? 8.0f : 0.0f) -
+                (itemsCheckable_ ? 21.0f : 0.0f);
+            return max(1.0f, outer - itemContentPadding_.left - itemContentPadding_.right);
+        }
+        float SourceItemHeight(int source) const {
+            auto manual = itemHeightOverrides_.find(source);
+            if (manual != itemHeightOverrides_.end()) return max(1.0f, manual->second);
+            if (autoItemHeight_) {
+                auto measured = autoItemHeights_.find(source);
+                if (measured != autoItemHeights_.end()) return max(1.0f, measured->second);
+            }
+            return max(1.0f, itemHeight_);
+        }
+        void EnsureItemMetrics() const {
+            EnsureView();
+            if (!itemMetricsDirty_ && itemMetrics_.Count() == (int)view_.size()) return;
+            itemMetricsDirty_ = false;
+            std::vector<float> extents;
+            extents.reserve(view_.size());
+            const float spacing = RowSpacing();
+            for (int source : view_)
+                extents.push_back(SourceItemHeight(source) + spacing);
+            itemMetrics_.ResetExtents(extents, BaseRowPitch());
+        }
+        float RowTopAt(int visibleIndex) const {
+            EnsureItemMetrics();
+            return itemMetrics_.Top(visibleIndex);
+        }
+        float RowHeightAtVisible(int visibleIndex) const {
+            EnsureItemMetrics();
+            return max(1.0f, itemMetrics_.ExtentAt(visibleIndex) - RowSpacing());
+        }
+        float RowPitchAt(int visibleIndex) const {
+            EnsureItemMetrics();
+            return max(1.0f, itemMetrics_.ExtentAt(visibleIndex));
+        }
+        int RowAtContentY(float contentY) const {
+            EnsureItemMetrics();
+            return itemMetrics_.RowAt(contentY);
+        }
+        void EnsureRowPool(int need) {
+            if (!virtual_ || (int)pool_.size() >= need) return;
+            int old = (int)pool_.size();
+            pool_.resize(need);
+            poolSrc_.resize(need, -1);
+            poolW_.resize(need, -1e30f);
+            for (int k = old; k < need; ++k) {
+                pool_[k] = labelPool_.Acquire();
+                if (!pool_[k]) pool_[k] = std::make_shared<Label>();
+                PreparePoolLabel(pool_[k]);
+                pool_[k]->SetParent(const_cast<ListView*>(this));
+                pool_[k]->SetTextFast(L"");
+            }
+        }
+        void BindPoolLabelForWidth(int slot, int source, float width) {
+            if (slot < 0 || slot >= (int)pool_.size() || !pool_[slot]) return;
+            auto& label = pool_[slot];
+            if (poolSrc_[slot] != source) {
+                poolSrc_[slot] = source;
+                PreparePoolLabel(label);
+                label->ClearChildren();
+                label->SetImage(nullptr);
+                label->SetIcon(Icon::None);
+                if (asyncLabelFetcher_) {
+                    auto ait = asyncLabelCache_.find(source);
+                    if (ait != asyncLabelCache_.end()) ApplyViewLabel(*label, ait->second);
+                    else {
+                        ViewLabelData empty;
+                        empty.text = asyncFailed_ ? asyncFailedText_ : asyncLoadingText_;
+                        ApplyViewLabel(*label, empty);
+                    }
+                }
+                else if (itemLabelProvider_) {
+                    label->SetTextFast(L"");
+                    itemLabelProvider_(source, *label);
+                    virtualLabelText_[source] = label->GetText();
+                }
+                else {
+                    label->SetTextFast(SourceText(source));
+                }
+            }
+            if (poolW_[slot] != width || label->NeedsLayout()) {
+                poolW_[slot] = width;
+                label->Measure(Size(width, FLT_MAX));
+            }
+        }
+        float MeasureAutoItemHeight(int firstVisible, int visibleIndex, int source, float width) {
+            float desiredHeight = 0.0f;
+            if (auto content = ResolveItemContent(source)) {
+                const float contentWidth = ItemContentWidth();
+                content->Measure(Size(contentWidth, FLT_MAX));
+                desiredHeight = content->GetDesiredSize().height +
+                    itemContentPadding_.top + itemContentPadding_.bottom;
+            }
+            else {
+                std::shared_ptr<Label> label;
+                if (virtual_) {
+                    if (auto it = richRows_.find(source); it != richRows_.end()) label = it->second;
+                    if (!label) {
+                        const int slot = visibleIndex - firstVisible;
+                        EnsureRowPool(max(1, slot + 1));
+                        if (slot >= 0 && slot < (int)pool_.size()) {
+                            BindPoolLabelForWidth(slot, source, width);
+                            label = pool_[(size_t)slot];
+                        }
+                    }
+                }
+                else if (source >= 0 && source < (int)items_.size()) {
+                    label = items_[(size_t)source];
+                }
+                if (label) {
+                    label->Measure(Size(width, FLT_MAX));
+                    desiredHeight = label->GetDesiredSize().height;
+                }
+            }
+            if (desiredHeight <= 0.25f) return autoItemHeightRange_.Clamp(itemHeight_);
+            return autoItemHeightRange_.Clamp(
+                desiredHeight + RowSpacing() + autoItemHeightPadding_ * 2.0f);
+        }
+        bool MeasureAutoVisibleItems() {
+            if (!autoItemHeight_) return false;
+            bool anyChanged = false;
+            for (int pass = 0; pass < 8; ++pass) {
+                const float width = ItemLabelWidth();
+                if (fabs(width - autoItemMeasureWidth_) > 0.01f) {
+                    autoItemMeasureWidth_ = width;
+                    autoItemHeights_.clear();
+                    itemMetricsDirty_ = true;
+                    EnsureItemMetrics();
+                    anyChanged = true;
+                }
+                const float snapped = Snap(scrollOffsetY_);
+                const float viewportBottom = snapped + max(1.0f, arrangedRect_.height);
+                int first = RowAtContentY(snapped);
+                if (first < 0) first = view_.empty() ? -1 : 0;
+                const float bottomY = max(snapped, viewportBottom - 0.01f);
+                int last = RowAtContentY(bottomY);
+                if (last < 0 && first >= 0) {
+                    last = (!view_.empty() && bottomY >= itemMetrics_.Total() - 0.01f)
+                        ? (int)view_.size() - 1 : first;
+                }
+                if (first < 0 || last < first) break;
+                last = min(last, (int)view_.size() - 1);
+                bool passChanged = false;
+                for (int vi = first; vi <= last; ++vi) {
+                    const int source = view_[(size_t)vi];
+                    if (itemHeightOverrides_.count(source)) continue;
+                    const float measured = MeasureAutoItemHeight(first, vi, source, width);
+                    auto old = autoItemHeights_.find(source);
+                    if (old == autoItemHeights_.end() || fabs(old->second - measured) > 0.01f) {
+                        autoItemHeights_[source] = measured;
+                        itemMetrics_.SetExtent(vi, measured + RowSpacing());
+                        passChanged = true;
+                        anyChanged = true;
+                    }
+                }
+                if (!passChanged) break;
+            }
+            if (anyChanged) {
+                UpdateScrollInfo();
+                const float afterWidth = ItemLabelWidth();
+                if (fabs(afterWidth - autoItemMeasureWidth_) > 0.01f) {
+                    autoItemMeasureWidth_ = afterWidth;
+                    autoItemHeights_.clear();
+                    itemMetricsDirty_ = true;
+                    EnsureItemMetrics();
+                }
+            }
+            return anyChanged;
+        }
         void CancelEditForModelChange() {
             if (edit_ && edit_->IsEditing() && !edit_->IsFinishing()) edit_->Cancel(false);
         }
@@ -2005,9 +2468,7 @@ namespace ZufyUI {
         }
         UIElement* HitTestItemContent(float x, float y) {
             if (!arrangedRect_.Contains(x, y)) return nullptr;
-            const float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-            if (eff <= 0.0f) return nullptr;
-            const int vi = (int)(LocalToContentY(y) / eff);
+            const int vi = RowAtContentY(LocalToContentY(y));
             if (vi < 0 || vi >= VisibleCount()) return nullptr;
             const int src = SourceOfVisible(vi);
             if (src < 0 || IsItemDisabled(src)) return nullptr;
@@ -2036,15 +2497,16 @@ namespace ZufyUI {
             }
         }
         Rect ComputeItemContentRect(int vi) const {
-            const float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
+            EnsureItemMetrics();
             const float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
             float left = arrangedRect_.x + (buttonMode_ ? 4.0f : 0.0f) +
                 (itemsCheckable_ ? 21.0f : 0.0f) + itemContentPadding_.left;
             float right = arrangedRect_.x + viewportWidth - (buttonMode_ ? 4.0f : 0.0f) -
                 itemContentPadding_.right;
-            float top = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_) +
+            const float rowHeight = RowHeightAtVisible(vi);
+            float top = arrangedRect_.y + RowTopAt(vi) - Snap(scrollOffsetY_) +
                 (buttonMode_ ? buttonSpacing_ * 0.5f : 0.0f) + itemContentPadding_.top;
-            float bottom = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_) + itemHeight_ -
+            float bottom = arrangedRect_.y + RowTopAt(vi) - Snap(scrollOffsetY_) + rowHeight -
                 (buttonMode_ ? buttonSpacing_ * 0.5f : 0.0f) - itemContentPadding_.bottom;
             return Rect(left, top, max(0.0f, right - left), max(0.0f, bottom - top));
         }
@@ -2088,6 +2550,31 @@ namespace ZufyUI {
             contentProviderCache_.clear();
             itemContentProvider_ = nullptr;
         }
+        static void ShiftHeightMapForInsert(std::unordered_map<int, float>& map, int index, int count) {
+            if (count <= 0 || map.empty()) return;
+            std::unordered_map<int, float> moved;
+            moved.reserve(map.size());
+            for (const auto& kv : map) moved[kv.first >= index ? kv.first + count : kv.first] = kv.second;
+            map = std::move(moved);
+        }
+        static void ShiftHeightMapForRemove(std::unordered_map<int, float>& map, int index) {
+            if (map.empty()) return;
+            std::unordered_map<int, float> moved;
+            moved.reserve(map.size());
+            for (const auto& kv : map) {
+                if (kv.first == index) continue;
+                moved[kv.first > index ? kv.first - 1 : kv.first] = kv.second;
+            }
+            map = std::move(moved);
+        }
+        static void SwapHeightMapEntries(std::unordered_map<int, float>& map, int a, int b) {
+            auto ia = map.find(a), ib = map.find(b);
+            const bool ha = ia != map.end(), hb = ib != map.end();
+            const float va = ha ? ia->second : 0.0f, vb = hb ? ib->second : 0.0f;
+            if (ha && hb) { ia->second = vb; ib->second = va; }
+            else if (ha) { map.erase(ia); map[b] = va; }
+            else if (hb) { map.erase(ib); map[a] = vb; }
+        }
         void ReorderItems(const std::vector<int>& order) {
             std::vector<std::shared_ptr<Label>> newItems;
             std::vector<std::shared_ptr<UIElement>> newContents;
@@ -2100,18 +2587,30 @@ namespace ZufyUI {
             }
             items_ = std::move(newItems);
             customContents_ = std::move(newContents);
+            auto remapHeights = [&](std::unordered_map<int, float>& map) {
+                if (map.empty()) return;
+                std::unordered_map<int, float> moved;
+                moved.reserve(map.size());
+                for (int newIndex = 0; newIndex < (int)order.size(); ++newIndex) {
+                    auto it = map.find(order[(size_t)newIndex]);
+                    if (it != map.end()) moved[newIndex] = it->second;
+                }
+                map = std::move(moved);
+            };
+            remapHeights(itemHeightOverrides_);
+            remapHeights(autoItemHeights_);
+            itemMetricsDirty_ = true;
         }
 
         bool ComputeEditAnchorRect(int row, Rect& bounds, Rect& clip) const {
             const int vi = VisibleOfSource(row);
             if (vi < 0) return false;
-            const float eff = buttonMode_ ? (itemHeight_ + buttonSpacing_) : itemHeight_;
-            if (eff <= 0.0f) return false;
+            EnsureItemMetrics();
             const float viewportWidth = arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
             float left = arrangedRect_.x;
             float right = arrangedRect_.x + viewportWidth;
-            float top = arrangedRect_.y + vi * eff - Snap(scrollOffsetY_);
-            float bottom = top + itemHeight_;
+            float top = arrangedRect_.y + RowTopAt(vi) - Snap(scrollOffsetY_);
+            float bottom = top + RowHeightAtVisible(vi);
             if (buttonMode_) {
                 left += 4.0f; right -= 4.0f;
                 top += buttonSpacing_ * 0.5f; bottom -= buttonSpacing_ * 0.5f;
@@ -2152,8 +2651,16 @@ namespace ZufyUI {
         std::unordered_map<int, ViewLabelData> asyncLabelCache_;
         viewcore::FetchFlow<AsyncLabelBatch> asyncLabelFlow_;
         bool asyncLoading_ = false;
-        int asyncFirst_ = 0;
-        int asyncCount_ = 0;
+        bool asyncFailed_ = false;
+        std::wstring asyncLoadError_;
+        std::wstring asyncLoadingText_ = L"...";
+        std::wstring asyncFailedText_ = L"!";
+        std::vector<viewcore::SourceRange> asyncLabelWanted_;
+        std::vector<viewcore::SourceRange> asyncLabelPending_;
+        size_t asyncLabelRangeIndex_ = 0;
+        std::vector<viewcore::SourceRange> asyncWanted_;
+        std::vector<viewcore::SourceRange> asyncPending_;
+        size_t asyncRangeIndex_ = 0;
         std::shared_ptr<std::atomic<bool>> asyncAlive_ = std::make_shared<std::atomic<bool>>(true);
         viewcore::FetchFlow<AsyncRowBatch> asyncFlow_;
         mutable std::vector<int> view_;               // 可见序：view_[vi] = 源行号
@@ -2186,6 +2693,14 @@ namespace ZufyUI {
         float dragStartMouseY_;
         float dragStartScrollY_;
         float itemHeight_;
+        bool autoItemHeight_;
+        viewcore::SizeRange autoItemHeightRange_;
+        float autoItemHeightPadding_;
+        std::unordered_map<int, float> itemHeightOverrides_;
+        std::unordered_map<int, float> autoItemHeights_;
+        mutable viewcore::RowMetrics itemMetrics_;
+        mutable bool itemMetricsDirty_ = true;
+        float autoItemMeasureWidth_ = -1e30f;
         std::unordered_set<Label*> disabledItems_;
         std::unordered_map<Label*, D2D1_COLOR_F> itemTextColors_;
         std::unordered_map<Label*, std::wstring> itemTips_;

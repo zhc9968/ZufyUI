@@ -76,7 +76,7 @@ namespace {
         L"首页", L"基础控件", L"输入与滚动", L"嵌套与联动", L"列表视图", L"表格视图",
         L"树形视图", L"树形增强", L"图像", L"多窗口", L"窗口属性", L"页签与单选", L"进度与分割",
         L"多行文本", L"条形图", L"折线图", L"饼图", L"拖放", L"设置卡片", L"主题", L"DSL", L"环境组合", L"原生HWND", L"抽屉",
-        L"布局压力测试", L"弹窗行为", L"右键菜单行", L"日期时间选择", L"扩展控件验收", L"全控件总览"
+        L"布局实验室", L"弹窗与浮层", L"右键菜单行", L"日期时间选择", L"扩展控件验收", L"全控件总览"
     };
     inline constexpr int kPageCount = (int)(sizeof(kPageNames) / sizeof(kPageNames[0]));
     inline const wchar_t* kPageDescriptions[] = {
@@ -104,8 +104,8 @@ namespace {
         L"主题 × 背景、DPI、尺寸与边界压力测试。",
         L"HwndView 的进程内/外原生窗口托管与真实 WebView2。",
         L"Drawer 的打开、关闭、遮罩与内容交互。",
-        L"复杂布局、极值尺寸和深层嵌套。",
-        L"Modal、owner 跟随、首帧和关闭策略。",
+        L"对齐、Grid、表单数据、应用壳与复杂组合五类真实布局。",
+        L"Window、Flyout、owner 跟随、首帧和关闭策略。",
         L"横向菜单行、图标、快捷键与子菜单。",
         L"日期与时间选择的限位、精度和输入交互。",
         L"集中验收通知、专业控件与停靠。",
@@ -113,6 +113,40 @@ namespace {
     };
     static_assert(sizeof(kPageDescriptions) / sizeof(kPageDescriptions[0]) == kPageCount,
         "Every page needs a short description");
+    inline const wchar_t* kPageJourneys[] = {
+        L"快速开始 → 交互体验 → 分类入口",
+        L"基础按钮 → 富文本与菜单 → 选择与反馈",
+        L"文本输入 → 输入行为 → 系统对话框 → 调试",
+        L"子页导航 → 嵌套内容 → 控件联动",
+        L"列表核心 → 尺寸策略 → 异步失败",
+        L"表格核心 → 异步映射 → 任意单元格",
+        L"树结构 → 任意节点 → 异步加载",
+        L"树内容 → 批量操作 → 状态反馈",
+        L"图像变换 → 图标系统 → 组合用法",
+        L"窗口生命周期 → 系统集成 → 任务栏与托盘",
+        L"背景材质 → 窗口外框 → 渲染转场 → 材质参数",
+        L"页签 → 纵向单选 → 横向单选",
+        L"进度环 → 分割视图 → 折叠控制",
+        L"代码编辑 → 富文本 → 压力测试 → 专业扩展",
+        L"图表预览 → 堆叠方式 → 显示控制",
+        L"图表预览 → 曲线样式 → 信息层次",
+        L"图表预览 → 标签方向 → 缩放平移",
+        L"拖入目标 → 结果反馈 → 拖出源",
+        L"推荐设置 → 系统分类 → 任意内容",
+        L"主题切换 → Provider → 扩展控件 → 阴影与色卡",
+        L"链式构造 → 批量项 → 容器与图表",
+        L"主题背景 → DPI → 窗口组合 → 嵌套巡检 → 边界",
+        L"WebView2 → 同进程 HWND → 进程外 → 可见性",
+        L"抽屉参数 → 主内容 → 筛选面板",
+        L"对齐 → Grid → 表单数据 → 应用壳 → 复杂组合",
+        L"弹窗参数 → 运行日志 → 应用内浮层",
+        L"布局矩阵 → 压力菜单 → 动态右键",
+        L"日期精度 → 时间精度 → 上下限",
+        L"输入反馈 → 数据与专业 → 工作区宿主",
+        L"输入与选择 → 容器与数据 → 图表与窗口",
+    };
+    static_assert(sizeof(kPageJourneys) / sizeof(kPageJourneys[0]) == kPageCount,
+        "Every page needs a layer journey");
 
     inline Color WithAlpha(Color color, float alpha) {
         color.a = alpha;
@@ -570,15 +604,19 @@ namespace {
     }
 
     inline const wchar_t* PageCategory(int page) {
+        if (page == 0) return L"开始";
         if (page >= 1 && page <= 3) return L"基础与输入";
         if (page >= 4 && page <= 7) return L"数据与集合";
-        if (page >= 8 && page <= 10) return L"视觉与窗口";
-        if (page >= 11 && page <= 12) return L"组合控件";
-        if (page >= 13 && page <= 16) return L"文本与图表";
-        if (page >= 17 && page <= 20) return L"交互与样式";
-        if (page >= 21 && page <= 24) return L"系统与压力";
-        return L"高级行为";
+        if (page >= 8 && page <= 10) return L"视觉与桌面";
+        if (page >= 11 && page <= 13) return L"组合与文档";
+        if (page >= 14 && page <= 17) return L"图表与交互";
+        if (page >= 18 && page <= 20) return L"设置与主题";
+        if (page >= 21 && page <= 23) return L"系统与兼容";
+        if (page >= 24 && page <= 27) return L"布局与诊断";
+        return L"扩展与总览";
     }
+
+    inline Color ThemeColor(ThemeRole r);
 
     // ---- 各页共用排版助手：统一页头与 section 层级 ----
     inline void AddDemoPageHeader(const std::shared_ptr<ColumnBox>& col, int page) {
@@ -597,6 +635,15 @@ namespace {
         description->SetFontSize(13.0f);
         description->SetTextOverflow(Label::TextOverflow::Wrap);
         col->AddChild(description);
+
+        auto journey = std::make_shared<Label>(L"层级  " + std::wstring(kPageJourneys[page]));
+        journey->SetIcon(Icon::ChevronRight, 11.0f);
+        journey->SetIconSpacing(6.0f);
+        journey->SetFontSize(11.0f);
+        journey->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        journey->SetTextOverflow(Label::TextOverflow::Wrap);
+        journey->SetMargin(Thickness(0.0f, 1.0f, 0.0f, 4.0f));
+        col->AddChild(journey);
     }
 
     inline void AddSection(const std::shared_ptr<ColumnBox>& col, const std::wstring& title) {
@@ -610,6 +657,59 @@ namespace {
         lbl->SetFillWidth(true);
         lbl->SetMargin(Thickness(0, 16, 0, 2));
         col->AddChild(lbl);
+    }
+    inline void AddSubsection(const std::shared_ptr<ColumnBox>& col, const std::wstring& title) {
+        if (!col) return;
+        auto lbl = std::make_shared<Label>(title);
+        lbl->SetIcon(Icon::ChevronRight, 9.0f);
+        lbl->SetIconSpacing(5.0f);
+        lbl->SetFontSize(13.0f);
+        lbl->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        lbl->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        lbl->SetTextOverflow(Label::TextOverflow::Wrap);
+        lbl->SetFillWidth(true);
+        lbl->SetMargin(Thickness(0.0f, 8.0f, 0.0f, 0.0f));
+        col->AddChild(lbl);
+    }
+    inline std::shared_ptr<Card> AddDemoPanel(
+        const std::shared_ptr<ColumnBox>& col,
+        const std::wstring& title,
+        const std::wstring& hint,
+        const std::shared_ptr<UIElement>& content) {
+        auto card = std::make_shared<Card>();
+        card->SetFillWidth(true);
+        card->SetPadding(14.0f);
+        auto body = std::make_shared<ColumnBox>();
+        body->SetFillWidth(true);
+        body->SetSpacing(8.0f);
+        auto heading = std::make_shared<Label>(title);
+        heading->SetFontSize(15.0f);
+        heading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        body->AddChild(heading);
+        if (!hint.empty()) {
+            auto note = std::make_shared<Label>(hint);
+            note->SetFontSize(12.0f);
+            note->SetTextOverflow(Label::TextOverflow::Wrap);
+            note->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+            body->AddChild(note);
+        }
+        if (content) body->AddChild(content);
+        card->SetContent(body);
+        if (col) col->AddChild(card);
+        return card;
+    }
+    inline std::shared_ptr<Expander> AddCollapsiblePanel(
+        const std::shared_ptr<ColumnBox>& col,
+        const std::wstring& title,
+        const std::wstring& summary,
+        bool expanded,
+        const std::shared_ptr<UIElement>& content) {
+        auto panel = std::make_shared<Expander>(title, summary);
+        panel->SetFillWidth(true);
+        panel->SetExpanded(expanded);
+        panel->SetContent(content);
+        if (col) col->AddChild(panel);
+        return panel;
     }
     inline Color ThemeColor(ThemeRole r) { return ThemeManager::AppTheme().Get(r); }
     // 整页纵向滚动包装：现在直接调用 Page::SetScrollableContent（一行）。
@@ -1214,7 +1314,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     search->SetFillWidth(true);
     sidebar->AddChild(search);
 
-    auto navCaption = std::make_shared<Label>(L"组件与测试");
+    auto navCaption = std::make_shared<Label>(L"按领域浏览");
     navCaption->SetFontSize(12.0f);
     navCaption->SetMargin(Thickness(2, 2, 0, 0));
     sidebar->AddChild(navCaption);
@@ -1253,8 +1353,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         { L"环境组合", Icon::Warning },
         { L"原生HWND", Icon::GlobalNav },
         { L"抽屉", Icon::Folder },
-        { L"布局压力测试", Icon::Warning },
-        { L"弹窗行为", Icon::Info },
+        { L"布局实验室", Icon::View },
+        { L"弹窗与浮层", Icon::Info },
         { L"右键菜单行", Icon::More },
         { L"日期时间选择", Icon::Calendar },
         { L"扩展控件验收", Icon::AllApps },
@@ -1262,24 +1362,57 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     };
     static_assert(sizeof(navItems) / sizeof(navItems[0]) == kPageCount,
         "Navigation must mirror every PageHost index");
-    for (const auto& item : navItems) {
-        auto label = std::make_shared<Label>(item.title);
-        label->SetIcon(item.icon, 16.0f);
-        label->SetIconSpacing(9.0f);
-        label->SetPadding(Thickness(8, 0, 4, 0));
-        const int index = navList->GetItemCount();
-        navList->AddItem(item.title);
-        navList->SetItem(index, label);
+    struct NavGroup { const wchar_t* title; int first; int last; };
+    const NavGroup navGroups[] = {
+        { L"开始", 0, 0 },
+        { L"基础与输入", 1, 3 },
+        { L"数据与集合", 4, 7 },
+        { L"视觉与桌面", 8, 10 },
+        { L"组合与文档", 11, 13 },
+        { L"图表与交互", 14, 17 },
+        { L"设置与主题", 18, 20 },
+        { L"系统与兼容", 21, 23 },
+        { L"布局与诊断", 24, 27 },
+        { L"扩展与总览", 28, 29 },
+    };
+    std::vector<int> navPageRows(kPageCount, -1);
+    std::vector<int> navRowToPage;
+    for (const auto& group : navGroups) {
+        const int headerRow = navList->GetItemCount();
+        auto header = std::make_shared<Label>(group.title);
+        header->SetIcon(Icon::ChevronDown, 10.0f);
+        header->SetIconSpacing(6.0f);
+        header->SetFontSize(11.0f);
+        header->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        header->SetPadding(Thickness(5, 0, 4, 0));
+        navList->AddItem(group.title);
+        navList->SetItem(headerRow, header);
+        navList->SetItemHeightAt(headerRow, 27.0f);
+        navList->SetItemDisabled(headerRow, true);
+        navRowToPage.push_back(-1);
+        for (int page = group.first; page <= group.last; ++page) {
+            const auto& item = navItems[page];
+            auto label = std::make_shared<Label>(item.title);
+            label->SetIcon(item.icon, 16.0f);
+            label->SetIconSpacing(9.0f);
+            label->SetPadding(Thickness(12, 0, 4, 0));
+            const int row = navList->GetItemCount();
+            navList->AddItem(item.title);
+            navList->SetItem(row, label);
+            navPageRows[(size_t)page] = row;
+            navRowToPage.push_back(page);
+        }
     }
-    navList->SetSelectedIndex(0);
-    search->Connect(search->TextChanged, [navList](const std::wstring& text) {
+    navList->SetSelectedIndex(navPageRows[0]);
+    search->Connect(search->TextChanged, [navList, navRowToPage](const std::wstring& text) {
         if (text.empty()) {
             navList->ClearFilter();
             return;
         }
-        navList->SetFilter([text](int source) {
-            return source >= 0 && source < kPageCount &&
-                ContainsNoCase(kPageNames[source], text);
+        navList->SetFilter([text, navRowToPage](int source) {
+            if (source < 0 || source >= (int)navRowToPage.size()) return false;
+            const int page = navRowToPage[(size_t)source];
+            return page >= 0 && page < kPageCount && ContainsNoCase(kPageNames[page], text);
         });
     });
     sidebar->AddChild(navList);
@@ -1339,8 +1472,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         win.ThumbButtonClicked.connect([status](Window::ThumbButtonId id) {
             status->state = L"缩略图按钮 #" + std::to_wstring((int)id); status->Refresh(); });
         // 页面切换（左栏 / 首页卡片 / 菜单共用同一条通道）→ 刷新"页面"面板
-        navList->Connect(navList->SelectionChanged, [status](int idx) {
-            if (idx >= 0 && idx < kPageCount) status->page = kPageNames[idx];
+        navList->Connect(navList->SelectionChanged, [status, navRowToPage](int row) {
+            const int page = (row >= 0 && row < (int)navRowToPage.size()) ? navRowToPage[(size_t)row] : -1;
+            if (page >= 0 && page < kPageCount) status->page = kPageNames[page];
             status->Refresh(); });
     }
 
@@ -1377,7 +1511,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         {
             auto mPages = std::make_shared<Menu>();
             for (int i = 0; i < kPageCount; ++i)
-                mPages->AddItem(kPageNames[i], [navList, i]() { navList->SetSelectedIndex(i); });
+                mPages->AddItem(kPageNames[i], [navList, row = navPageRows[(size_t)i]]() { navList->SetSelectedIndex(row); });
             mView->AddSubmenu(L"跳转到页面", mPages);
         }
         {
@@ -1446,9 +1580,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     auto pageHome = demoPages[0];
     {
         using namespace ::ZufyUI::dsl;
-        auto go = [navList, search](int index) {
+        auto go = [navList, search, navPageRows](int index) {
             search->SetText(L"");
-            navList->SetSelectedIndex(index);
+            if (index >= 0 && index < kPageCount) navList->SetSelectedIndex(navPageRows[(size_t)index]);
         };
 
         auto body = ZCol().spacing(18.0f);
@@ -1469,6 +1603,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         subtitle->SetFontSize(14.0f);
         body->AddChild(subtitle);
 
+        AddSection(body, L"快速开始");
         auto quickActions = std::make_shared<RowBox>();
         quickActions->SetSpacing(8.0f);
         auto allControls = std::make_shared<Button>(L"浏览全部控件");
@@ -1488,11 +1623,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         quickActions->AddChild(dataButton);
         body->AddChild(quickActions);
 
-        auto gettingStarted = std::make_shared<ColumnBox>();
-        gettingStarted->SetSpacing(12.0f);
+        auto gettingStarted = std::make_shared<GridLayout>();
         gettingStarted->SetFillWidth(true);
+        gettingStarted->SetColumnCount(2);
+        gettingStarted->SetRowCount(1);
+        gettingStarted->SetSpacing(12.0f, 0.0f);
+        gettingStarted->SetColumnStretch(0, 1.0f);
+        gettingStarted->SetColumnStretch(1, 1.0f);
 
         auto codeCard = std::make_shared<Card>();
+        codeCard->SetFillWidth(true);
         codeCard->SetPadding(16.0f);
         auto codeColumn = std::make_shared<ColumnBox>();
         codeColumn->SetSpacing(6.0f);
@@ -1528,9 +1668,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         codeColumn->AddChild(codeAction);
         codeColumn->AddChild(copyStatus);
         codeCard->SetLayout(codeColumn);
-        gettingStarted->AddChild(codeCard);
+        gettingStarted->AddChild(codeCard, 0, 0);
 
         auto usageCard = std::make_shared<Card>();
+        usageCard->SetFillWidth(true);
         usageCard->SetPadding(16.0f);
         auto usageColumn = std::make_shared<ColumnBox>();
         usageColumn->SetSpacing(6.0f);
@@ -1542,14 +1683,20 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         usageColumn->AddChild(std::make_shared<Label>(L"3. 主题：比较 Fluent 与自定义 Provider"));
         usageColumn->AddChild(std::make_shared<Label>(L"快捷键：F10 菜单 · Esc 关闭弹层"));
         usageCard->SetLayout(usageColumn);
-        gettingStarted->AddChild(usageCard);
+        gettingStarted->AddChild(usageCard, 0, 1);
         body->AddChild(gettingStarted);
 
+        AddSection(body, L"交互体验");
         auto playground = std::make_shared<Card>();
         playground->SetPadding(22.0f);
         playground->SetShadow(true);
-        auto playgroundRow = std::make_shared<ColumnBox>();
-        playgroundRow->SetSpacing(16.0f);
+        auto playgroundRow = std::make_shared<GridLayout>();
+        playgroundRow->SetFillWidth(true);
+        playgroundRow->SetColumnCount(2);
+        playgroundRow->SetRowCount(1);
+        playgroundRow->SetSpacing(16.0f, 0.0f);
+        playgroundRow->SetColumnStretch(0, 1.0f);
+        playgroundRow->SetColumnStretch(1, 1.0f);
 
         auto form = std::make_shared<ColumnBox>();
         form->SetSpacing(9.0f);
@@ -1581,7 +1728,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto feedback = std::make_shared<Label>(L"准备好了，试着修改名称。");
         feedback->SetFontSize(12.0f);
         form->AddChild(feedback);
-        playgroundRow->AddChild(form);
+        playgroundRow->AddChild(form, 0, 0);
 
         auto preview = std::make_shared<ColumnBox>();
         preview->SetFillWidth(true);
@@ -1611,7 +1758,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         progress->SetHeight(7.0f);
         progress->SetFillWidth(true);
         preview->AddChild(progress);
-        playgroundRow->AddChild(preview);
+        playgroundRow->AddChild(preview, 0, 1);
         playground->SetLayout(playgroundRow);
 
         slider->Connect(slider->ValueChanged,
@@ -1634,10 +1781,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         });
         body->AddChild(playground);
 
-        auto exploreTitle = std::make_shared<Label>(L"探索组件");
-        exploreTitle->SetFontSize(20.0f);
-        exploreTitle->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
-        body->AddChild(exploreTitle);
+        AddSection(body, L"分类浏览");
 
         struct GalleryEntry {
             Icon icon;
@@ -1651,7 +1795,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             { Icon::View,     L"图表与可视化", L"条形、折线和饼图，覆盖缩放、平移与 Tooltip。", 14 },
             { Icon::Copy,     L"窗口与材质",   L"亚克力、云母、多窗口、标题栏与弹窗行为。",     10 },
             { Icon::Favorite, L"主题与样式",   L"Fluent、厂商渐变、Gallery Provider 与色卡。",  19 },
-            { Icon::Home,     L"全部控件",     L"在一个真实页面中浏览并操作所有控件。",         27 },
+            { Icon::Home,     L"全部控件",     L"在一个真实页面中浏览并操作所有控件。",         29 },
         };
         std::vector<std::shared_ptr<Card>> galleryCards;
         for (int i = 0; i < (int)(sizeof(entries) / sizeof(entries[0])); ++i) {
@@ -1697,6 +1841,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         std::wstring device = GetRenderDeviceName();
         std::wstring current = isWarp ? L"WARP（软件渲染）" : L"GPU（硬件渲染）";
         if (!device.empty()) current += L" — " + device;
+        AddSection(body, L"运行环境");
         auto runtime = std::make_shared<Card>();
         runtime->SetPadding(16.0f);
         auto runtimeRow = std::make_shared<RowBox>();
@@ -1743,7 +1888,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         AddDemoPageHeader(col, 1);
 
 
-        AddSection(col, L"按钮");
+        AddSection(col, L"基础按钮");
         col->AddChild(ZRow(
             ZBtn(L"普通按钮12345678901234567890123456789012345678901234567890").tooltip(L"超长文本：测试省略与裁剪")
                 .on<&Button::Clicked>([]() { ZuiInfo(L"提示", L"普通按钮被点击（超长文案按钮）"); }),
@@ -1754,6 +1899,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"可切换按钮").with(&Button::SetCheckable, true).tooltip(L"可切换按钮：点击切换选中状态")
         ).spacing(8.0f).shared());
 
+        AddSection(col, L"富文本、下拉菜单与 SplitButton");
         // 富文本按钮 + 右侧下拉（split button）
         {
             auto richRow = std::make_shared<RowBox>();
@@ -1830,7 +1976,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             col->AddChild(ZRow(split, splitStatus).spacing(10.0f).shared());
         }
 
-        AddSection(col, L"开关与勾选");
+        AddSection(col, L"切换与勾选");
         col->AddChild(ZRow(
             ZToggle(false).on<&ToggleSwitch::Toggled>([lblToggleState](bool on) {
                 lblToggleState->SetText(on ? L"开关状态：开" : L"开关状态：关"); }),
@@ -2154,24 +2300,32 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         nestedHost->AddPage(nestedPageB.shared());
         nestedHost->AddPage(nestedPageC.shared());
 
+        auto nestedStatus = ZLbl(L"当前子页：A · 滑块驱动进度").shared();
         // 嵌套页切换：按相对位置设置左右方向
-        auto navigateNested = [host = nestedHost.shared()](int target) {
+        auto navigateNested = [host = nestedHost.shared(), nestedStatus](int target) {
             int cur = host->GetCurrentIndex();
             if (target > cur) host->SetTransitionDirection(PageHost::TransitionDirection::Left);
             else if (target < cur) host->SetTransitionDirection(PageHost::TransitionDirection::Right);
             host->NavigateTo(target);
+            static const wchar_t* names[] = {
+                L"A · 滑块驱动进度", L"B · 下拉框驱动标签", L"C · 密集控件矩阵"
+            };
+            if (target >= 0 && target < 3)
+                nestedStatus->SetText(L"当前子页：" + std::wstring(names[target]));
         };
 
         auto col = ZCol().spacing(8.0f).margin(Thickness(14, 14, 14, 14));
         AddDemoPageHeader(col, 3);
 
 
-        AddSection(col, L"嵌套 PageHost 与控件联动");
+        AddSection(col, L"子页导航");
         col->AddChild(ZRow(
-            ZBtn(L"嵌套 A").on<&Button::Clicked>([navigateNested]() { navigateNested(0); }),
-            ZBtn(L"嵌套 B").on<&Button::Clicked>([navigateNested]() { navigateNested(1); }),
-            ZBtn(L"嵌套 C").on<&Button::Clicked>([navigateNested]() { navigateNested(2); })
+            ZBtn(L"A · 滑块联动").on<&Button::Clicked>([navigateNested]() { navigateNested(0); }),
+            ZBtn(L"B · 下拉联动").on<&Button::Clicked>([navigateNested]() { navigateNested(1); }),
+            ZBtn(L"C · 密集矩阵").on<&Button::Clicked>([navigateNested]() { navigateNested(2); })
         ).spacing(10.0f).shared());
+        col->AddChild(nestedStatus);
+        AddSection(col, L"当前子页内容");
         col->AddChild(nestedHost.shared());
 
         SetScrollablePage(page3, col.shared());
@@ -2219,25 +2373,48 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         AddSection(col, L"列表视图 (ListView)：双击或按 F2 打开 Flyout 编辑 / 勾选与多选 / 虚拟化 / 视图筛选");
         col->AddChild(ZRow(lv, lblListInfo).spacing(12.0f).shared());
-        // 3 行 × 4 列表格式排布（原来是 _lbCol 计数器手工排）
-        col->AddChild(ZGrid(
-            ZCell(0, 0, ZBtn(L"添加一项").on<&Button::Clicked>([lv]() {
-                static int n = 51; lv->AddItem(L"新增项 " + std::to_wstring(n++)); })),
-            ZCell(0, 1, ZBtn(L"清空列表").on<&Button::Clicked>([lv]() { lv->Clear(); })),
-            ZCell(0, 2, ZBtn(L"排序").on<&Button::Clicked>([lv]() {
-                static bool asc = true; lv->Sort(asc); asc = !asc; })),
-            ZCell(0, 3, ZBtn(L"无选择模式").on<&Button::Clicked>([lv]() {
-                lv->SetSelectionMode(ListView::SelectionMode::None); })),
-            ZCell(1, 0, ZBtn(L"批量+50 (BeginUpdate)").on<&Button::Clicked>([lv]() {
+        auto listActions = std::make_shared<RowBox>();
+        listActions->SetFillWidth(true);
+        listActions->SetSpacing(10.0f);
+        listActions->AddChild(MakeDemoActionCard(
+            L"数据操作", L"单条增删、批量更新、清空与富文本行",
+            {
+                ZBtn(L"添加一项").on<&Button::Clicked>([lv]() {
+                    static int n = 51; lv->AddItem(L"新增项 " + std::to_wstring(n++)); }).shared(),
+                ZBtn(L"批量 +50").on<&Button::Clicked>([lv]() {
                 lv->BeginUpdate();
                 for (int k = 0; k < 50; ++k) lv->AddItem(L"批量项 " + std::to_wstring(k + 1));
-                lv->EndUpdate(); })),
-            ZCell(1, 1, ZBtn(L"富项 (图标+内嵌 Label)").on<&Button::Clicked>([lv]() {
+                lv->EndUpdate(); }).shared(),
+                ZBtn(L"富文本行").on<&Button::Clicked>([lv]() {
                 auto rich = ZLbl(L"富项 ").textColor(ThemeColor(ThemeRole::Accent));
                 auto inner = ZLbl(L"[内嵌]").textColor(ThemeColor(ThemeRole::Danger));
                 rich->AddChild(inner.shared());          // 内嵌 Label → 走 Window 合成递归画出
-                lv->AddItemWidget(rich.shared()); })),
-            ZCell(1, 2, ZBtn(L"虚拟 20万").on<&Button::Clicked>([lv]() {
+                lv->AddItemWidget(rich.shared()); }).shared(),
+                ZBtn(L"清空列表").on<&Button::Clicked>([lv]() { lv->Clear(); }).shared()
+            }, 2));
+        listActions->AddChild(MakeDemoActionCard(
+            L"视图与选择", L"排序、筛选、隐藏、重置与选择模式",
+            {
+                ZBtn(L"排序").on<&Button::Clicked>([lv]() {
+                    static bool asc = true; lv->Sort(asc); asc = !asc; }).shared(),
+                ZBtn(L"筛选含 7").on<&Button::Clicked>([lv]() {
+                    ListView* raw = lv.get();
+                    lv->SetFilter([raw](int i) { return raw->GetItemText(i).find(L"7") != std::wstring::npos; }); }).shared(),
+                ZBtn(L"按文本排序").on<&Button::Clicked>([lv]() {
+                    ListView* raw = lv.get();
+                    lv->SetViewComparator([raw](int a, int b) { return raw->GetItemText(a) < raw->GetItemText(b); });
+                    lv->SortView(true); }).shared(),
+                ZBtn(L"隐藏偶数行").on<&Button::Clicked>([lv]() {
+                    for (int i = 0; i < lv->GetItemCount(); i += 2) lv->SetItemHidden(i, true); }).shared(),
+                ZBtn(L"重置视图").on<&Button::Clicked>([lv]() {
+                    lv->ClearHidden(); lv->ClearFilter(); lv->ClearViewSort(); }).shared(),
+                ZBtn(L"无选择模式").on<&Button::Clicked>([lv]() {
+                    lv->SetSelectionMode(ListView::SelectionMode::None); }).shared()
+            }, 2));
+        listActions->AddChild(MakeDemoActionCard(
+            L"规模与 Provider", L"同步 / 异步文本与富 Label 虚拟化",
+            {
+                ZBtn(L"虚拟 20 万").on<&Button::Clicked>([lv]() {
                 lv->SetAsyncItemProvider(200000, [](int first, int count, AsyncCancelToken, AsyncProgress) {
                     ListView::AsyncRowBatch batch;
                     batch.first = first;
@@ -2249,30 +2426,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                     }
                     return batch;
                 });
-            })),
-            ZCell(1, 3, ZBtn(L"隐藏偶数行").on<&Button::Clicked>([lv]() {
-                for (int i = 0; i < lv->GetItemCount(); i += 2) lv->SetItemHidden(i, true); })),
-            // 注意：SetFilter / SetViewComparator 的 lambda 存在 ListView 内部，
-            //   所以这里捕获裸指针而不是 shared_ptr —— 否则 对象→回调→shared_ptr→对象 形成引用环。
-            ZCell(2, 0, ZBtn(L"筛选含7").on<&Button::Clicked>([lv]() {
-                ListView* raw = lv.get();
-                lv->SetFilter([raw](int i) { return raw->GetItemText(i).find(L"7") != std::wstring::npos; }); })),
-            ZCell(2, 1, ZBtn(L"按文本排序").on<&Button::Clicked>([lv]() {
-                // 注意：GetItemText 每次比较走 SourceText（虚拟模式下是哈希查找）；大表建议先快照文本再比较
-                ListView* raw = lv.get();
-                lv->SetViewComparator([raw](int a, int b) { return raw->GetItemText(a) < raw->GetItemText(b); });
-                lv->SortView(true); })),
-            ZCell(2, 2, ZBtn(L"重置视图").on<&Button::Clicked>([lv]() {
-                lv->ClearHidden(); lv->ClearFilter(); lv->ClearViewSort(); })),
-            ZCell(2, 3, ZBtn(L"\u865A\u62DF\u5BCC Label 10\u4E07").on<&Button::Clicked>([lv]() {
+            }).shared(),
+                ZBtn(L"虚拟富 Label").on<&Button::Clicked>([lv]() {
                 lv->SetItemLabelProvider(100000, [](int i, Label& lb) {
                     LabelRun a; a.text = L"Rich "; a.color = Color::FromArgb(255, 0, 120, 212);
                     LabelRun b; b.text = std::to_wstring(i); b.color = Color::FromArgb(255, 220, 40, 40);
                     lb.SetRichText({ a, b });
                     lb.SetIcon((i & 1) ? Icon::Folder : Icon::Save);
                 });
-            })),
-            ZCell(3, 0, ZBtn(L"\u5F02\u6B65\u5BCC Label 10\u4E07").on<&Button::Clicked>([lv]() {
+            }).shared(),
+                ZBtn(L"异步富 Label").on<&Button::Clicked>([lv]() {
                 lv->SetAsyncLabelProvider(100000, [](int first, int count, AsyncCancelToken, AsyncProgress) {
                     AsyncLabelBatch batch;
                     batch.first = first;
@@ -2287,8 +2450,128 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                     }
                     return batch;
                 });
-            }))
-        ).spacing(6.0f, 6.0f).shared());
+            }).shared()
+            }, 2));
+        col->AddChild(listActions);
+
+        AddSection(col, L"ListView 可变行高：内容自动测量 / 上下限 / 单行手动覆盖");
+        auto listSizeStatus = ZLbl(L"当前：自动行高，行高由右侧内容实时决定。").shared();
+        auto autoList = ZList().size(560.0f, 208.0f).cache(false).shared();
+        autoList->SetItemContentPadding(Thickness(8.0f, 3.0f, 8.0f, 3.0f));
+        autoList->SetAutoItemHeightPadding(2.0f);
+        autoList->SetAutoItemHeightLimits(32.0f, 84.0f);
+        autoList->SetAutoItemHeight(true);
+        ListView* autoListRaw = autoList.get();
+        autoList->SetItemContentProvider(6, [listSizeStatus, autoListRaw](int row) -> std::shared_ptr<UIElement> {
+            auto rowBox = std::make_shared<RowBox>();
+            rowBox->SetSpacing(10.0f);
+            auto title = std::make_shared<Label>(L"可调内容行 " + std::to_wstring(row + 1));
+            title->SetUseCache(false);
+            title->SetWidth(176.0f);
+            title->SetHeight(24.0f + row * 7.0f);
+            auto note = std::make_shared<Label>(L"内容 DesiredSize 改变后，下一次布局自动重算行高。");
+            note->SetUseCache(false);
+            note->SetWidth(190.0f);
+            note->SetHeight(22.0f);
+            note->SetTextOverflow(Label::TextOverflow::Ellipsis);
+            auto grow = std::make_shared<Button>(L"增高此行");
+            grow->SetAutoSizeToText(false);
+            grow->SetWidth(96.0f);
+            grow->SetHeight(28.0f);
+            grow->Connect(grow->Clicked, [title, listSizeStatus, row, autoListRaw] {
+                const float next = min(72.0f, title->GetHeight() + 18.0f);
+                title->SetHeight(next);
+                autoListRaw->RefreshChildren();
+                listSizeStatus->SetText(L"第 " + std::to_wstring(row + 1) +
+                    L" 行内容高度 -> " + std::to_wstring((int)next) +
+                    L" px，实际行高 = " + std::to_wstring((int)autoListRaw->GetItemHeightAt(row)) +
+                    L" px（未手动调用重算）。");
+            });
+            rowBox->AddChild(title);
+            rowBox->AddChild(note);
+            rowBox->AddChild(grow);
+            return rowBox;
+        });
+        auto describeList = [autoList](const std::wstring& prefix) {
+            autoList->RefreshChildren();
+            return prefix + L" 实际高度：1=" + std::to_wstring((int)autoList->GetItemHeightAt(0)) +
+                L", 2=" + std::to_wstring((int)autoList->GetItemHeightAt(1)) +
+                L", 4=" + std::to_wstring((int)autoList->GetItemHeightAt(3)) + L" px";
+        };
+        auto btnListFixed = ZBtn(L"固定 42 px").on<&Button::Clicked>([autoList, listSizeStatus, describeList]() {
+            autoList->SetAutoItemHeight(false);
+            autoList->SetItemHeight(42.0f);
+            listSizeStatus->SetText(describeList(L"固定模式：") + L"（自动结果暂不参与布局）");
+        }).shared();
+        auto btnListAuto = ZBtn(L"自动行高").on<&Button::Clicked>([autoList, listSizeStatus, describeList]() {
+            autoList->SetAutoItemHeight(true);
+            listSizeStatus->SetText(describeList(L"自动模式（32–84 px）："));
+        }).shared();
+        auto btnListOverride = ZBtn(L"第 2 行 = 78 px").on<&Button::Clicked>([autoList, listSizeStatus, describeList]() {
+            autoList->SetAutoItemHeight(true);
+            autoList->SetItemHeightAt(1, 78.0f);
+            listSizeStatus->SetText(describeList(L"手动覆盖：") + L"；手动值优先于自动测量");
+        }).shared();
+        auto btnListClear = ZBtn(L"清除覆盖").on<&Button::Clicked>([autoList, listSizeStatus, describeList]() {
+            autoList->ClearItemHeightAt(1);
+            listSizeStatus->SetText(describeList(L"已清除覆盖："));
+        }).shared();
+        auto listWidePadding = std::make_shared<bool>(false);
+        auto btnListPadding = ZBtn(L"留白 2 / 8 px").on<&Button::Clicked>(
+            [autoList, listSizeStatus, listWidePadding, describeList]() {
+                *listWidePadding = !*listWidePadding;
+                autoList->SetAutoItemHeightPadding(*listWidePadding ? 8.0f : 2.0f);
+                listSizeStatus->SetText(describeList(*listWidePadding
+                    ? L"垂直留白 8 px/侧：" : L"垂直留白 2 px/侧："));
+            }).shared();
+        auto btnListRecalc = ZBtn(L"重新测量").on<&Button::Clicked>(
+            [autoList, listSizeStatus, describeList]() {
+                autoList->RecalculateItemHeights();
+                listSizeStatus->SetText(describeList(L"RecalculateItemHeights："));
+        }).shared();
+        col->AddChild(autoList);
+        col->AddChild(listSizeStatus);
+        col->AddChild(MakeDemoActionCard(
+            L"行高策略", L"固定、自动、逐源行覆盖、上下限、垂直留白和强制重测；行内按钮修改真实控件高度。",
+            { btnListFixed, btnListAuto, btnListOverride, btnListClear, btnListPadding, btnListRecalc }, 3));
+
+        AddSection(col, L"ListView 异步加载失败：占位文本 / 失败信号 / 显式重试");
+        auto listAsyncStatus = ZLbl(L"首次请求将失败，列表应显示自定义失败占位。").shared();
+        auto listFailMode = std::make_shared<std::atomic<bool>>(true);
+        auto asyncFailureList = ZList().size(560.0f, 104.0f).cache(false).shared();
+        asyncFailureList->SetAsyncPlaceholder(L"加载中…", L"加载失败");
+        asyncFailureList->SetAsyncItemProvider(40, [listFailMode](int first, int count,
+            AsyncCancelToken token, AsyncProgress) {
+            if (listFailMode->load()) throw std::runtime_error("demo list async failure");
+            ListView::AsyncRowBatch batch;
+            batch.first = first;
+            for (int i = first; i < first + count; ++i) {
+                if (token.IsCancellationRequested()) break;
+                batch.rows.push_back(L"恢复加载：数据行 " + std::to_wstring(i));
+            }
+            return batch;
+        });
+        asyncFailureList->AsyncLoadFailed.connect([listAsyncStatus](std::exception_ptr error) {
+            listAsyncStatus->SetText(L"加载失败：" + viewcore::ExceptionMessage(error) +
+                L"。失败状态不会自动重发；点击“重试加载”。");
+        });
+        auto btnListFail = ZBtn(L"再次触发失败").on<&Button::Clicked>(
+            [asyncFailureList, listFailMode, listAsyncStatus]() {
+                listFailMode->store(true);
+                listAsyncStatus->SetText(L"正在触发异步失败…");
+                asyncFailureList->NotifyReset(40);
+            }).shared();
+        auto btnListRetry = ZBtn(L"重试加载").on<&Button::Clicked>(
+            [asyncFailureList, listFailMode, listAsyncStatus]() {
+                listFailMode->store(false);
+                if (!asyncFailureList->RetryAsyncLoad()) asyncFailureList->NotifyReset(40);
+                listAsyncStatus->SetText(L"已发起重试，成功后列表显示恢复的数据。");
+            }).shared();
+        col->AddChild(asyncFailureList);
+        col->AddChild(listAsyncStatus);
+        col->AddChild(MakeDemoActionCard(
+            L"失败与重试", L"失败占位可替换；失败后不会形成自动请求风暴。",
+            { btnListFail, btnListRetry }, 2));
 
         SetScrollablePage(page4, col.shared());
     }
@@ -2432,6 +2715,174 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             { btnBig, btnRich, btnAsyncRich, btnClip }, 2));
         col->AddChild(actions);
 
+        AddSection(col, L"可视回归：异步映射在倒序 / 随机 / 过滤视图中仍按源行加载");
+        auto mapStatus = ZLbl(L"等待异步数据…").shared();
+        auto mapTable = ZTable().size(600.0f, 158.0f)
+            .with(&TableView::SetRowHeight, 30.0f)
+            .cache(false).shared();
+        auto mapFailMode = std::make_shared<std::atomic<bool>>(false);
+        mapTable->SetAsyncCellLabelProvider(12, 2,
+            [mapFailMode](int first, int count, AsyncCancelToken token, AsyncProgress) {
+                if (mapFailMode->load()) throw std::runtime_error("demo table async failure");
+                AsyncCellBatch batch;
+                batch.first = first;
+                batch.cols = 2;
+                for (int r = first; r < first + count; ++r) {
+                    if (token.IsCancellationRequested()) break;
+                    std::vector<ViewLabelData> row;
+                    for (int c = 0; c < 2; ++c) {
+                        ViewLabelData d;
+                        d.text = L"源行 " + std::to_wstring(r) + L" · 列 " + std::to_wstring(c);
+                        row.push_back(std::move(d));
+                    }
+                    batch.rows.push_back(std::move(row));
+                }
+                return batch;
+            });
+        mapTable->SetAsyncPlaceholder(L"加载中…", L"加载失败");
+        mapTable->AsyncLoadFailed.connect([mapStatus](std::exception_ptr error) {
+            mapStatus->SetText(L"异步失败：" + viewcore::ExceptionMessage(error) +
+                L"；失败占位保留，点击“重试单元格”。");
+        });
+        mapTable->SetColumnWidth(0, 150.0f);
+        mapTable->SetColumnWidth(1, 300.0f);
+        auto mapOrder = std::make_shared<std::vector<int>>(
+            std::initializer_list<int>{ 10, 2, 8, 0, 11, 5, 7, 3, 9, 1, 6, 4 });
+        auto applyMapMode = [mapTable, mapOrder, mapStatus](int mode) {
+            if (mode == 0) {
+                mapTable->ClearFilter();
+                mapTable->SetViewComparator([](int a, int b) { return a < b; });
+                mapTable->SortView(false);
+                mapStatus->SetText(L"模式：倒序（源行 11 → 0）");
+            } else if (mode == 1) {
+                mapTable->ClearFilter();
+                mapTable->SetViewComparator([mapOrder](int a, int b) {
+                    return (*mapOrder)[(size_t)a] < (*mapOrder)[(size_t)b];
+                });
+                mapTable->SortView(true);
+                mapStatus->SetText(L"模式：随机排列（视图序与源行不连续）");
+            } else {
+                mapTable->ClearViewSort();
+                mapTable->SetFilter([](int source) { return (source & 1) == 0; });
+                mapStatus->SetText(L"模式：仅偶数源行（稀疏映射）");
+            }
+        };
+        auto mapModes = ZCombo().items({ L"倒序源行", L"随机源行", L"仅偶数行" }).shared();
+        mapModes->Connect(mapModes->SelectionChanged, [applyMapMode](int mode) { applyMapMode(mode); });
+        auto btnMapFail = ZBtn(L"触发加载失败").on<&Button::Clicked>(
+            [mapTable, mapFailMode, mapStatus]() {
+                mapFailMode->store(true);
+                mapStatus->SetText(L"正在触发异步失败…");
+                mapTable->RefreshCells();
+            }).shared();
+        auto btnMapRetry = ZBtn(L"重试单元格").on<&Button::Clicked>(
+            [mapTable, mapFailMode, mapStatus]() {
+                mapFailMode->store(false);
+                if (!mapTable->RetryCells()) mapTable->RefreshCells();
+                mapStatus->SetText(L"已发起重试，成功后恢复异步单元格。");
+            }).shared();
+        col->AddChild(ZRow(mapModes, mapStatus).spacing(10.0f).shared());
+        col->AddChild(mapTable);
+        col->AddChild(ZRow(btnMapFail, btnMapRetry).spacing(8.0f).shared());
+        applyMapMode(0);
+
+        AddSection(col, L"任意 UIElement 单元格：自动行列尺寸 / 手动覆盖 / 排序后归属");
+        auto cellStatus = ZLbl(L"点击按钮或切换开关；滚动、排序、重置后仍保持正确归属。").shared();
+        auto cellSizeStatus = ZLbl(L"当前：自动列宽 + 自动行高；不同按钮高度会直接改变数据行高度。").shared();
+        auto cellClicks = std::make_shared<int>(0);
+        auto controlCells = ZTable().size(600.0f, 214.0f).cache(false).shared();
+        controlCells->SetCellContentPadding(Thickness(3.0f, 3.0f, 3.0f, 3.0f));
+        controlCells->SetAutoColumnWidthPadding(Thickness(8.0f, 2.0f, 8.0f, 2.0f));
+        controlCells->SetAutoColumnWidthLimits(88.0f, 360.0f);
+        controlCells->SetAutoRowHeightLimits(34.0f, 86.0f);
+        controlCells->SetAutoRowHeightPadding(2.0f);
+        controlCells->SetAutoColumnWidth(true);
+        controlCells->SetAutoRowHeight(true);
+        controlCells->SetCellContentProvider(5, 2, [cellStatus, cellClicks](int row, int col) -> std::shared_ptr<UIElement> {
+            if (col == 0) {
+                auto action = std::make_shared<Button>(L"操作数据行 " + std::to_wstring(row));
+                action->SetAutoSizeToText(false);
+                action->SetWidth(116.0f + row * 20.0f);
+                action->SetHeight(28.0f + row * 8.0f);
+                action->Connect(action->Clicked, [cellStatus, cellClicks, row] {
+                    ++*cellClicks;
+                    cellStatus->SetText(L"按钮回调：数据行 " + std::to_wstring(row) +
+                        L"，累计 " + std::to_wstring(*cellClicks) + L" 次");
+                });
+                return action;
+            }
+            if (col == 1) {
+                auto toggle = std::make_shared<ToggleSwitch>(false);
+                toggle->SetLabel(L"启用行 " + std::to_wstring(row));
+                toggle->Connect(toggle->Toggled, [cellStatus, row](bool on) {
+                    cellStatus->SetText(L"开关回调：数据行 " + std::to_wstring(row) +
+                        (on ? L" 已启用" : L" 已停用"));
+                });
+                return toggle;
+            }
+            return nullptr;
+        });
+        auto describeCells = [controlCells](const std::wstring& prefix) {
+            controlCells->RefreshChildren();
+            return prefix + L" 实际：列 1=" +
+                std::to_wstring((int)controlCells->GetColumnWidth(0)) +
+                L", 列 2=" + std::to_wstring((int)controlCells->GetColumnWidth(1)) +
+                L", 行 1=" + std::to_wstring((int)controlCells->GetRowHeightAt(0)) +
+                L", 行 3=" + std::to_wstring((int)controlCells->GetRowHeightAt(2)) + L" px";
+        };
+        auto setCellAuto = [controlCells]() {
+            for (int row = 0; row < 5; ++row) controlCells->ClearRowHeightAt(row);
+            controlCells->ClearColumnWidth(0);
+            controlCells->ClearColumnWidth(1);
+            controlCells->SetAutoRowHeight(true);
+            controlCells->SetAutoColumnWidth(true);
+        };
+        auto btnCellAuto = ZBtn(L"自动尺寸").on<&Button::Clicked>(
+            [setCellAuto, cellSizeStatus, describeCells]() {
+                setCellAuto();
+                cellSizeStatus->SetText(describeCells(L"自动尺寸："));
+            }).shared();
+        auto btnCellFixed = ZBtn(L"固定 44 px").on<&Button::Clicked>(
+            [controlCells, cellSizeStatus, describeCells]() {
+                controlCells->SetAutoRowHeight(false);
+                controlCells->SetAutoColumnWidth(false);
+                controlCells->SetRowHeight(44.0f);
+                controlCells->SetColumnWidth(0, 190.0f);
+                controlCells->SetColumnWidth(1, 220.0f);
+                cellSizeStatus->SetText(describeCells(L"固定尺寸：") + L"；较高按钮会被裁剪");
+            }).shared();
+        auto btnCellOverride = ZBtn(L"各项覆盖").on<&Button::Clicked>(
+            [controlCells, cellSizeStatus, describeCells]() {
+                controlCells->SetAutoRowHeight(true);
+                controlCells->SetAutoColumnWidth(true);
+                controlCells->SetRowHeightAt(2, 82.0f);
+                controlCells->SetColumnWidth(1, 142.0f);
+                cellSizeStatus->SetText(describeCells(L"手动覆盖："));
+            }).shared();
+        auto cellWidePadding = std::make_shared<bool>(false);
+        auto btnCellPadding = ZBtn(L"切换留白").on<&Button::Clicked>(
+            [controlCells, cellSizeStatus, cellWidePadding, describeCells]() {
+                *cellWidePadding = !*cellWidePadding;
+                const float horizontal = *cellWidePadding ? 16.0f : 8.0f;
+                const float vertical = *cellWidePadding ? 8.0f : 2.0f;
+                controlCells->SetAutoColumnWidthPadding(Thickness(horizontal, 2.0f, horizontal, 2.0f));
+                controlCells->SetAutoRowHeightPadding(vertical);
+                controlCells->RecalculateColumnWidths();
+                controlCells->RecalculateRowHeights();
+                cellSizeStatus->SetText(describeCells(*cellWidePadding
+                    ? L"加大留白：" : L"恢复默认留白："));
+            }).shared();
+        auto btnCellRecalc = ZBtn(L"重新测量").on<&Button::Clicked>(
+            [controlCells, cellSizeStatus, describeCells]() {
+                controlCells->RecalculateColumnWidths();
+                controlCells->RecalculateRowHeights();
+                cellSizeStatus->SetText(describeCells(L"Recalculate 行列："));
+            }).shared();
+        col->AddChild(cellStatus);
+        col->AddChild(ZRow(btnCellAuto, btnCellFixed, btnCellOverride, btnCellPadding, btnCellRecalc).spacing(8.0f).shared());
+        col->AddChild(cellSizeStatus);
+        col->AddChild(controlCells);
+
         SetScrollablePage(page5, col.shared());
     }
     };
@@ -2529,6 +2980,179 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 });
             }))
         ).spacing(6.0f, 6.0f).shared());
+
+        AddSection(col, L"TreeView 节点内任意控件：自动行高 / 自动列宽 / 手动覆盖");
+        auto nodeControlStatus = ZLbl(L"切换节点开关；折叠、滚动或展开后控件与自动尺寸保持一致。").shared();
+        auto treeSizeStatus = ZLbl(L"当前：自动行列尺寸；偶数节点单行，奇数节点带附加说明，高度由内容决定。").shared();
+        auto controlTree = ZTree().size(560.0f, 218.0f).cache(false).shared();
+        controlTree->SetColumnCount(2);
+        controlTree->SetHeaderLabels({ L"数据节点", L"节点控件" });
+        controlTree->SetNodeContentPadding(Thickness(3.0f, 3.0f, 3.0f, 3.0f));
+        controlTree->SetAutoColumnWidthPadding(Thickness(8.0f, 2.0f, 8.0f, 2.0f));
+        controlTree->SetAutoColumnWidthLimits(96.0f, 360.0f);
+        controlTree->SetAutoRowHeightLimits(34.0f, 88.0f);
+        controlTree->SetAutoRowHeightPadding(2.0f);
+        std::vector<std::shared_ptr<TreeNode>> controlNodes;
+        for (int i = 0; i < 6; ++i) {
+            auto node = controlTree->AddRoot(std::vector<std::wstring>{ L"配置节点 " + std::to_wstring(i), L"" });
+            node->userData = (void*)(intptr_t)i;
+            controlNodes.push_back(node);
+        }
+        controlTree->SetNodeContentProvider([nodeControlStatus](const std::shared_ptr<TreeNode>& node, int col) -> std::shared_ptr<UIElement> {
+            if (!node || col != 1) return nullptr;
+            auto body = std::make_shared<ColumnBox>();
+            body->SetSpacing(2.0f);
+            auto toggle = std::make_shared<ToggleSwitch>(false);
+            toggle->SetLabel(L"节点策略 " + node->columns[0]->GetText());
+            toggle->Connect(toggle->Toggled, [nodeControlStatus, node](bool on) {
+                std::wstring name = (!node->columns.empty() && node->columns[0]) ? node->columns[0]->GetText() : L"";
+                nodeControlStatus->SetText(name + (on ? L"：已启用" : L"：已停用"));
+            });
+            body->AddChild(toggle);
+            const int id = (int)(intptr_t)node->userData;
+            if (id & 1) {
+                auto detail = std::make_shared<Label>(L"附加说明：该行内容更高，TreeView 必须自动扩展本节点高度。");
+                detail->SetUseCache(false);
+                detail->SetHeight(23.0f);
+                body->AddChild(detail);
+            }
+            return body;
+        });
+        controlTree->SetAutoColumnWidth(true);
+        controlTree->SetAutoRowHeight(true);
+        auto describeTree = [controlTree, controlNodes](const std::wstring& prefix) {
+            controlTree->RefreshChildren();
+            return prefix + L" 实际：列 2=" +
+                std::to_wstring((int)controlTree->GetColumnWidth(1)) +
+                L", 节点 1=" + std::to_wstring((int)controlTree->GetNodeRowHeight(controlNodes[0])) +
+                L", 节点 2=" + std::to_wstring((int)controlTree->GetNodeRowHeight(controlNodes[1])) +
+                L", 节点 3=" + std::to_wstring((int)controlTree->GetNodeRowHeight(controlNodes[2])) + L" px";
+        };
+        auto setTreeAuto = [controlTree, controlNodes]() {
+            for (const auto& node : controlNodes) controlTree->ClearNodeRowHeight(node);
+            controlTree->ClearColumnWidth(0);
+            controlTree->ClearColumnWidth(1);
+            controlTree->SetAutoColumnWidth(true);
+            controlTree->SetAutoRowHeight(true);
+        };
+        auto btnTreeAuto = ZBtn(L"自动尺寸").on<&Button::Clicked>(
+            [setTreeAuto, treeSizeStatus, describeTree]() {
+                setTreeAuto();
+                treeSizeStatus->SetText(describeTree(L"自动尺寸："));
+            }).shared();
+        auto btnTreeFixed = ZBtn(L"固定 36 px").on<&Button::Clicked>(
+            [controlTree, treeSizeStatus, describeTree]() {
+                controlTree->SetAutoRowHeight(false);
+                controlTree->SetAutoColumnWidth(false);
+                controlTree->SetRowHeight(36.0f);
+                controlTree->SetColumnWidth(0, 190.0f);
+                controlTree->SetColumnWidth(1, 240.0f);
+                treeSizeStatus->SetText(describeTree(L"固定尺寸：") + L"；较高节点会被裁剪");
+            }).shared();
+        auto btnTreeOverride = ZBtn(L"节点 3 / 列 2").on<&Button::Clicked>(
+            [controlTree, controlNodes, treeSizeStatus, describeTree]() {
+                controlTree->SetAutoRowHeight(true);
+                controlTree->SetAutoColumnWidth(true);
+                controlTree->SetNodeRowHeight(controlNodes[2], 84.0f);
+                controlTree->SetColumnWidth(1, 168.0f);
+                treeSizeStatus->SetText(describeTree(L"手动覆盖："));
+            }).shared();
+        auto treeWidePadding = std::make_shared<bool>(false);
+        auto btnTreePadding = ZBtn(L"切换留白").on<&Button::Clicked>(
+            [controlTree, treeSizeStatus, treeWidePadding, describeTree]() {
+                *treeWidePadding = !*treeWidePadding;
+                const float horizontal = *treeWidePadding ? 16.0f : 8.0f;
+                const float vertical = *treeWidePadding ? 8.0f : 2.0f;
+                controlTree->SetAutoColumnWidthPadding(Thickness(horizontal, 2.0f, horizontal, 2.0f));
+                controlTree->SetAutoRowHeightPadding(vertical);
+                controlTree->RecalculateColumnWidths();
+                controlTree->RecalculateRowHeights();
+                treeSizeStatus->SetText(describeTree(*treeWidePadding
+                    ? L"加大留白：" : L"恢复默认留白："));
+            }).shared();
+        auto btnTreeRecalc = ZBtn(L"重新测量").on<&Button::Clicked>(
+            [controlTree, treeSizeStatus, describeTree]() {
+                controlTree->RecalculateColumnWidths();
+                controlTree->RecalculateRowHeights();
+                treeSizeStatus->SetText(describeTree(L"Recalculate 尺寸："));
+            }).shared();
+        col->AddChild(nodeControlStatus);
+        col->AddChild(ZRow(btnTreeAuto, btnTreeFixed, btnTreeOverride, btnTreePadding, btnTreeRecalc).spacing(8.0f).shared());
+        col->AddChild(treeSizeStatus);
+        col->AddChild(controlTree);
+
+        AddSection(col, L"TreeView 异步懒加载：加载中 / 失败信号 / 单节点重试");
+        auto lazyStatus = ZLbl(L"远程根节点首次请求会失败；失败后不会自动重发，需显式重试。").shared();
+        auto lazyTree = ZTree().size(560.0f, 136.0f).cache(false).shared();
+        lazyTree->SetColumnCount(1);
+        lazyTree->SetHeaderVisible(false);
+        auto lazyRoot = lazyTree->AddRoot(L"远程目录（首次加载失败）");
+        lazyRoot->userData = (void*)0x7A11;
+        auto lazyFailMode = std::make_shared<std::atomic<bool>>(true);
+        lazyTree->SetAsyncLazyLoader([lazyFailMode](void*, AsyncCancelToken token) {
+            token.ThrowIfCancellationRequested();
+            if (lazyFailMode->load()) throw std::runtime_error("demo tree lazy-loader failure");
+            std::vector<AsyncTreeNodeData> children(2);
+            children[0].columns = { L"远程子节点 A" };
+            children[1].columns = { L"远程子节点 B（带下级）" };
+            children[1].hasChildren = true;
+            return children;
+        });
+        lazyTree->NodeChildrenFailed.connect([lazyStatus](std::shared_ptr<TreeNode>, std::exception_ptr error) {
+            lazyStatus->SetText(L"节点加载失败：" + viewcore::ExceptionMessage(error) +
+                L"。IsNodeLoadFailed=true，可重试。");
+        });
+        lazyTree->NodeChildrenLoaded.connect([lazyStatus](std::shared_ptr<TreeNode>) {
+            lazyStatus->SetText(L"节点加载成功：两个远程子节点已写入树，后续展开只加载一次。");
+        });
+        auto btnLazyRetry = ZBtn(L"重试远程节点").on<&Button::Clicked>(
+            [lazyTree, lazyRoot, lazyFailMode, lazyStatus]() {
+                lazyFailMode->store(false);
+                if (lazyTree->IsNodeLoadFailed(lazyRoot)) lazyTree->RetryAsyncNodeLoad(lazyRoot);
+                else if (lazyRoot->children.empty()) {
+                    lazyRoot->expanded = false;
+                    lazyTree->ExpandNode(lazyRoot, true);
+                }
+                lazyStatus->SetText(L"已发起单节点重试；加载中状态：IsNodeLoading=true。");
+            }).shared();
+        lazyTree->ExpandNode(lazyRoot, true);
+        col->AddChild(lazyTree);
+        col->AddChild(ZRow(btnLazyRetry, lazyStatus).spacing(10.0f).shared());
+
+        AddSection(col, L"TreeView 异步节点标签失败：占位文本 / 失败信号 / RetryAsyncLoad");
+        auto labelFailStatus = ZLbl(L"节点标签首次请求将失败，失败占位显示为自定义文本。").shared();
+        auto labelTree = ZTree().size(560.0f, 108.0f).cache(false).shared();
+        labelTree->SetColumnCount(1);
+        labelTree->SetHeaderVisible(false);
+        labelTree->AddRoot(L"节点标签待加载");
+        auto labelFailMode = std::make_shared<std::atomic<bool>>(true);
+        labelTree->SetAsyncPlaceholder(L"节点加载中…", L"节点标签加载失败");
+        labelTree->SetAsyncNodeLabelProvider(
+            [labelFailMode](int first, int count, AsyncCancelToken token, AsyncProgress) {
+                if (labelFailMode->load()) throw std::runtime_error("demo tree node-label failure");
+                token.ThrowIfCancellationRequested();
+                AsyncCellBatch batch;
+                batch.first = first;
+                batch.cols = 1;
+                for (int i = first; i < first + count; ++i) {
+                    ViewLabelData data;
+                    data.text = L"节点标签已恢复 " + std::to_wstring(i);
+                    batch.rows.push_back({ std::move(data) });
+                }
+                return batch;
+            });
+        labelTree->AsyncLoadFailed.connect([labelFailStatus](std::exception_ptr error) {
+            labelFailStatus->SetText(L"节点标签失败：" + viewcore::ExceptionMessage(error) +
+                L"。RetryAsyncLoad() 可恢复。");
+        });
+        auto btnTreeLabelRetry = ZBtn(L"重试节点标签").on<&Button::Clicked>(
+            [labelTree, labelFailMode, labelFailStatus]() {
+                labelFailMode->store(false);
+                if (!labelTree->RetryAsyncLoad()) labelTree->RefreshNodeLabels();
+                labelFailStatus->SetText(L"已重试节点标签；恢复后应显示“节点标签已恢复 0”。");
+            }).shared();
+        col->AddChild(labelTree);
+        col->AddChild(ZRow(btnTreeLabelRetry, labelFailStatus).spacing(10.0f).shared());
 
         AddSection(col, L"\u6811\u5F62\u89C6\u56FE\u538B\u529B\uFF1A\u540C\u6B65 / \u5F02\u6B65\u5BCC\u6587\u672C + \u5FEB\u901F\u6EDA\u52A8");
         auto stressInfo = ZLbl(L"Tree stress: idle").shared();
@@ -2716,8 +3340,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         AddDemoPageHeader(col, 7);
 
 
-        AddSection(col, L"树形视图增强：勾选框（三态·联动/独立）/ 多选 / 图标 / 排序 / 框选");
+        AddSection(col, L"树形内容：三态勾选 / 多选 / 图标 / 框选");
         col->AddChild(ZRow(tv7, btnCol.shared()).spacing(12.0f).shared());
+        AddSection(col, L"交互结果");
         col->AddChild(info);
 
         SetScrollablePage(page7, col.shared());
@@ -3200,11 +3825,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         // ---- 按功能分节改成多张可折叠卡片（原来是一大块平铺，看着很乱）----
         auto addCard = [&col](const std::wstring& title, const std::wstring& sub, bool expanded, const Ref<ColumnBox>& body) {
-            col->AddChild(ZExpander(title, sub).fillWidth(true)
-                              .with(&Expander::SetExpanded, expanded)
-                              .with(&Expander::SetContent, body.shared()).shared());
+            AddCollapsiblePanel(col, title, sub, expanded, body.shared());
         };
 
+        AddSection(col, L"窗口生命周期与弹窗");
         addCard(L"多窗口 / owned 子窗口 / 模态", L"独立窗口 / 子窗口 / 模态 / 关闭主窗口", true,
                 ZCol().spacing(8.0f)
                      .add(tcombo)
@@ -3213,6 +3837,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                      .add(tclose)
                      .add(mbResult));
 
+        AddSection(col, L"系统交互与隐私");
         addCard(L"窗口隐私 / 系统全屏", L"Win32 截屏保护；应用级或单窗口；无边框覆盖当前显示器", true,
                 ZCol().spacing(8.0f)
                      .add(windowPrivacy)
@@ -3229,6 +3854,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         addCard(L"独立弹出菜单", L"ShowAtCursor：不绑定任何窗口，在鼠标处弹出", false,
                 ZCol().spacing(8.0f).add(tmenuBtn));
 
+        AddSection(col, L"Shell 集成：托盘、任务栏与标题栏");
         addCard(L"托盘图标 / 徽章 / 气泡通知", L"添加移除 / 气泡 toast / 右上角徽章", false,
                 ZCol().spacing(8.0f)
                      .add(ZRow(trayBtn, trayToastBtn).spacing(8.0f).shared())
@@ -3262,7 +3888,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         const float kLabelW = 220.0f;   // 左侧说明列统一宽度，右侧控件对齐
 
-        AddSection(col, L"背景层与叠加色");
+        AddSection(col, L"背景材质与叠加色");
         // 背景模式（空 / 亚克力 / 云母）：颜色叠在这个背景之上
         auto backdropCombo = ZCombo().items({ L"空（透明）", L"亚克力", L"云母" }).fillWidth(true);
         backdropCombo->SetSelectedIndex(1);
@@ -3295,7 +3921,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         });
         col->AddChild(ZRow(ZLbl(L"背景叠加层（带 Alpha 的颜色）").minWidth(kLabelW), colorCombo).spacing(10.0f).shared());
 
-        AddSection(col, L"窗口行为开关");
+        AddSection(col, L"窗口外框");
         col->AddChild(ZRow(ZLbl(L"使用自定义标题栏").minWidth(kLabelW),
             ZToggle(true).on<&ToggleSwitch::Toggled>([w = &win, titleBar](bool on) {
                 if (on) w->SetCustomTitleBar(titleBar);
@@ -3308,6 +3934,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZToggle(true).on<&ToggleSwitch::Toggled>([w = &win](bool on) { w->SetResizable(on); })
         ).spacing(10.0f).shared());
 
+        AddSection(col, L"渲染与转场");
         col->AddChild(ZRow(ZLbl(L"非阻塞 Present").minWidth(kLabelW),
             ZToggle(false).on<&ToggleSwitch::Toggled>([w = &win](bool on) { w->SetNonBlockingPresent(on); })
         ).spacing(10.0f).shared());
@@ -3324,7 +3951,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         });
         col->AddChild(ZRow(ZLbl(L"页面切换缓动 SetTransitionEasing").minWidth(kLabelW), easingCombo).spacing(10.0f).shared());
 
-        AddSection(col, L"亚克力 / 云母参数（选对应背景层才显示该卡片）");
+        AddSection(col, L"材质参数");
         // 一个参数项 = 「名称 + 滑条」的 DSL Row
         auto addSlider = [](const std::wstring& name, float lo, float hi, float step, float init, std::function<void(float)> apply) {
             auto s = ZSlider().fillWidth(true)
@@ -3408,7 +4035,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         tabs->Connect(tabs->TabCloseRequested, [t = tabs.shared()](int idx) { t->RemoveTab(idx); });
         col->AddChild(tabs.shared());
 
-        AddSection(col, L"RadioGroup：纵向（含禁用项） / 横向");
+        AddSection(col, L"单选组 RadioGroup");
+        AddSubsection(col, L"纵向 · 含禁用项");
         // RadioGroup 与类同名 → 工厂必须全限定
         auto radios = ZRadioGroup();
         radios->AddItemSelected(L"单选 A（默认选中）", true);
@@ -3418,6 +4046,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         if (auto d = radios->GetButton(3)) d->SetEnabled(false);
         col->AddChild(radios.shared());
 
+        AddSubsection(col, L"横向 · 紧凑排列");
         auto radiosH = ZRadioGroup()
             .with(&::ZufyUI::RadioGroup::SetOrientation, ::ZufyUI::RadioGroup::Orientation::Horizontal);
         radiosH->AddItemSelected(L"甲", true);
@@ -3476,9 +4105,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         // ---- SplitView 折叠功能：拖到距边缘阈值内 → 先出"即将折叠"提示（不改内容），松手才真折叠；
         //      折叠后该侧出现圆角浅灰小按钮（箭头指展开方向），点它展开到最小状态；整个功能可关闭。----
-        AddSection(col, L"SplitView 折叠：拖到边缘 → 先提示、松手才折叠；折叠后点边上的小按钮展开（可关闭）");
+        AddSection(col, L"SplitView 折叠与展开");
         auto splitState = ZLbl(L"状态：拖分隔条到距边缘 28px 内试试（松手折叠）").shared();
         auto splitRef = split.shared();
+        AddSubsection(col, L"折叠参数与操作");
         col->AddChild(ZRow(
             ZLbl(L"折叠功能").width(80.0f),
             ZToggle(true).on<&ToggleSwitch::Toggled>([splitRef, splitState](bool on) {
@@ -3498,6 +4128,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZBtn(L"展开").on<&Button::Clicked>([splitRef, splitState]() { splitRef->Expand(); }),
             ZBtn(L"恢复 50%").on<&Button::Clicked>([splitRef, splitState]() { splitRef->Expand(); splitRef->SetSplitRatio(0.5f); splitState->SetText(L"状态：已恢复为 50% / 50%"); })
         ).spacing(8.0f).shared());
+        AddSubsection(col, L"状态反馈");
         col->AddChild(splitState);
         splitRef->CollapsedChanged.connect([splitState](int side) {
             if (side == 1) splitState->SetText(L"状态：左栏已折叠（点左侧小按钮展开）");
@@ -3517,7 +4148,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 13);
-        col->AddChild(ZLbl(L"多行文本 TextEdit（行号 / 换行 / Tab / 跨行选择 / 只读富文本）").shared());
+        AddSection(col, L"代码编辑与工具栏");
 
         auto codeRef = ZEdit()
             .with(&TextEdit::SetShowLineNumbers, false)          // 默认禁用行号（可按需开）
@@ -3549,6 +4180,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(code);
         col->AddChild(row.shared());
 
+        AddSection(col, L"富文本与只读内容");
         // 只读富文本（颜色取主题角色，替代原硬编码蓝/灰/红）
         auto richRef = ZEdit().height(120.0f).fillWidth(true);
         {
@@ -3568,25 +4200,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto addTextExtension = [&](const std::wstring& title, const std::wstring& hint,
                                     const std::shared_ptr<UIElement>& control) {
-            auto card = std::make_shared<Card>();
-            card->SetPadding(14.0f);
-            auto body = std::make_shared<ColumnBox>();
-            body->SetSpacing(8.0f);
-            auto heading = std::make_shared<Label>(title);
-            heading->SetFontSize(15.0f);
-            heading->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
-            auto note = std::make_shared<Label>(hint);
-            note->SetFontSize(12.0f);
-            note->SetTextOverflow(Label::TextOverflow::Wrap);
-            note->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
-            body->AddChild(heading);
-            body->AddChild(note);
-            body->AddChild(control);
-            card->SetContent(body);
-            col->AddChild(card);
+            AddDemoPanel(col, title, hint, control);
         };
 
         // 10 万行虚拟视口压力测试：完整历史只保留轻量度量，DWrite layout 只缓存当前视口。
+        AddSection(col, L"虚拟视口与性能压力");
         {
             auto stress = std::make_shared<TextEdit>();
             stress->SetHeight(300.0f);
@@ -3693,6 +4311,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 stressBody);
         }
 
+        AddSection(col, L"专业文本扩展");
         auto codeEditor = std::make_shared<CodeEditor>();
         codeEditor->SetHeight(170.0f);
         codeEditor->SetFillWidth(true);
@@ -3793,13 +4412,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 14);
-        col->AddChild(ZLbl(L"条形图 BarChart（分组 / 堆叠 / 百分比堆叠 / 重叠；悬停看 tooltip）").shared());
+        AddSection(col, L"条形图预览");
         col->AddChild(chart);
+        AddSection(col, L"堆叠与显示控制");
         col->AddChild(actions);
-        pageChart->SetLayout(ZScroll().fill(true)
-                                     .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
-                                     .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pageChart, col.shared());
     }
     };
 
@@ -3844,13 +4461,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 15);
-        col->AddChild(ZLbl(L"折线图 LineChart（多系列 / 贝塞尔平滑 / 虚线 / 标记 / 面积 / 阴影；悬停看 tooltip）").shared());
+        AddSection(col, L"折线图预览");
         col->AddChild(line);
+        AddSection(col, L"曲线与信息控制");
         col->AddChild(actions);
-        pageLine->SetLayout(ZScroll().fill(true)
-                                    .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                    .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
-                                    .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pageLine, col.shared());
     }
     };
 
@@ -3889,13 +4504,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
         auto col = ZCol().spacing(10.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 16);
-        col->AddChild(ZLbl(L"饼图 PieChart（环形 / 标签模式 / 扇隙；放大后可用滚轮缩放 + 拖拽平移，悬停看 tooltip）").shared());
+        AddSection(col, L"饼图预览");
         col->AddChild(pie);
+        AddSection(col, L"标签、方向与缩放");
         col->AddChild(rowScroll.shared());
-        pagePie->SetLayout(ZScroll().fill(true)
-                                   .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                   .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
-                                   .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pagePie, col.shared());
     }
     };
 
@@ -3959,18 +4572,18 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             b.AddFile(exe); b.SetPreferredEffect(DROPEFFECT_COPY);
         });
 
-        auto col = ZCol().spacing(10.0f).margin(Thickness(6, 6, 6, 6));
+        auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
         AddDemoPageHeader(col, 17);
-        col->AddChild(ZLbl(L"把「文件」（从资源管理器）或「文本」拖到下面的卡片上：").height(26.0f).shared());
+        AddSection(col, L"拖入目标：文件与文本");
         col->AddChild(zonePtr);
         col->AddChild(imgPtr);
+        AddSection(col, L"拖放结果");
         col->AddChild(statusPtr);
         col->AddChild(ZTxt().placeholder(L"把文本拖到这里（插入到光标处）").shared());
+        AddSection(col, L"拖出源");
         col->AddChild(dragOut.shared());
         col->AddChild(dragFile.shared());
-        pageDragPage->SetLayout(ZScroll().fill(true)
-            .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-            .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pageDragPage, col.shared());
     }
     };
 
@@ -4003,15 +4616,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto card3 = ZExpander(L"任意内容", L"里面放按钮 / 开关等真实控件")
                          .fillWidth(true).with(&Expander::SetContent, content.shared());
 
-        auto col = ZCol().spacing(12.0f).margin(Thickness(10, 10, 10, 10));
+        auto col = ZCol().spacing(10.0f).margin(Thickness(14, 14, 14, 14));
         AddDemoPageHeader(col, 18);
-        col->AddChild(ZLbl(L"点击卡片顶部（或右侧箭头）折叠 / 展开：").height(24.0f).shared());
+        AddSection(col, L"设置列表卡片");
         col->AddChild(card1.shared());
+        AddSubsection(col, L"系统分类折叠卡片");
         col->AddChild(card2.shared());
+        AddSubsection(col, L"任意内容折叠卡片");
         col->AddChild(card3.shared());
-        pageCardPage->SetLayout(ZScroll().fill(true)
-            .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-            .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pageCardPage, col.shared());
     }
     };
 
@@ -4100,9 +4713,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         addActionGrid(3, {
             { L"默认 Fluent", [&win]() { win.ClearStyleProvider(); } },
             { L"厂商渐变", [&win, vendor]() { win.SetStyleProvider(vendor); } },
-            { L"Gallery 全控件", [&win, navList, gallery]() {
+            { L"Gallery 全控件", [&win, navList, gallery, navPageRows]() {
                 win.SetStyleProvider(gallery);
-                navList->SetSelectedIndex(kPageCount - 1);
+                navList->SetSelectedIndex(navPageRows[kPageCount - 1]);
             } },
             { L"紧凑黑色", [&win, compact]() { win.SetStyleProvider(compact); } },
             { L"第三层：自定义绘制", [&win, paintDemo]() { win.SetStyleProvider(paintDemo); } }
@@ -4116,7 +4729,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         paintCard->SetContent(paintLabel);
         col->AddChild(paintCard);
 
-        AddSection(col, L"社区指令式扩展：表单 / 数据与文档 / 专业控件 / 可编程图层绘制");
+        AddSection(col, L"Provider 下的扩展控件：表单 / 数据 / 专业组件 / 图层绘制");
+        auto providerHint = std::make_shared<Label>(
+            L"页签按用途分层：表单与输入、数据与文档、专业组件、图层绘制；每个页签都是独立验证区。");
+        providerHint->SetFontSize(12.0f);
+        providerHint->SetTextOverflow(Label::TextOverflow::Wrap);
+        providerHint->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        col->AddChild(providerHint);
         auto communityTabs = std::make_shared<TabView>();
         communityTabs->SetFillWidth(true);
         communityTabs->SetHeight(590.0f);
@@ -4402,19 +5021,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(ZList().height(120.0f).fillWidth(true)
                             .items({ L"列表项 1", L"列表项 2", L"列表项 3", L"列表项 4", L"列表项 5", L"列表项 6" }).shared());
 
-        AddSection(col, L"DSL 链式冒烟（链式构造 + 组子树 + 连信号）");
-        col->AddChild(ZRow(
-            ZLbl(L"DSL 链式：").margin(Thickness(0, 0, 6, 0)),
-            ZBtn(L"点击我").size(96.0f, 30.0f)
-                .on<&Button::Clicked>([]() { ZuiInfo(L"DSL", L"DSL 按钮被点击"); }),
-            ZCheck(L"选项").margin(Thickness(12, 0, 6, 0)),
-            ZToggle(true)
-        ).spacing(8.0f).shared());
-
-        pageTheme->SetLayout(ZScroll().fill(true)
-                                     .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                     .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
-                                     .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pageTheme, col.shared());
     }
     };
 
@@ -4457,9 +5064,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         // Grid 坐标：ZCell(行, 列, 子元素)；色块取主题色 + 低 alpha（原来硬编码三个固定色）
         col->AddChild(
             ZGrid(
-                ZCell(0, 0, ZLbl(L"A").background(tint(ThemeRole::Accent))),
-                ZCell(1, 0, ZLbl(L"B").background(tint(ThemeRole::Success))),
-                ZCell(2, 0, ZLbl(L"C").background(tint(ThemeRole::Danger)))
+                ZCell(0, 0, ZLbl(L"强调色").background(tint(ThemeRole::Accent))),
+                ZCell(1, 0, ZLbl(L"成功色").background(tint(ThemeRole::Success))),
+                ZCell(2, 0, ZLbl(L"危险色").background(tint(ThemeRole::Danger)))
             ).spacing(6.0f, 6.0f).shared());
 
         AddSection(col, L"Expander / 输入回显 / 进度");
@@ -4485,10 +5092,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                          .series(L"甲", { 3, 5, 2 }).series(L"乙", { 2, 4, 6 })
             ).spacing(8.0f).shared());
 
-        pageDsl->SetLayout(ZScroll().fill(true)
-                                   .with(&ScrollViewer::SetHorizontalScrollEnabled, true)
-                                  .with(&ScrollViewer::SetContentMargin, Thickness(4, 4, 4, 4))
-                                  .with(&ScrollViewer::SetContent, col.shared()).shared());
+        SetScrollablePage(pageDsl, col.shared());
     }
     };
 
@@ -4505,7 +5109,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
         // ---- 1. 主题 × 背景：3×3 = 9 种组合，可逐个切换或循环遍历 ----
-        AddSection(col, L"① 主题 × 背景 组合矩阵（3 主题 × 3 背景 = 9 种；「下一组」逐个走一遍）");
+        AddSection(col, L"主题与背景组合");
         auto comboIdx = std::make_shared<int>(0);
         auto comboLabel = ZLbl(L"当前组合：1/9").shared();
         auto applyCombo = [comboIdx, comboLabel, w = &win](int i) {
@@ -4537,7 +5141,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ).spacing(8.0f).shared());
 
         // ---- 2. DPI / 尺寸边界：布局在不同尺寸与缩放下是否还成立 ----
-        AddSection(col, L"② DPI / 尺寸边界（切到不同 DPI 的显示器后点「查询」，或直接改窗口尺寸看布局）");
+        AddSection(col, L"DPI 与窗口尺寸");
         auto dpiLabel = ZLbl(L"（点「查询」读取当前 DPI / 客户区尺寸）").shared();
         auto queryDpi = [dpiLabel, w = &win]() {
             HWND h = w->GetHwnd();
@@ -4557,7 +5161,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ).spacing(8.0f).shared());
 
         // ---- 3. 窗口周边组合：自定义标题栏 × 标题栏可见 × 可调整大小 ----
-        AddSection(col, L"③ 窗口周边组合（自定义标题栏 / 标题栏可见 / 可调整大小 任意组合）");
+        AddSection(col, L"窗口框架组合");
         col->AddChild(ZRow(
             ZLbl(L"自定义标题栏").width(120.0f),
             ZToggle(true).on<&ToggleSwitch::Toggled>([w = &win, titleBar](bool on) {
@@ -4569,7 +5173,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ).spacing(8.0f).shared());
 
         // ---- 4. 深层嵌套：TabView → PageHost → Col/Row；TabView → Expander → ListView；TabView → TableView ----
-        AddSection(col, L"④ 深层嵌套组合（页签里套页中页 / 套折叠卡片套列表 / 套表格）");
+        AddSection(col, L"深层嵌套组合");
         auto deep = ZTabs().height(210.0f).fillWidth(true);
         auto host2 = ZPages().height(120.0f);
         for (int i = 1; i <= 2; ++i) {
@@ -4593,7 +5197,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(deep.shared());
 
         // ---- 5. 控件墙：切主题后一屏目检所有控件 ----
-        AddSection(col, L"⑤ 控件墙（切主题后一屏目检：文字 / 边框 / 悬停 / 选中 / 禁用 是否都跟着变）");
+        AddSection(col, L"全控件主题巡检");
         col->AddChild(ZGrid(
             ZCell(0, 0, ZLbl(L"标签")), ZCell(0, 1, ZBtn(L"按钮").on<&Button::Clicked>([]() { ZuiInfo(L"提示", L"控件墙里的按钮"); })), ZCell(0, 2, ZTxt(L"文本框").width(120.0f)),
             ZCell(0, 3, ZCombo().items({ L"下拉 A", L"下拉 B" })),
@@ -4611,7 +5215,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         ).spacing(8.0f, 8.0f).shared());
 
         // ---- 6. 边界 / 异常态 ----
-        AddSection(col, L"⑥ 边界与异常态（超长文本省略 / 空列表 / 极值进度 / 极窄容器 / 超长下拉项）");
+        AddSection(col, L"边界与异常态");
         col->AddChild(ZRow(
             ZLbl(L"超长文本应显示省略号而不是撑破容器：这一行故意写得非常非常非常非常非常非常非常长").width(240.0f)
                 .with(&Label::SetTextOverflow, Label::TextOverflow::Ellipsis),
@@ -4742,7 +5346,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->AddChild(mainRow.shared());
 
         // 进程外：启动独立进程里的窗口（--outproc 生产者），由 HwndView 定位/托管
-        col->AddChild(ZLbl(L"进程外：独立进程的窗口（--outproc 生产者），由 HwndView 定位").shared());
+        AddSubsection(col, L"进程外 HwndView");
         auto outView = std::make_shared<ZufyUI::HwndView>(win.GetHwnd());
         outView->SetFillWidth(true);
         outView->SetHeight(150.0f);
@@ -4764,6 +5368,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         views->push_back(outView);
         col->AddChild(outView);
 
+        AddSubsection(col, L"可见性与遮挡控制");
         col->AddChild(ZRow(
             ZBtn(L"隐藏全部").on<&Button::Clicked>([views]() { for (auto& v : *views) v->SetVisible(false); }),
             ZBtn(L"显示全部").on<&Button::Clicked>([views]() { for (auto& v : *views) v->SetVisible(true); }),
@@ -4795,6 +5400,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             .with(&Button::SetIcon, Icon::Close, 12.0f);
         panelCloseBtn->SetAccessibleName(L"关闭抽屉");
 
+        AddSection(contentCol, L"抽屉控制");
         auto tip = ZLbl(L"Drawer 组合测试：下拉选择左/右/上/下 + 三种模式，按钮打开/关闭；面板顶部 X 可关闭。");
         tip->SetTextOverflow(Label::TextOverflow::Wrap);
         contentCol->AddChild(tip.shared());
@@ -4802,6 +5408,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         contentCol->AddChild(drawerState);
         contentCol->AddChild(modeInfo);
 
+        AddSection(contentCol, L"主内容示例");
         auto chart = ZBar().width(540.0f).height(170.0f)
             .category(L"一月").category(L"二月").category(L"三月")
             .category(L"四月").category(L"五月").category(L"六月")
@@ -4809,6 +5416,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             .series(L"转化", { 40, 70, 30, 90, 60, 75 });
         contentCol->AddChild(chart.shared());
 
+        AddSubsection(contentCol, L"基础控件与列表");
         auto threshold = ZSlider().value(42.0f).width(180.0f);
         auto liveToggle = ZToggle(true);
         auto autoRefresh = ZCheck(L"自动刷新");
@@ -4860,7 +5468,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         category->Connect(category->SelectionChanged, [applyFilter](int) { applyFilter(); });
         onlyActive->Connect(onlyActive->Toggled, [applyFilter](bool) { applyFilter(); });
 
-        auto panelHeader = ZRow(ZLbl(L"筛选").fillWidth(true), panelCloseBtn).spacing(8.0f);
+        auto panelHeader = ZRow(ZLbl(L"筛选面板").fillWidth(true), panelCloseBtn).spacing(8.0f);
         panelCol->AddChild(panelHeader.shared());
         panelCol->AddChild(search.shared());
         panelCol->AddChild(category.shared());
@@ -4963,10 +5571,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             e->SetHeight(34.0f);
             return e;
         };
-        auto makeButton = [](const std::wstring& text, float w = 92.0f) {
+        auto labStatus = std::make_shared<Label>(L"最近操作：等待点击实验区内的按钮");
+        labStatus->SetFontSize(12.0f);
+        labStatus->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
+        auto makeButton = [labStatus](const std::wstring& text, float w = 92.0f) {
             auto b = std::make_shared<Button>(text);
             b->SetWidth(w);
             b->SetHeight(34.0f);
+            b->Clicked.connect([labStatus, text]() {
+                labStatus->SetText(L"最近操作：" + text);
+            });
             return b;
         };
         auto makeList = [](float h) {
@@ -5069,7 +5683,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             centerRow->SetFillWidth(true);
             centerRow->SetJustify(Justify::Center);
             centerRow->AddChild(formCard);
-            body->AddChild(section(L"A. 居中表单（Row justify Center + Card 内容居中）", centerRow));
+            body->AddChild(section(L"居中表单（Row justify Center + Card 内容居中）", centerRow));
 
             auto toolbar = std::make_shared<RowBox>();
             toolbar->SetFillWidth(true);
@@ -5085,7 +5699,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             toolbar->AddChild(cat);
             toolbar->AddChild(makeButton(L"查询"));
             toolbar->AddChild(makeButton(L"重置"));
-            body->AddChild(section(L"B. 右对齐工具栏（justify End；输入框/下拉/按钮同一基线）", toolbar));
+            body->AddChild(section(L"右对齐工具栏（justify End；输入框/下拉/按钮同一基线）", toolbar));
 
             auto vertical = std::make_shared<ColumnBox>();
             vertical->SetFillWidth(true);
@@ -5106,7 +5720,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             verticalCard->SetFillWidth(true);
             verticalCard->SetHeight(230.0f);
             verticalCard->SetContent(vertical);
-            body->AddChild(section(L"C. 垂直居中（Column justify Center + cross Center）", verticalCard));
+            body->AddChild(section(L"垂直居中（Column justify Center + cross Center）", verticalCard));
 
             auto between = std::make_shared<RowBox>();
             between->SetFillWidth(true);
@@ -5121,7 +5735,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             between->AddChild(combo);
             between->AddChild(makeInput(L"中间输入", 160.0f));
             between->AddChild(makeButton(L"右侧按钮"));
-            body->AddChild(section(L"D. SpaceBetween（首尾贴边，中间元素等距）", between));
+            body->AddChild(section(L"SpaceBetween（首尾贴边，中间元素等距）", between));
 
             auto around = std::make_shared<RowBox>();
             around->SetFillWidth(true);
@@ -5136,7 +5750,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             around->AddChild(t2);
             around->AddChild(s1);
             around->AddChild(tag(L"环绕 B", 90.0f, 34.0f, tint(ThemeRole::Danger)));
-            body->AddChild(section(L"E. SpaceAround（两端各半空隙，元素之间完整空隙）", around));
+            body->AddChild(section(L"SpaceAround（两端各半空隙，元素之间完整空隙）", around));
 
             auto innerPage = std::make_shared<Page>();
             innerPage->SetWidth(340.0f);
@@ -5151,9 +5765,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             pageRow->SetFillWidth(true);
             pageRow->SetJustify(Justify::Center);
             pageRow->AddChild(innerPage);
-            body->AddChild(section(L"F. 嵌套 Page：Page::SetContentAlignment(Center, Center)", pageRow));
+            body->AddChild(section(L"嵌套 Page：Page::SetContentAlignment(Center, Center)", pageRow));
 
-            addTab(L"01 对齐组合", L"六组对齐同时存在：居中表单、右侧工具栏、垂直居中、首尾对齐、环绕分布、嵌套 Page 居中。", body);
+            addTab(L"对齐组合", L"居中表单、右侧工具栏、垂直居中、首尾对齐、环绕分布、嵌套 Page 居中。", body);
         }
 
         // ------------------------------------------------------------------
@@ -5178,7 +5792,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g1->AddChild(center, 1, 1);
             g1->SetSpacing(8.0f, 8.0f);
             g1->SetHeight(300.0f);
-            body->AddChild(section(L"A. 3×3 只放 (1,1)：空轨道仍然存在，中间卡片居中", g1));
+            body->AddChild(section(L"3×3 仅放置 (1,1)：空轨道仍保留，中间卡片居中", g1));
 
             auto g2 = std::make_shared<GridLayout>();
             g2->SetFillWidth(true); g2->SetFillHeight(true);
@@ -5190,7 +5804,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g2->AddChild(tag(L"右下", 100.0f, 34.0f, tint(ThemeRole::Danger)), 2, 3);
             g2->SetSpacing(8.0f, 8.0f);
             g2->SetHeight(250.0f);
-            body->AddChild(section(L"B. 4×3 空轨道：三个控件分散放置，空列/空行不显示占位", g2));
+            body->AddChild(section(L"4×3 空轨道：三个控件分散放置，空列/空行不显示占位", g2));
 
             auto g3 = std::make_shared<GridLayout>();
             g3->SetFillWidth(true); g3->SetFillHeight(true);
@@ -5205,7 +5819,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g3->SetCellAlignment(1, 2, GridLayout::Alignment::End, GridLayout::Alignment::Center);
             g3->SetSpacing(8.0f, 8.0f);
             g3->SetHeight(220.0f);
-            body->AddChild(section(L"C. Cell 内对齐：左/中/右三个 cell 使用 Start/Center/End", g3));
+            body->AddChild(section(L"Cell 内对齐：左/中/右三个 cell 使用 Start/Center/End", g3));
 
             auto g4 = std::make_shared<GridLayout>();
             g4->SetFillWidth(true); g4->SetFillHeight(true);
@@ -5225,7 +5839,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g4->AddChild(inner, 1, 0, 1, 2);
             g4->SetSpacing(8.0f, 8.0f);
             g4->SetHeight(360.0f);
-            body->AddChild(section(L"D. Grid 嵌套 + 跨列：外层 2×2，内层 2×2，真实数据控件", g4));
+            body->AddChild(section(L"Grid 嵌套 + 跨列：外层 2×2，内层 2×2，真实数据控件", g4));
 
             auto g5 = std::make_shared<GridLayout>();
             g5->SetFillWidth(true); g5->SetFillHeight(true);
@@ -5241,7 +5855,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g5->SetCellAlignment(3, 2, GridLayout::Alignment::Center, GridLayout::Alignment::End);
             g5->SetSpacing(8.0f, 8.0f);
             g5->SetHeight(380.0f);
-            body->AddChild(section(L"E. 4×4 跨行跨列：图表/列表/表格/树/按钮混排", g5));
+            body->AddChild(section(L"4×4 跨行跨列：图表/列表/表格/树/按钮混排", g5));
 
             auto g6 = std::make_shared<GridLayout>();
             g6->SetFillWidth(true);
@@ -5255,9 +5869,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             g6->AddChild(wrapRow, 1, 0);
             g6->SetSpacing(8.0f, 8.0f);
             g6->SetHeight(230.0f);
-            body->AddChild(section(L"F. Grid cell 约束换行 + 底部右对齐按钮", g6));
+            body->AddChild(section(L"Grid cell 约束换行 + 底部右对齐按钮", g6));
 
-            addTab(L"02 Grid 轨道", L"六组 Grid：显式 3×3/4×3/4×4、空轨道、cell 对齐、嵌套、跨格和 cell 宽度换行。", body);
+            addTab(L"Grid 轨道", L"显式 3×3/4×3/4×4、空轨道、cell 对齐、嵌套、跨格和 cell 宽度换行。", body);
         }
 
         // ------------------------------------------------------------------
@@ -5289,7 +5903,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             actions->AddChild(makeButton(L"取消"));
             form->AddChild(actions, 4, 0, 1, 2);
             form->SetHeight(260.0f);
-            body->AddChild(section(L"A. Grid 两列表单：标签列 + 输入列 + 底部右对齐按钮", form));
+            body->AddChild(section(L"Grid 两列表单：标签列 + 输入列 + 底部右对齐按钮", form));
 
             auto settings = std::make_shared<SettingsList>();
             settings->SetFillWidth(true);
@@ -5297,7 +5911,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             settings->AddRow(Icon::View, L"外观", L"主题、背景层、字体", []() {});
             settings->AddRow(Icon::Copy, L"数据与缓存", L"池化上限、缓存策略", []() {});
             settings->AddRow(Icon::Warning, L"高级", L"实验性选项与调试通道", []() {});
-            body->AddChild(section(L"B. SettingsList：真实设置列表行，放在布局里", settings));
+            body->AddChild(section(L"SettingsList：真实设置列表行，放在布局里", settings));
 
             auto expCol = std::make_shared<ColumnBox>();
             expCol->SetSpacing(8.0f);
@@ -5315,7 +5929,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             auto exp = std::make_shared<Expander>(L"筛选与列表", L"Expander 内再嵌 Row + ListView");
             exp->SetContent(expCol);
             exp->SetExpanded(true);
-            body->AddChild(section(L"C. Expander 内嵌 Row + ListView：折叠时父布局应收拢", exp));
+            body->AddChild(section(L"Expander 内嵌 Row + ListView：折叠时父布局应收拢", exp));
 
             auto split = std::make_shared<SplitView>();
             split->SetFillWidth(true);
@@ -5323,7 +5937,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             split->SetFirst(makeList(180.0f));
             split->SetSecond(makeTable(180.0f));
             split->SetSplitRatio(0.36f);
-            body->AddChild(section(L"D. SplitView：左列表 / 右表格，拖动分隔条 + 折叠", split));
+            body->AddChild(section(L"SplitView：左列表 / 右表格，拖动分隔条 + 折叠", split));
 
             auto treeRow = std::make_shared<RowBox>();
             treeRow->SetSpacing(8.0f);
@@ -5336,7 +5950,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             treeTools->AddChild(makeInput(L"搜索节点", 160.0f));
             treeRow->AddChild(treeTools);
             treeRow->AddChild(makeTree(220.0f));
-            body->AddChild(section(L"E. 树 + 工具列：Row 内固定宽工具列 + 拉伸树", treeRow));
+            body->AddChild(section(L"树 + 工具列：Row 内固定宽工具列 + 拉伸树", treeRow));
 
             auto charts = std::make_shared<RowBox>();
             charts->SetSpacing(10.0f);
@@ -5346,9 +5960,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             pie->AddSlice(L"A", 3.0); pie->AddSlice(L"B", 5.0); pie->AddSlice(L"C", 2.0);
             charts->AddChild(pie);
             charts->AddChild(tag(L"真实图表\n参与布局", 110.0f, 80.0f, tint(ThemeRole::Warning)));
-            body->AddChild(section(L"F. 图表 + 文本块混合：Row 内不同宽度元素", charts));
+            body->AddChild(section(L"图表 + 文本块混合：Row 内不同宽度元素", charts));
 
-            addTab(L"03 表单与数据", L"表单 Grid、SettingsList、Expander + ListView、SplitView、Tree + 工具栏、图表混排，全部是真实控件。", body);
+            addTab(L"表单与数据", L"表单 Grid、SettingsList、Expander + ListView、SplitView、Tree + 工具栏、图表混排。", body);
         }
 
         // ------------------------------------------------------------------
@@ -5366,7 +5980,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             toolbar->AddChild(makeInput(L"全局搜索", 220.0f));
             toolbar->AddChild(makeButton(L"刷新"));
             toolbar->AddChild(makeButton(L"设置"));
-            body->AddChild(section(L"A. 应用工具栏：输入 + 两个按钮整体贴右", toolbar));
+            body->AddChild(section(L"应用工具栏：输入 + 两个按钮整体贴右", toolbar));
 
             auto shell = std::make_shared<GridLayout>();
             shell->SetFillWidth(true);
@@ -5383,7 +5997,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             shell->AddChild(tag(L"顶部标题区", 300.0f, 30.0f, tint(ThemeRole::Accent)), 0, 1, 1, 2);
             shell->SetSpacing(8.0f, 8.0f);
             shell->SetHeight(380.0f);
-            body->AddChild(section(L"B. 应用壳 Grid：左侧导航跨 3 行 + 右侧表格/树/图表", shell));
+            body->AddChild(section(L"应用壳 Grid：左侧导航跨 3 行 + 右侧表格/树/图表", shell));
 
             auto innerTabs = std::make_shared<TabView>();
             innerTabs->SetFillWidth(true);
@@ -5400,7 +6014,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 p->SetContent(c);
                 innerTabs->AddTab(L"内页" + std::to_wstring(i + 1), p);
             }
-            body->AddChild(section(L"C. 页面里再嵌 TabView：每个内页内容居中", innerTabs));
+            body->AddChild(section(L"页面里再嵌 TabView：每个内页内容居中", innerTabs));
 
             auto cardRow = std::make_shared<RowBox>();
             cardRow->SetSpacing(10.0f);
@@ -5417,7 +6031,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             cardRow->AddChild(leftCard);
             cardRow->AddChild(centerBtn);
             cardRow->AddChild(rightCard);
-            body->AddChild(section(L"D. 两张固定宽卡片 + 中间按钮：Row 自然宽度/间距", cardRow));
+            body->AddChild(section(L"两张固定宽卡片 + 中间按钮：Row 自然宽度/间距", cardRow));
 
             auto progress = std::make_shared<RowBox>();
             progress->SetSpacing(12.0f);
@@ -5428,7 +6042,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             progress->AddChild(pr);
             progress->AddChild(pbar);
             progress->AddChild(tag(L"同步中", 90.0f, 32.0f, tint(ThemeRole::Warning)));
-            body->AddChild(section(L"E. 进度组合：Ring + Bar + 文本，交叉轴居中", progress));
+            body->AddChild(section(L"进度组合：Ring + Bar + 文本，交叉轴居中", progress));
 
             auto longCol = std::make_shared<ColumnBox>();
             longCol->SetSpacing(6.0f);
@@ -5437,13 +6051,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             sc->SetFillWidth(true);
             sc->SetHeight(160.0f);
             sc->SetContent(longCol);
-            body->AddChild(section(L"F. ScrollViewer + 18 行：父布局高度受限，内容滚动", sc));
+            body->AddChild(section(L"ScrollViewer + 18 行：父布局高度受限，内容滚动", sc));
 
-            addTab(L"04 应用壳", L"工具栏、侧栏/表格/树/图表应用壳、内层 TabView、固定宽卡片、进度组合、滚动压力。", body);
+            addTab(L"应用壳", L"工具栏、侧栏/表格/树/图表应用壳、内层 TabView、固定宽卡片、进度组合、滚动。", body);
         }
 
         // ------------------------------------------------------------------
-        // 05 神秘乱摆：大量控件、嵌套、跨格、空轨道、奇怪尺寸
+        // 子页 5：复杂边界组合
         // ------------------------------------------------------------------
         {
             auto body = std::make_shared<ColumnBox>();
@@ -5478,7 +6092,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             chaos->SetCellAlignment(4, 4, GridLayout::Alignment::End, GridLayout::Alignment::End);
             chaos->SetSpacing(6.0f, 6.0f);
             chaos->SetHeight(480.0f);
-            body->AddChild(section(L"A. 5×5 乱摆：19 个真实控件 + 跨行跨列 + 空轨道", chaos));
+            body->AddChild(section(L"5×5 密集网格：真实控件 + 跨行跨列 + 空轨道", chaos));
 
             auto nested = std::make_shared<ColumnBox>();
             nested->SetSpacing(8.0f);
@@ -5496,7 +6110,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             auto r3 = std::make_shared<RowBox>(); r3->SetSpacing(8.0f);
             r3->AddChild(makeInput(L"最深一层", 180.0f)); r3->AddChild(makeButton(L"执行"));
             nested->AddChild(r1); nested->AddChild(r2); nested->AddChild(g); nested->AddChild(r3);
-            body->AddChild(section(L"B. Row/Column/Grid 三层嵌套：SpaceBetween/SpaceAround/2 列比例", nested));
+            body->AddChild(section(L"Row / Column / Grid 三层嵌套：SpaceBetween / SpaceAround / 2 列比例", nested));
 
             auto weird = std::make_shared<GridLayout>();
             weird->SetFillWidth(true); weird->SetColumnCount(3); weird->SetRowCount(2);
@@ -5516,7 +6130,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             weird->AddChild(split, 1, 1, 1, 2);
             weird->SetSpacing(8.0f, 8.0f);
             weird->SetHeight(260.0f);
-            body->AddChild(section(L"C. 乱放 Expander + SplitView：跨两列、空轨道、嵌套数据控件", weird));
+            body->AddChild(section(L"跨格 Expander + SplitView：空轨道与嵌套数据控件", weird));
 
             auto pageRow = std::make_shared<RowBox>();
             pageRow->SetFillWidth(true); pageRow->SetJustify(Justify::Center); pageRow->SetCrossAlign(LayoutAlignment::Center);
@@ -5526,11 +6140,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             auto pc = std::make_shared<Card>();
             pc->SetWidth(280.0f); pc->SetHeight(120.0f);
             auto pcc = std::make_shared<ColumnBox>(); pcc->SetSpacing(6.0f); pcc->SetCrossAlign(LayoutAlignment::Center);
-            pcc->AddChild(tag(L"神秘 Page", 220.0f, 34.0f, tint(ThemeRole::Accent)));
+            pcc->AddChild(tag(L"居中内容页", 220.0f, 34.0f, tint(ThemeRole::Accent)));
             pcc->AddChild(makeButton(L"按钮"));
             pc->SetContent(pcc); p->SetContent(pc);
             pageRow->AddChild(p);
-            body->AddChild(section(L"D. 乱放里的 Page：内容对齐 + 固定尺寸 + 外层 Row 居中", pageRow));
+            body->AddChild(section(L"固定尺寸 Page：内容对齐 + 外层 Row 居中", pageRow));
 
             auto sc = std::make_shared<ScrollViewer>();
             sc->SetFillWidth(true); sc->SetHeight(180.0f);
@@ -5542,7 +6156,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 tall->AddChild(r);
             }
             sc->SetContent(tall);
-            body->AddChild(section(L"E. ScrollViewer + 22 行：行内 Start/End 交替，验证滚动与主轴对齐", sc));
+            body->AddChild(section(L"ScrollViewer + 22 行：行内 Start / End 交替与滚动对齐", sc));
 
             auto finalRow = std::make_shared<RowBox>();
             finalRow->SetFillWidth(true); finalRow->SetSpacing(8.0f); finalRow->SetCrossAlign(LayoutAlignment::Center);
@@ -5550,9 +6164,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             finalRow->AddChild(makeButton(L"取消"));
             finalRow->AddChild(makeButton(L"保存"));
             finalRow->SetJustify(Justify::End);
-            body->AddChild(section(L"F. 最后一行：输入 + 取消 + 保存，整体右对齐", finalRow));
+            body->AddChild(section(L"操作栏收尾：输入 + 取消 + 保存，整体右对齐", finalRow));
 
-            addTab(L"05 神秘乱摆", L"五组高压组合：5×5 跨格、三层嵌套、Expander+SplitView、Page 居中、22 行滚动、右对齐收尾。", body);
+            addTab(L"复杂组合", L"密集跨格、三层嵌套、Expander + SplitView、居中 Page、滚动对齐与操作栏收尾。", body);
         }
 
         auto labPage = demoPages[24];
@@ -5561,9 +6175,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         labRoot->SetMargin(Thickness(12, 12, 12, 12));
         labRoot->SetFillHeight(true);
         AddDemoPageHeader(labRoot, 24);
-        auto labTitle = std::make_shared<Label>(L"选择实验组：每个页签包含 5~6 组复杂布局与真实控件");
-        labTitle->SetFontSize(18.0f);
+        AddSection(labRoot, L"实验分组");
+        auto labTitle = std::make_shared<Label>(
+            L"每个页签是一类独立布局实验；页签内卡片是具体验证项，内容全部由真实控件组成。");
+        labTitle->SetFontSize(12.0f);
+        labTitle->SetTextOverflow(Label::TextOverflow::Wrap);
+        labTitle->SetTextColor(ThemeColor(ThemeRole::TextSecondary));
         labRoot->AddChild(labTitle);
+        labRoot->AddChild(labStatus);
         labRoot->AddChild(tabs);
         labPage->SetLayout(labRoot);
     };
@@ -5577,7 +6196,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         col->SetMargin(Thickness(14, 14, 14, 14));
         AddDemoPageHeader(col, 25);
 
-        AddSection(col, L"弹窗行为完整测试：位置 / owner 跟随 / 移动边界 / 关闭策略 / 标题栏 / 首帧");
+        AddSection(col, L"弹窗参数：位置 / 边界 / 关闭策略");
         auto intro = std::make_shared<Label>(
             L"先选参数并打开弹窗，再拖动主窗口测试跟随、拖动弹窗测试边界。"
             L"关闭按钮、Esc、Alt+F4、标题栏关闭和强制关闭都会记录到下方事件日志。");
@@ -5635,6 +6254,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         hint->SetTextOverflow(Label::TextOverflow::Wrap);
         col->AddChild(hint);
 
+        AddSection(col, L"运行日志");
         auto logText = std::make_shared<std::wstring>(L"事件日志：尚未打开弹窗。");
         auto log = std::make_shared<TextEdit>();
         log->SetFillWidth(true);
@@ -5670,10 +6290,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             keep->push_back(window);
         };
 
+        AddSection(col, L"打开与关闭验证");
         auto open = std::make_shared<Button>(L"打开测试弹窗");
         open->SetFillWidth(true);
         col->AddChild(open);
 
+        AddSection(col, L"应用内小浮层");
         // 应用内小浮层：沿用社区 Flyout 的触发、定位、Pin 和生命周期，
         // 只在现有弹窗行为页保留一个真实“连接设置”场景。
         auto flyoutAnchor = std::make_shared<Button>(L"连接设置…");
@@ -5699,23 +6321,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         flyout->SetDraggable(true);
         flyoutAnchor->SetFlyout(flyout);
         col->AddChild(flyoutAnchor);
-
-        auto taskbarProgress = std::make_shared<TaskbarProgress>(&win);
-        auto taskbarRow = std::make_shared<RowBox>();
-        taskbarRow->SetSpacing(8.0f);
-        auto taskbarStart = std::make_shared<Button>(L"任务栏进度 65%");
-        taskbarStart->Clicked.connect([taskbarProgress]() {
-            taskbarProgress->SetNormal();
-            taskbarProgress->SetValue(65, 100);
-        });
-        auto taskbarPause = std::make_shared<Button>(L"暂停 / 错误演示");
-        taskbarPause->Clicked.connect([taskbarProgress]() { taskbarProgress->SetPaused(); });
-        auto taskbarClear = std::make_shared<Button>(L"清除任务栏进度");
-        taskbarClear->Clicked.connect([taskbarProgress]() { taskbarProgress->Clear(); });
-        taskbarRow->AddChild(taskbarStart);
-        taskbarRow->AddChild(taskbarPause);
-        taskbarRow->AddChild(taskbarClear);
-        col->AddChild(taskbarRow);
 
         open->Connect(open->Clicked, [w = &win, placement, bounds, movable, follow, escape, closable, guard,
                                       popupKeep, retain, appendLog, appIcon]() {
@@ -6029,6 +6634,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         // ---------- 输入、反馈与系统能力 ----------
         auto feedbackCol = std::make_shared<ColumnBox>();
         feedbackCol->SetSpacing(10.0f);
+        AddSection(feedbackCol, L"反馈与路径");
         auto feedbackGrid1 = makeGrid(2);
         {
             auto notification = std::make_shared<Notification>();
@@ -6085,6 +6691,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         }
         feedbackCol->AddChild(feedbackGrid1);
 
+        AddSection(feedbackCol, L"导航与流程");
         auto feedbackGrid2 = makeGrid(2);
         {
             auto navigation = std::make_shared<NavigationView>();
@@ -6121,6 +6728,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         }
         feedbackCol->AddChild(feedbackGrid3);
 
+        AddSection(feedbackCol, L"文件、提示与命中");
         auto feedbackGrid4 = makeGrid(2);
         {
             auto path = std::make_shared<PathPicker>(L"demo.path", PathPicker::Mode::OpenFile, L"选择文件");
@@ -6174,6 +6782,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         }
         feedbackCol->AddChild(feedbackGrid4);
 
+        AddSection(feedbackCol, L"系统能力");
         auto systemGrid = makeGrid(2);
         {
             auto tray = std::make_shared<SystemTray>();
@@ -6242,6 +6851,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         }
         feedbackCol->AddChild(systemGrid);
 
+        AddSection(feedbackCol, L"复合日期与输入");
         auto compositeInputGrid = makeGrid(2);
         {
             auto dateTime = std::make_shared<DateTimePicker>();
@@ -6326,8 +6936,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             dataGrid1->AddChild(makeCard(L"通用属性编辑（延后）",
                 L"该项已登记为后续通用能力；本次不保留已删除的组合控件卡片。", note), 0, 0);
         }
-        dataCol->AddChild(dataGrid1);
-
         auto dataGrid2 = makeGrid(1);
         {
             auto note = std::make_shared<Label>(
@@ -6337,8 +6945,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             dataGrid2->AddChild(makeCard(L"FileExplorer（延后）",
                 L"该组合控件归入 TODO，由用户后续亲自规划 ZExplorer 风格扩展。", note), 0, 0);
         }
-        dataCol->AddChild(dataGrid2);
-
+        AddSection(dataCol, L"可用数据视图");
         auto dataGrid3 = makeGrid(2);
         {
             auto hex = std::make_shared<HexView>();
@@ -6360,11 +6967,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 L"滚轮缩放、左键拖动平移；ResetView 可复位。", viewer), 0, 0);
         }
         dataCol->AddChild(dataGrid5);
+        AddSection(dataCol, L"后续规划");
+        dataCol->AddChild(dataGrid1);
+        dataCol->AddChild(dataGrid2);
         tabs->AddTab(L"数据与专业", makeScrollPage(dataCol));
 
         // ---------- 工作区、命令与宿主 ----------
         auto workCol = std::make_shared<ColumnBox>();
         workCol->SetSpacing(10.0f);
+        AddSection(workCol, L"工作区与命令宿主");
         {
             auto docking = std::make_shared<DockingManager>();
             docking->SetHeight(260.0f); docking->SetFillWidth(true);
@@ -6507,6 +7118,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         textEdit->SetShowLineNumbers(true);
         textEdit->SetPlainText(L"TextEdit\n第二行\n第三行：多行文本、行号、Tab、选择。");
         basic->AddChild(textEdit);
+        AddSection(col, L"输入与选择");
         addCard(L"基础 / 输入控件", basic);
 
         auto indicators = std::make_shared<ColumnBox>();
@@ -6675,6 +7287,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         tabs->Connect(tabs->TabCloseRequested, [tabs](int index) { tabs->RemoveTab(index); });
         containers->AddChild(tabs);
 
+        AddSection(col, L"容器与数据");
         addCard(L"容器：Grid / PageHost / Expander / ScrollViewer / SplitView / Drawer / TabView", containers);
 
         auto dataViews = std::make_shared<ColumnBox>();
@@ -6751,6 +7364,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         charts->AddChild(barChart, 0, 0);
         charts->AddChild(lineChart, 0, 1);
         charts->AddChild(pieChart, 1, 0, 1, 2);
+        AddSection(col, L"图表与窗口");
         addCard(L"图表：BarChart / LineChart / PieChart", charts);
 
         auto chrome = std::make_shared<ColumnBox>();
@@ -6803,8 +7417,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         nativeInfo->SetWidth(300.0f);
         nativeInfo->SetTextOverflow(Label::TextOverflow::Wrap);
         nativeRow->AddChild(nativeInfo);
-        navList->Connect(navList->SelectionChanged, [hwndView, nativeToggle, allPageIndex](int index) {
-            hwndView->SetVisible(index == allPageIndex && nativeToggle->IsOn());
+        navList->Connect(navList->SelectionChanged, [hwndView, nativeToggle, allPageIndex, navRowToPage](int row) {
+            const int page = (row >= 0 && row < (int)navRowToPage.size()) ? navRowToPage[(size_t)row] : -1;
+            hwndView->SetVisible(page == allPageIndex && nativeToggle->IsOn());
         });
         chrome->AddChild(nativeRow);
         addCard(L"窗口控件：TitleBar / CaptionButton / MenuBar / StatusBar / MessageBox / HwndView", chrome);
@@ -6827,7 +7442,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto col = ZCol().spacing(8.0f).margin(Thickness(16, 16, 16, 16));
         AddDemoPageHeader(col, 26);
         auto info = ZLbl(L"点按钮打开不同构造方式的右键菜单；卡片空白处可直接右键。").shared();
-        AddSection(col, L"右键菜单横向行：Inline / IconTop / Equal / ContentFit / 禁用 / danger / 快捷键 / 子菜单");
+        AddSection(col, L"布局矩阵：Inline / IconTop / ContentFit / 禁用 / 危险项 / 快捷键 / 子菜单");
         col->AddChild(info);
 
         auto makeItem = [&](const std::wstring& text, Icon icon, bool danger = false,
@@ -6962,6 +7577,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         }
         col->AddChild(grid);
 
+        AddSection(col, L"压力与动态菜单");
         auto stress = std::make_shared<Menu>();
         stress->AddItem(L"压力菜单：30 行混合构造", [info]() { info->SetText(L"压力菜单已触发"); });
         for (int i = 0; i < 30; ++i) {
@@ -7080,7 +7696,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     // 主页面导航：记录当前索引，根据相对位置设置上下方向
     auto currentMainIndex = std::make_shared<int>(0);
-    navList->Connect(navList->SelectionChanged, [mainHost, currentMainIndex, &ensureDemoPage, &demoPages, status](int index) {
+    navList->Connect(navList->SelectionChanged, [mainHost, currentMainIndex, &ensureDemoPage, &demoPages, status, navRowToPage](int row) {
+        const int index = (row >= 0 && row < (int)navRowToPage.size()) ? navRowToPage[(size_t)row] : -1;
+        if (index < 0) return;
         ensureDemoPage(index);
         if (index >= 0 && index < (int)demoPages.size()) {
             DemoPageStats stats;
