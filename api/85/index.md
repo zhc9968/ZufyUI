@@ -1,40 +1,31 @@
-ListView 支持固定行高、按源行手动覆盖、按当前宽度自动测量三种模式。自动模式优先服从手动行高覆盖；新行滚入视口时补测，并用首个可见行做滚动锚点补偿。自动列宽与行高缓存不会因滚动位置改变采样集合。
+ListView 每一行除了普通文本 `Label`，还可以放任意一个尚未挂载父级的 `UIElement`；按钮模式、圆角选中/悬停背景、指示器和勾选框仍由 ListView 绘制，自定义内容放在按钮内部真实内容区。
 
 ```cpp
-inline static float DefaultAutoItemHeightMin = 8.0f;
-inline static float DefaultAutoItemHeightMax = 4096.0f;
-void SetItemHeightAt(int sourceRow, float height);
-bool ClearItemHeightAt(int sourceRow);
-float GetItemHeightAt(int sourceRow) const;
-void SetAutoItemHeight(bool enable);
-bool IsAutoItemHeight() const;
-void SetAutoItemHeightLimits(float minimum, float maximum);
-float GetAutoItemHeightMin() const;
-float GetAutoItemHeightMax() const;
-void SetAutoItemHeightPadding(float verticalPadding);
-float GetAutoItemHeightPadding() const;
-void RecalculateItemHeights();
-ZSignal<std::exception_ptr> AsyncLoadFailed;
-void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
-bool IsAsyncLoading() const;
-bool HasAsyncLoadFailed() const;
-const std::wstring& GetAsyncLoadError() const;
-bool RetryAsyncLoad();
+using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
+bool SetItemContent(int row, std::shared_ptr<UIElement> content);
+bool ClearItemContent(int row);
+bool SetItemContentProvider(int count, ItemContentProvider provider);
+void SetItemContentPadding(const Thickness& padding);
+const Thickness& GetItemContentPadding() const;
+std::shared_ptr<UIElement> GetItemContent(int row) const;
+int GetHoveredIndex() const;
 ```
 
 ###block_green_start
 **推荐**
 
-- 富内容行或需要随可用宽度换行的行启用 `SetAutoItemHeight(true)`，再用 `SetAutoItemHeightLimits` 和 `SetAutoItemHeightPadding` 限定上下界与上下留白。
-- 异步 provider 抛异常时，用 `SetAsyncPlaceholder` 给出明确的加载/失败文案，并订阅 `AsyncLoadFailed` 或读取 `GetAsyncLoadError()`；由用户点击后退避调用 `RetryAsyncLoad()`。
+- 固定行内容用 `AddItemContent` / `SetItemContent`；大列表用 `SetItemContentProvider`，仅在行第一次进入可见视口时创建内容。
+- 行中按钮、输入框、勾选框等需要交互的控件实现 `IsFocusable()`（或重写 `IsPointerInteractive()`）；点击交互控件由控件消费，点击行内内容空白区域仍选择该行。
+- 内容的数据刷新由调用方完成：provider 内容变化后调用 `NotifyChanged(first, count)`，整批重建调用 `NotifyReset()`。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 旧的成功缓存行在失败后仍可继续显示；失败状态不会自动无限重试，`RetryAsyncLoad()` 只在失败态返回 `true` 并重新调度缺失范围。
-- 手动 `SetItemHeightAt` / `SetAutoItemHeight(false)` 会改变后续行高策略；富内容内容尺寸变化后应调用 `NotifyChanged` 或 `RecalculateItemHeights`，不要依赖滚动触发隐式全量重测。
-- 异步 label/row batch 的 `first` 与行数必须严格等于请求范围；响应契约不匹配会进入失败态并发出 `AsyncLoadFailed`，错误响应不会写入缓存，也不会自动重试。
+- 同一 `UIElement` 不能同时绑定到多行；先 `ClearItemContent` 或替换原行再复用。
+- `MoveItem` / 交换 / 排序会同步移动每行内容和普通文本；`RemoveItem` / `Clear` 会解除自定义内容的父级，不会替调用方销毁外部持有的 `shared_ptr`。
+- 虚拟 provider 返回的内容由 ListView 缓存并持有；`NotifyChanged` 会使对应范围的缓存失效并解除父级，下一次可见时才重新调用 provider。
 ###block_orange_end
 
-- **`版本`**：`v2.3.7` 新增按源行高度覆盖、自动行高与限制、异步加载/失败占位和重试查询。
+- **`版本`**：`v2.3.0` 新增任意内容、懒加载 provider、按钮模式统一内容区与交互路由。

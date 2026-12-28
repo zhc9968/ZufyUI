@@ -1,37 +1,31 @@
 ###block_green_start
 **推荐**
 
-- 用 AddItem/AddCheckItem/AddSubmenu 声明一个短生命周期菜单，再交给按钮、上下文菜单或 `ShowAt`。
+- 普通项、复选项、单选项、子菜单和横向 Row 用现成工厂；动作放 Clicked 或菜单回调。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 菜单是临时顶层；回调里不要再同步遍历已经关闭的菜单对象，持有 shared_ptr 或依赖框架保活。
+- 菜单项回调可能打开模态框；框架会排队派发以避免在菜单析构栈上直接重入。
 ###block_orange_end
 
 ```cpp
-void AddItem(const std::wstring& text, std::function<void()> cb = nullptr, int id = 0);
-void AddCheckItem(const std::wstring& text, bool checked);
-void AddCheckItemCb(const std::wstring& text, bool checked, std::function<void(bool)> onToggle);
-void AddCheckItemRadio(const std::wstring& text, bool checked, std::function<void(bool)> onToggle);
-void AddSeparator();   void AddSubmenu(const std::wstring& text, std::shared_ptr<Menu> submenu, int id=0);
-static std::shared_ptr<MenuItem> MakeItem(const std::wstring& text, std::function<void()> cb = nullptr, int id = 0);
-static std::shared_ptr<MenuItem> MakeSeparator();
-void AddRow(std::vector<std::shared_ptr<MenuItem>> children, MenuRowOptions options = {});
-std::vector<std::shared_ptr<MenuItem>> items;
-std::function<void(Menu&)> onOpening;   ZSignal<int> ItemSelected;
-std::function<void()> onClosed;   // 弹出层关闭后回调
-void ShowAt(int screenX, int screenY);   void ShowAtCursor();   // 独立弹出（托盘/右键）
+enum class Type { Normal, Separator, Submenu, Row };
+enum class MenuRowLayout { Inline, IconTop };
+enum class MenuRowWidth { Equal, ContentFit };
+struct MenuRowOptions {
+    int columns = 0;   float gap = 4.0f;   float minItemWidth = 72.0f;   float maxItemWidth = 180.0f;
+    float inlineHeight = 32.0f;   float iconTopHeight = 64.0f;
+    float iconSize = 18.0f;   float iconTopSize = 24.0f;
+    MenuRowLayout layout = MenuRowLayout::Inline;   MenuRowWidth width = MenuRowWidth::Equal;
+    bool showShortcuts = false;
+};
+std::wstring text;   ZSignal<> Clicked;   std::shared_ptr<Menu> submenu;
+Type type = Normal;   bool enabled = true;   int id = 0;
+bool checkable = false, checked = false, radio = false, isDefault = false, danger = false;
+std::wstring shortcut;   std::optional<Color> bgColor, textColor;   std::optional<FontSpec> font;
+std::shared_ptr<UIElement> icon;
+std::vector<std::shared_ptr<MenuItem>> children;   MenuRowOptions rowOptions;
+void SetGlyphIcon(Icon, float size = 0.0f);   void SetImageIcon(std::shared_ptr<Image>, float w = 0, float h = 0);
 ```
-- `AddRow` 创建一个横向行（`Type::Row`）；子项使用独立图标/文字/禁用/danger/快捷键/子菜单。行内每项拥有独立 hover 区域，Row 本身不是可点击命令。
-- `MenuRowLayout::IconTop` 使用图标在上、文字在下；`ContentFit` 按内容测宽后分配，`Equal` 均分；Row 内可用 `Menu::MakeSeparator()` 插入竖向分割线。
-- `MenuItem::icon` 是独立 `UIElement`；`SetGlyphIcon` / `SetImageIcon` 会创建自己的 `Label`，不要跨菜单项复用同一可视元素。
-- 菜单回调仍然推迟到 UI 帧执行；Row 子项回调只触发一次。
-- `AddCheckItemCb` / `AddCheckItemRadio` 用弱引用观察菜单项；菜单项在回调执行前被删除时，旧回调会自动失效，不会访问已销毁对象。
-
-###block_red_start
-**易错**
-
-- 菜单项回调会 `PostToUIThread` **推迟到当前消息之后**执行（因为回调常开模态框，若在当前 WndProc 栈上关菜单会触发 UAF）。
-###block_red_end

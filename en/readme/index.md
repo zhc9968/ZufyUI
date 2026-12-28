@@ -89,15 +89,15 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ## Size, memory and measured data
 
-> These are snapshots for `v2.3.7` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
+> These are snapshots for `v2.3.8` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
 
 | Metric | Observed | Measurement scope |
 | --- | --- | --- |
-| **Demo Release binary** | **4,018.5 KiB** (4,114,944 bytes, about 3.9 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
+| **Demo Release binary** | **4,025.5 KiB** (4,122,112 bytes, about 3.9 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
 | **Selective-linkage range** | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake link probes built with the same `Release / x64` toolchain. ZufyUI is header-only and has no fixed `ZufyUI.dll` or `.lib` footprint; the resulting EXE depends on the used modules plus CRT and Windows imports. The executable includes system import thunks and a small program entry point. |
-| **Demo mean memory** | **Approximately 151–156 MB Working Set** (20-sample mean **155.8 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 177.9 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. |
+| **Demo mean memory** | **Approximately 151–156 MB Working Set** (20-sample mean **153.9 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 177.9 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. |
 
-This release's compile benchmark on the same toolchain: 614 ms warm test-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction). All figures are regression baselines for this version, not universal guarantees across hardware.
+This release's compile benchmark on the same toolchain: 620 ms warm test-cache preparation, 6.840 s PCH-backed single-module compile, 11.284 s clean Core probe and 16.628 s aggregate Widgets probe (32.1% reduction). All figures are regression baselines for this version, not universal guarantees across hardware.
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.en.md"><strong>Engineering guide</strong><br><span>Folders, script responsibilities, build and test outputs</span></a></p>
@@ -210,17 +210,17 @@ Output is written to ignored `temp/ascii/`, preserving runtime strings with esca
 
 ## Quality and verification
 
-`v2.3.7` adds data-view auto sizing, arbitrary cell/node content, async failure states and retry, and fixes TableView auto column widths drifting while scrolling. This release covers layout and data-control runtime only; it does not change system interop, platform ABI or threading entry points, so the default `Release | x64` full build and self-test scope was used.
+`v2.3.8` adds a window-level per-element cache budget, offscreen LRU reclamation, statistics/trim APIs and DWM-cloaked frame-clock pausing. This release covers render caching and visibility detection without changing platform ABI or threading entry points, so the default `Release | x64` full build and self-test scope was used.
 
 | Check | Result |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,304 assertions / 0 failures** (`test_async` 7,127, `test_data_editing` 269, `test_style_safety` 8,368) |
+| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,316 assertions / 0 failures** (`test_async` 7,127, `test_controls` 555, `test_data_editing` 269, `test_style_safety` 8,368) |
 | Demo page check | `--verify-lazy-pages` passed 30/30 pages |
 | Extended matrix | Not triggered: this release does not change system, platform or ABI behaviour; v2.3.5 matrix results remain historical baselines |
 | Module/system specials | Module boundaries, named-module interfaces and HWND/WebView2 interop are unchanged; related checks retain the v2.3.5 baseline and were not rerun |
-| Documentation gate | 324 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
+| Documentation gate | 326 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
 
-This release's x64 Release compile benchmark: 614 ms warm test-cache preparation, 6.625 s PCH-backed single-module compile, 11.707 s clean Core probe and 17.028 s aggregate Widgets probe (31.2% reduction).
+This release's x64 Release compile benchmark: 620 ms warm test-cache preparation, 6.840 s PCH-backed single-module compile, 11.284 s clean Core probe and 16.628 s aggregate Widgets probe (32.1% reduction).
 
 These are automated results for the current repository and toolchain. They are not exhaustive coverage of every GPU, DPI, Windows build, IME, touch/pen device or long-running scenario.
 
@@ -245,8 +245,9 @@ These are automated results for the current repository and toolchain. They are n
 
 ## Versions and releases
 
-> Current version: **2.3.7**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
+> Current version: **2.3.8**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.3.8**: window-level per-element render-cache budget, offscreen LRU reclamation, live statistics and forced trimming APIs; DWM cloak pauses the frame clock and animations.
 - **2.3.7**: ListView / TableView / TreeView auto row height and column width, stable sampling, arbitrary cell/node content, async failure state and explicit retry; fixes scroll-driven auto-width and row-height jitter.
 - **2.3.6**: README and bilingual documentation entry points, real-render feature images, measured footprint and memory, version-sensitive release recheck checklist and Gallery presentation refresh; no public runtime API change.
 - **2.3.5**: external HWND re-parenting, sizing and lifetime fixes; real WebView2 Demo, `native-hwnd-host` regression and `--webview2-smoke`; automatic Demo zip and SHA256 on GitHub Releases.

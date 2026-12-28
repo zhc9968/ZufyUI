@@ -1,40 +1,31 @@
-ListView supports fixed row height, per-source-row manual overrides and content-based auto measurement at the current width. Auto mode honors manual overrides; newly entering rows are measured lazily and compensated against the first visible row as a scroll anchor. Auto column/row caches never change their sample set because scrolling changed.
+Each ListView row can host any unparented `UIElement` in addition to the normal text `Label`. Button mode, rounded hover/selection backgrounds, the indicator and the built-in checkbox remain owned by ListView; custom content is arranged inside the button's real inner content rect.
 
 ```cpp
-inline static float DefaultAutoItemHeightMin = 8.0f;
-inline static float DefaultAutoItemHeightMax = 4096.0f;
-void SetItemHeightAt(int sourceRow, float height);
-bool ClearItemHeightAt(int sourceRow);
-float GetItemHeightAt(int sourceRow) const;
-void SetAutoItemHeight(bool enable);
-bool IsAutoItemHeight() const;
-void SetAutoItemHeightLimits(float minimum, float maximum);
-float GetAutoItemHeightMin() const;
-float GetAutoItemHeightMax() const;
-void SetAutoItemHeightPadding(float verticalPadding);
-float GetAutoItemHeightPadding() const;
-void RecalculateItemHeights();
-ZSignal<std::exception_ptr> AsyncLoadFailed;
-void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
-bool IsAsyncLoading() const;
-bool HasAsyncLoadFailed() const;
-const std::wstring& GetAsyncLoadError() const;
-bool RetryAsyncLoad();
+using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
+bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
+bool SetItemContent(int row, std::shared_ptr<UIElement> content);
+bool ClearItemContent(int row);
+bool SetItemContentProvider(int count, ItemContentProvider provider);
+void SetItemContentPadding(const Thickness& padding);
+const Thickness& GetItemContentPadding() const;
+std::shared_ptr<UIElement> GetItemContent(int row) const;
+int GetHoveredIndex() const;
 ```
 
 ###block_green_start
 **Recommended**
 
-- Enable `SetAutoItemHeight(true)` for rich-content rows or wrapping labels, then use `SetAutoItemHeightLimits` and `SetAutoItemHeightPadding` to bound height and vertical inset.
-- When an async provider throws, supply explicit loading/failed text with `SetAsyncPlaceholder`, subscribe to `AsyncLoadFailed` or read `GetAsyncLoadError()`, and call `RetryAsyncLoad()` only from an explicit user action/backoff.
+- Use `AddItemContent` / `SetItemContent` for fixed rows; use `SetItemContentProvider` for large lists so content is created only when a row first becomes visible.
+- Interactive children such as buttons, inputs and checkboxes should implement `IsFocusable()` (or override `IsPointerInteractive()`); interactive clicks are consumed by the child, while clicking empty space in the row still selects the row.
+- The caller owns data refreshes: after provider content changes call `NotifyChanged(first, count)`, or `NotifyReset()` for a full reload.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Previously loaded rows remain displayable after a failure; failure never enters an unbounded automatic retry loop. `RetryAsyncLoad()` returns `true` only in the failed state and schedules missing ranges again.
-- Manual `SetItemHeightAt` / `SetAutoItemHeight(false)` changes the row-height policy. After content size changes call `NotifyChanged` or `RecalculateItemHeights`; do not rely on scrolling to trigger a hidden full re-measure.
-- Async label/row batches must return exactly the requested `first` index and row count; a contract mismatch enters the failed state, emits `AsyncLoadFailed`, never writes bad rows into cache and never retries automatically.
+- One `UIElement` cannot be bound to multiple rows; call `ClearItemContent` or replace the old row before reusing it.
+- `MoveItem` / swaps / sorting move row content together with normal text; `RemoveItem` / `Clear` detach custom content but never destroy a `shared_ptr` still held by the caller.
+- Virtual provider content is cached and owned by ListView; `NotifyChanged` invalidates that range and detaches it, recreating content through the provider when it becomes visible again.
 ###block_orange_end
 
-- **`Version`**: `v2.3.7` adds per-source-row height overrides, auto item height and limits, async placeholders/failure state and retry queries.
+- **`Version`**: `v2.3.0` adds arbitrary content, lazy providers, unified button-mode content bounds and interactive routing.

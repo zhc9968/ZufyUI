@@ -1,32 +1,42 @@
 ###block_green_start
 **Recommended**
 
-- Choose Hour/Minute/Second precision and min/max time; invalid fields enter error state and Apply disables.
+- Set SelectionPrecision and date bounds first; typical use only reads the date and connects DateChanged.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Invalid drafts preview an explicit invalid-time state; fixing input restores validity immediately, never pretending the old value committed.
+- Day/month/year and year-input layers clip and transition independently; outgoing layers disable hit-testing.
 ###block_orange_end
 
-- The default button opens a Flyout with a large preview and hour/minute/second fields; Now, Cancel and Apply share one equal bottom row.
+###block_red_start
+**Error**
+
+- Never validate only visible text; boundary months/years must be rejected by both selection and commit paths.
+###block_red_end
+
+- The default button opens day/month/year layers; headings drill down, previous/next navigate and the year header opens numeric input.
+- `SelectionPrecision` controls year/month/day commit granularity, while `SetDateLimits` constrains years, months, days and page navigation together.
 
 ```cpp
-class TimePicker : public RowBox {
+class DatePicker : public RowBox {
 public:
-    enum class SelectionPrecision { Hour, Minute, Second };
-    void SetTime(int hour, int minute, int second = 0, bool notify = true);
-    SYSTEMTIME GetTime() const;
+    enum class ViewMode { Days, Months, Years };
+    enum class SelectionPrecision { Year, Month, Day };
+    void SetDate(int year, int month, int day, bool notify = true);
+    SYSTEMTIME GetDate() const;
     void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
-    bool SetTimeLimits(int minH, int minM, int minS, int maxH, int maxM, int maxS);
-    bool SetMinTime(int hour, int minute = 0, int second = 0);
-    bool SetMaxTime(int hour, int minute = 59, int second = 59);
-    void ClearTimeLimits(); bool HasTimeLimits() const;
-    SYSTEMTIME GetMinTime() const; SYSTEMTIME GetMaxTime() const;
-    bool IsDraftValid() const;
+    bool SetDateLimits(int minY, int minM, int minD, int maxY, int maxM, int maxD);
+    bool SetMinDate(int year, int month = 1, int day = 1);
+    bool SetMaxDate(int year, int month = 12, int day = 31);
+    void ClearDateLimits(); bool HasDateLimits() const;
+    SYSTEMTIME GetMinDate() const; SYSTEMTIME GetMaxDate() const;
+    ViewMode GetViewMode() const; std::wstring GetHeaderText() const;
+    void SetViewAnimationDuration(float seconds); float GetViewAnimationDuration() const;
+    bool IsViewAnimating() const;
+    void ShowMonthView(); void ShowYearView();
     bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
-    std::wstring GetPreviewText() const;
     std::shared_ptr<Flyout> GetPopup() const;
 };
 ```

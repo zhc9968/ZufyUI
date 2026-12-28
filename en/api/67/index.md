@@ -1,22 +1,29 @@
 ###block_green_start
 **Recommended**
 
-- Use `SetOn/IsOn` and the toggle signal for binary state; the control owns drag gestures.
+- Put mutually exclusive choices in RadioGroup; a standalone RadioButton only expresses its own checked state.
 ###block_green_end
 
-###block_red_start
-**Error**
+###block_orange_start
+**Warning**
 
-- The pill track and round thumb have their own geometry and must not be squared off by the generic corner setting.
-###block_red_end
+- Deactivating the old item and activating the new one happen in one synchronous call; listeners must not rely on intermediate order.
+###block_orange_end
 
 ```cpp
-ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
-void SetIndeterminate(bool);   // half-selected appearance
-void SetSize(float w, float h);  void SetTrackSize(float w, float h);  Rect GetTrackRect() const;
-inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18
+class RadioButton { ZSignal<bool> CheckedChanged; ZSignal<> Clicked; void SetChecked(bool); };
+class RadioGroup  { enum class Orientation { Vertical, Horizontal };
+                    ZSignal<int> SelectionChanged;
+                    std::function<bool(int newIdx, int oldIdx)> SelectionChanging;   // false vetoes
+                    int AddItem(const std::wstring&);   int AddItemSelected(const std::wstring&, bool selected);
+                    int AddButton(std::shared_ptr<RadioButton>);   int AddButtonSelected(std::shared_ptr<RadioButton>, bool selected);
+                    std::shared_ptr<RadioButton> GetButton(int index) const; int GetItemCount() const; void SetSelectedIndex(int); ... };
 ```
-- Default 50×24.
-- `SetSize / SetWidth / SetHeight` define the whole control bounds; the track keeps its independent 50×24 size by default, adjustable with `SetTrackSize()`. A label uses the remaining width to the right of the track.
-- Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress >= 0.5. The track colour follows the drag progress.
-- **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
+
+###block_red_start
+**Pitfall**
+
+- a lone `RadioButton` does not enforce exclusion — `RadioGroup` does.
+###block_red_end
+
+- **`Version`**: `v1.11.0`.

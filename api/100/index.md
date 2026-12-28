@@ -1,17 +1,21 @@
 ###block_green_start
 **推荐**
 
-- 只有确实需要任务栏身份/通知归属时才注册 AUMID，并显式提供身份信息。
+- 始终调用真实 Windows Shell 文件/颜色对话框，并把 owner、过滤器、文件夹、多选策略交给调用方。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 应用注册涉及用户级注册表和图标缓存；必须尊重显式授权宏，退出时清理自己写入的内容。
+- 取消返回空 optional，不代表错误；调用方要区分取消、无选择和路径校验失败。
 ###block_orange_end
 
 ```cpp
-struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
-bool RegisterApp(const AppInfo&);     // 或 Application::Instance().RegisterApp(info)
+struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
+struct FileDialogOptions {
+    std::wstring title, initialDir, defaultFileName, defaultExtension;
+    std::vector<FileFilter> filters; int filterIndex = 1;
+    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
+};
 ```
-- 默认只设 AUMID（零文件/注册表副作用）；定义 `ZUFYUI_ALLOW_APP_REGISTRATION` 才会写 `%LOCALAPPDATA%\ZufyUI\AppReg\...` 与 `HKCU\...\AppUserModelId`（让 Win10/11 toast 显示应用名/图标），退出自动清理。
+- 基于 `IFileDialog`/`ChooseColor`；`forceFilesystem=true` 强制文件系统路径（否则可能返回虚拟项）。

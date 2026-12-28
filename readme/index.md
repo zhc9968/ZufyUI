@@ -89,15 +89,15 @@ Light / Dark / HighContrast 与默认 `FluentStyleProvider` 均可通过 `StyleP
 
 ## 体积、内存与实测数据
 
-> 以下为当前 `v2.3.7` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。
+> 以下为当前 `v2.3.8` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。
 
 | 指标 | 当前观测 | 测量口径 |
 | --- | --- | --- |
-| **Demo Release 二进制** | **4,018.5 KiB**（4,114,944 bytes，约 3.9 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
+| **Demo Release 二进制** | **4,025.5 KiB**（4,122,112 bytes，约 3.9 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
 | **按需链接范围** | Core smoke **36.5 KiB**；All smoke **599 KiB** | 同一 `Release / x64` 工具链的 CMake 链接探针。ZufyUI 是纯头文件库，没有固定的 `ZufyUI.dll` 或 `.lib` 体积；最终 EXE 取决于实际使用的模块与 CRT / 系统导入，包含系统符号与少量程序入口。 |
-| **Demo 平均内存** | **约 151–156 MB Working Set**（本次 20 次采样均值 **155.8 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 177.9 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证，后续版本仍会继续优化。 |
+| **Demo 平均内存** | **约 151–156 MB Working Set**（本次 20 次采样均值 **153.9 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 177.9 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证，后续版本仍会继续优化。 |
 
-本版本同工具链编译基准：热测试缓存准备 614 ms、共享 PCH 下单模块编译 6.625 s、干净 Core 探针 11.707 s、聚合 Widgets 探针 17.028 s（节省 31.2%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
+本版本同工具链编译基准：热测试缓存准备 620 ms、共享 PCH 下单模块编译 6.840 s、干净 Core 探针 11.284 s、聚合 Widgets 探针 16.628 s（节省 32.1%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.md"><strong>工程说明</strong><br><span>目录结构、脚本职责、构建与测试产物</span></a></p>
@@ -210,17 +210,17 @@ python tools/export_ascii.py --force
 
 ## 质量与验证
 
-`v2.3.7` 增加数据视图自动尺寸、任意单元格/节点内容、异步失败与重试，并修复 TableView 滚动时自动列宽漂移。本版本覆盖布局与数据控件运行时，未修改系统互操作、平台 ABI 或线程入口，因此按默认测试矩阵只执行 `Release | x64` 完整构建与自测。
+`v2.3.8` 增加窗口级逐元素缓存预算、离屏 LRU 回收、统计/裁剪 API 与 DWM cloak 帧时钟暂停。本版本覆盖渲染缓存与可见性判断，未修改平台 ABI 或线程入口，因此按默认测试矩阵执行 `Release | x64` 完整构建与自测。
 
 | 验证项 | 结果 |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,304 项 / 0 失败**（`test_async` 7,127、`test_data_editing` 269、`test_style_safety` 8,368） |
+| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,316 项 / 0 失败**（`test_async` 7,127、`test_controls` 555、`test_data_editing` 269、`test_style_safety` 8,368） |
 | Demo 页面验收 | `--verify-lazy-pages` 30/30 页通过 |
 | 扩展矩阵 | 本版本不涉及系统/平台/ABI 改动，未触发 Debug/x86；v2.3.5 的对应基线保留为历史记录 |
 | 模块与系统专项 | 本版本未修改模块边界、named-module 接口或 HWND/WebView2 互操作；相关专项沿用 v2.3.5 基线未复测 |
-| 文档门禁 | 324 个 HTML 页面、0 个内部链接缺失；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
+| 文档门禁 | 326 个 HTML 页面、0 个内部链接缺失；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
 
-本版本 x64 Release 编译基准：热测试缓存准备 614 ms、共享 PCH 下单模块 6.625 s、干净 Core 探针 11.707 s、聚合 Widgets 探针 17.028 s（节省 31.2%）。
+本版本 x64 Release 编译基准：热测试缓存准备 620 ms、共享 PCH 下单模块 6.840 s、干净 Core 探针 11.284 s、聚合 Widgets 探针 16.628 s（节省 32.1%）。
 
 以上为当前仓库和本机工具链的自动化结果，不等同于所有 GPU、DPI、Windows 版本、输入法、触摸/笔设备和长期运行场景的穷尽验证。
 
@@ -245,8 +245,9 @@ python tools/export_ascii.py --force
 
 ## 版本与发布
 
-> 当前版本：**2.3.7**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本：**2.3.8**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.3.8**：窗口级逐元素渲染缓存预算、离屏 LRU 回收、实时统计与强制裁剪 API；DWM cloak 时暂停帧时钟与动画。
 - **2.3.7**：ListView / TableView / TreeView 自动行高与列宽、稳定采样、任意单元格/节点内容、异步失败态与显式重试；修复滚动导致自动列宽与行高抖动。
 - **2.3.6**：README / 双语文档门面、真实渲染功能图、体积与内存实测数据、版本敏感发布复测清单及 Gallery 展示整理；无主库运行时 API 变更。
 - **2.3.5**：外部 HWND 重父化、尺寸与生命周期修正；真实 WebView2 Demo、`native-hwnd-host` 回归与 `--webview2-smoke`；GitHub Release 自动发布 Demo 包与 SHA256。
