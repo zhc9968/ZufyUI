@@ -1,16 +1,32 @@
-```cpp
-struct ViewLabelData { std::wstring text; std::vector<LabelRun> runs; Icon icon = Icon::None; float iconSize = 0; Color iconColor, textColor; };
-struct AsyncLabelBatch { int first = 0; std::vector<ViewLabelData> rows; };
-struct AsyncCellBatch { int first = 0; int cols = 0; std::vector<std::vector<ViewLabelData>> rows; };
-using AsyncLabelFetcher = std::function<AsyncLabelBatch(int, int, AsyncCancelToken, AsyncProgress)>;
-using AsyncCellFetcher = std::function<AsyncCellBatch(int, int, AsyncCancelToken, AsyncProgress)>;
-```
+###block_green_start
+**Recommended**
 
+- Always pass an owner window so centring, taskbar grouping and focus restoration follow the modal contract.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The caller's mouse capture is released before the modal loop, so the very first click cannot pass through or get lost.
+###block_orange_end
+
+```cpp
+enum class FastButton : unsigned { None=0, OK=1<<0, Cancel=1<<1, Apply=1<<2, Close=1<<3, Yes=1<<4, No=1<<5, Help=1<<6 };
+bool HasFlag(FastButton set, FastButton flag);
+class MessageBox : public Window {
+    enum class Icon { None, Info, Warning, Error, Question };
+    enum class Lang { English, Chinese };
+    MessageBox(Window* parent, const std::wstring& title, const std::wstring& content,
+               Icon icon = Icon::None, FastButton buttons = FastButton::OK, bool blocking = true);
+    FastButton GetResult() const;   ZSignal<FastButton> ButtonClicked;   void EndDialog(FastButton);
+    void SetUserContent(std::shared_ptr<UIElement>);
+};
+```
+- Enter = leftmost; ESC = Cancel/Close (else leftmost).
 
 ###block_red_start
-**Pitfall-heavy chapter**
+**Pitfall**
 
-- Since **v1.15.0** all three views are **viewport-virtualized + Label-pooled**.
-- There are **two coordinate systems** — **source row index** (stable; legacy APIs/signals) and **visible order** (post hide/filter/sort). **Mixing them is the #1 bug source.**
-- In virtual mode rows have no persistent `Label`; `SetTextFast` is the pool rebind path.
+- `ZufyUIWindowTool.h` `#undef`s the Win32 `MessageBox` macro — call `MessageBoxW/A` for Win32.
+- `blocking=true` runs the modal loop **inside the constructor**; after `SetUserContent` there are no preset buttons, so you must `EndDialog`.
 ###block_red_end

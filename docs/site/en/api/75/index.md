@@ -1,69 +1,41 @@
 ###block_green_start
 **Recommended**
 
-- Choose Overlay/Push/Permanent and an edge first, then supply content; Esc and outside-click close are built in.
+- Configure pane lengths and collapse state through the pane APIs; animated height/width participates in measure.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- An Overlay drawer's hit region must follow the visible rounded panel; its transparent base must not block the page.
+- Collapse and expand share pane-side state; account for minimums and release easing when dragging.
 ###block_orange_end
 
 ```cpp
-enum class DrawerSide { Left, Right, Top, Bottom };
-enum class DrawerMode { Overlay, Push, Permanent };
-ZSignal<bool> OpenChanged;  ZSignal<> Opened, Closed, ScrimClicked;
-void SetContent/SetPanel(std::shared_ptr<UIElement>);
-void SetSide(DrawerSide);  void SetMode(DrawerMode);  void SetPanelSize(float);
-void SetPanelPadding(const Thickness&);  void SetPanelCornerRadius(float);
-void SetPanelBackgroundColor(Color);  void SetPanelBorderColor(Color);
-void SetPanelShadow(bool);  void SetPanelShadowColor(Color);
-void SetContentBorder(bool);  void SetContentBorderColor(Color);  void SetContentBorderCornerRadius(float);
-void SetScrimColor(Color);  void SetScrimOpacity(float);  void SetModal(bool);
-void SetDismissOnScrimClick(bool);  void SetDismissOnEscape(bool);
-void SetFocusOnOpen(std::shared_ptr<UIElement>);
-void SetAnimationDuration(float);  void SetAnimationEasing(Easing);
-void Open/Close/Toggle();  bool IsOpen/IsAnimating() const;  float GetOpenProgress() const;
+enum class Orientation { Vertical, Horizontal };   // Vertical = left/right panes + vertical splitter
+ZSignal<float> SplitChanged;
+void SetFirst/SetSecond(std::shared_ptr<UIElement>);
+void SetSplitRatio(float);  void SetSplitterWidth(float);  void SetMinFirst/MinSecond(float);
+void SetInsufficientSpaceDefaultSide(int);  int GetInsufficientSpaceDefaultSide() const;
+void SetAutoCollapseOnInsufficientSpace(bool);  bool GetAutoCollapseOnInsufficientSpace() const;
+ZSignal<int> CollapsedChanged;   // 0=expanded 1=first pane 2=second pane
+void SetCollapseEnabled(bool);   bool IsCollapseEnabled() const;   void SetCollapseThreshold(float);
+void CollapseFirst/CollapseSecond();   void Expand();   bool IsFirstCollapsed/IsSecondCollapsed() const;
+void SetExpandButtonColors(Color,Color,Color);   void SetExpandButtonSize(float w,float h);
+void SwitchToFirst/SwitchToSecond(bool animate = true);  void SwitchToPane(int side, bool animate = true);
+void SetSwitchAnimationDuration(float);  void SetSwitchAnimationEasing(Easing);
+bool IsSwitching() const;  float GetSwitchProgress() const;  int GetActivePane() const;
+ZSignal<int> ActivePaneChanged;   // 1=first, 2=second
+bool UseCache() const override { return false; }
 ```
-###block_list_start
-###block_item_start
-**Overlay**
-
-Rounded scrim over content; dismiss with outside click or Esc. Good for navigation and filters.
-###block_item_end
-###block_item_start
-**Push**
-
-Content yields while the panel is open and participates in layout; good for list + detail side by side.
-###block_item_end
-###block_item_start
-**Permanent**
-
-Always open, no animation/scrim, `Close` ignored; good for persistent navigation or settings.
-###block_item_end
-###block_list_end
-
-###block_green_start
-**Recommended**
-
-Use `Drawer` as the root layout or a `GridLayout` cell; Overlay for temporary content, Push when content should shrink, Permanent for long-lived navigation. Put panel content in `SetPanel` and the main content in `SetContent`.
-###block_green_end
-
-###block_orange_start
+- **Collapse (`v1.21.0`)**: dragging the splitter near an edge shows a translucent directional preview over that pane; release animates its size to zero. The edge then exposes an expand button that eases back to `SetMinFirst/MinSecond` (or the previous ratio). Disable the whole feature with `SetCollapseEnabled(false)`.
+- **Full-pane switch (v1.28.0)**: `SwitchToFirst/Second` slides from one fully expanded pane to the other (PageHost-style) even when both panes cannot fit at once; duration/easing are configurable, and the collapse state is committed with `ActivePaneChanged` when the transition finishes.
+- When the available space cannot fit `minFirst + minSecond`, the expand button stays visible but is greyed out and non-interactive; it becomes enabled again when enough space returns.
 
 ###block_red_start
 **Pitfall**
 
-- `SetContent` is the main content (covered/yielded by the drawer); `SetPanel` is the drawer panel. Putting panel content in `SetContent` skips the panel background, padding, rounded corners and shadow.
-- `SetPanelSize` is the **outer** panel size; the default 16 px padding is subtracted from the panel content (e.g. outer `200` leaves `168` for content). Increase `SetPanelSize` or reduce `SetPanelPadding` when the panel needs more room.
-- `Drawer` is a layout control and covers only its own arranged rect (the root layout or one `GridLayout` cell), **not** the window title bar/menu bar. Put it at the outermost level of the area you want to dim.
-- `Open()` sets the target state and raises `OpenChanged` immediately; `Opened`/`Closed` fire only after the animation ends. `IsOpen()` returns the target state, not the current progress; use `IsAnimating()` / `GetOpenProgress()` during a transition.
-- `Permanent` forces open, progress 1, no animation/scrim; `Close()` / `SetOpen(false)` are ignored. Switching back to Overlay/Push **does not auto-close**; call `Close()` explicitly.
-- the scrim exists only in Overlay; `SetDismissOnScrimClick` / `ScrimClicked` work only with `SetModal(true)` and progress > 0. With `SetModal(false)`, clicks reach the content and `ScrimClicked` never fires.
-- `SetScrimOpacity(0)` makes the scrim visually transparent but keeps modal hit-testing (clicks are still blocked); use `SetModal(false)` for click-through.
-- `SetContentBorder` is drawn only in Overlay; Push/Permanent have no content border. The inner layers of `SetPanelShadow` are covered by the opaque panel background; only the outer shadow remains, and the border is painted last.
-- Esc handling and `SetFocusOnOpen` require the `Drawer` to be attached to a `Window`; before attach, no Esc handler is registered and focus is not applied.
+- `Orientation` naming is counter-intuitive (`Vertical` = vertical splitter, horizontal arrangement).
+- the overlay is an internal `Overlay` **child element placed last** (the framework draws children in order), which is why it naturally ends up above both panes; do not try to paint such decorations from `SplitView::Draw` (the children would cover them).
 ###block_red_end
 
-- **`Version`**: `v1.25.0`.
+- **`Version`**: `v1.12.0`; NaN/Inf guard `v1.14.0`; collapse + expand button `v1.21.0`.

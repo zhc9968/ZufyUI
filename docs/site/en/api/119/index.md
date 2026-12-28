@@ -1,13 +1,13 @@
 ###block_green_start
 **Recommended**
 
-- Include `ZufyUIProfessional.h` and choose only the needed LogViewer, CodeEditor, Hex/JsonViewer, Markdown, ImageViewer, Dock, Ribbon or Diagram.
+- Reuse TextEdit/CodeEditor for multiline editing and code display; hand wheel scrolling to an outer ScrollViewer at the boundary.
 ###block_green_end
 
-###block_red_start
-**Error**
+###block_orange_start
+**Warning**
 
-- PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are outside the official API; FileExplorer is a separately planned extension.
-###block_red_end
+- Current line and selection must stay visibly distinct, syntax colours must follow theme changes, and code must not be painted one flat blue.
+###block_orange_end
 
-- `ZufyUIProfessional.h` supplies log, code, terminal, hex, JSON, Markdown, image, docking, Ribbon, diagram and WebView2 host adapters; private composite controls stay out of the main library.
+- TextEdit hands the wheel to an outer viewer at its scroll boundary; CodeEditor separates keywords, strings, numbers, comments, current line and selection.

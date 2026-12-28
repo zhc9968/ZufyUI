@@ -1,43 +1,47 @@
 ###block_green_start
 **Recommended**
 
-- Inject synchronous/asynchronous rows through ViewDataSource or an explicit provider; compose ordering, filtering and history at the data layer.
+- Use HitShape for non-rectangular regions and InputLayers to route hover/press/wheel/touch on a custom surface.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Check request revision and object lifetime before an async page returns; stale batches must never overwrite newer data.
+- A Modal layer returns blocked even outside its regions; transparent pixels are not automatically pass-through.
 ###block_orange_end
 
 ###block_red_start
 **Error**
 
-- This is an imperative data source: it binds no ViewModel and parses no declarative column definition.
+- Invisible, disabled or clipped regions must not hit-test; painting and hit testing must share one geometry.
 ###block_red_end
 
-- `ViewDataSource` or an explicit provider supplies rows; DataGrid adds column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing.
+- `HitShape` uses local DIP coordinates and supports rounded rectangles, ellipses, polygons, `ID2D1Geometry`, and alpha masks from transparent bitmaps. `SetHitShape({})` restores ordinary rectangle hit testing; `SetHitTestVisible(false)` removes an element from hit testing completely.
+- `InputLayers` is a UI-thread input stack for custom-drawn surfaces. It can layer `Modal / NonModal / PassThrough / Shared / Observe / Custom` policies and route Hover, Press, Wheel, Drag, Capture, Focus, Keyboard, and Touch independently.
+- `DrawSurface::SetInputLayers` integrates the router into layer Hover / Down / Up / Cancel handling. Coordinates become surface-local DIP and `Region::id` maps to the visual layer id. A `Modal` layer returns `blocked` even outside its regions, so lower layers cannot be selected; `InputRouted` exposes the press-time routing result.
 
 ```cpp
-struct ViewDataSource {
-    int rows = 0, columns = 1;
-    std::function<std::wstring(int,int)> read;
-    std::function<void(int,int,const std::wstring&)> write;
-    std::function<int(int)> parent;
-    std::function<std::wstring(int)> header;
+struct HitShape {
+    using Test = std::function<bool(float x, float y, float w, float h)>;
+    static Test Rounded(float radius);
+    static Test Ellipse(bool circle = false);
+    static Test Polygon(std::vector<D2D1_POINT_2F>);
+    static Test Geometry(ComPtr<ID2D1Geometry>);
+    static Test AlphaMask(UINT width, UINT height, std::vector<BYTE> alpha, BYTE threshold = 1);
 };
-class DataGrid : public TableView {
+void UIElement::SetHitShape(HitShape::Test);
+void UIElement::SetHitTestVisible(bool);
+class InputLayers {
 public:
-    void SetSource(std::shared_ptr<ViewDataSource>);
-    bool SetServerSource(GridFetcher, GridQuery = {});
-    bool LoadPage(GridQuery); void CancelPage(); bool Loading() const;
-    int TotalRows() const; int GetCellText(int row, int displayColumn) const;
-    bool SetColumnFilter(int, std::function<bool(const std::wstring&)>);
-    void SortColumn(int, bool ascending = true); void MoveColumn(int from, int to);
-    void SetEditor(int sourceColumn, GridEditor, std::vector<std::wstring> choices = {});
-    bool EditCell(int row, int column, const std::wstring&);
-    bool BeginEdit(int row, int column); bool Undo(); bool Redo();
-    std::wstring Export(wchar_t separator = L',', bool selectedOnly = false) const;
-    bool Import(const std::wstring&, int row = 0, int col = 0, wchar_t separator = L',');
+    enum class Policy { Auto, Modal, NonModal, PassThrough, Shared, Observe, Custom };
+    enum class Channel { Hover, Press, Wheel, Drag, Capture, Focus, Keyboard, Touch, Count };
+    bool Push(Layer); bool Pop(uint64_t layer); bool Replace(uint64_t layer, std::vector<Region>);
+    Result Route(Channel, float x, float y) const;
+    const Result& Move(float x, float y); void Leave();
+    Result Down(float x, float y); Key Up(float x, float y); void Cancel();
+    Key Pressed() const; Key Captured() const; Key Focused() const; Key KeyboardTarget() const;
+    bool Focus(Key); bool Tab(bool backward = false);
 };
+void DrawSurface::SetInputLayers(std::shared_ptr<InputLayers>);
+ZSignal<InputLayers::Result> DrawSurface::InputRouted;
 ```

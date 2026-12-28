@@ -2,7 +2,13 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.7**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.3.8**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2026-12-28 — 窗口渲染缓存预算与 DWM 可见性节能（v2.3.8）
+- **窗口级逐元素缓存预算**：新增 `Window::RenderCachePolicy`、`RenderCacheStats`、`Set/GetRenderCachePolicy`、`GetRenderCacheStats` 与 `TrimRenderCache()`。默认 64 MiB 软预算、1200 ms 离屏宽限；预算压力下只按最近可见时间淘汰离屏位图，当前可见工作集永不强制淘汰，滚回视口时同帧重建。Card 默认缓存关闭、阴影质量与 Provider 绘制语义保持不变。
+- **可观测与可控回收**：统计实时记录缓存总字节、可见/离屏字节与条目、峰值及累计淘汰；`SetRenderCachePolicy` 会立即按新策略回收，`TrimRenderCache()` 强制释放所有当前不可见缓存并返回释放字节。缓存活跃时间保存在元素自身，不维护容易悬垂的裸指针注册表。
+- **DWM cloak 节能**：`MarkRepaint`、节拍续帧与 `UpdateTimerState` 统一使用可见性判定，除最小化/隐藏外还读取 `DWMWA_CLOAKED`；虚拟桌面切换等被 DWM cloak 的窗口暂停帧时钟与动画推进，恢复可见后继续。
+- **文档与验证**：中英文 API 参考新增“窗口逐元素渲染缓存预算”章节。最终 `Release | x64` 重建 Demo、ZufyUIDebugger 并通过 10 个模块 **17,316 项 / 0 失败**（`test_controls` 增至 555 项，含真实滚动后离屏缓存淘汰、可见缓存保留与字节统计断言）；`--verify-lazy-pages` 30/30 页通过。Demo `ZufyUI.exe` **4,025.5 KiB（4,122,112 bytes）**；默认 1000×700 逻辑窗口（DPI 200%，2000×1400 像素）Acrylic 下 20 次采样 Working Set 151.4–156.1 MB、均值 153.9 MB，Private Bytes 均值 177.9 MB。编译基准：热缓存 620 ms、PCH 单模块 6.840 s、干净 Core 11.284 s、聚合 Widgets 16.628 s（节省 32.1%）。文档站重建为 **326 个 HTML 页面**。
 
 ### 2026-12-28 — 数据视图自动尺寸、任意内容与异步失败态（v2.3.7）
 - **ListView / TableView / TreeView 自动尺寸**：ListView 支持按源行高度覆盖、按可用宽度自动测量行高、上下界与垂直留白；TableView / TreeView 支持自动列宽、自动行高、限制、padding 与显式重算。手动列宽或行/节点高度覆盖优先于自动测量，清除覆盖后恢复自动策略。

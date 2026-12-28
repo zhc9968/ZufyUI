@@ -1,31 +1,52 @@
-ListView 每一行除了普通文本 `Label`，还可以放任意一个尚未挂载父级的 `UIElement`；按钮模式、圆角选中/悬停背景、指示器和勾选框仍由 ListView 绘制，自定义内容放在按钮内部真实内容区。
-
-```cpp
-using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
-bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
-bool SetItemContent(int row, std::shared_ptr<UIElement> content);
-bool ClearItemContent(int row);
-bool SetItemContentProvider(int count, ItemContentProvider provider);
-void SetItemContentPadding(const Thickness& padding);
-const Thickness& GetItemContentPadding() const;
-std::shared_ptr<UIElement> GetItemContent(int row) const;
-int GetHoveredIndex() const;
-```
-
 ###block_green_start
 **推荐**
 
-- 固定行内容用 `AddItemContent` / `SetItemContent`；大列表用 `SetItemContentProvider`，仅在行第一次进入可见视口时创建内容。
-- 行中按钮、输入框、勾选框等需要交互的控件实现 `IsFocusable()`（或重写 `IsPointerInteractive()`）；点击交互控件由控件消费，点击行内内容空白区域仍选择该行。
-- 内容的数据刷新由调用方完成：provider 内容变化后调用 `NotifyChanged(first, count)`，整批重建调用 `NotifyReset()`。
+- 大数据优先 `SetItemProvider`；需要按钮式导航行时用主题圆角模式，元数据绑定项目而不是易变下标。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 同一 `UIElement` 不能同时绑定到多行；先 `ClearItemContent` 或替换原行再复用。
-- `MoveItem` / 交换 / 排序会同步移动每行内容和普通文本；`RemoveItem` / `Clear` 会解除自定义内容的父级，不会替调用方销毁外部持有的 `shared_ptr`。
-- 虚拟 provider 返回的内容由 ListView 缓存并持有；`NotifyChanged` 会使对应范围的缓存失效并解除父级，下一次可见时才重新调用 provider。
+- 渲染线程开启时，排序/增删/换项等数据修改用 RenderGuard 串行化。
 ###block_orange_end
 
-- **`版本`**：`v2.3.0` 新增任意内容、懒加载 provider、按钮模式统一内容区与交互路由。
+```cpp
+enum class SelectionMode { Single, Extended, Multi, None };
+ZSignal<int> SelectionChanged, ItemClicked, ItemDoubleClicked, ItemRightClicked;
+ZSignal<std::vector<int>> SelectionChangedMulti;   ZSignal<int,bool> ItemCheckStateChanged;
+float ContentToLocalX/Y(float) const;   float LocalToContentX/Y(float) const;   // v1.10.0
+void AddItem(const std::wstring&);   void AddItemWidget(std::shared_ptr<Label> rich);   void SetItem(int, const std::wstring&);
+std::wstring GetItemText(int) const;   int GetItemCount() const;
+void SortItems(std::function<bool(const std::wstring&,const std::wstring&)>);   void ScrollToItem(int);
+void BeginUpdate();   void EndUpdate();
+// 虚拟化（v1.15.0）
+void SetItemCount(int n);
+void SetItemProvider(int n, std::function<std::wstring(int)>);
+using AsyncRowFetcher = std::function<AsyncRowBatch(int first, int count, AsyncCancelToken, AsyncProgress)>;
+void SetAsyncItemProvider(int n, AsyncRowFetcher);  void NotifyReset(int n = -1);  void NotifyChanged(int first, int count);
+using ItemLabelProvider = std::function<void(int, Label&)>;   void SetItemLabelProvider(int n, ItemLabelProvider);
+void SetAsyncLabelProvider(int n, AsyncLabelFetcher);
+void SetRichTextClip(Label::RichTextClip);
+void SetItemHidden(int src, bool=true);   bool IsItemHidden(int src) const;   void ClearHidden();
+void SetFilter(std::function<bool(int)>);  void ClearFilter();
+void SetViewComparator(std::function<bool(int,int)>);  void SortView(bool ascending=true);  void ClearViewSort();
+int  VisibleCount() const;   int SourceOfVisible(int vi) const;   int VisibleOfSource(int src) const;
+std::wstring TextAtVisible(int vi) const;   void SetSelectedVisible(int vi);   int GetSelectedVisible() const;
+// 勾选 / 每项元数据
+void SetCheckable(bool);  void SetItemChecked(int src,bool);  std::vector<int> GetCheckedIndices() const;
+void SetItemDisabled(int src,bool=true);  void SetItemTextColor(int src,Color);  void SetItemToolTip(int src,const std::wstring&);
+void SelectAll();  void ClearSelection();  void ClearMultiSelection();
+std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStates() const;  bool IsIndexSelected(int) const;
+```
+
+###block_red_start
+**易错**
+
+- `SortItems()` 会重排 `items_` 并**清空多选/勾选**；`SortView` 只改**可见序**。
+- 池化下改行文本走 `SetTextFast`，且容器宽度变化必须重测（`v1.18.0` 修：新增 `poolW_`，宽度变也重测，修省略号错位）。
+- `SetFilter` / `SetViewComparator` 把 `std::function` **存在控件里**；按引用捕获外部变量会有悬空风险。虚拟模式下比较器每次都会调 `GetItemText`，大表请先快照文本，避免重复哈希查找。
+- `SetItemHeight`、`SetRowHeight`、`SetItemHeightAt`、`SetRowHeightAt`、`SetNodeRowHeight` 都会把高度夹到 ≥1；需要按内容自动计算时使用各自 `Auto*` API，不要用 0 代替自动模式。
+- `ListView` 的按钮模式把普通/悬停/选中背景都画成内缩圆角矩形；Y 轴指示器按行中心缓动。
+###block_red_end
+
+- **`版本`**：`BeginUpdate` `v1.9.6`；坐标转换 `v1.10.0`；虚拟化/隐藏/筛选/可见序 `v1.15.0`。

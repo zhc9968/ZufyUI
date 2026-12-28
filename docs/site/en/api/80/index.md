@@ -11,19 +11,21 @@
 ###block_orange_end
 
 ```cpp
-class MenuBar : public UIElement {
-    int AddMenu(const std::wstring& title, std::shared_ptr<Menu> menu = nullptr);   // auto-created if omitted
-    std::shared_ptr<Menu> GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
-    void SetFont(const FontSpec&);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
+class MenuWindowBase : public Window {
+    bool CreatePopup(int widthDip, int heightDip, int screenX, int screenY);
+    void ShowAtPoint(int x, int y);  void Hide();  void CloseAll();
+    void SetStandalone(bool);  bool IsPointInPopupTree(POINT ptScreen);
+    virtual bool OnMenuKeyDown(int vk);
 };
-class StatusBar : public UIElement {
-    int AddPanel(const std::wstring& text, bool rightAlign = false);
-    int AddPanel(Icon, const std::wstring& text, bool rightAlign = false);
-    void SetPanelText(int i, const std::wstring&);   void SetPanelIcon(int i, Icon);   int PanelCount() const;
-    void SetFont(const FontSpec&);   void SetColors(Color bg, Color border, Color text);
+class MenuWindow : public MenuWindowBase {
+    MenuWindow(std::shared_ptr<Menu> menu, HWND ownerHwnd, int x, int y);
 };
 ```
-- `MenuBar` opens the entry's `Menu` on click (reusing the menu popup); hovering only highlights, it does **not** auto-expand; the open entry stays "pressed" until the menu closes.
-- Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
+- Popups use `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`, no DWM frame, return `MA_NOACTIVATE` so they never steal focus.
+- An unconstrained menu measures every label, bold default item and shortcut column at full width instead of collapsing readable text to ellipses.
 
-###block_orange_start
+###block_red_start
+**Pitfall**
+
+- `CloseAll()` destroys HWNDs only; the object `shared_ptr`/`unique_ptr` destructs outside the message handler.
+###block_red_end

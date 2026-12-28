@@ -1,17 +1,21 @@
 ###block_green_start
 **Recommended**
 
-- Register an AUMID only when taskbar identity or notification grouping requires it, with explicit app identity.
+- Call the real Windows Shell file/colour dialogs and leave owner, filters, folder and multi-select policy to the caller.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Registration writes per-user registry/icon cache; require the explicit authorization macro and clean up what you created.
+- Cancellation returns an empty optional, not an error; distinguish cancel, no selection and validation failure.
 ###block_orange_end
 
 ```cpp
-struct AppInfo { std::wstring displayName, aumid; std::shared_ptr<Image> icon; };
-bool RegisterApp(const AppInfo&);    // or Application::Instance().RegisterApp(info)
+struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
+struct FileDialogOptions {
+    std::wstring title, initialDir, defaultFileName, defaultExtension;
+    std::vector<FileFilter> filters; int filterIndex = 1;
+    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
+};
 ```
-- By default only sets the AUMID (zero file/registry side effects); defining `ZUFYUI_ALLOW_APP_REGISTRATION` writes `%LOCALAPPDATA%\ZufyUI\AppReg\...` and `HKCU\...\AppUserModelId` (so Win10/11 toasts show the app name/icon); auto-cleans on exit.
+- Based on `IFileDialog`/`ChooseColor`; `forceFilesystem=true` forces a filesystem path.

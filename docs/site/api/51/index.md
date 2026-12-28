@@ -1,16 +1,15 @@
 ```cpp
-void SetRootLayout(std::shared_ptr<Layout>);
-std::shared_ptr<ColumnBox> GetRootColumnBox() const;   // 默认根：ColumnBox margin(20) spacing 10
-void SetContextMenu(std::shared_ptr<Menu>);  void CloseContextMenu();
-UIElement* HitTestElement(float x, float y);
-void CollectDragRegions();  bool PointInDragRegion(float,float) const;
-void MarkRepaint(UIElement*);   // 标脏；只记录，不定帧（帧由定时器/动画驱动）
-float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;
+void SetOwner(Window*);  Window* GetOwner() const;
+std::vector<Window*> GetOwnedWindows() const;
+void HideOwnedWindows(); void ShowOwnedWindows();
+void SetPosition(int x, int y);  void SetSize(int w, int h);   // DIP
+void SetMinSize(int w, int h);
+void SetOwnedMinimizePolicy(OwnedMinimizePolicy);
 ```
 
 ###block_red_start
 **易错**
 
-- `MarkRepaint` 存**裸指针**，元素析构会自动注销；不要跨销毁持有外部指针。
-- `RequestRepaint()` → `MarkRepaint` **不会**主动排一帧。帧由 16ms `WM_TIMER`（忙时）或动画续帧驱动。历史教训：曾在这里强制排帧，导致“每次重绘都出一帧”的持续重渲染（严重卡顿），**已回退**。
+- `SetOwner` 要在 `Create` **之前**，否则会自带任务栏按钮、且不随 owner 最小化。
+- `SetMinSize` 会**覆盖**基于内容的最小尺寸计算。含长文本/图表的窗口若不设，最小尺寸可能被内容撑大（内部用 `rootElement->Measure(Size(0,0))`，宽度 0 时换行 Label 会按整行宽度上报）。**含图表的调试器窗口已显式 `SetMinSize`。**
 ###block_red_end

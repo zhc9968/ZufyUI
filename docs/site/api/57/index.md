@@ -1,20 +1,20 @@
 ```cpp
-enum class Placement { SystemDefault, CenterOwner, CenterScreen };
-enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
-enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
-void SetPlacement(Placement);   Placement GetPlacement() const;
-void CenterOnOwner();   void CenterOnScreen();
-void SetMovable(bool);   bool IsMovable() const;
-void SetCloseEnabled(bool);   bool IsCloseEnabled() const;
-void SetCloseOnEscape(bool);   bool GetCloseOnEscape() const;
-void SetFollowOwner(bool);   bool GetFollowOwner() const;
-void SetMoveBounds(MoveBounds);   MoveBounds GetMoveBounds() const;
-void RequestClose(CloseReason = CloseReason::Programmatic);   void ForceClose();
-ZSignal<> Opening, Opened, BehaviorChanged;
-ZSignal<CloseReason, bool*> CloseRequested;   ZSignal<CloseReason> CloseAccepted, CloseCancelled;
+void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // 默认开，v1.17.0
+UIElement* GetFocusedElement/HoveredElement/PressedElement() const;
+void FocusElement(UIElement*);
+ZSignal<> Activated, Deactivated;   ZSignal<bool*> Closing;   ZSignal<> Closed;
+ZSignal<float, float> SizeChanged;   // client size in DIP
+ZSignal<float> DpiChanged;           // DPI scale (96 = 1.0)
+ZSignal<> BackdropUnsupported, DeviceLost;   ZSignal<HRESULT> RenderingError;
+std::shared_ptr<Timer> CreateTimer(int intervalMs = 1000);
 ```
+- `SizeChanged` 在客户端 DIP 尺寸实际变化时触发（最小化时不触发）；初始尺寸用 `GetClientWidthDip/HeightDip()` 读取。`DpiChanged` 在 DPI 变化时先触发，即使后续设备重建失败；DIP 客户端尺寸变化时会再触发 `SizeChanged`。
 
-- `CenterOwner` 仅在未显式设置初始位置时生效；`SetPosition` 会标记为显式位置。
-- `FollowOwner` 让 owned 子窗口在 owner 移动时跟随；`MoveBounds` 同时用于拖动和屏幕/工作区裁剪。
-- 关闭优先级：`CloseRequested` 可拦截；`ForceClose` 跳过拦截但仍走正常 HWND 清理。
-- 首次 `Show` 前会推进一帧，减少弹窗首帧空白。
+###block_orange_start
+
+###block_red_start
+**易错**
+
+- `Closing` 里把 `*cancel = true` 可取消关闭。`Closing` 的参数是 `bool*`（不是引用）。
+- `FocusElement(e)` 只接受属于该窗口、父链全部可见且有效启用的元素；隐藏或禁用当前焦点所在子树会主动清除焦点。窗口切换、页面切走或控件卸载时不会保留悬在隐藏子树里的焦点指针。
+###block_red_end
