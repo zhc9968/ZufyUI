@@ -1523,11 +1523,31 @@ namespace ZufyUI {
             size_t evictions = 0;
             size_t bypasses = 0;
         };
+        // Application-level default used by windows that have not set a
+        // per-window override. It is process-wide (not per AppCore) so it can
+        // be configured once before creating windows.
+        static void SetDefaultRenderCachePolicy(const RenderCachePolicy& policy) {
+            std::lock_guard<std::mutex> lock(renderCachePolicyMutex_);
+            defaultRenderCachePolicy_ = policy;
+        }
+        static RenderCachePolicy GetDefaultRenderCachePolicy() {
+            std::lock_guard<std::mutex> lock(renderCachePolicyMutex_);
+            return defaultRenderCachePolicy_;
+        }
         void SetRenderCachePolicy(const RenderCachePolicy& policy) {
-            renderCachePolicy_ = policy;
+            renderCachePolicyOverride_ = policy;
             TrimRenderCacheInternal(false, GetTickCount64());
         }
-        RenderCachePolicy GetRenderCachePolicy() const { return renderCachePolicy_; }
+        void ResetRenderCachePolicy() {
+            renderCachePolicyOverride_.reset();
+            TrimRenderCacheInternal(false, GetTickCount64());
+        }
+        bool IsRenderCachePolicyOverridden() const { return renderCachePolicyOverride_.has_value(); }
+        RenderCachePolicy GetRenderCachePolicy() const {
+            return renderCachePolicyOverride_.has_value()
+                ? *renderCachePolicyOverride_
+                : GetDefaultRenderCachePolicy();
+        }
         RenderCacheStats GetRenderCacheStats() const {
             return CollectRenderCacheStats(renderFrameSerial_);
         }
@@ -3817,19 +3837,20 @@ namespace ZufyUI {
                 return bytes;
             };
             uint64_t released = 0;
+            const RenderCachePolicy policy = GetRenderCachePolicy();
             if (force) {
                 for (const Entry& entry : offscreen) released += evict(entry);
-            } else if (renderCachePolicy_.enabled) {
+            } else if (policy.enabled) {
                 // Expire entries that have been offscreen past the grace first.
                 for (const Entry& entry : offscreen) {
-                    const bool stale = renderCachePolicy_.byteBudget == 0 ||
+                    const bool stale = policy.byteBudget == 0 ||
                         (nowTick >= entry.lastTick &&
-                         nowTick - entry.lastTick >= renderCachePolicy_.offscreenGraceMs);
+                         nowTick - entry.lastTick >= policy.offscreenGraceMs);
                     if (stale) released += evict(entry);
                 }
                 RenderCacheStats current = CollectRenderCacheStats(renderFrameSerial_);
-                if (current.bytes > renderCachePolicy_.byteBudget) {
-                    uint64_t excess = current.bytes - renderCachePolicy_.byteBudget;
+                if (current.bytes > policy.byteBudget) {
+                    uint64_t excess = current.bytes - policy.byteBudget;
                     std::vector<Entry> lru;
                     lru.reserve(offscreen.size());
                     for (const Entry& entry : offscreen)
@@ -5307,7 +5328,9 @@ namespace ZufyUI {
         // 手动背景（BackdropMode::Manual）：缓存桌面壁纸的独立合成器图层，位于内容层下方
         ComPtr<ISpriteVisual> wallpaperVisual_;
         ComPtr<ICompositionBrush> wallpaperBrush_;   // 进程级共享 Mica 表面的窗口引用
-        RenderCachePolicy renderCachePolicy_{};
+        static inline std::mutex renderCachePolicyMutex_;
+        static inline RenderCachePolicy defaultRenderCachePolicy_{};
+        std::optional<RenderCachePolicy> renderCachePolicyOverride_;
         RenderCacheStats renderCacheStats_{};
         uint64_t renderFrameSerial_ = 0;
         unsigned long long cacheFrameTick_ = 0;
