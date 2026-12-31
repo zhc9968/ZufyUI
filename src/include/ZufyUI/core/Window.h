@@ -3335,6 +3335,8 @@ namespace ZufyUI {
         std::vector<PaintOpMeta> currentPaintOps_;
         std::vector<PaintOpMeta> previousPaintOps_;
         bool collectPaintOps_ = false;
+        bool trackedDamageValid_ = false;
+        D2D1_RECT_F trackedDamagePixels_{};
 
         static D2D1_RECT_F TransformPaintRect(const D2D1_RECT_F& r, const D2D1::Matrix3x2F& m) {
             auto tx = [&](float x, float y, float* ox, float* oy) {
@@ -4119,10 +4121,21 @@ namespace ZufyUI {
                     if (!currentIds.count(old.elementId)) include(old.worldBounds);
                 if (diff.right > diff.left && diff.bottom > diff.top) {
                     frameDamageStats.dirtyRectsPredicted = 1;
-                    const float scale = (float)dpi_ / 96.0f;
-                    const double w = max(0.0, (double)diff.right - diff.left) * scale;
-                    const double h = max(0.0, (double)diff.bottom - diff.top) * scale;
+                    const float pxScale = (float)dpi_ / 96.0f;
+                    trackedDamagePixels_ = D2D1::RectF(
+                        floor(diff.left * pxScale), floor(diff.top * pxScale),
+                        ceil(diff.right * pxScale), ceil(diff.bottom * pxScale));
+                    trackedDamagePixels_.left = max(trackedDamagePixels_.left, 0.0f);
+                    trackedDamagePixels_.top = max(trackedDamagePixels_.top, 0.0f);
+                    trackedDamagePixels_.right = min(trackedDamagePixels_.right, (float)clientRc.right);
+                    trackedDamagePixels_.bottom = min(trackedDamagePixels_.bottom, (float)clientRc.bottom);
+                    trackedDamageValid_ = trackedDamagePixels_.right > trackedDamagePixels_.left &&
+                        trackedDamagePixels_.bottom > trackedDamagePixels_.top;
+                    const double w = max(0.0, (double)trackedDamagePixels_.right - trackedDamagePixels_.left);
+                    const double h = max(0.0, (double)trackedDamagePixels_.bottom - trackedDamagePixels_.top);
                     frameDamageStats.pixelsDeclaredDirty = (uint64_t)(w * h);
+                } else {
+                    trackedDamageValid_ = false;
                 }
             }
             collectPaintOps_ = false;
