@@ -1557,6 +1557,56 @@ namespace ZufyUI {
             return TrimRenderCacheInternal(true, GetTickCount64());
         }
 
+        enum class PresentDamageMode : uint8_t {
+            FullFrame = 0,
+            TrackOnly,
+            SkipUnchanged,
+            PartialWhenSafe
+        };
+        struct PresentDamagePolicy {
+            PresentDamageMode mode = PresentDamageMode::FullFrame;
+            uint32_t maxDirtyRects = 1;
+            float fullRepaintAreaRatio = 0.60f;
+            bool allowAcrylicContentPartial = false;
+        };
+        struct PresentDamageStats {
+            uint64_t framesScheduled = 0;
+            uint64_t framesSkippedNoDamage = 0;
+            uint64_t framesFull = 0;
+            uint64_t framesPartialAccepted = 0;
+            uint64_t fullFallbacks = 0;
+            uint64_t dirtyRectsPredicted = 0;
+            uint64_t dirtyRectsSubmitted = 0;
+            uint64_t pixelsComposed = 0;
+            uint64_t pixelsDeclaredDirty = 0;
+            uint64_t presentRetries = 0;
+        };
+        static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy) {
+            std::lock_guard<std::mutex> lock(presentDamagePolicyMutex_);
+            defaultPresentDamagePolicy_ = policy;
+        }
+        static PresentDamagePolicy GetDefaultPresentDamagePolicy() {
+            std::lock_guard<std::mutex> lock(presentDamagePolicyMutex_);
+            return defaultPresentDamagePolicy_;
+        }
+        void SetPresentDamagePolicy(const PresentDamagePolicy& policy) {
+            presentDamagePolicyOverride_ = policy;
+        }
+        void ResetPresentDamagePolicy() { presentDamagePolicyOverride_.reset(); }
+        bool IsPresentDamagePolicyOverridden() const { return presentDamagePolicyOverride_.has_value(); }
+        PresentDamagePolicy GetPresentDamagePolicy() const {
+            return presentDamagePolicyOverride_.has_value()
+                ? *presentDamagePolicyOverride_
+                : GetDefaultPresentDamagePolicy();
+        }
+        PresentDamageStats GetPresentDamageStats() const { return presentDamageStats_; }
+        void ResetPresentDamageStats() { presentDamageStats_ = PresentDamageStats{}; }
+        // Force the next successful presentation to be a complete window frame.
+        void RequestFullRedraw() {
+            fullRedrawRequested_.store(true, std::memory_order_release);
+            if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
+        }
+
         StyleSnapshot ResolveStyle(
             const UIElement* element, std::wstring_view part,
             StyleState state, const StyleSnapshot& fluentDefaults,
@@ -3892,6 +3942,53 @@ namespace ZufyUI {
             // 源窗口保持上一帧，松开后下一帧统一补绘即可。
             const bool _dbg = detail::DebugEnabled();
             const double _t0 = _dbg ? detail::NowMs() : 0.0;
+            const PresentDamagePolicy damagePolicy = GetPresentDamagePolicy();
+            PresentDamageStats frameDamageStats = presentDamageStats_;
+            ++frameDamageStats.framesScheduled;
+            if (fullRedrawRequested_.exchange(false, std::memory_order_acq_rel))
+                fullRedrawInFlight_ = true;
+            RECT clientRc{};
+            GetClientRect(hwnd_, &clientRc);
+            const uint64_t clientPixels =
+                (uint64_t)max(0L, clientRc.right - clientRc.left) *
+                (uint64_t)max(0L, clientRc.bottom - clientRc.top);
+            // TrackOnly uses this conservative union only for diagnostics. It is
+            // never used to restrict drawing until the full PaintPlan/DamagePlan
+            // pipeline is enabled.
+            std::vector<UIElement*> repaintSnapshot;
+            repaintSnapshot.reserve(pendingRepaint_.size());
+            for (UIElement* elem : pendingRepaint_) {
+                if (elem && elem->GetWindow() == this && elem->IsVisible())
+                    repaintSnapshot.push_back(elem);
+            }
+            bool predictedEmpty = repaintSnapshot.empty();
+            D2D1_RECT_F predictedUnion = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+            for (UIElement* elem : repaintSnapshot) {
+                const D2D1_RECT_F b = ElementPaintBounds(elem);
+                if (b.right <= b.left || b.bottom <= b.top) continue;
+                predictedUnion.left = min(predictedUnion.left, b.left);
+                predictedUnion.top = min(predictedUnion.top, b.top);
+                predictedUnion.right = max(predictedUnion.right, b.right);
+                predictedUnion.bottom = max(predictedUnion.bottom, b.bottom);
+            }
+            const bool hasPredictedRect = predictedUnion.right > predictedUnion.left &&
+                predictedUnion.bottom > predictedUnion.top;
+            if (hasPredictedRect) {
+                ++frameDamageStats.dirtyRectsPredicted;
+                const double w = max(0.0, (double)predictedUnion.right - predictedUnion.left);
+                const double h = max(0.0, (double)predictedUnion.bottom - predictedUnion.top);
+                frameDamageStats.pixelsDeclaredDirty += (uint64_t)(w * h);
+            }
+            const bool fullRequired =
+                lastFrameLayoutChanged_ || lastFrameThemeChanged_ ||
+                lastFrameHadActiveAnimations_ || fullRedrawRequested_.load(std::memory_order_acquire) ||
+                fullRedrawInFlight_ ||
+                presentRetry_ || focusDirty_ || damagePolicy.mode == PresentDamageMode::FullFrame ||
+                damagePolicy.mode == PresentDamageMode::SkipUnchanged ||
+                damagePolicy.mode == PresentDamageMode::PartialWhenSafe;
+            if (fullRequired || !hasPredictedRect) ++frameDamageStats.framesFull;
+            if (damagePolicy.mode != PresentDamageMode::FullFrame && fullRequired)
+                ++frameDamageStats.fullFallbacks;
             ++renderFrameSerial_;
             cacheFrameTick_ = GetTickCount64();
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
@@ -3964,6 +4061,11 @@ namespace ZufyUI {
                 debugStats_.renderMs = cacheMs + composeMs;
                 debugStats_.frameMs = detail::NowMs() - _t0;
             }
+            frameDamageStats.pixelsComposed += clientPixels;
+            if (presentRetry_) ++frameDamageStats.presentRetries;
+            if (SUCCEEDED(hr) && hr != S_FALSE && fullRedrawInFlight_)
+                fullRedrawInFlight_ = false;
+            presentDamageStats_ = frameDamageStats;
             return hr;
         }
         // 只做 Present（持 gpuLock_，与建/弃设备串行），由 UI 线程的 RenderFrame 调用。
@@ -3990,6 +4092,9 @@ namespace ZufyUI {
         // 只在 UI 线程调用；OnPaint 与 RenderNowSync 都会先持有 renderLock_。
         void AdvanceFrame() {
             const bool _dbg = detail::DebugEnabled(); const double _t0 = _dbg ? detail::NowMs() : 0.0;
+            lastFrameLayoutChanged_ = false;
+            lastFrameThemeChanged_ = false;
+            lastFrameHadActiveAnimations_ = false;
             RECT rc; GetClientRect(hwnd_, &rc);
             float clientWidthDip = (rc.right - rc.left) * 96.0f / dpi_;
             float clientHeightDip = (rc.bottom - rc.top) * 96.0f / dpi_;
@@ -4062,6 +4167,7 @@ namespace ZufyUI {
             bool layoutWasUpdated = false;
             if (layoutInvalidated_ || layoutNeeded_ || (rootElement_ && rootElement_->NeedsLayout())) {
                 layoutWasUpdated = true;
+                lastFrameLayoutChanged_ = true;
                 if (rootElement_) {
                     rootElement_->Measure(Size(availWidth, availHeight));
                     rootElement_->Arrange(Rect(left, top, availWidth, availHeight));
@@ -4094,6 +4200,7 @@ namespace ZufyUI {
             // 主题套用（放在布局刷新之后 → 当前可见子树的控件都能覆盖到；页面/标签切换后也会重套）
             if (themeReapply_) {
                 themeReapply_ = false;
+                lastFrameThemeChanged_ = true;
                 SyncThemeBackdrop();   // 启动即深色时也把窗口背景读一次
                 const Theme& th = GetTheme();
                 if (rootElement_) ThemeManager::ApplyToSubtree(rootElement_.get(), th);
@@ -4159,6 +4266,7 @@ namespace ZufyUI {
                     }
                 }
                 uiAnimating_.store(!activeAnimScratch_.empty(), std::memory_order_relaxed);
+                lastFrameHadActiveAnimations_ = !activeAnimScratch_.empty();
             }
             else {
                 // 暂停期间不参与"续帧"判断；否则单线程 present 自驱循环仍会在拖动中每帧重绘。
@@ -5331,6 +5439,15 @@ namespace ZufyUI {
         static inline std::mutex renderCachePolicyMutex_;
         static inline RenderCachePolicy defaultRenderCachePolicy_{};
         std::optional<RenderCachePolicy> renderCachePolicyOverride_;
+        static inline std::mutex presentDamagePolicyMutex_;
+        static inline PresentDamagePolicy defaultPresentDamagePolicy_{};
+        std::optional<PresentDamagePolicy> presentDamagePolicyOverride_;
+        PresentDamageStats presentDamageStats_{};
+        std::atomic<bool> fullRedrawRequested_{ false };
+        bool fullRedrawInFlight_ = false;
+        bool lastFrameLayoutChanged_ = true;
+        bool lastFrameThemeChanged_ = true;
+        bool lastFrameHadActiveAnimations_ = true;
         RenderCacheStats renderCacheStats_{};
         uint64_t renderFrameSerial_ = 0;
         unsigned long long cacheFrameTick_ = 0;

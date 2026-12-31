@@ -862,7 +862,7 @@ static void test_offscreen_cache_culling() {
         CHECK(stats.entries > 0 && stats.visibleEntries > 0);
         CHECK(stats.bytes == stats.visibleBytes + stats.offscreenBytes);
         CHECK(labels.front()->DebugCacheBytes() > 0);
-        const uint64_t bottomOffset = max(0.0f, labels.back()->GetArrangedRect().y - 60.0f);
+        const float bottomOffset = max(0.0f, labels.back()->GetArrangedRect().y - 60.0f);
         viewer->ScrollTo(0.0f, bottomOffset, false);
         Sleep(2);
         w.RenderNowSync();
@@ -877,6 +877,48 @@ static void test_offscreen_cache_culling() {
         stats = w.GetRenderCacheStats();
         CHECK(stats.offscreenEntries == 0);
         Window::SetDefaultRenderCachePolicy(savedDefault);
+    }
+    {
+        // Present-damage policy defaults/overrides and full-redraw request are
+        // foundation APIs; TrackOnly must keep pixel behavior on the full path.
+        const Window::PresentDamagePolicy savedPresent = Window::GetDefaultPresentDamagePolicy();
+        Window::PresentDamagePolicy appDefault;
+        appDefault.mode = Window::PresentDamageMode::TrackOnly;
+        Window::SetDefaultPresentDamagePolicy(appDefault);
+        Window w;
+        CHECK(w.Create(320, 180, L"present-damage-foundation"));
+        CHECK(!w.IsPresentDamagePolicyOverridden());
+        CHECK(w.GetPresentDamagePolicy().mode == Window::PresentDamageMode::TrackOnly);
+        Window::PresentDamagePolicy windowPolicy;
+        windowPolicy.mode = Window::PresentDamageMode::FullFrame;
+        w.SetPresentDamagePolicy(windowPolicy);
+        CHECK(w.IsPresentDamagePolicyOverridden());
+        CHECK(w.GetPresentDamagePolicy().mode == Window::PresentDamageMode::FullFrame);
+        w.ResetPresentDamagePolicy();
+        CHECK(!w.IsPresentDamagePolicyOverridden());
+        CHECK(w.GetPresentDamagePolicy().mode == Window::PresentDamageMode::TrackOnly);
+        auto label = std::make_shared<Label>(L"damage foundation");
+        label->SetWidth(120.0f);
+        label->SetHeight(32.0f);
+        auto damageRoot = std::make_shared<ColumnBox>();
+        damageRoot->AddChild(label);
+        w.SetRootLayout(damageRoot);
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        auto stats = w.GetPresentDamageStats();
+        CHECK(stats.framesScheduled >= 1);
+        CHECK(stats.framesFull >= 1);
+        const uint64_t before = stats.framesScheduled;
+        w.RequestFullRedraw();
+        w.RenderNowSync();
+        stats = w.GetPresentDamageStats();
+        CHECK(stats.framesScheduled > before);
+        CHECK(stats.framesFull >= 2);
+        uint64_t oldId = 0;
+        { auto temp = std::make_shared<Label>(L"id probe"); oldId = temp->GetElementId(); }
+        auto fresh = std::make_shared<Label>(L"id probe 2");
+        CHECK(oldId != 0 && fresh->GetElementId() != oldId);
+        Window::SetDefaultPresentDamagePolicy(savedPresent);
     }
     SetDebugEnabled(oldDebug);
 }

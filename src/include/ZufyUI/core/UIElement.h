@@ -21,6 +21,8 @@ namespace ZufyUI {
         }
 
         virtual ~UIElement();
+        uint64_t GetElementId() const { return elementId_; }
+        uint64_t GetElementGeneration() const { return elementGeneration_; }
 
         // ---------- 布局相关 ----------
         void InvalidateLayout();   // 定义见文件末尾（需要 Window 完整类型才能路由到所属窗口）
@@ -167,6 +169,11 @@ namespace ZufyUI {
         ComPtr<ID2D1Bitmap1> cacheBitmap_;   // 元素缓存：device-scoped（可被另一 DC 读，跨线程渲染前提）
         // 缓存尺寸记录
         Size cacheSize_;
+        // Process-wide monotonic identity; never reused after destruction.
+        // PaintPlan/damage diff uses (id, generation, phase) as stable keys.
+        inline static std::atomic<uint64_t> nextElementId_{ 1 };
+        uint64_t elementId_ = nextElementId_.fetch_add(1, std::memory_order_relaxed);
+        uint64_t elementGeneration_ = 1;
         // Window-managed recency for the per-element bitmap cache. These
         // fields live on the element so eviction never keeps raw pointers in
         // a separate registry that could outlive a destroyed element.
