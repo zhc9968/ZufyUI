@@ -4039,9 +4039,25 @@ namespace ZufyUI {
             // pipeline is enabled.
             std::vector<UIElement*> repaintSnapshot;
             repaintSnapshot.reserve(pendingRepaint_.size());
-            for (UIElement* elem : pendingRepaint_) {
-                if (elem && elem->GetWindow() == this && elem->IsVisible())
-                    repaintSnapshot.push_back(elem);
+            {
+                std::vector<UIElement*> pendingVisible;
+                pendingVisible.reserve(pendingRepaint_.size());
+                for (UIElement* elem : pendingRepaint_)
+                    if (elem && elem->GetWindow() == this && elem->IsVisible())
+                        pendingVisible.push_back(elem);
+                // If both an ancestor and a descendant requested repaint, the
+                // descendant carries the tighter actual visual change; keeping
+                // the ancestor would inflate damage to an entire container.
+                for (UIElement* elem : pendingVisible) {
+                    bool hasPendingDescendant = false;
+                    for (UIElement* other : pendingVisible) {
+                        if (other == elem) continue;
+                        for (UIElement* p = other->GetParent(); p; p = p->GetParent())
+                            if (p == elem) { hasPendingDescendant = true; break; }
+                        if (hasPendingDescendant) break;
+                    }
+                    if (!hasPendingDescendant) repaintSnapshot.push_back(elem);
+                }
             }
             bool predictedEmpty = repaintSnapshot.empty();
             predictedDamageRects_.clear();
@@ -4066,18 +4082,6 @@ namespace ZufyUI {
                 const double h = max(0.0, (double)predictedUnion.bottom - predictedUnion.top);
                 frameDamageStats.pixelsDeclaredDirty += (uint64_t)(w * h);
             }
-#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-            // The overlay is written into the swap-chain surface, so it must be
-            // removed on the next frame. Expand only the redraw clip for cleanup;
-            // the visible overlay is drawn only over the current actual damage.
-            if (presentDamageDebugOverlay_ && lastDamageOverlayValid_) {
-                predictedUnion.left = min(predictedUnion.left, lastDamageOverlayDip_.left);
-                predictedUnion.top = min(predictedUnion.top, lastDamageOverlayDip_.top);
-                predictedUnion.right = max(predictedUnion.right, lastDamageOverlayDip_.right);
-                predictedUnion.bottom = max(predictedUnion.bottom, lastDamageOverlayDip_.bottom);
-                hasPredictedRect = true;
-            }
-#endif
             // Active animations may use direct partial only when every animated
             // element explicitly requested repaint, so its arranged bounds are
             // a conservative damage source. Parent transform/mask-driven
@@ -4171,7 +4175,7 @@ namespace ZufyUI {
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-                if (usePartial && presentDamageDebugOverlay_ && hasCurrentDirtyRect) {
+                if (presentDamageDebugOverlay_ && hasCurrentDirtyRect) {
                     if (!damageDebugBrush_) {
                         renderTarget_->CreateSolidColorBrush(
                             presentDamageOverlayColor_,
@@ -4181,8 +4185,15 @@ namespace ZufyUI {
                         renderTarget_->FillRectangle(currentDirtyUnion, damageDebugBrush_.Get());
                     lastDamageOverlayDip_ = currentDirtyUnion;
                     lastDamageOverlayValid_ = true;
-                } else {
-                    lastDamageOverlayValid_ = false;
+                } else if (!usePartial && lastDamageOverlayValid_) {
+                    // Keep the previous debug rectangle visible until another
+                    // concrete damage updates it.
+                    if (!damageDebugBrush_) {
+                        renderTarget_->CreateSolidColorBrush(
+                            presentDamageOverlayColor_, damageDebugBrush_.GetAddressOf());
+                    }
+                    if (damageDebugBrush_)
+                        renderTarget_->FillRectangle(lastDamageOverlayDip_, damageDebugBrush_.Get());
                 }
 #endif
                 focusDirty_ = false;
