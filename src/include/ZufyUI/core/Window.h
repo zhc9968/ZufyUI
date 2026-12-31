@@ -3435,6 +3435,37 @@ namespace ZufyUI {
             return handled;
         }
 
+        void CollectPaintOpsRecursive(UIElement* elem, const PaintTraversal& parentState) {
+            PaintTraversal state;
+            if (!ResolvePaintTraversal(elem, parentState, state)) return;
+            PaintOpMeta op;
+            op.elementId = elem->GetElementId();
+            op.generation = elem->GetElementGeneration();
+            op.revision = elem->GetVisualRevision();
+            op.transform = state.transform;
+            op.localBounds = ElementPaintBounds(elem);
+            op.worldBounds = TransformPaintRect(op.localBounds, state.transform);
+            op.hasClip = state.hasClip;
+            op.effectiveClip = state.hasClip
+                ? IntersectPaintRects(op.worldBounds, state.clip)
+                : op.worldBounds;
+            currentPaintOps_.push_back(op);
+            for (UIElement* child : elem->GetChildren()) {
+                if (!child || !child->ParticipatesInLayout()) continue;
+                PaintTraversal childState = state;
+                childState.transform = state.transform * elem->GetChildRenderTransform(child);
+                CollectPaintOpsRecursive(child, childState);
+            }
+        }
+
+        void CollectPaintPlanPrepass() {
+            D2D1_RECT_F full = D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_);
+            const PaintTraversal rootPaint{ full, true, D2D1::Matrix3x2F::Identity() };
+            for (UIElement* e : npBefore_) CollectPaintOpsRecursive(e, rootPaint);
+            if (rootElement_) CollectPaintOpsRecursive(rootElement_.get(), rootPaint);
+            for (UIElement* e : npAfter_) CollectPaintOpsRecursive(e, rootPaint);
+        }
+
         void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt, const PaintTraversal& parentState) {
             PaintTraversal state;
             if (!ResolvePaintTraversal(elem, parentState, state)) return;
@@ -4021,7 +4052,8 @@ namespace ZufyUI {
             ++renderFrameSerial_;
             cacheFrameTick_ = GetTickCount64();
             currentPaintOps_.clear();
-            collectPaintOps_ = true;
+            CollectPaintPlanPrepass();
+            collectPaintOps_ = false;
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
