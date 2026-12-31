@@ -3339,6 +3339,7 @@ namespace ZufyUI {
         bool collectPaintOps_ = false;
         bool trackedDamageValid_ = false;
         D2D1_RECT_F trackedDamagePixels_{};
+        std::vector<D2D1_RECT_F> predictedDamageRects_;
 
         static D2D1_RECT_F TransformPaintRect(const D2D1_RECT_F& r, const D2D1::Matrix3x2F& m) {
             auto tx = [&](float x, float y, float* ox, float* oy) {
@@ -4024,10 +4025,13 @@ namespace ZufyUI {
                     repaintSnapshot.push_back(elem);
             }
             bool predictedEmpty = repaintSnapshot.empty();
+            predictedDamageRects_.clear();
+            predictedDamageRects_.reserve(repaintSnapshot.size());
             D2D1_RECT_F predictedUnion = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
             for (UIElement* elem : repaintSnapshot) {
                 const D2D1_RECT_F b = ElementPaintBounds(elem);
                 if (b.right <= b.left || b.bottom <= b.top) continue;
+                predictedDamageRects_.push_back(b);
                 predictedUnion.left = min(predictedUnion.left, b.left);
                 predictedUnion.top = min(predictedUnion.top, b.top);
                 predictedUnion.right = max(predictedUnion.right, b.right);
