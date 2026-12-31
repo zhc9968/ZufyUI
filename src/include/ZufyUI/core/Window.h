@@ -4174,7 +4174,24 @@ namespace ZufyUI {
             HRESULT hr = swapChain_->Present1(syncInterval,
                 nonBlockingPresent_ ? DXGI_PRESENT_DO_NOT_WAIT : 0, &pp);
             presentRetry_ = nonBlockingPresent_ && hr == DXGI_ERROR_WAS_STILL_DRAWING;
-            if (presentRetry_) return S_FALSE;   // retry latest state via timer/clock; no busy spin
+            if (presentRetry_) {
+                presentTxState_ = PresentTxState::RetryPending;
+                return S_FALSE;   // retry latest state via timer/clock; no busy spin
+            }
+            if (hr == DXGI_STATUS_OCCLUDED) {
+                presentTxState_ = PresentTxState::Occluded;
+                fullRedrawRequested_.store(true, std::memory_order_release);
+                return hr;
+            }
+            if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
+                presentTxState_ = PresentTxState::DeviceLost;
+                fullRedrawRequested_.store(true, std::memory_order_release);
+                return hr;
+            }
+            if (SUCCEEDED(hr))
+                presentTxState_ = PresentTxState::Idle;
+            else
+                presentTxState_ = PresentTxState::FullRequired;
             return hr;
         }
 
@@ -5651,6 +5668,8 @@ namespace ZufyUI {
         bool displayFramePacing_ = false;
         detail::DisplayFrameClock displayClock_;
         bool presentRetry_ = false;
+        enum class PresentTxState : uint8_t { Idle, RetryPending, Occluded, DeviceLost, FullRequired };
+        PresentTxState presentTxState_ = PresentTxState::Idle;
         detail::FrameStats debugStats_;      // 调试：当前帧统计（仅调试开启时更新）
         bool wasMinimized_ = false;         // 上一状态是否最小化（只有“最小化→还原”才恢复 owned 子窗口）
         bool inSizeMove_ = false;           // 正在拖动/缩放循环：WM_NCHITTEST 直接返回 HTCAPTION，避免每次全树命中检测
