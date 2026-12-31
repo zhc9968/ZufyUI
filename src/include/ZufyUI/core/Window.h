@@ -4076,8 +4076,14 @@ namespace ZufyUI {
             // the oracle input used to validate the future DamagePlan.
             {
                 std::unordered_map<uint64_t, const PaintOpMeta*> oldById;
+                std::unordered_map<uint64_t, size_t> oldOrder;
                 oldById.reserve(previousPaintOps_.size() * 2 + 1);
-                for (const PaintOpMeta& op : previousPaintOps_) oldById[op.elementId] = &op;
+                oldOrder.reserve(previousPaintOps_.size() * 2 + 1);
+                for (size_t i = 0; i < previousPaintOps_.size(); ++i) {
+                    const PaintOpMeta& op = previousPaintOps_[i];
+                    oldById[op.elementId] = &op;
+                    oldOrder[op.elementId] = i;
+                }
                 std::unordered_set<uint64_t> currentIds;
                 currentIds.reserve(currentPaintOps_.size() * 2 + 1);
                 D2D1_RECT_F diff{D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX)};
@@ -4086,19 +4092,28 @@ namespace ZufyUI {
                     diff.left = min(diff.left, r.left); diff.top = min(diff.top, r.top);
                     diff.right = max(diff.right, r.right); diff.bottom = max(diff.bottom, r.bottom);
                 };
+                size_t currentIndex = 0;
                 for (const PaintOpMeta& cur : currentPaintOps_) {
                     currentIds.insert(cur.elementId);
                     auto it = oldById.find(cur.elementId);
-                    if (it == oldById.end()) { include(cur.worldBounds); continue; }
+                    if (it == oldById.end()) { include(cur.worldBounds); ++currentIndex; continue; }
                     const PaintOpMeta& old = *it->second;
                     const bool sameMatrix =
                         old.transform._11 == cur.transform._11 && old.transform._12 == cur.transform._12 &&
                         old.transform._21 == cur.transform._21 && old.transform._22 == cur.transform._22 &&
                         old.transform._31 == cur.transform._31 && old.transform._32 == cur.transform._32;
-                    if (old.revision != cur.revision || !sameMatrix) {
+                    const bool sameClip = old.hasClip == cur.hasClip &&
+                        (!cur.hasClip || (old.effectiveClip.left == cur.effectiveClip.left &&
+                            old.effectiveClip.top == cur.effectiveClip.top &&
+                            old.effectiveClip.right == cur.effectiveClip.right &&
+                            old.effectiveClip.bottom == cur.effectiveClip.bottom));
+                    auto oi = oldOrder.find(cur.elementId);
+                    const bool orderChanged = oi != oldOrder.end() && oi->second != currentIndex;
+                    if (old.revision != cur.revision || !sameMatrix || !sameClip || orderChanged) {
                         include(old.worldBounds);
                         include(cur.worldBounds);
                     }
+                    ++currentIndex;
                 }
                 for (const PaintOpMeta& old : previousPaintOps_)
                     if (!currentIds.count(old.elementId)) include(old.worldBounds);
