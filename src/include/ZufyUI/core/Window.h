@@ -4056,14 +4056,28 @@ namespace ZufyUI {
                 predictedUnion.right = max(predictedUnion.right, b.right);
                 predictedUnion.bottom = max(predictedUnion.bottom, b.bottom);
             }
-            const bool hasPredictedRect = predictedUnion.right > predictedUnion.left &&
+            bool hasPredictedRect = predictedUnion.right > predictedUnion.left &&
                 predictedUnion.bottom > predictedUnion.top;
+            D2D1_RECT_F currentDirtyUnion = predictedUnion;
+            const bool hasCurrentDirtyRect = hasPredictedRect;
             if (hasPredictedRect) {
                 ++frameDamageStats.dirtyRectsPredicted;
                 const double w = max(0.0, (double)predictedUnion.right - predictedUnion.left);
                 const double h = max(0.0, (double)predictedUnion.bottom - predictedUnion.top);
                 frameDamageStats.pixelsDeclaredDirty += (uint64_t)(w * h);
             }
+#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+            // The overlay is written into the swap-chain surface, so it must be
+            // removed on the next frame. Expand only the redraw clip for cleanup;
+            // the visible overlay is drawn only over the current actual damage.
+            if (presentDamageDebugOverlay_ && lastDamageOverlayValid_) {
+                predictedUnion.left = min(predictedUnion.left, lastDamageOverlayDip_.left);
+                predictedUnion.top = min(predictedUnion.top, lastDamageOverlayDip_.top);
+                predictedUnion.right = max(predictedUnion.right, lastDamageOverlayDip_.right);
+                predictedUnion.bottom = max(predictedUnion.bottom, lastDamageOverlayDip_.bottom);
+                hasPredictedRect = true;
+            }
+#endif
             // Active animations may use direct partial only when every animated
             // element explicitly requested repaint, so its arranged bounds are
             // a conservative damage source. Parent transform/mask-driven
@@ -4156,15 +4170,19 @@ namespace ZufyUI {
                 RenderContent(renderTarget_);
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
- #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-                if (presentDamageDebugOverlay_ && hasPredictedRect) {
+#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+                if (usePartial && presentDamageDebugOverlay_ && hasCurrentDirtyRect) {
                     if (!damageDebugBrush_) {
                         renderTarget_->CreateSolidColorBrush(
                             presentDamageOverlayColor_,
                             damageDebugBrush_.GetAddressOf());
                     }
                     if (damageDebugBrush_)
-                        renderTarget_->FillRectangle(predictedUnion, damageDebugBrush_.Get());
+                        renderTarget_->FillRectangle(currentDirtyUnion, damageDebugBrush_.Get());
+                    lastDamageOverlayDip_ = currentDirtyUnion;
+                    lastDamageOverlayValid_ = true;
+                } else {
+                    lastDamageOverlayValid_ = false;
                 }
 #endif
                 focusDirty_ = false;
@@ -5828,6 +5846,8 @@ namespace ZufyUI {
         bool presentDamageDebugOverlay_ = false;
         D2D1_COLOR_F presentDamageOverlayColor_ = D2D1::ColorF(0.68f, 0.22f, 0.95f, 0.28f);
         ComPtr<ID2D1SolidColorBrush> damageDebugBrush_;
+        D2D1_RECT_F lastDamageOverlayDip_{};
+        bool lastDamageOverlayValid_ = false;
 #endif
         enum class PresentTxState : uint8_t { Idle, RetryPending, Occluded, DeviceLost, FullRequired };
         PresentTxState presentTxState_ = PresentTxState::Idle;
