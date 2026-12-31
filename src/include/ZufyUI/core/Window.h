@@ -4045,9 +4045,22 @@ namespace ZufyUI {
                 const double h = max(0.0, (double)predictedUnion.bottom - predictedUnion.top);
                 frameDamageStats.pixelsDeclaredDirty += (uint64_t)(w * h);
             }
+            // Active animations may use direct partial only when every animated
+            // element explicitly requested repaint, so its arranged bounds are
+            // a conservative damage source. Parent transform/mask-driven
+            // animations without RequestRepaint remain full-window fallbacks.
+            bool allActiveAnimationsBounded = true;
+            for (UIElement* animated : activeAnimScratch_) {
+                if (animated && pendingRepaint_.count(animated) == 0) {
+                    allActiveAnimationsBounded = false;
+                    break;
+                }
+            }
+            const bool animationNeedsFull =
+                lastFrameHadActiveAnimations_ && !allActiveAnimationsBounded;
             const bool fullRequired =
                 lastFrameLayoutChanged_ || lastFrameThemeChanged_ ||
-                lastFrameHadActiveAnimations_ || fullRedrawRequested_.load(std::memory_order_acquire) ||
+                animationNeedsFull || fullRedrawRequested_.load(std::memory_order_acquire) ||
                 fullRedrawInFlight_ ||
                 presentRetry_ || focusDirty_ || damagePolicy.mode == PresentDamageMode::FullFrame;
             if (fullRequired || !hasPredictedRect) ++frameDamageStats.framesFull;
