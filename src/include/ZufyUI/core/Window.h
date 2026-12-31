@@ -1580,6 +1580,14 @@ namespace ZufyUI {
             uint64_t pixelsComposed = 0;
             uint64_t pixelsDeclaredDirty = 0;
             uint64_t presentRetries = 0;
+            uint64_t fallbackLayout = 0;
+            uint64_t fallbackTheme = 0;
+            uint64_t fallbackAnimation = 0;
+            uint64_t fallbackFullRequest = 0;
+            uint64_t fallbackRetry = 0;
+            uint64_t fallbackFocus = 0;
+            uint64_t fallbackMode = 0;
+            uint64_t fallbackNoDamage = 0;
         };
         static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy) {
             std::lock_guard<std::mutex> lock(presentDamagePolicyMutex_);
@@ -4083,6 +4091,15 @@ namespace ZufyUI {
                 animationNeedsFull || fullRedrawRequested_.load(std::memory_order_acquire) ||
                 fullRedrawInFlight_ ||
                 presentRetry_ || focusDirty_ || damagePolicy.mode == PresentDamageMode::FullFrame;
+            if (lastFrameLayoutChanged_) ++frameDamageStats.fallbackLayout;
+            if (lastFrameThemeChanged_) ++frameDamageStats.fallbackTheme;
+            if (animationNeedsFull) ++frameDamageStats.fallbackAnimation;
+            if (fullRedrawRequested_.load(std::memory_order_acquire) || fullRedrawInFlight_)
+                ++frameDamageStats.fallbackFullRequest;
+            if (presentRetry_) ++frameDamageStats.fallbackRetry;
+            if (focusDirty_) ++frameDamageStats.fallbackFocus;
+            if (damagePolicy.mode == PresentDamageMode::FullFrame) ++frameDamageStats.fallbackMode;
+            if (!hasPredictedRect) ++frameDamageStats.fallbackNoDamage;
             if (fullRequired || !hasPredictedRect) ++frameDamageStats.framesFull;
             if (damagePolicy.mode != PresentDamageMode::FullFrame && fullRequired)
                 ++frameDamageStats.fullFallbacks;
@@ -4158,7 +4175,7 @@ namespace ZufyUI {
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-                if (presentDamageDebugOverlay_ && hasCurrentDirtyRect) {
+                if (usePartial && presentDamageDebugOverlay_ && hasCurrentDirtyRect) {
                     if (!damageDebugBrush_) {
                         renderTarget_->CreateSolidColorBrush(
                             presentDamageOverlayColor_,

@@ -3966,14 +3966,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto pulseState = std::make_shared<int>(0);
         auto refreshDamageInfo = [w = &win, damageInfo, damageMode, acrylicPartial]() {
             auto d = w->GetPresentDamageStats();
-            wchar_t buf[320];
-            swprintf(buf, 320,
-                L"策略 %d｜scheduled=%llu  full=%llu  partial=%llu  skipped=%llu  submitted=%llu  composedPx=%llu",
+            wchar_t buf[640];
+            swprintf(buf, 640,
+                L"策略 %d｜scheduled=%llu full=%llu partial=%llu skipped=%llu composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu nodmg=%llu",
                 damageMode->GetSelectedIndex(), (unsigned long long)d.framesScheduled,
                 (unsigned long long)d.framesFull, (unsigned long long)d.framesPartialAccepted,
                 (unsigned long long)d.framesSkippedNoDamage,
-                (unsigned long long)d.dirtyRectsSubmitted,
-                (unsigned long long)d.pixelsComposed);
+                (unsigned long long)d.pixelsComposed,
+                (unsigned long long)d.fallbackLayout, (unsigned long long)d.fallbackTheme,
+                (unsigned long long)d.fallbackAnimation, (unsigned long long)d.fallbackFullRequest,
+                (unsigned long long)d.fallbackRetry, (unsigned long long)d.fallbackFocus,
+                (unsigned long long)d.fallbackMode, (unsigned long long)d.fallbackNoDamage);
             damageInfo->SetText(buf);
         };
         auto applyDamagePolicy = [w = &win, damageMode, acrylicPartial, refreshDamageInfo]() {
