@@ -4057,7 +4057,9 @@ namespace ZufyUI {
             RECT partialPx{};
             bool usePartial = false;
             if (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
-                presentDamagePolicyOverride_.has_value() && backdrop_ == Backdrop::None &&
+                presentDamagePolicyOverride_.has_value() &&
+                (backdrop_ == Backdrop::None ||
+                 (backdrop_ == Backdrop::Acrylic && damagePolicy.allowAcrylicContentPartial)) &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
                 hasPredictedRect && UIZSignals::DrawOverlay.size() == 0 &&
                 tooltipProgress_ <= 0.001f &&
