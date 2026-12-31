@@ -3322,6 +3322,19 @@ namespace ZufyUI {
             bool hasClip = false;
             D2D1::Matrix3x2F transform = D2D1::Matrix3x2F::Identity();
         };
+        struct PaintOpMeta {
+            uint64_t elementId = 0;
+            uint64_t generation = 0;
+            uint64_t revision = 0;
+            D2D1::Matrix3x2F transform = D2D1::Matrix3x2F::Identity();
+            D2D1_RECT_F localBounds{};
+            D2D1_RECT_F worldBounds{};
+            D2D1_RECT_F effectiveClip{};
+            bool hasClip = false;
+        };
+        std::vector<PaintOpMeta> currentPaintOps_;
+        std::vector<PaintOpMeta> previousPaintOps_;
+        bool collectPaintOps_ = false;
 
         static D2D1_RECT_F TransformPaintRect(const D2D1_RECT_F& r, const D2D1::Matrix3x2F& m) {
             auto tx = [&](float x, float y, float* ox, float* oy) {
@@ -3423,6 +3436,20 @@ namespace ZufyUI {
         void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt, const PaintTraversal& parentState) {
             PaintTraversal state;
             if (!ResolvePaintTraversal(elem, parentState, state)) return;
+            if (collectPaintOps_) {
+                PaintOpMeta op;
+                op.elementId = elem->GetElementId();
+                op.generation = elem->GetElementGeneration();
+                op.revision = elem->GetVisualRevision();
+                op.transform = state.transform;
+                op.localBounds = ElementPaintBounds(elem);
+                op.worldBounds = TransformPaintRect(op.localBounds, state.transform);
+                op.hasClip = state.hasClip;
+                op.effectiveClip = state.hasClip
+                    ? IntersectPaintRects(op.worldBounds, state.clip)
+                    : op.worldBounds;
+                currentPaintOps_.push_back(op);
+            }
 
             // 应用本元素裁剪（D2D 会随当前变换应用它；累计状态中用同一变换得到根坐标 clip）。
             bool clipPushed = false;
@@ -3991,6 +4018,8 @@ namespace ZufyUI {
                 ++frameDamageStats.fullFallbacks;
             ++renderFrameSerial_;
             cacheFrameTick_ = GetTickCount64();
+            currentPaintOps_.clear();
+            collectPaintOps_ = true;
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
@@ -4043,6 +4072,8 @@ namespace ZufyUI {
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
             }
+            collectPaintOps_ = false;
+            previousPaintOps_.swap(currentPaintOps_);
             // Keep only a bounded set of reusable offscreen entry bitmaps.
             // Visible entries were stamped by ComposeImpl above and are never
             // evicted by this pass.
