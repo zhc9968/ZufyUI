@@ -3942,6 +3942,60 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             ZToggle(false).on<&ToggleSwitch::Toggled>([w = &win](bool on) { w->SetDisplayFramePacing(on); })
         ).spacing(10.0f).shared());
 
+        // 呈现 damage 策略可视化验收：默认 FullFrame；用户可逐窗口切换
+        // TrackOnly / SkipUnchanged / PartialWhenSafe，并观察真实统计。
+        auto damageInfo = ZLbl(L"呈现策略：FullFrame｜等待首帧统计…");
+        auto damageMode = ZCombo().items({
+            L"FullFrame（整窗）", L"TrackOnly（只统计）",
+            L"SkipUnchanged（无变化跳过）", L"PartialWhenSafe（安全局部）" }).fillWidth(true);
+        damageMode->SetSelectedIndex(0);
+        auto acrylicPartial = ZToggle(false);
+        auto pulseLabel = ZLbl(L"局部脉冲目标 · 点击下方按钮切换颜色");
+        pulseLabel->SetWidth(220.0f);
+        auto pulseState = std::make_shared<int>(0);
+        auto refreshDamageInfo = [w = &win, damageInfo, damageMode, acrylicPartial]() {
+            auto d = w->GetPresentDamageStats();
+            wchar_t buf[320];
+            swprintf(buf, 320,
+                L"策略 %d｜scheduled=%llu  full=%llu  partial=%llu  skipped=%llu  submitted=%llu  composedPx=%llu",
+                damageMode->GetSelectedIndex(), (unsigned long long)d.framesScheduled,
+                (unsigned long long)d.framesFull, (unsigned long long)d.framesPartialAccepted,
+                (unsigned long long)d.framesSkippedNoDamage,
+                (unsigned long long)d.dirtyRectsSubmitted,
+                (unsigned long long)d.pixelsComposed);
+            damageInfo->SetText(buf);
+        };
+        auto applyDamagePolicy = [w = &win, damageMode, acrylicPartial, refreshDamageInfo]() {
+            Window::PresentDamagePolicy p;
+            p.mode = (Window::PresentDamageMode)max(0, damageMode->GetSelectedIndex());
+            p.allowAcrylicContentPartial = acrylicPartial->IsOn();
+            w->SetPresentDamagePolicy(p);
+            w->ResetPresentDamageStats();
+            refreshDamageInfo();
+        };
+        damageMode->Connect(damageMode->SelectionChanged, [applyDamagePolicy](int) { applyDamagePolicy(); });
+        acrylicPartial->Connect(acrylicPartial->Toggled, [applyDamagePolicy](bool) { applyDamagePolicy(); });
+        col->AddChild(ZRow(ZLbl(L"呈现 damage 策略").minWidth(kLabelW), damageMode).spacing(10.0f).shared());
+        col->AddChild(ZRow(ZLbl(L"允许 Acrylic 内容局部").minWidth(kLabelW), acrylicPartial).spacing(10.0f).shared());
+        col->AddChild(ZRow(
+            ZBtn(L"局部脉冲").on<&Button::Clicked>([pulseLabel, pulseState, refreshDamageInfo]() {
+                ++*pulseState;
+                pulseLabel->SetTextColor((*pulseState & 1)
+                    ? Color::FromArgb(255, 214, 64, 64)
+                    : Color::FromArgb(255, 32, 120, 220));
+                refreshDamageInfo();
+            }),
+            ZBtn(L"强制整窗").on<&Button::Clicked>([w = &win, refreshDamageInfo]() {
+                w->RequestFullRedraw();
+                w->RenderNowSync();
+                refreshDamageInfo();
+            }),
+            pulseLabel
+        ).spacing(10.0f).shared());
+        col->AddChild(damageInfo.shared());
+        auto damageTimer = win.CreateTimer(250);
+        damageTimer->Tick.connect(refreshDamageInfo, ConnectionThread::CurrentThread, nullptr);
+
         // 页面切换缓动
         auto easingCombo = ZCombo().items({ L"Linear（匀速）", L"EaseInOut（平滑）", L"EaseOut（缓出）" }).fillWidth(true);
         easingCombo->SetSelectedIndex(1);
