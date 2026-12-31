@@ -2823,6 +2823,7 @@ namespace ZufyUI {
                     // 之前被隐藏的 owned 子窗口会莫名其妙又冒出来（之前的 bug）。
                     if (wasMinimized_) {
                         wasMinimized_ = false;
+                        fullRedrawRequested_.store(true, std::memory_order_release);
                         ShowOwnedWindows();      // 还原/最大化 → 恢复 owned 子窗口
                     }
                 }
@@ -3142,6 +3143,7 @@ namespace ZufyUI {
             case WM_SHOWWINDOW:
                 OnPresentationShown(wParam != 0);
                 UpdateTimerState();
+                if (wParam) fullRedrawRequested_.store(true, std::memory_order_release);
                 // 窗口显示后再应用一次背景（创建时 DWM 可能尚未就绪 → Mica/Acrylic 偶尔不生效）
                 if (wParam) ApplyBackdrop();
                 if (wParam && displayAffinity_ != DisplayAffinity::Allow) ApplyDisplayAffinity();
@@ -4262,8 +4264,10 @@ namespace ZufyUI {
             }
             if (SUCCEEDED(hr))
                 presentTxState_ = PresentTxState::Idle;
-            else
+            else {
                 presentTxState_ = PresentTxState::FullRequired;
+                fullRedrawRequested_.store(true, std::memory_order_release);
+            }
             return hr;
         }
 
