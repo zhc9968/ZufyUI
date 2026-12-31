@@ -23,6 +23,7 @@ namespace ZufyUI {
         virtual ~UIElement();
         uint64_t GetElementId() const { return elementId_; }
         uint64_t GetElementGeneration() const { return elementGeneration_; }
+        uint64_t GetVisualRevision() const { return visualRevision_.load(std::memory_order_acquire); }
 
         // ---------- 布局相关 ----------
         void InvalidateLayout();   // 定义见文件末尾（需要 Window 完整类型才能路由到所属窗口）
@@ -114,6 +115,7 @@ namespace ZufyUI {
                 && styledRect.width == arrangedRect_.width && styledRect.height == arrangedRect_.height);
             bool sizeChanged = (styledRect.width != arrangedRect_.width || styledRect.height != arrangedRect_.height);
             if (!selfArrangeDirty_ && !subtreeDirty_ && !rectChanged) return;
+            if (rectChanged) visualRevision_.fetch_add(1, std::memory_order_acq_rel);
             // 只有父级把最终矩形压到比 desiredSize 更小时才重测（换行/压缩）。
             // 对齐产生的“小于可用空间但等于 desiredSize”的矩形不应触发重测，
             // 否则 Center/End/CrossAlign 会冲掉 Measure 缓存并导致每帧重复测量子树。
@@ -174,6 +176,7 @@ namespace ZufyUI {
         inline static std::atomic<uint64_t> nextElementId_{ 1 };
         uint64_t elementId_ = nextElementId_.fetch_add(1, std::memory_order_relaxed);
         uint64_t elementGeneration_ = 1;
+        std::atomic<uint64_t> visualRevision_{ 1 };
         // Window-managed recency for the per-element bitmap cache. These
         // fields live on the element so eviction never keeps raw pointers in
         // a separate registry that could outlive a destroyed element.

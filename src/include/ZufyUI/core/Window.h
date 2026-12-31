@@ -5632,6 +5632,7 @@ namespace ZufyUI {
     }
     inline void UIElement::RequestRepaint() {
         if (detail::DebugEnabled()) dbgRepaintCount_.fetch_add(1, std::memory_order_relaxed);
+        visualRevision_.fetch_add(1, std::memory_order_acq_rel);
         if (Window* w = GetWindow()) w->MarkRepaint(this);
         else UIZSignals::RepaintRequest(nullptr, this);
     }
@@ -5750,6 +5751,7 @@ namespace ZufyUI {
         // measureDirty_ 冒泡到根（父需读子新 desiredSize，C1 正确）；
         // selfArrangeDirty_ 只置自身；祖先只标 subtreeDirty_（"子树有脏"），不再把自身重排语义污染给祖先。
         measureDirty_ = true; selfArrangeDirty_ = true;
+        visualRevision_.fetch_add(1, std::memory_order_acq_rel);
         for (UIElement* p = parent_; p; p = p->parent_) { p->measureDirty_ = true; p->subtreeDirty_ = true; }
         if (Window* w = GetWindow()) w->MarkLayoutInvalidated();
         else UIZSignals::LayoutInvalidated(nullptr);
