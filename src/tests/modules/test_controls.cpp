@@ -920,6 +920,30 @@ static void test_offscreen_cache_culling() {
         CHECK(oldId != 0 && fresh->GetElementId() != oldId);
         Window::SetDefaultPresentDamagePolicy(savedPresent);
     }
+    {
+        Window w;
+        CHECK(w.Create(320, 180, L"present-damage-direct-partial"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto label = std::make_shared<Label>(L"partial damage probe");
+        label->SetWidth(160.0f);
+        label->SetHeight(32.0f);
+        root->AddChild(label);
+        w.SetRootLayout(root);
+        w.RenderNowSync();   // establish first confirmed paint plan
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 220, 40, 40));   // visual only, no layout
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesScheduled >= 1);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.dirtyRectsSubmitted >= 1);
+        CHECK(ps.pixelsComposed < 320ull * 180ull);
+        CHECK(ps.pixelsComposed > 0);
+    }
     SetDebugEnabled(oldDebug);
 }
 
