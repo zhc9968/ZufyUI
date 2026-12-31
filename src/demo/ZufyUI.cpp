@@ -1247,6 +1247,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         presentPolicy.allowAcrylicContentPartial = true;
         win.SetPresentDamagePolicy(presentPolicy);
         win.ResetPresentDamageStats();
+        win.SetPresentDamageDebugOverlay(true);
+        win.SetPresentDamageDebugOverlayColor(Color::FromArgb(96, 174, 86, 255));
     }
 
     // 主窗口使用自定义标题栏（拖动标题栏移动窗口，右上角三件套与原生一致）

@@ -13,6 +13,8 @@
 // 不上报/不联网，仅本机；不定义则 RegisterApp 只设置进程 AUMID，零副作用。
 #define ZUFYUI_ALLOW_APP_REGISTRATION
 #define ZUFYUI_ENABLE_COMCTL_V6
+// 实验可视化：把 partial 帧真正重画的脏矩形叠成半透明紫色。
+#define ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY 1
 
 // ---- Win32 / 系统 ----
 #include <windows.h>

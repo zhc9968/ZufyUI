@@ -1606,6 +1606,25 @@ namespace ZufyUI {
             fullRedrawRequested_.store(true, std::memory_order_release);
             if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
         }
+ #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+        void SetPresentDamageDebugOverlay(bool enabled) {
+            if (presentDamageDebugOverlay_ == enabled) return;
+            presentDamageDebugOverlay_ = enabled;
+            fullRedrawRequested_.store(true, std::memory_order_release);
+            if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
+        }
+        bool GetPresentDamageDebugOverlay() const { return presentDamageDebugOverlay_; }
+        void SetPresentDamageDebugOverlayColor(Color color) {
+            presentDamageOverlayColor_ = color.ToD2D();
+            damageDebugBrush_.Reset();
+            fullRedrawRequested_.store(true, std::memory_order_release);
+            if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
+        }
+        Color GetPresentDamageDebugOverlayColor() const {
+            return Color(presentDamageOverlayColor_.r, presentDamageOverlayColor_.g,
+                presentDamageOverlayColor_.b, presentDamageOverlayColor_.a);
+        }
+#endif
 
         StyleSnapshot ResolveStyle(
             const UIElement* element, std::wstring_view part,
@@ -4137,6 +4156,17 @@ namespace ZufyUI {
                 RenderContent(renderTarget_);
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
+ #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+                if (presentDamageDebugOverlay_ && hasPredictedRect) {
+                    if (!damageDebugBrush_) {
+                        renderTarget_->CreateSolidColorBrush(
+                            presentDamageOverlayColor_,
+                            damageDebugBrush_.GetAddressOf());
+                    }
+                    if (damageDebugBrush_)
+                        renderTarget_->FillRectangle(predictedUnion, damageDebugBrush_.Get());
+                }
+#endif
                 focusDirty_ = false;
                 {   // 调试：给"被高亮"的元素画框（颜色可配，跨进程拾取定位用）
                     UIElement* hl = detail::g_debugHighlight.load(std::memory_order_relaxed);
@@ -5794,6 +5824,11 @@ namespace ZufyUI {
         bool presentRetry_ = false;
         bool presentHasDirtyRect_ = false;
         RECT presentDirtyRect_{};
+ #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+        bool presentDamageDebugOverlay_ = false;
+        D2D1_COLOR_F presentDamageOverlayColor_ = D2D1::ColorF(0.68f, 0.22f, 0.95f, 0.28f);
+        ComPtr<ID2D1SolidColorBrush> damageDebugBrush_;
+#endif
         enum class PresentTxState : uint8_t { Idle, RetryPending, Occluded, DeviceLost, FullRequired };
         PresentTxState presentTxState_ = PresentTxState::Idle;
         detail::FrameStats debugStats_;      // 调试：当前帧统计（仅调试开启时更新）
