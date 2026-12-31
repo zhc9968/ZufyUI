@@ -4043,9 +4043,7 @@ namespace ZufyUI {
                 lastFrameLayoutChanged_ || lastFrameThemeChanged_ ||
                 lastFrameHadActiveAnimations_ || fullRedrawRequested_.load(std::memory_order_acquire) ||
                 fullRedrawInFlight_ ||
-                presentRetry_ || focusDirty_ || damagePolicy.mode == PresentDamageMode::FullFrame ||
-                damagePolicy.mode == PresentDamageMode::SkipUnchanged ||
-                damagePolicy.mode == PresentDamageMode::PartialWhenSafe;
+                presentRetry_ || focusDirty_ || damagePolicy.mode == PresentDamageMode::FullFrame;
             if (fullRequired || !hasPredictedRect) ++frameDamageStats.framesFull;
             if (damagePolicy.mode != PresentDamageMode::FullFrame && fullRequired)
                 ++frameDamageStats.fullFallbacks;
@@ -4054,6 +4052,21 @@ namespace ZufyUI {
             currentPaintOps_.clear();
             CollectPaintPlanPrepass();
             collectPaintOps_ = false;
+            RECT partialPx{};
+            bool usePartial = false;
+            if (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
+                presentDamagePolicyOverride_.has_value() && backdrop_ == Backdrop::None &&
+                !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
+                hasPredictedRect && UIZSignals::DrawOverlay.size() == 0 &&
+                tooltipProgress_ <= 0.001f &&
+                detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr) {
+                const float scale = (float)dpi_ / 96.0f;
+                partialPx.left = max(0L, (LONG)floor(predictedUnion.left * scale) - 1);
+                partialPx.top = max(0L, (LONG)floor(predictedUnion.top * scale) - 1);
+                partialPx.right = min(clientRc.right, (LONG)ceil(predictedUnion.right * scale) + 1);
+                partialPx.bottom = min(clientRc.bottom, (LONG)ceil(predictedUnion.bottom * scale) + 1);
+                usePartial = partialPx.right > partialPx.left && partialPx.bottom > partialPx.top;
+            }
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
@@ -4068,6 +4081,13 @@ namespace ZufyUI {
                 renderTarget_->SetDpi((FLOAT)dpi_, (FLOAT)dpi_);
                 const double _composeStart = _dbg ? detail::NowMs() : 0.0;
                 renderTarget_->BeginDraw();
+                if (usePartial) {
+                    const float scale = (float)dpi_ / 96.0f;
+                    renderTarget_->PushAxisAlignedClip(D2D1::RectF(
+                        (float)partialPx.left / scale, (float)partialPx.top / scale,
+                        (float)partialPx.right / scale, (float)partialPx.bottom / scale),
+                        D2D1_ANTIALIAS_MODE_ALIASED);
+                }
                 {
                     // 背景色 = 叠加在“背景（空 / 亚克力 / 云母）之上”的颜色。
                     // RGB = 颜色，A = 透出多少背景（0 = 全透、255 = 完全盖住）。对所有模式统一生效。
@@ -4097,11 +4117,14 @@ namespace ZufyUI {
                         }
                     }
                 }
+                if (usePartial) renderTarget_->PopAxisAlignedClip();
                 hr = renderTarget_->EndDraw();
                 if (_dbg) composeMs = detail::NowMs() - _composeStart;
                 renderTarget_->SetTarget(nullptr);
                 if (SUCCEEDED(hr)) {
                     const double _presentStart = _dbg ? detail::NowMs() : 0.0;
+                    presentHasDirtyRect_ = usePartial;
+                    presentDirtyRect_ = partialPx;
                     hr = PresentFrame();
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
@@ -4190,7 +4213,19 @@ namespace ZufyUI {
                 debugStats_.renderMs = cacheMs + composeMs;
                 debugStats_.frameMs = detail::NowMs() - _t0;
             }
-            frameDamageStats.pixelsComposed += clientPixels;
+            if (usePartial) {
+                const uint64_t partialPixels =
+                    (uint64_t)max(0L, partialPx.right - partialPx.left) *
+                    (uint64_t)max(0L, partialPx.bottom - partialPx.top);
+                frameDamageStats.pixelsComposed += partialPixels;
+                frameDamageStats.pixelsDeclaredDirty = partialPixels;
+                if (SUCCEEDED(hr) && hr != S_FALSE) {
+                    ++frameDamageStats.framesPartialAccepted;
+                    frameDamageStats.dirtyRectsSubmitted++;
+                }
+            } else {
+                frameDamageStats.pixelsComposed += clientPixels;
+            }
             if (presentRetry_) ++frameDamageStats.presentRetries;
             if (SUCCEEDED(hr) && hr != S_FALSE && fullRedrawInFlight_)
                 fullRedrawInFlight_ = false;
@@ -4202,6 +4237,10 @@ namespace ZufyUI {
             std::lock_guard<std::mutex> g(gpuLock_);
             if (!swapChain_) return S_OK;
             DXGI_PRESENT_PARAMETERS pp{};
+            if (presentHasDirtyRect_) {
+                pp.DirtyRectsCount = 1;
+                pp.pDirtyRects = &presentDirtyRect_;
+            }
             UINT syncInterval = (nonBlockingPresent_ || inSizeMove_) ? 0 : 1;
             HRESULT hr = swapChain_->Present1(syncInterval,
                 nonBlockingPresent_ ? DXGI_PRESENT_DO_NOT_WAIT : 0, &pp);
@@ -4210,6 +4249,7 @@ namespace ZufyUI {
                 presentTxState_ = PresentTxState::RetryPending;
                 return S_FALSE;   // retry latest state via timer/clock; no busy spin
             }
+            presentHasDirtyRect_ = false;
             if (hr == DXGI_STATUS_OCCLUDED) {
                 presentTxState_ = PresentTxState::Occluded;
                 fullRedrawRequested_.store(true, std::memory_order_release);
@@ -5709,6 +5749,8 @@ namespace ZufyUI {
         bool displayFramePacing_ = false;
         detail::DisplayFrameClock displayClock_;
         bool presentRetry_ = false;
+        bool presentHasDirtyRect_ = false;
+        RECT presentDirtyRect_{};
         enum class PresentTxState : uint8_t { Idle, RetryPending, Occluded, DeviceLost, FullRequired };
         PresentTxState presentTxState_ = PresentTxState::Idle;
         detail::FrameStats debugStats_;      // 调试：当前帧统计（仅调试开启时更新）
