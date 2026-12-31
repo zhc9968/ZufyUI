@@ -4671,19 +4671,26 @@ namespace ZufyUI {
             if (!swapChain_) return E_FAIL;
             if (renderTarget_) { renderTarget_->SetTarget(nullptr); renderTarget_->Flush(); }
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
+            swapBackBufferIndex_ = UINT_MAX;
+            swapBackBufferIndex_ = UINT_MAX;
             return swapChain_->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0);
         }
 
         HRESULT EnsureSwapBackBuffer() {
-            if (swapBackBuffer_) return S_OK;
             if (!swapChain_ || !renderTarget_) return E_FAIL;
+            const UINT currentIndex = swapChain_->GetCurrentBackBufferIndex();
+            if (swapBackBuffer_ && swapBackBufferIndex_ == currentIndex) return S_OK;
+            renderTarget_->SetTarget(nullptr);
+            if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
             ComPtr<IDXGISurface> bb;
-            if (FAILED(swapChain_->GetBuffer(0, IID_PPV_ARGS(&bb)))) return E_FAIL;
+            if (FAILED(swapChain_->GetBuffer(currentIndex, IID_PPV_ARGS(&bb)))) return E_FAIL;
             D2D1_BITMAP_PROPERTIES1 props = D2D1::BitmapProperties1(
                 D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
                 D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
                 (FLOAT)dpi_, (FLOAT)dpi_);
-            return renderTarget_->CreateBitmapFromDxgiSurface(bb.Get(), &props, &swapBackBuffer_);
+            HRESULT hr = renderTarget_->CreateBitmapFromDxgiSurface(bb.Get(), &props, &swapBackBuffer_);
+            if (SUCCEEDED(hr)) swapBackBufferIndex_ = currentIndex;
+            return hr;
         }
 
         HRESULT CreateCompositionBackend() {
@@ -5066,6 +5073,7 @@ namespace ZufyUI {
             if (cacheContext_) { cacheContext_->SetTarget(nullptr); cacheContext_->Flush(); cacheContext_->Release(); cacheContext_ = nullptr; }
             if (renderTarget_) { renderTarget_->SetTarget(nullptr); renderTarget_->Flush(); renderTarget_->Release(); renderTarget_ = nullptr; }
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
+            swapBackBufferIndex_ = UINT_MAX;
             if (contentVisual_) { contentVisual_->Release(); contentVisual_ = nullptr; }
             if (rootVisual_) { rootVisual_->Release(); rootVisual_ = nullptr; }
             if (dcompTarget_) { dcompTarget_->Release(); dcompTarget_ = nullptr; }
@@ -5516,6 +5524,7 @@ namespace ZufyUI {
         ID2D1DeviceContext* cacheContext_ = nullptr;   // 第二个 DC：专画元素缓存到 ID2D1Bitmap1(TARGET)
         IDXGISwapChain1* swapChain_ = nullptr;
         ID2D1Bitmap1* swapBackBuffer_ = nullptr;
+        UINT swapBackBufferIndex_ = UINT_MAX;
         ICompositor* compositor_ = nullptr;     // 共享（AppCore 生命周期）
         IDesktopWindowTarget* dcompTarget_ = nullptr;
         ISpriteVisual* rootVisual_ = nullptr;
