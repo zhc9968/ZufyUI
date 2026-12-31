@@ -4072,6 +4072,44 @@ namespace ZufyUI {
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
             }
+            // TrackOnly metadata diff. This never restricts rendering yet; it is
+            // the oracle input used to validate the future DamagePlan.
+            {
+                std::unordered_map<uint64_t, const PaintOpMeta*> oldById;
+                oldById.reserve(previousPaintOps_.size() * 2 + 1);
+                for (const PaintOpMeta& op : previousPaintOps_) oldById[op.elementId] = &op;
+                std::unordered_set<uint64_t> currentIds;
+                currentIds.reserve(currentPaintOps_.size() * 2 + 1);
+                D2D1_RECT_F diff{D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX)};
+                auto include = [&](const D2D1_RECT_F& r) {
+                    if (r.right <= r.left || r.bottom <= r.top) return;
+                    diff.left = min(diff.left, r.left); diff.top = min(diff.top, r.top);
+                    diff.right = max(diff.right, r.right); diff.bottom = max(diff.bottom, r.bottom);
+                };
+                for (const PaintOpMeta& cur : currentPaintOps_) {
+                    currentIds.insert(cur.elementId);
+                    auto it = oldById.find(cur.elementId);
+                    if (it == oldById.end()) { include(cur.worldBounds); continue; }
+                    const PaintOpMeta& old = *it->second;
+                    const bool sameMatrix =
+                        old.transform._11 == cur.transform._11 && old.transform._12 == cur.transform._12 &&
+                        old.transform._21 == cur.transform._21 && old.transform._22 == cur.transform._22 &&
+                        old.transform._31 == cur.transform._31 && old.transform._32 == cur.transform._32;
+                    if (old.revision != cur.revision || !sameMatrix) {
+                        include(old.worldBounds);
+                        include(cur.worldBounds);
+                    }
+                }
+                for (const PaintOpMeta& old : previousPaintOps_)
+                    if (!currentIds.count(old.elementId)) include(old.worldBounds);
+                if (diff.right > diff.left && diff.bottom > diff.top) {
+                    frameDamageStats.dirtyRectsPredicted = 1;
+                    const float scale = (float)dpi_ / 96.0f;
+                    const double w = max(0.0, (double)diff.right - diff.left) * scale;
+                    const double h = max(0.0, (double)diff.bottom - diff.top) * scale;
+                    frameDamageStats.pixelsDeclaredDirty = (uint64_t)(w * h);
+                }
+            }
             collectPaintOps_ = false;
             previousPaintOps_.swap(currentPaintOps_);
             // Keep only a bounded set of reusable offscreen entry bitmaps.
