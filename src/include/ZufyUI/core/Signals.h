@@ -284,6 +284,13 @@ namespace ZufyUI {
 
         ZSignal(const ZSignal&) = delete;
         ZSignal& operator=(const ZSignal&) = delete;
+        size_t size() const {
+            std::lock_guard<std::mutex> lock(mutex_);
+            size_t count = 0;
+            for (const auto& s : connections_) if (s && s->state &&
+                s->state->alive.load(std::memory_order_acquire)) ++count;
+            return count;
+        }
         ZSignal(ZSignal&&) = delete;
         ZSignal& operator=(ZSignal&&) = delete;
 

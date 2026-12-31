@@ -4262,9 +4262,9 @@ namespace ZufyUI {
                 fullRedrawRequested_.store(true, std::memory_order_release);
                 return hr;
             }
-            if (SUCCEEDED(hr))
+            if (SUCCEEDED(hr)) {
                 presentTxState_ = PresentTxState::Idle;
-            else {
+            } else {
                 presentTxState_ = PresentTxState::FullRequired;
                 fullRedrawRequested_.store(true, std::memory_order_release);
             }
@@ -4748,13 +4748,16 @@ namespace ZufyUI {
             if (renderTarget_) { renderTarget_->SetTarget(nullptr); renderTarget_->Flush(); }
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
             swapBackBufferIndex_ = UINT_MAX;
-            swapBackBufferIndex_ = UINT_MAX;
+            swapChainFrameIndex_ = 0;
             return swapChain_->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0);
         }
 
         HRESULT EnsureSwapBackBuffer() {
             if (!swapChain_ || !renderTarget_) return E_FAIL;
-            const UINT currentIndex = swapChain_->GetCurrentBackBufferIndex();
+            // IDXGISwapChain::GetBuffer(0) through the D2D interop path is the
+            // current back buffer for this composition swap chain; D3D11 flip
+            // ownership does not require manually alternating buffer indices.
+            const UINT currentIndex = 0;
             if (swapBackBuffer_ && swapBackBufferIndex_ == currentIndex) return S_OK;
             renderTarget_->SetTarget(nullptr);
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
@@ -5150,6 +5153,7 @@ namespace ZufyUI {
             if (renderTarget_) { renderTarget_->SetTarget(nullptr); renderTarget_->Flush(); renderTarget_->Release(); renderTarget_ = nullptr; }
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
             swapBackBufferIndex_ = UINT_MAX;
+            swapChainFrameIndex_ = 0;
             if (contentVisual_) { contentVisual_->Release(); contentVisual_ = nullptr; }
             if (rootVisual_) { rootVisual_->Release(); rootVisual_ = nullptr; }
             if (dcompTarget_) { dcompTarget_->Release(); dcompTarget_ = nullptr; }
@@ -5601,6 +5605,7 @@ namespace ZufyUI {
         IDXGISwapChain1* swapChain_ = nullptr;
         ID2D1Bitmap1* swapBackBuffer_ = nullptr;
         UINT swapBackBufferIndex_ = UINT_MAX;
+        UINT swapChainFrameIndex_ = 0;
         ICompositor* compositor_ = nullptr;     // 共享（AppCore 生命周期）
         IDesktopWindowTarget* dcompTarget_ = nullptr;
         ISpriteVisual* rootVisual_ = nullptr;
