@@ -4039,26 +4039,9 @@ namespace ZufyUI {
             // pipeline is enabled.
             std::vector<UIElement*> repaintSnapshot;
             repaintSnapshot.reserve(pendingRepaint_.size());
-            {
-                std::vector<UIElement*> pendingVisible;
-                pendingVisible.reserve(pendingRepaint_.size());
-                for (UIElement* elem : pendingRepaint_)
-                    if (elem && elem->GetWindow() == this && elem->IsVisible())
-                        pendingVisible.push_back(elem);
-                // If both an ancestor and a descendant requested repaint, the
-                // descendant carries the tighter actual visual change; keeping
-                // the ancestor would inflate damage to an entire container.
-                for (UIElement* elem : pendingVisible) {
-                    bool hasPendingDescendant = false;
-                    for (UIElement* other : pendingVisible) {
-                        if (other == elem) continue;
-                        for (UIElement* p = other->GetParent(); p; p = p->GetParent())
-                            if (p == elem) { hasPendingDescendant = true; break; }
-                        if (hasPendingDescendant) break;
-                    }
-                    if (!hasPendingDescendant) repaintSnapshot.push_back(elem);
-                }
-            }
+            for (UIElement* elem : pendingRepaint_)
+                if (elem && elem->GetWindow() == this && elem->IsVisible())
+                    repaintSnapshot.push_back(elem);
             bool predictedEmpty = repaintSnapshot.empty();
             predictedDamageRects_.clear();
             predictedDamageRects_.reserve(repaintSnapshot.size());
