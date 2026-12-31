@@ -1239,6 +1239,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         MessageBoxW(nullptr, L"窗口创建失败", L"错误", MB_ICONERROR);
         return 1;
     }
+    // Demo 全局启用新的呈现机制：内容表面安全局部重画 + 无变化帧跳过。
+    // Acrylic 背景是独立视觉层，显式允许其前景内容表面使用 partial。
+    {
+        Window::PresentDamagePolicy presentPolicy;
+        presentPolicy.mode = Window::PresentDamageMode::PartialWhenSafe;
+        presentPolicy.allowAcrylicContentPartial = true;
+        win.SetPresentDamagePolicy(presentPolicy);
+        win.ResetPresentDamageStats();
+    }
 
     // 主窗口使用自定义标题栏（拖动标题栏移动窗口，右上角三件套与原生一致）
     win.SetResizable(true);
@@ -3948,8 +3957,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto damageMode = ZCombo().items({
             L"FullFrame（整窗）", L"TrackOnly（只统计）",
             L"SkipUnchanged（无变化跳过）", L"PartialWhenSafe（安全局部）" }).fillWidth(true);
-        damageMode->SetSelectedIndex(0);
-        auto acrylicPartial = ZToggle(false);
+        damageMode->SetSelectedIndex(3);
+        auto acrylicPartial = ZToggle(true);
         auto pulseLabel = ZLbl(L"局部脉冲目标 · 点击下方按钮切换颜色");
         pulseLabel->SetWidth(220.0f);
         auto pulseState = std::make_shared<int>(0);

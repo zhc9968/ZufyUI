@@ -4076,7 +4076,8 @@ namespace ZufyUI {
                 usePartial = partialPx.right > partialPx.left && partialPx.bottom > partialPx.top;
             }
             const bool skipUnchanged =
-                damagePolicy.mode == PresentDamageMode::SkipUnchanged &&
+                (damagePolicy.mode == PresentDamageMode::SkipUnchanged ||
+                 damagePolicy.mode == PresentDamageMode::PartialWhenSafe) &&
                 presentDamagePolicyOverride_.has_value() && backdrop_ == Backdrop::None &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
                 !hasPredictedRect && pendingRepaint_.empty() &&
