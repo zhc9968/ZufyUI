@@ -944,6 +944,30 @@ static void test_offscreen_cache_culling() {
         CHECK(ps.pixelsComposed < 320ull * 180ull);
         CHECK(ps.pixelsComposed > 0);
     }
+    {
+        Window w;
+        CHECK(w.Create(320, 180, L"present-damage-skip-unchanged"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::SkipUnchanged;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(std::make_shared<Label>(L"skip unchanged probe"));
+        w.SetRootLayout(root);
+        w.RenderNowSync();   // first coherent frame
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();   // no layout/theme/animation/pending work
+        const auto sk = w.GetPresentDamageStats();
+        CHECK(sk.framesScheduled == 1);
+        CHECK(sk.framesSkippedNoDamage == 1);
+        CHECK(sk.framesFull == 0);
+        CHECK(sk.pixelsComposed == 0);
+        w.RequestFullRedraw();
+        w.RenderNowSync();
+        const auto forced = w.GetPresentDamageStats();
+        CHECK(forced.framesSkippedNoDamage == 1);
+        CHECK(forced.framesFull >= 1);
+    }
     SetDebugEnabled(oldDebug);
 }
 

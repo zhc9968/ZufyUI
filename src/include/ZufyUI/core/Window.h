@@ -4069,6 +4069,20 @@ namespace ZufyUI {
                 partialPx.bottom = min(clientRc.bottom, (LONG)ceil(predictedUnion.bottom * scale) + 1);
                 usePartial = partialPx.right > partialPx.left && partialPx.bottom > partialPx.top;
             }
+            const bool skipUnchanged =
+                damagePolicy.mode == PresentDamageMode::SkipUnchanged &&
+                presentDamagePolicyOverride_.has_value() && backdrop_ == Backdrop::None &&
+                !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
+                !hasPredictedRect && pendingRepaint_.empty() &&
+                UIZSignals::DrawOverlay.size() == 0 && tooltipProgress_ <= 0.001f &&
+                detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr;
+            if (skipUnchanged) {
+                if (frameDamageStats.framesFull > 0) --frameDamageStats.framesFull;
+                ++frameDamageStats.framesSkippedNoDamage;
+                presentDamageStats_ = frameDamageStats;
+                previousPaintOps_.swap(currentPaintOps_);
+                return S_OK;
+            }
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
