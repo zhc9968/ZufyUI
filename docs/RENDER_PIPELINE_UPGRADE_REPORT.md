@@ -20,7 +20,7 @@ ZufyUI 这一轮性能工作要同时处理三个不同层级的问题：
 
 本地未推送补充提交 `35ab08e` 另外增加了应用默认、窗口覆盖优先、恢复默认与覆盖状态查询 API；它们不能算在已发布的 `v2.3.8` 中。
 
-工作区已开始落地下一阶段的基础呈现 API（`PresentDamagePolicy` / `PresentDamageStats` / `RequestFullRedraw`）与稳定元素 ID。当前只有 `FullFrame` 与 `TrackOnly` 真正进入行为路径；`SkipUnchanged` 与 `PartialWhenSafe` 仍保守走整窗 fallback，尚未启用局部 Present。
+工作区已落地下一阶段的基础呈现 API（`PresentDamagePolicy` / `PresentDamageStats` / `RequestFullRedraw`）、稳定元素 ID/revision、正式绘制前 PaintPlan 预遍历、保守 Direct partial 和 PresentTransaction 状态。`FullFrame`、`TrackOnly` 与受严格条件限制的显式窗口级 `PartialWhenSafe` 已进入行为路径；`SkipUnchanged`、多脏矩形、增量 PaintPlan 和 Acrylic 局部启用仍未完成。
 
 这些改动主要降低“长页面访问过大量缓存控件”后的显存/内存累积，并避免隐藏窗口继续出帧；它们**不会显著降低正常可见窗口的 Acrylic DWM GPU 成本**。因此任务管理器截图中出现 ZufyUI GPU 10.8%、DWM GPU 40.5% 时，`v2.3.8` 没有明显改善是符合架构预期的。
 
@@ -235,14 +235,18 @@ void ResetPresentDamageStats();
 void RequestFullRedraw();
 ```
 
-当前实现状态：
+当前实现状态（工作区，尚未发布）：
 
 - `FullFrame`：保持原整窗渲染；
 - `TrackOnly`：只计算保守预测统计，仍整窗绘制与 Present；
-- `SkipUnchanged`、`PartialWhenSafe`：API 已定型，但当前保守走整窗 fallback，不能对外宣称已启用优化；
+- `PartialWhenSafe`：显式窗口级覆盖、`Backdrop::None`、无布局/主题/活跃动画/焦点/提示/全局 Overlay、同步 Present 时使用单物理脏矩形裁剪重画与 `Present1(pDirtyRects)`；其他情况整窗；
+- `SkipUnchanged`：仍保守走整窗 fallback，尚未启用；
 - `RequestFullRedraw()`：设置下一已确认整窗事务，提交完成前不会被普通帧清除；
 - `UIElement::GetElementId()`：进程内单调 ID，元素销毁后不复用；
-- `test_controls` 的 `offscreen-cache-culling` 定向套件 48/48 通过。
+- `GetVisualRevision()`：RequestRepaint、InvalidateLayout、实际 Arrange 矩形变化递增；
+- PaintPlan 预遍历：BeginDraw 前收集最终顺序、累计矩阵、clip、世界投影范围；
+- PresentTransaction：RetryPending / Occluded / DeviceLost / FullRequired 状态，失败、遮挡、还原显示要求下一帧整窗；
+- `test_controls` 的 `offscreen-cache-culling` 定向套件 54/54 通过，覆盖显式 None 背景小范围局部更新。
 
 ---
 
