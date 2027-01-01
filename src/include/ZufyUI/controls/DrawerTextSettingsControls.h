@@ -2332,6 +2332,13 @@ namespace ZufyUI {
     class SettingsList : public UIElement {
     public:
         std::wstring_view GetStyleControlType() const override { return L"SettingsList"; }
+        StyleState GetStyleState() const override {
+            // Row hover is resolved with "row" + item index; keep the whole
+            // settings surface out of the generic root Hover state.
+            return static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
+        }
         ZSignal<int> RowClicked;
         inline static float RowHeight = 56.0f;
         inline static float DefaultWidth = 240.0f;   // ?????????????? Card/Grid ???? 0 ????
@@ -2404,11 +2411,29 @@ namespace ZufyUI {
             }
         }
         UIElement* HitTest(float x, float y) override { return (visible_ && arrangedRect_.Contains(x, y)) ? this : nullptr; }
-        void OnMouseMove(float x, float y) override { int i = IndexAt(y); if (i != hover_) { hover_ = i; RequestRepaint(); } }
-        void OnMouseLeave() override { if (hover_ != -1) { hover_ = -1; RequestRepaint(); } }
+        void OnMouseMove(float x, float y) override {
+            int i = IndexAt(y);
+            if (i != hover_) {
+                RequestRowDamage(hover_);
+                hover_ = i;
+                RequestRowDamage(hover_);
+            }
+        }
+        void OnMouseLeave() override {
+            if (hover_ != -1) {
+                RequestRowDamage(hover_);
+                hover_ = -1;
+            }
+        }
         void OnMouseDown(float x, float y) override { int i = IndexAt(y); if (i >= 0) { if (rows_[i].onClick) rows_[i].onClick(); RowClicked(i); } }
         void ReleaseDeviceResources() override { hoverB_.Reset(); dB_.Reset(); iB_.Reset(); tB_.Reset(); sB_.Reset(); UIElement::ReleaseDeviceResources(); }
     private:
+        void RequestRowDamage(int index) {
+            if (index < 0 || index >= (int)rows_.size()) return;
+            const Rect& r = arrangedRect_;
+            RequestRepaint(Rect(r.x + 4.0f, r.y + index * RowHeight + 2.0f,
+                max(0.0f, r.width - 8.0f), max(0.0f, RowHeight - 4.0f)));
+        }
         int IndexAt(float y) const {
             if (rows_.empty() || !arrangedRect_.Contains(arrangedRect_.x, y)) return -1;
             int i = (int)((y - arrangedRect_.y) / RowHeight);

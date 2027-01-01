@@ -1009,6 +1009,87 @@ static void test_style_layers_v2() {
     CHECK(std::fabs(caption.DebugAnimationProgress() - 0.48f) < 0.002f);
 }
 
+static void test_status_bar_surface_opacity() {
+    std::printf("StatusBar：Fluent fill × large-surface opacity\n");
+    const Theme savedTheme = ThemeManager::AppTheme();
+    const HRESULT comHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    const bool comOwned = SUCCEEDED(comHr);
+
+    ComPtr<IWICImagingFactory> wic;
+    ComPtr<IWICBitmap> bitmap;
+    ComPtr<ID2D1Factory> d2d;
+    ComPtr<ID2D1RenderTarget> rt;
+    HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr,
+        CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic));
+    CHECK(SUCCEEDED(hr) && wic);
+    if (wic) {
+        hr = wic->CreateBitmap(96, 28, GUID_WICPixelFormat32bppPBGRA,
+            WICBitmapCacheOnLoad, &bitmap);
+        CHECK(SUCCEEDED(hr) && bitmap);
+    }
+    hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,
+        IID_PPV_ARGS(&d2d));
+    CHECK(SUCCEEDED(hr) && d2d);
+    if (d2d && bitmap) {
+        D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties();
+        props.type = D2D1_RENDER_TARGET_TYPE_SOFTWARE;
+        props.pixelFormat = D2D1::PixelFormat(
+            DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED);
+        props.dpiX = 96.0f;
+        props.dpiY = 96.0f;
+        hr = d2d->CreateWicBitmapRenderTarget(bitmap.Get(), props, &rt);
+        CHECK(SUCCEEDED(hr) && rt);
+    }
+
+    ThemeManager::SetSurfaceOpacity(0.40f);
+    bool rendered = false;
+    if (rt) {
+        StatusBar bar;
+        bar.SetWidth(96.0f);
+        bar.SetHeight(28.0f);
+        bar.SetColors(Color::FromArgb(255, 255, 255, 255),
+            Color(0.0f, 0.0f, 0.0f, 0.0f),
+            Color(0.0f, 0.0f, 0.0f, 0.0f));
+        bar.Measure(Size(96.0f, 28.0f));
+        bar.Arrange(Rect(0.0f, 0.0f, 96.0f, 28.0f));
+        rt->SetDpi(96.0f, 96.0f);
+        rt->BeginDraw();
+        rt->Clear(D2D1::ColorF(0.0f, 0.0f, 0.0f, 0.0f));
+        bar.Draw(rt.Get());
+        const HRESULT drawHr = rt->EndDraw();
+        rendered = SUCCEEDED(drawHr);
+    }
+    CHECK(rendered);
+
+    BYTE b = 0, g = 0, r = 0, a = 0;
+    if (rendered && bitmap) {
+        WICRect one{ 48, 14, 1, 1 };
+        ComPtr<IWICBitmapLock> lock;
+        if (SUCCEEDED(bitmap->Lock(&one, WICBitmapLockRead, &lock)) && lock) {
+            UINT stride = 0, size = 0;
+            BYTE* data = nullptr;
+            lock->GetStride(&stride);
+            lock->GetDataPointer(&size, &data);
+            if (data && size >= 4) {
+                b = data[0]; g = data[1]; r = data[2]; a = data[3];
+            }
+        }
+    }
+    // 255 × 0.40 ≈ 102. The status bar must neither stay opaque (255) nor
+    // collapse to fully transparent (0). PBGRA stores premultiplied channels.
+    CHECK(a >= 96 && a <= 108);
+    CHECK(abs((int)b - (int)a) <= 3);
+    CHECK(abs((int)g - (int)a) <= 3);
+    CHECK(abs((int)r - (int)a) <= 3);
+
+    ThemeManager::SetAppTheme(savedTheme);
+    rt.Reset();
+    bitmap.Reset();
+    d2d.Reset();
+    wic.Reset();
+    if (comOwned) CoUninitialize();
+}
+
 static void test_style_cache_correctness_and_lru() {
     std::printf("StyleProvider cache: progress / backdrop / LRU correctness\n");
 
@@ -1155,6 +1236,7 @@ int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "community-safety", test_community_safety_layer },
         { "style-v2", test_style_layers_v2 },
+        { "status-bar-surface", test_status_bar_surface_opacity },
         { "style-cache-correctness", test_style_cache_correctness_and_lru },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "style-safety");

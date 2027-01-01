@@ -3968,9 +3968,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         auto pulseState = std::make_shared<int>(0);
         auto refreshDamageInfo = [w = &win, damageInfo, damageMode, acrylicPartial]() {
             auto d = w->GetPresentDamageStats();
-            wchar_t buf[640];
-            swprintf(buf, 640,
-                L"策略 %d｜scheduled=%llu full=%llu partial=%llu skipped=%llu composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu area=%llu custom=%llu nodmg=%llu",
+            wchar_t buf[720];
+            swprintf(buf, 720,
+                L"策略 %d｜scheduled=%llu full=%llu partial=%llu skipped=%llu composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu area=%llu custom=%llu overlay=%llu nodmg=%llu",
                 damageMode->GetSelectedIndex(), (unsigned long long)d.framesScheduled,
                 (unsigned long long)d.framesFull, (unsigned long long)d.framesPartialAccepted,
                 (unsigned long long)d.framesSkippedNoDamage,
@@ -3981,6 +3981,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 (unsigned long long)d.fallbackMode,
                 (unsigned long long)d.fallbackAreaRatio,
                 (unsigned long long)d.fallbackCustomRender,
+                (unsigned long long)d.fallbackOverlay,
                 (unsigned long long)d.fallbackNoDamage);
             // Live diagnostics should not invalidate the page layout every
             // 250ms (which would force a genuinely full frame on the readout

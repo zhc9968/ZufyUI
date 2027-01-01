@@ -77,7 +77,10 @@ namespace ZufyUI {
         bool IsVertical() const { return vertical_; }
 
         // ---- 样式 ----
-        void SetBarWidth(float w) { barWidth_ = max(1.0f, w); }
+        void SetBarWidth(float w) {
+            barWidth_ = max(1.0f, w);
+            SetBleed(max(4.0f, barWidth_ * 0.25f + 2.0f));
+        }
         float GetBarWidth() const { return barWidth_; }
         void SetMinLength(float l) { minLength_ = max(4.0f, l); }
         void SetHitExtra(float e) { hitExtra_ = max(0.0f, e); }
@@ -94,6 +97,7 @@ namespace ZufyUI {
         void SetStyle(const ScrollBarStyle& style) {
             MarkUserColor();
             barWidth_ = max(1.0f, style.width);
+            SetBleed(max(4.0f, barWidth_ * 0.25f + 2.0f));
             minLength_ = max(4.0f, style.minLength);
             hitExtra_ = max(0.0f, style.hitExtra);
             idleDelay_ = max(0.0f, style.idleDelay);
@@ -140,8 +144,8 @@ namespace ZufyUI {
             Rect hot(r.x - hitExtra_, r.y - hitExtra_, r.width + hitExtra_ * 2, r.height + hitExtra_ * 2);
             return hot.Contains(x, y) ? this : nullptr;
         }
-        void OnMouseEnter() override { hovering_ = true; MarkActive(); RequestRepaint(); RepaintHost(); }
-        void OnMouseLeave() override { hovering_ = false; MarkActive(); if (!dragging_) { RequestRepaint(); RepaintHost(); } }
+        void OnMouseEnter() override { hovering_ = true; MarkActive(); RequestRepaint(); }
+        void OnMouseLeave() override { hovering_ = false; MarkActive(); if (!dragging_) RequestRepaint(); }
         void OnMouseDown(float x, float y) override {
             MarkActive();
             Rect r = GetArrangedRect();
@@ -178,13 +182,13 @@ namespace ZufyUI {
             if (fabs(ht - hoverProgress_) > 0.001f) {
                 hoverProgress_ += (ht - hoverProgress_) * min(1.0f, animSpeed_ * dt);
                 if (fabs(ht - hoverProgress_) < 0.001f) hoverProgress_ = ht;
-                RequestRepaint(); RepaintHost();
+                RequestRepaint();
             }
             float st = ShrinkTarget();
             if (fabs(st - shrinkProgress_) > 0.001f) {
                 shrinkProgress_ += (st - shrinkProgress_) * min(1.0f, animSpeed_ * dt);
                 if (fabs(st - shrinkProgress_) < 0.001f) shrinkProgress_ = st;
-                RequestRepaint(); RepaintHost();
+                RequestRepaint();
             }
         }
         bool HasActiveAnimation() const override {
@@ -259,7 +263,6 @@ namespace ZufyUI {
 
     private:
         void Fire(float v, bool animate) { value_ = v; if (ValueChanged) ValueChanged(v, animate); RequestRepaint(); }
-        void RepaintHost() { if (UIElement* p = GetParent()) p->RequestRepaint(); }   // 让宿主重画被滚动条扩张/收缩覆盖的区域
         float ThumbLength(float total) const {
             if (maxValue_ <= 0.0f) return total;
             return max(minLength_, total * (total / (maxValue_ + total)));

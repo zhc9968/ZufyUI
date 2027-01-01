@@ -335,8 +335,19 @@ template<class Result> class FetchFlow { void Start(AsyncOwner, Work, Ready, Err
 ###chapter: 全局信号 UIZSignals
 
 ```cpp
+struct OverlayDrawScope {
+    void DeclareDamage(const Rect& rect);
+    void DeclareNoDamage();
+    void DeclareFullWindow();
+};
+class OverlaySignal {
+public:
+    template<class Slot> Connection connect(Slot&& slot, ...);
+    size_t size() const;
+    void Fire(Window*, ID2D1RenderTarget*) const;
+};
 namespace UIZSignals {
-    inline ZSignal<Window*, ID2D1RenderTarget*> DrawOverlay;
+    inline OverlaySignal DrawOverlay;
     inline ZSignal<Window*, float, float> GlobalMouseDown;
     inline ZSignal<Window*> WindowActivated, WindowDeactivated;
     inline ZSignal<Window*, UIElement*> ElementCaptureRequest, ElementCaptureRelease, RepaintRequest;
@@ -347,14 +358,15 @@ namespace UIZSignals {
 ```
 - `RepaintRequest`/`LayoutInvalidated`/capture 信号只对**未挂载**元素兜底；已挂载元素直接走 `Window`。
 - `DeviceReset`：释放一切与渲染目标/设备绑定的缓存（如 `ImageDeviceCache`）。
+- `DrawOverlay` 的范围式回调为 `(Window*, ID2D1RenderTarget*, OverlayDrawScope&)`。窗口先以 `rt == nullptr` 调用一次只做 DamagePlan 预检，正式绘制时再以非空 `rt` 调用；回调每次都要声明当前覆盖范围。库内下拉层也走同一个接口。
 
 ###block_red_start
 **易错**
 
-- `DrawOverlay` 带 `Window*`，subscriber **必须**按 `GetWindow()` 过滤，否则窗口 A 的浮层会画到窗口 B 上（经典多窗口串扰）。
+- `DrawOverlay` 带 `Window*`，subscriber **必须**按 `GetWindow()` 过滤；无关窗口调用 `DeclareNoDamage()`。回调若未声明、声明范围未覆盖真实绘制，或仍使用旧的两参数签名，窗口会保守回退整窗。
 ###block_red_end
 
-- **`版本`**：`UIZSignals::Error` = `v1.16.0`。
+- **`版本`**：`UIZSignals::Error` = `v1.16.0`；范围式 `OverlaySignal / OverlayDrawScope` 与旧两参数兜底 = `v2.5.0`。
 
 ###chapter: FontSpec
 
@@ -925,6 +937,7 @@ struct PresentDamageStats {
     uint64_t fallbackAreaRatio = 0;
     uint64_t fallbackCustomRender = 0;
     uint64_t fallbackNoDamage = 0;
+    uint64_t fallbackOverlay = 0;
 };
 static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy);
 static PresentDamagePolicy GetDefaultPresentDamagePolicy();
@@ -948,9 +961,10 @@ Color GetPresentDamageDebugOverlayColor() const;
 ###block_green_start
 **推荐**
 
-- 默认先用 `FullFrame`；确认没有全局 Overlay、Tooltip 或非阻塞 Present 依赖后，为窗口设置 `PartialWhenSafe`。应用级默认用静态 `SetDefaultPresentDamagePolicy`，未设置窗口策略时它直接驱动实际呈现路径；单个窗口可用 `SetPresentDamagePolicy` 覆盖并用 `ResetPresentDamagePolicy` 恢复继承。
+- 默认先用 `FullFrame`；确认全局 Overlay 已按范围声明、Tooltip 几何正常且没有非阻塞 Present 依赖后，为窗口设置 `PartialWhenSafe`。应用级默认用静态 `SetDefaultPresentDamagePolicy`，未设置窗口策略时它直接驱动实际呈现路径；单个窗口可用 `SetPresentDamagePolicy` 覆盖并用 `ResetPresentDamagePolicy` 恢复继承。
 - Acrylic 的模糊背景是独立表面；仅当窗口显式设置 `allowAcrylicContentPartial = true` 时，前景内容才允许局部 Present。需要保留强制整窗路径时直接调用 `RequestFullRedraw()`。
 - 正常元素树的 `bleed + shadow extent` 不论是否启用离屏缓存都会进入 PaintPlan。重写 `RenderContent()` 并绕过基类元素树时，首帧后会固定整窗并计入 `fallbackCustomRender`；若仍调用基类但额外直接绘制，每次改动都要用 `RequestPresentDamage(Rect)` 报告旧范围 ∪ 新范围的客户区 DIP 区域，范围无界或无法证明完整时调用 `RequestFullRedraw()`。
+- 自绘复合控件内的局部变化可调用 `RequestRepaint(Rect)`，坐标与 `GetArrangedRect()` 相同；窗口会映射祖先变换与裁剪并合并旧范围。普通控件状态变化继续用无参 `RequestRepaint()`。
 - 通过 `GetPresentDamageStats()` 观察 `framesFull / framesPartialAccepted / framesSkippedNoDamage / pixelsComposed` 与各 `fallback*` 分项。Demo 的“窗口属性 → 渲染与转场”可直接切换策略与实验紫色叠层；紫色只标记当前帧真实更新区域。
 ###block_green_end
 
@@ -958,12 +972,12 @@ Color GetPresentDamageDebugOverlayColor() const;
 **警告**
 
 - 当前实现每次至多提交一个合并后的物理脏矩形；`maxDirtyRects` 为后续多矩形规划预留。`fullRepaintAreaRatio` 已生效：合并后的物理脏区占客户区比例达到该阈值时回退整窗；`<= 0` 或非有限值禁用阈值，大于 `1` 按 `1` 处理，命中计入 `fallbackAreaRatio`。
-- 首帧、主题重排、显式整窗请求、Present 重试/设备状态恢复、非阻塞 Present、窗口拖动/缩放、全局 `DrawOverlay`、活动 Tooltip 与调试高亮仍会整窗提交；这些是正确性边界，不应通过隐藏紫色或缩小裁剪来绕过。`EnsureSwapBackBuffer`、`EndDraw` 或 `Present1` 失败都会保留“下次成功提交前必须整窗”的需求；重试、遮挡和设备重建不能清掉它，只有成功提交才解除。
+- 首帧、主题切换的首个整窗事务、显式整窗请求、Present 重试/设备状态恢复、非阻塞 Present、窗口拖动/缩放、未声明范围的 `DrawOverlay` 与调试高亮仍会整窗提交；主题切换只保留这一帧整窗，后续恢复局部呈现。范围式 `DrawOverlay` 与活动 Tooltip 使用旧范围 ∪ 新范围做局部 Present。`EnsureSwapBackBuffer`、`EndDraw` 或 `Present1` 失败都会保留“下次成功提交前必须整窗”的需求；重试、遮挡和设备重建不能清掉它，只有成功提交才解除。
 - `RequestPresentDamage(Rect)` 只记录客户区 DIP 范围，不代替重绘场景；直接绘制必须服从当前活动裁剪并在该范围内重画完整内容。它只接受之后的视觉变化，已经画在交换链上的旧像素不会被追溯清除，所以提交变化前必须同时报告旧范围和新范围。
 - `SkipUnchanged` 仅在 `Backdrop::None` 使用；`PartialWhenSafe` 对 Acrylic 需要显式 opt-in。关闭实验紫色叠层会触发一次整窗重绘，用于清除已写入交换链的紫色像素。
 ###block_orange_end
 
-- **`版本`**：`v2.4.1` 新增 PaintPlan/DamagePlan 局部 Present、无变化跳过、统计策略、强制整窗与实验脏区叠层 API；`v2.4.2` 补齐应用默认策略生效、面积阈值回退、未缓存阴影/自绘边界、Present 事务失败恢复与 `RequestPresentDamage()`。
+- **`版本`**：`v2.4.1` 新增 PaintPlan/DamagePlan 局部 Present、无变化跳过、统计策略、强制整窗与实验脏区叠层 API；`v2.4.2` 补齐应用默认策略生效、面积阈值回退、未缓存阴影/自绘边界、Present 事务失败恢复与 `RequestPresentDamage()`；`v2.5.0` 新增范围式 Overlay、Tooltip/Combo 旧∪新范围、`RequestRepaint(Rect)`、只登记叶子动画末帧与主题单次整窗事务。
 
 ###chapter: 创建 / 生命周期
 
@@ -1430,7 +1444,7 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认
 ###block_red_start
 **易错**
 
-- 下拉画在全局 `DrawOverlay`，可超出控件边界。
+- 下拉画在全局 `DrawOverlay`，可超出控件边界；内置下拉层通过同一 `OverlayDrawScope` 报告展开面板及阴影范围，不能绕过 DamagePlan。
 - 弹层默认最大宽度 360px；超长选项单行省略，不会把整个弹层无限撑宽。
 - 收起态默认保持控件设定宽度，不随选项文本改变；需要自适应时显式启用 `SetAutoSizeToContent(true)`。
 - `GetSelectedIndex()` 是**过滤后可见序**；`SetItemDisabled` 按**源索引**持久（v1.15.0 修）。
@@ -1970,7 +1984,7 @@ class StatusBar : public UIElement {
 ```
 - `MenuBar` 点击条目弹出该 `Menu`（复用菜单弹层）；**悬停只高亮、不自动展开**；菜单打开期间条目保持“按下”，关闭后复原。
 - 用 `Window::SetMenuBar` / `SetStatusBar` 挂到窗口（见「自定义标题栏」）。
-- **`版本`**：`v2.4.2` 修复 Fluent 状态栏不透明与自定义 Provider 全透明两条偏差，统一使用 `SurfaceAlt × SurfaceOpacity`。
+- **`版本`**：`v2.5.0` 让 Fluent `SurfaceAlt × Opacity × SurfaceOpacity` 真正进入 `StatusBar::Draw()` 绘制乘数，并由离屏 WIC 像素回归验证既非不透明白底也非全透明。
 
 ###block_orange_start
 
@@ -2460,7 +2474,7 @@ const std::wstring& GetEditError() const;
 ###block_green_start
 **推荐**
 
-- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮，文案默认英文；应用可调用 `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` 切换为“编辑值 / 启用 / 取消 / 应用”等中文文案。只需要改内容时优先使用 `SetEditorFactory`。
+- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮，文案默认英文；应用可调用 `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` 切换为“编辑值 / 编辑条目 / 启用 / 取消 / 应用”等中文文案。同一语言状态也覆盖 TreeView 默认首列、DataGrid 校验/提交错误和异步加载兜底错误。只需要改内容时优先使用 `SetEditorFactory`。
 - 工厂返回的 `content` 是完全由用户控制的 `UIElement`（可包含任意按钮、布局、输入控件、预览）。用提供的 `actions.commit()` / `actions.cancel()` / `actions.setError()` 驱动会话；自己提供 `readValue` 或用 `allowEmptyRead` + 自定义提交逻辑。
 - 需要改 Flyout 本身（Placement、Alignment、最大尺寸、箭头、阴影、拖动、Pin、背景等）时使用 `SetEditorFlyout`，它在每次打开前收到原始 `Flyout&`。
 ###block_green_end
@@ -2474,7 +2488,7 @@ const std::wstring& GetEditError() const;
 - `DataGrid::SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`Undo` / `Redo` 保持兼容；`DataGrid` 的编辑历史仍由它自己维护。
 ###block_orange_end
 
-- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调；`v2.4.2` 增加 `DataEditController::SetLanguage()` 中文文案切换。
+- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调；`v2.4.2` 增加 `DataEditController::SetLanguage()` 基础文案切换；`v2.5.0` 将语言状态补齐到列表编辑标题、TreeView 默认首列、DataGrid 校验/提交错误与异步加载兜底错误。
 
 ###chapter: 图表 | ChartBase、BarChart、LineChart、PieChart（v1.18.0）
 

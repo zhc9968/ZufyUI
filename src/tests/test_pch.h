@@ -3,6 +3,7 @@
 // The expensive ZufyUI headers and STL dependencies are parsed once per
 // platform/configuration; each test module only compiles its own source file.
 
+#define ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY 1
 #include "ZufyUIWindowTool.h"
 #include "ZufyUIDsl.h"
 #include "ZufyUIInput.h"

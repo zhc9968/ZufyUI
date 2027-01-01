@@ -819,8 +819,8 @@ namespace ZufyUI {
         ConnectionOwner(ConnectionOwner&&) = delete;
         ConnectionOwner& operator=(ConnectionOwner&&) = delete;
 
-        template<class... Args, class Slot>
-        Connection Connect(ZSignal<Args...>& signal, Slot&& slot,
+        template<class Signal, class Slot>
+        Connection Connect(Signal& signal, Slot&& slot,
             ConnectionThread thread = ConnectionThread::CurrentThread) {
             static_assert(!std::is_member_function_pointer_v<std::decay_t<Slot>>,
                 "Use Connect(receiver, signal, &Class::Method) or ConnectWeak for member functions");

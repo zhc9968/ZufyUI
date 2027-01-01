@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "ZufyUI/data/ViewCore.h"
 #include "ZufyUI/controls/FlyoutControls.h"
 
 namespace ZufyUI {
@@ -20,11 +21,6 @@ namespace ZufyUI {
         F2 = 1u << 1,
         Enter = 1u << 2,
         Default = (1u << 0) | (1u << 1)
-    };
-
-    enum class DataEditLanguage {
-        English,
-        Chinese
     };
 
     inline constexpr DataEditTriggers operator|(DataEditTriggers a, DataEditTriggers b) {
@@ -101,17 +97,6 @@ namespace ZufyUI {
     };
 
     namespace detail {
-        inline DataEditLanguage& DataEditLanguageSlot() {
-            static DataEditLanguage language = DataEditLanguage::English;
-            return language;
-        }
-
-        inline const wchar_t* DataEditText(const wchar_t* english,
-                                           const wchar_t* chinese) {
-            return DataEditLanguageSlot() == DataEditLanguage::Chinese
-                ? chinese : english;
-        }
-
         inline UIElement* FindFirstFocusable(UIElement* root) {
             if (!root || !root->IsVisible() || !root->IsEffectivelyEnabled()) return nullptr;
             root->RefreshChildren();

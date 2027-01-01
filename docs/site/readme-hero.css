@@ -28,21 +28,12 @@ html[data-theme="dark"] .zf-readme-hero {
 }
 
 .site-prose .zf-readme-hero .zf-readme-name {
-    margin: 0 0 10px;
-    color: var(--theme-text);
-    font-size: clamp(1.45rem, 2.7vw, 2rem);
-    font-weight: 700;
-    letter-spacing: -.02em;
-    line-height: 1.12;
-}
-
-.site-prose .zf-readme-hero .zf-readme-slogan {
     margin: 0 0 14px;
-    color: var(--theme-accent);
-    font-size: clamp(1.9rem, 4.2vw, 3.15rem);
-    font-weight: 760;
-    letter-spacing: -.035em;
-    line-height: 1.18;
+    color: var(--theme-text);
+    font-size: clamp(2.6rem, 5.8vw, 4.6rem);
+    font-weight: 800;
+    letter-spacing: -.045em;
+    line-height: 1.04;
 }
 
 .site-prose .zf-readme-hero .zf-readme-lead {
@@ -55,6 +46,11 @@ html[data-theme="dark"] .zf-readme-hero {
 
 .zf-readme-lead strong {
     color: var(--theme-text);
+    display: inline-block;
+    margin-bottom: 5px;
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    letter-spacing: -.015em;
+    line-height: 1.35;
 }
 
 .zf-readme-badges {

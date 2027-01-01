@@ -25,6 +25,6 @@ class StatusBar : public UIElement {
 ```
 - `MenuBar` opens the entry's `Menu` on click (reusing the menu popup); hovering only highlights, it does **not** auto-expand; the open entry stays "pressed" until the menu closes.
 - Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
-- **`Version`**: `v2.4.2` fixes the opaque Fluent status bar and the fully transparent custom-provider status bar, unifying both on `SurfaceAlt × SurfaceOpacity`.
+- **`Version`**: `v2.5.0` puts Fluent `SurfaceAlt × Opacity × SurfaceOpacity` into the actual `StatusBar::Draw()` paint multiplier, verified by an offscreen WIC pixel regression as neither opaque white nor fully transparent.
 
 ###block_orange_start

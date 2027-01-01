@@ -1,7 +1,6 @@
 <div class="zf-readme-hero" align="center">
   <p class="zf-readme-name" role="heading" aria-level="1"><strong>ZufyUI</strong></p>
-  <p class="zf-readme-slogan"><strong>把别人不敢想的，<br>做成几个头文件。</strong></p>
-  <p class="zf-readme-lead"><strong>Fluent 只是开场，你的品牌才是正片。</strong><br>纯头文件 · 零自有运行时 · 原生 Direct2D + DirectComposition · 双级缓存与脏矩形局部呈现</p>
+  <p class="zf-readme-lead"><strong>把别人不敢想的，做成几个头文件。</strong><br>纯头文件 · 零自有运行时 · 原生 Direct2D + DirectComposition · 双级缓存与脏矩形局部呈现</p>
   <p class="zf-readme-badges">
     <a href="https://github.com/zhc9968/ZufyUI/releases"><img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6" alt="Latest Release"></a>
     <a href="https://github.com/zhc9968/ZufyUI/stargazers"><img src="https://img.shields.io/github/stars/zhc9968/ZufyUI?style=flat-square&amp;color=1F883D" alt="GitHub Stars"></a>
@@ -103,18 +102,18 @@ Light / Dark / HighContrast 与默认 `FluentStyleProvider` 均可通过 `StyleP
 
 ## 体积、内存与实测数据
 
-> 以下为当前 `v2.4.2` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。任务管理器对照图仍来自 `v2.4.1` 局部呈现架构落地时的同口径实拍；`v2.4.2` 保持该渲染主路径，补齐失败恢复、边界与表面语义。
+> 以下为当前 `v2.5.0` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。任务管理器对照图仍来自 `v2.4.1` 局部呈现架构落地时的同口径实拍；`v2.5.0` 延续该主路径，把 Overlay、Tooltip、悬停与主题切换的范围和事务进一步精确化。
 
 | 指标 | 当前观测 | 测量口径 |
 | --- | --- | --- |
-| **Demo Release 二进制** | **4,050.0 KiB**（4,147,200 bytes，约 3.96 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
+| **Demo Release 二进制** | **4,074.5 KiB**（4,172,288 bytes，约 3.98 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
 | **按需链接范围** | Core smoke **36.5 KiB**；All smoke **599 KiB** | 同一 `Release / x64` 工具链的 CMake 链接探针。ZufyUI 是纯头文件库，没有固定的 `ZufyUI.dll` 或 `.lib` 体积；最终 EXE 取决于实际使用的模块与 CRT / 系统导入，包含系统符号与少量程序入口。 |
-| **Demo 平均内存** | **153.2–157.9 MB Working Set**（20 次采样均值 **157.2 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 177.7 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证。 |
+| **Demo 平均内存** | **151.64–156.32 MB Working Set**（20 次采样均值 **154.67 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 178.44 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证。 |
 | **任务管理器旧/新进度环快照** | 旧 `v2.3.8`：DWM GPU **49.9%**、ZufyUI GPU **8.1%**、总 GPU **58%**、DWM 内存 **230.8 MB**、ZufyUI 内存 **144.1 MB**、CPU **1.1% / 0.8%**；新 `v2.4.1`：DWM GPU **12.1%**、ZufyUI GPU **4.9%**、总 GPU **17%**、DWM 内存 **190.2 MB**、ZufyUI 内存 **135.0 MB**、CPU **1.1% / 0.3%** | Windows 11 任务管理器同级进程列稳态实拍：DWM GPU **−75.8%**、总 GPU **−70.7%**、DWM 内存 **−17.6%**；ZufyUI GPU **−39.5%**、内存 **−6.3%**、CPU **−62.5%**。两图均为 1000×700 逻辑窗口、DPI 200%、Acrylic 的进度环页。此前用通用性能计数器把 DWM GPU 采成 73%→72% 与任务管理器进程列口径不一致，该错误结论已撤回。 |
 
 任务管理器直接按进程 GPU 列展示合成器与应用的最终占用，是本次渲染优化最直观的验收口径：新版的局部脏矩形 Present 同时显著降低了应用自身渲染与 DWM 合成压力。表中为同机、同页面、同窗口规格、同背景与相近桌面负载下的稳态截图读数，不是跨硬件的最低占用保证。
 
-本版本同工具链编译基准：热测试缓存准备 638 ms、共享 PCH 下单模块编译 7.860 s、干净 Core 探针 9.568 s、聚合 Widgets 探针 13.215 s（Core 聚焦包含耗时降低 27.6%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
+本版本同工具链编译基准：热测试缓存准备 613 ms、共享 PCH 下单模块编译 12.339 s、干净 Core 探针 12.433 s、聚合 Widgets 探针 18.189 s（Core 聚焦包含耗时降低 31.6%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.md"><strong>工程说明</strong><br><span>目录结构、脚本职责、构建与测试产物</span></a></p>
@@ -227,17 +226,17 @@ python tools/export_ascii.py --force
 
 ## 质量与验证
 
-`v2.4.2` 对局部呈现进行正确性收尾：补齐未缓存阴影边界、自定义直接绘制 damage 上报、应用默认策略生效、面积阈值回退与所有提交阶段失败后的整窗恢复，同时修正状态栏大表面透明度和数据编辑 Flyout 中文文案。`v2.4.1` 建立的双级缓存、PaintPlan/DamagePlan、局部 `Present1` 与光标 deadline 保持原有设计。
+`v2.5.0` 把局部呈现推进到后绘制层和复合控件：`DrawOverlay` 支持范围声明，Tooltip 与 Dropdown 使用旧∪新范围，悬停只提交对应行/页签/分隔条，动画末帧不再把根容器带回 pending，主题切换只保留一次整窗事务，同时修正状态栏真实绘制透明度并补全数据控件中文文案。
 
 | 验证项 | 结果 |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,469 项 / 0 失败**（`test_async` 7,127、`test_controls` 698、`test_data_editing` 277、`test_style_safety` 8,370） |
+| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,606 项 / 0 失败**（`test_async` 7,127、`test_controls` 819、`test_data_editing` 284、`test_style_safety` 8,379） |
 | Demo 页面验收 | `--verify-lazy-pages` 30/30 页通过 |
-| 扩展矩阵 | `Release/Debug × x64/x86` 四配置均构建 Demo、Debugger 并通过 **17,469 项 / 0 失败**，合计 **69,876 项** |
-| 模块与系统专项 | 本版本未修改模块边界、named-module 接口或 HWND/WebView2 互操作；因 Present 故障恢复与系统表面行为涉及 Direct2D/Win32，执行了完整四配置矩阵 |
+| 扩展矩阵 | `Release/Debug × x64/x86` 四配置均构建 Demo、Debugger 并通过 **17,606 项 / 0 失败**，合计 **70,424 项** |
+| 模块与系统专项 | 因范围式 Overlay、DamagePlan 与 Direct2D 合成路径涉及渲染核心，执行完整四配置矩阵；CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 均通过 |
 | 文档门禁 | 328 个 HTML 页面、0 个失效内部链接；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
 
-本版本 x64 Release 编译基准：热测试缓存准备 638 ms、共享 PCH 下单模块 7.860 s、干净 Core 探针 9.568 s、聚合 Widgets 探针 13.215 s（Core 聚焦包含耗时降低 27.6%）。
+本版本 x64 Release 编译基准：热测试缓存准备 613 ms、共享 PCH 下单模块 12.339 s、干净 Core 探针 12.433 s、聚合 Widgets 探针 18.189 s（Core 聚焦包含耗时降低 31.6%）。
 
 以上为当前仓库和本机工具链的自动化结果，不等同于所有 GPU、DPI、Windows 版本、输入法、触摸/笔设备和长期运行场景的穷尽验证。
 
@@ -262,8 +261,9 @@ python tools/export_ascii.py --force
 
 ## 版本与发布
 
-> 当前版本：**2.4.2**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本：**2.5.0**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.5.0**：范围式 `DrawOverlay`、DropDown/Tooltip/复合控件局部 DamagePlan、动画末帧与主题单事务收尾；补齐状态栏真实大表面透明度和数据控件中英文切换；README 首屏改为大号品牌标题。
 - **2.4.2**：局部呈现正确性收尾——应用默认策略与面积阈值生效、Present 事务失败后持久整窗恢复、未缓存阴影与自定义自绘边界补齐；状态栏恢复 Fluent 表面透明度，编辑 Flyout 支持中文，README 图片改用 2000×1400 原图。
 - **2.4.1**：双级缓存渲染架构再进一步——PaintPlan/DamagePlan、局部脏矩形 Present、无变化跳帧、光标 deadline 与输入/IME/焦点局部更新；Demo 新增默认关闭的真实脏区紫色叠层。
 - **2.3.8**：窗口级逐元素渲染缓存预算、离屏 LRU 回收、实时统计与强制裁剪 API；DWM cloak 时暂停帧时钟与动画。

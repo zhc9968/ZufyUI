@@ -2,7 +2,17 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.4.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.5.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2027-01-01 — 范围式 Overlay、精确 DamagePlan 与全库局部呈现收尾（v2.5.0）
+- **范围式全局 Overlay API**：`UIZSignals::DrawOverlay` 改为 `OverlaySignal`，范围回调收到 `OverlayDrawScope`，通过 `DeclareDamage / DeclareNoDamage / DeclareFullWindow` 声明覆盖区域；窗口先以 `rt == nullptr` 做 DamagePlan 预检，再正式绘制。旧两参数订阅、遗漏声明和范围不足仍保守回退整窗；`ConnectionOwner::Connect`、自由 `Connect` 与 `ConnectWeak` 均可连接新信号。
+- **DropDown / Tooltip 不再封锁局部呈现**：内置 ComboBox 下拉面板及阴影接入同一个 Overlay 范围接口；Tooltip 复用同一套圆角几何计算，把旧范围 ∪ 新范围纳入 DamagePlan。已经通过范围证明安全的 `PartialWhenSafe` 与 `SkipUnchanged` 不再因为“存在 Overlay / Tooltip”而整窗。
+- **复合控件与动画末帧精确化**：新增公开 `UIElement::RequestRepaint(Rect)`；ListView/TableView/TreeView、TabView、SplitView、MenuBar、SettingsList 与 ScrollBar 的行、单元格、页签、分隔条、滚动条变化只提交对应局部范围，相关容器根不再把内部条目悬停伪装成整控件 `Hover`。活跃动画集合只登记最末端实际活动元素，不再把根容器带进最终补绘集合。
+- **主题切换单事务**：主题应用现在只产生一次必要的整窗提交；主题套用期间逐元素 setter 不再排队后续整窗。桌面背景、文字、缓存和 Provider 全部重套完成后，下一帧即恢复局部呈现。
+- **状态栏透明度真正进入绘制路径**：修复 v2.4.2 文档已说明但 `StatusBar::Draw()` 漏乘透明度的问题；背景现在实际使用 `Fluent background × Opacity × SurfaceOpacity`。新增离屏 WIC 像素回归，默认 0.40 时要求 Alpha 约 102，既非不透明 255 也非全透明 0。
+- **数据控件本地化补齐**：ListView 编辑标题改为 `Edit item / 编辑条目`，TreeView 默认首列跟随 `DataEditController::SetLanguage()` 切换，DataGrid 的数据源/列/校验/只读/提交错误与异步加载兜底错误也使用同一语言状态。
+- **README 首屏调整**：品牌名 `ZufyUI` 放大并成为主视觉；删除旧副标题，把“把别人不敢想的，做成几个头文件。”移到原副标题位置，中文与英文 README 同步。
+- **发布验证**：`Release/Debug × x64/x86` 四配置均重新构建 Demo、ZufyUIDebugger 并通过 10 个模块每配置 **17,606 项 / 0 失败**（四配置合计 **70,424 项**）；`--verify-lazy-pages` 30/30 页通过，`--resource-audit` 完成 30 页采样。CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 全部通过。Demo `ZufyUI.exe` **4,074.5 KiB（4,172,288 bytes）**；默认首页 20 次采样 Working Set 151.64–156.32 MB、均值 154.67 MB，Private Bytes 均值 178.44 MB。编译基准：热缓存准备 613 ms、PCH 单模块 12.339 s、干净 Core 12.433 s、聚合 Widgets 18.189 s（Core 聚焦包含耗时降低 31.6%）。文档站 328 个 HTML 页面、0 个内部链接缺失。
 
 ### 2027-01-01 — 局部呈现收尾、状态栏材质与编辑本地化（v2.4.2）
 - **Present 策略真正生效**：应用默认的 `PartialWhenSafe / SkipUnchanged` 在没有窗口 override 时会直接进入实际渲染路径；`fullRepaintAreaRatio` 按合并后的物理脏区面积决定是否回退整窗，新增 `fallbackAreaRatio` 统计。`maxDirtyRects` 仍明确保留为后续多矩形规划。
@@ -369,7 +379,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.4.2`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.5.0`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

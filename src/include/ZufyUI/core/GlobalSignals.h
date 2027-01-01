@@ -6,9 +6,216 @@ namespace ZufyUI {
     class UIElement;  // 前向声明
     class TabView;
 
+    // Overlay 在正式绘制前会先走一次“只报范围、不绘制”的 Planning 调用
+    // （renderTarget == nullptr）。回调必须保持无副作用，并在同一次调用中
+    // 调用 DeclareDamage / DeclareNoDamage / DeclareFullWindow 三者之一。
+    // 若遗漏声明，窗口按整窗处理；旧的两参数订阅也自动按整窗处理。
+    struct OverlayDrawScope {
+        void DeclareDamage(const Rect& rect) {
+            declaredThisCallback_ = true;
+            if (!(std::isfinite(rect.x) && std::isfinite(rect.y) &&
+                  std::isfinite(rect.width) && std::isfinite(rect.height)) ||
+                rect.width <= 0.0f || rect.height <= 0.0f)
+                return;
+            const float l = rect.x, t = rect.y;
+            const float r = rect.x + rect.width, b = rect.y + rect.height;
+            if (!hasDamage_) {
+                damage_ = D2D1::RectF(l, t, r, b);
+                hasDamage_ = true;
+            }
+            else {
+                damage_.left = min(damage_.left, l);
+                damage_.top = min(damage_.top, t);
+                damage_.right = max(damage_.right, r);
+                damage_.bottom = max(damage_.bottom, b);
+            }
+        }
+        void DeclareNoDamage() { declaredThisCallback_ = true; }
+        void DeclareFullWindow() {
+            declaredThisCallback_ = true;
+            fullWindow_ = true;
+        }
+        bool HasDamage() const { return hasDamage_; }
+        bool RequiresFullWindow() const { return fullWindow_; }
+        Rect GetDamage() const {
+            return hasDamage_
+                ? Rect(damage_.left, damage_.top,
+                    damage_.right - damage_.left, damage_.bottom - damage_.top)
+                : Rect();
+        }
+
+    private:
+        friend class OverlaySignal;
+        void BeginCallback() { declaredThisCallback_ = false; }
+        void EndCallback() {
+            if (!declaredThisCallback_) fullWindow_ = true;
+        }
+        D2D1_RECT_F damage_{};
+        bool hasDamage_ = false;
+        bool fullWindow_ = false;
+        bool declaredThisCallback_ = false;
+    };
+
+    class OverlaySignal {
+    public:
+        struct DamagePlan {
+            bool hasSubscribers = false;
+            bool requiresFullWindow = false;
+            bool hasDamage = false;
+            Rect damage;
+        };
+
+        template<class Slot,
+            class = std::enable_if_t<std::is_invocable_v<Slot&, Window*, ID2D1RenderTarget*, OverlayDrawScope&>>>
+        Connection connect(Slot&& slot,
+            ConnectionThread = ConnectionThread::CurrentThread,
+            std::shared_ptr<ConnectionGroup> group = nullptr) {
+            using Fn = std::function<void(Window*, ID2D1RenderTarget*, OverlayDrawScope&)>;
+            Fn fn(std::forward<Slot>(slot));
+            return signal_.connect(
+                [fn = std::move(fn)](Window* w, ID2D1RenderTarget* rt,
+                                     OverlayDrawScope& scope) mutable {
+                    scope.BeginCallback();
+                    struct EndGuard {
+                        OverlayDrawScope& scope;
+                        ~EndGuard() { scope.EndCallback(); }
+                    } guard{ scope };
+                    fn(w, rt, scope);
+                },
+                ConnectionThread::CurrentThread, std::move(group));
+        }
+
+        // Backward-compatible two-argument subscription: it has no way to
+        // declare a bounded range, so it deliberately keeps full-frame safety.
+        template<class Slot,
+            class = std::enable_if_t<
+                !std::is_invocable_v<Slot&, Window*, ID2D1RenderTarget*, OverlayDrawScope&> &&
+                std::is_invocable_v<Slot&, Window*, ID2D1RenderTarget*>>,
+            class = void>
+        Connection connect(Slot&& slot,
+            ConnectionThread = ConnectionThread::CurrentThread,
+            std::shared_ptr<ConnectionGroup> group = nullptr) {
+            using Fn = std::function<void(Window*, ID2D1RenderTarget*)>;
+            Fn fn(std::forward<Slot>(slot));
+            return signal_.connect(
+                [fn = std::move(fn)](Window* w, ID2D1RenderTarget* rt,
+                                     OverlayDrawScope& scope) mutable {
+                    scope.BeginCallback();
+                    scope.DeclareFullWindow();
+                    scope.EndCallback();
+                    if (rt) fn(w, rt);
+                },
+                ConnectionThread::CurrentThread, std::move(group));
+        }
+
+        size_t size() const { return signal_.size(); }
+
+        DamagePlan CollectDamage(Window* window) const {
+            DamagePlan plan;
+            plan.hasSubscribers = signal_.size() != 0;
+            if (!plan.hasSubscribers) return plan;
+            OverlayDrawScope scope;
+            signal_.Fire(window, nullptr, scope);
+            plan.requiresFullWindow = scope.RequiresFullWindow();
+            plan.hasDamage = scope.HasDamage();
+            if (plan.hasDamage) plan.damage = scope.GetDamage();
+            return plan;
+        }
+
+        void Fire(Window* window, ID2D1RenderTarget* rt) const {
+            if (!rt || signal_.size() == 0) return;
+            OverlayDrawScope scope;
+            signal_.Fire(window, rt, scope);
+        }
+
+        void operator()(Window* window, ID2D1RenderTarget* rt) const {
+            Fire(window, rt);
+        }
+
+    private:
+        ZSignal<Window*, ID2D1RenderTarget*, OverlayDrawScope&> signal_;
+    };
+
+    template<class Receiver, class Slot>
+    Connection Connect(Receiver* receiver, OverlaySignal& signal, Slot&& slot,
+        ConnectionThread thread = ConnectionThread::CurrentThread) {
+        if (!receiver) return Connection();
+        if constexpr (std::is_member_function_pointer_v<std::decay_t<Slot>>) {
+            using Owner = typename detail::MemberFunctionOwner<std::decay_t<Slot>>::type;
+            static_assert(std::is_base_of_v<Owner, Receiver>,
+                "Connect(receiver, DrawOverlay, &Class::Method): Class must be a base of Receiver");
+            if constexpr (std::is_invocable_v<std::decay_t<Slot>&, Owner*,
+                Window*, ID2D1RenderTarget*, OverlayDrawScope&>) {
+                return receiver->Connect(signal,
+                    [receiver, fn = std::forward<Slot>(slot)](
+                        Window* w, ID2D1RenderTarget* rt, OverlayDrawScope& scope) mutable {
+                        std::invoke(fn, receiver, w, rt, scope);
+                    }, thread);
+            }
+            else {
+                static_assert(std::is_invocable_v<std::decay_t<Slot>&, Owner*,
+                    Window*, ID2D1RenderTarget*>,
+                    "DrawOverlay member slot must accept (Window*, RT*) or (Window*, RT*, OverlayDrawScope&)");
+                return receiver->Connect(signal,
+                    [receiver, fn = std::forward<Slot>(slot)](
+                        Window* w, ID2D1RenderTarget* rt) mutable {
+                        std::invoke(fn, receiver, w, rt);
+                    }, thread);
+            }
+        }
+        else {
+            return receiver->Connect(signal, std::forward<Slot>(slot), thread);
+        }
+    }
+
+    template<class T, class Slot>
+    Connection ConnectWeak(const std::shared_ptr<T>& self, OverlaySignal& signal,
+        Slot&& slot, ConnectionThread thread = ConnectionThread::CurrentThread) {
+        if (!self) return Connection();
+        static_assert(
+            std::is_invocable_v<Slot&, T*, Window*, ID2D1RenderTarget*, OverlayDrawScope&> ||
+            std::is_invocable_v<Slot&, T&, Window*, ID2D1RenderTarget*, OverlayDrawScope&> ||
+            std::is_invocable_v<Slot&, T*, Window*, ID2D1RenderTarget*> ||
+            std::is_invocable_v<Slot&, T&, Window*, ID2D1RenderTarget*>,
+            "ConnectWeak(DrawOverlay): slot must accept T*/T& followed by (Window*, RT*[, OverlayDrawScope&])");
+        if constexpr (std::is_member_function_pointer_v<std::decay_t<Slot>>) {
+            using Owner = typename detail::MemberFunctionOwner<std::decay_t<Slot>>::type;
+            static_assert(std::is_base_of_v<Owner, T>,
+                "ConnectWeak(DrawOverlay): member function class must be a base of T");
+        }
+        std::weak_ptr<T> weak = self;
+        if constexpr (std::is_invocable_v<Slot&, T*, Window*, ID2D1RenderTarget*, OverlayDrawScope&> ||
+                      std::is_invocable_v<Slot&, T&, Window*, ID2D1RenderTarget*, OverlayDrawScope&>) {
+            auto forwarder = [weak, fn = std::forward<Slot>(slot)](
+                Window* w, ID2D1RenderTarget* rt, OverlayDrawScope& scope) mutable {
+                if (auto sp = weak.lock()) {
+                    if constexpr (std::is_invocable_v<Slot&, T*, Window*, ID2D1RenderTarget*, OverlayDrawScope&>)
+                        std::invoke(fn, sp.get(), w, rt, scope);
+                    else
+                        std::invoke(fn, *sp, w, rt, scope);
+                }
+            };
+            return self->Connect(signal, std::move(forwarder), thread);
+        }
+        else {
+            auto forwarder = [weak, fn = std::forward<Slot>(slot)](
+                Window* w, ID2D1RenderTarget* rt) mutable {
+                if (auto sp = weak.lock()) {
+                    if constexpr (std::is_invocable_v<Slot&, T*, Window*, ID2D1RenderTarget*>)
+                        std::invoke(fn, sp.get(), w, rt);
+                    else
+                        std::invoke(fn, *sp, w, rt);
+                }
+            };
+            return self->Connect(signal, std::move(forwarder), thread);
+        }
+    }
+
     namespace UIZSignals {
-        // 叠加绘制（参数：所属窗口, 渲染目标）。订阅者必须按窗口过滤，避免把 A 窗口的弹层画到 B 窗口。
-        inline ZSignal<Window*, ID2D1RenderTarget*> DrawOverlay;
+        // 叠加绘制（参数：所属窗口, 渲染目标, 范围声明）。
+        // rt == nullptr 时仅声明范围，不应执行绘制；正式绘制时 rt 非空。
+        // 订阅者必须按窗口过滤：无关窗口调用 DeclareNoDamage()，遗漏按整窗兜底。
+        inline OverlaySignal DrawOverlay;
 
         // 全局鼠标按下（参数：所在窗口, x, y，单位 dip）
         inline ZSignal<Window*, float, float> GlobalMouseDown;

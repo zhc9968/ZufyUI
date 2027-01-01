@@ -355,19 +355,26 @@ namespace ZufyUI {
                     if (FormatCell) FormatCell(row, sourceCol, label);
                 });
             SetEditValidator([this](const DataEditRequest& request, const std::wstring& value) {
-                if (!source_) return DataEditResult::Reject(L"Data source is no longer available");
+                if (!source_) return DataEditResult::Reject(detail::DataEditText(
+                    L"Data source is no longer available", L"数据源已不可用"));
                 const int sourceCol = SourceColumn(request.column);
-                if (sourceCol < 0) return DataEditResult::Reject(L"Column is no longer available");
+                if (sourceCol < 0) return DataEditResult::Reject(detail::DataEditText(
+                    L"Column is no longer available", L"列已不可用"));
                 if (ValidateCell && !ValidateCell(request.row, sourceCol, value))
-                    return DataEditResult::Reject(L"Input did not pass validation");
+                    return DataEditResult::Reject(detail::DataEditText(
+                        L"Input did not pass validation", L"输入未通过校验"));
                 return DataEditResult::Accept();
             });
             SetEditCommitter([this](const DataEditRequest& request, const std::wstring& value) {
-                if (!source_ || !source_->write) return DataEditResult::Reject(L"Data source is read-only");
+                if (!source_ || !source_->write)
+                    return DataEditResult::Reject(detail::DataEditText(
+                        L"Data source is read-only", L"数据源为只读"));
                 const int sourceCol = SourceColumn(request.column);
-                if (sourceCol < 0) return DataEditResult::Reject(L"Column is no longer available");
+                if (sourceCol < 0) return DataEditResult::Reject(detail::DataEditText(
+                    L"Column is no longer available", L"列已不可用"));
                 return ApplyCell(request.row, sourceCol, value)
-                    ? DataEditResult::Accept() : DataEditResult::Reject(L"Commit failed");
+                    ? DataEditResult::Accept() : DataEditResult::Reject(detail::DataEditText(
+                        L"Commit failed", L"提交失败"));
             });
             // TableView's base minimum is intentionally 40 DIP for raw grids.
             // DataGrid is a ready-to-use view, so start with readable equal

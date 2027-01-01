@@ -7,6 +7,13 @@ namespace ZufyUI {
     class MenuBar : public UIElement {
     public:
         std::wstring_view GetStyleControlType() const override { return L"MenuBar"; }
+        StyleState GetStyleState() const override {
+            // Entry hover uses "header.item"; the root bar does not paint a
+            // hover surface of its own.
+            return static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
+        }
         inline static float DefaultHeight = 30.0f;
         inline static FontSpec DefaultFont = []() { FontSpec s; s.size = 13.0f; return s; }();
         inline static Color DefaultTextColor = Color::FromArgb(255, 32, 32, 32);
@@ -47,7 +54,14 @@ namespace ZufyUI {
         }
         std::shared_ptr<Menu> GetMenu(int i) const { return (i >= 0 && i < (int)entries_.size()) ? entries_[i].menu : nullptr; }
         int MenuCount() const { return (int)entries_.size(); }
-        void CloseMenu() { if (openIndex_ != -1 || hoverIndex_ != -1) { openIndex_ = -1; hoverIndex_ = -1; RequestRepaint(); } }
+        void CloseMenu() {
+            if (openIndex_ != -1 || hoverIndex_ != -1) {
+                RequestEntryDamage(openIndex_);
+                RequestEntryDamage(hoverIndex_);
+                openIndex_ = -1;
+                hoverIndex_ = -1;
+            }
+        }
         int OpenIndex() const { return openIndex_; }
 
         Size MeasureOverride(const Size& avail) override {
@@ -108,9 +122,10 @@ namespace ZufyUI {
         }
         void UpdateAnimation(float) override {   // 菜单被关掉后（g_activeMenu 清空）复位“按下”
             if (openIndex_ >= 0 && detail::g_activeMenu == nullptr) {
+                RequestEntryDamage(openIndex_);
+                RequestEntryDamage(hoverIndex_);
                 openIndex_ = -1;
                 if (hoverIndex_ >= 0) hoverIndex_ = -1;
-                RequestRepaint();
             }
         }
         UIElement* HitTest(float x, float y) override {
@@ -119,18 +134,45 @@ namespace ZufyUI {
         }
         void OnMouseMove(float x, float) override {
             int idx = EntryAt(x);
-            if (idx != hoverIndex_) { hoverIndex_ = idx; RequestRepaint(); }   // 仅悬停高亮，不自动展开
+            if (idx != hoverIndex_) {
+                RequestEntryDamage(hoverIndex_);
+                RequestEntryDamage(idx);
+                hoverIndex_ = idx;   // 仅悬停高亮，不自动展开
+            }
         }
-        void OnMouseLeave() override { if (hoverIndex_ != -1) { hoverIndex_ = -1; RequestRepaint(); } }
+        void OnMouseLeave() override {
+            if (hoverIndex_ != -1) {
+                RequestEntryDamage(hoverIndex_);
+                hoverIndex_ = -1;
+            }
+        }
         void OnMouseDown(float x, float) override {
             int idx = EntryAt(x); if (idx < 0) return;
-            if (openIndex_ == idx) { openIndex_ = -1; RequestRepaint(); detail::CloseAllOpenMenus(); }   // 再点同一项 → 收起
-            else OpenIndex(idx);
+            if (openIndex_ == idx) {
+                RequestEntryDamage(openIndex_);
+                openIndex_ = -1;
+                detail::CloseAllOpenMenus();
+            }   // 再点同一项 → 收起
+            else {
+                RequestEntryDamage(openIndex_);
+                RequestEntryDamage(idx);
+                OpenIndex(idx);
+            }
         }
         void ReleaseDeviceResources() override { bgBrush_.Reset(); textBrush_.Reset(); UIElement::ReleaseDeviceResources(); }
 
     private:
         struct Entry { std::wstring title; std::shared_ptr<Menu> menu; float x = 0, w = 0; };
+        Rect EntryDamageRect(int index) const {
+            if (index < 0 || index >= (int)entries_.size()) return Rect();
+            const Entry& e = entries_[(size_t)index];
+            return Rect(arrangedRect_.x + e.x + 1.0f, arrangedRect_.y + 3.0f,
+                max(0.0f, e.w - 2.0f), max(0.0f, arrangedRect_.height - 6.0f));
+        }
+        void RequestEntryDamage(int index) {
+            const Rect r = EntryDamageRect(index);
+            if (r.width > 0.0f && r.height > 0.0f) RequestRepaint(r);
+        }
         int EntryAt(float x) {
             float lx = x - arrangedRect_.x;
             for (size_t i = 0; i < entries_.size(); ++i) if (lx >= entries_[i].x && lx < entries_[i].x + entries_[i].w) return (int)i;
@@ -151,13 +193,13 @@ namespace ZufyUI {
         }
         void OpenIndex(int idx) {
             hoverIndex_ = idx;
-            Window* w = GetWindow(); if (!w || !w->GetHwnd()) { openIndex_ = -1; RequestRepaint(); return; }
-            auto& e = entries_[idx]; if (!e.menu) { openIndex_ = -1; RequestRepaint(); return; }
+            Window* w = GetWindow(); if (!w || !w->GetHwnd()) { openIndex_ = -1; RequestEntryDamage(idx); return; }
+            auto& e = entries_[idx]; if (!e.menu) { openIndex_ = -1; RequestEntryDamage(idx); return; }
             e.menu->onClosed = [this, idx]() {
                 if (openIndex_ == idx) {
                     openIndex_ = -1;
                     if (hoverIndex_ == idx) hoverIndex_ = -1;
-                    RequestRepaint();
+                    RequestEntryDamage(idx);
                 }
             };   // 关闭 → 复位“按下”
             POINT origin{ 0, 0 }; ::ClientToScreen(w->GetHwnd(), &origin);
@@ -167,7 +209,7 @@ namespace ZufyUI {
             openIndex_ = idx;   // 打开成功后才标记“按下”
             e.menu->ShowAt(sx, sy);   // ShowAt 会先关掉上一个菜单 → 切换生效
             if (detail::g_activeMenu == nullptr) openIndex_ = -1;   // 打开失败 → 不留按下态
-            RequestRepaint();
+            RequestEntryDamage(idx);
         }
         std::vector<Entry> entries_;
         FontSpec font_ = DefaultFont;
@@ -226,7 +268,7 @@ namespace ZufyUI {
             PaintStyleFill(rt, r, StyleCorners(0.0f),
                 style.GetFill(StyleTokens::BackgroundFill,
                     StyleFill::Solid(bgColor_)),
-                style.GetFloat(StyleTokens::Opacity, 1.0f));
+                GetEffectiveSurfacePaintOpacity(style));
             const Color border = style.GetColor(StyleTokens::GridLineColor, borderColor_);
             if (border.a > 0.0f) {
                 if (!borderBrush_) rt->CreateSolidColorBrush(border.ToD2D(), borderBrush_.GetAddressOf());

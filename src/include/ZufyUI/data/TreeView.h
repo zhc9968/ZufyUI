@@ -49,6 +49,12 @@ namespace ZufyUI {
     public:
         AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::Tree; }
         std::wstring_view GetStyleControlType() const override { return L"TreeView"; }
+        StyleState GetStyleState() const override {
+            // Node hover is a row-local visual, not a whole-tree root state.
+            return static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
+        }
     private:
         struct RowPlacement {
             std::shared_ptr<TreeNode> node;
@@ -191,7 +197,7 @@ namespace ZufyUI {
             width_ = DefaultWidth;
             height_ = DefaultHeight;
             columnWidths_.push_back(DefaultMinColumnWidth);
-            headerLabels_.push_back(L"名称");
+            headerLabels_.push_back(detail::DataEditText(L"Name", L"名称"));
 
             indicatorY_ = -1.0f;
             indicatorX_ = -1.0f;
@@ -2192,7 +2198,9 @@ namespace ZufyUI {
                 isVerticalHovered_ = false;
                 isHorizontalHovered_ = false;
                 SetCursor(LoadCursor(nullptr, IDC_ARROW));
-                if (hoveredNode_ != prevNode || isVerticalHovered_ != prevVH || isHorizontalHovered_ != prevHH) RequestRepaint();
+                RequestHoverDamage(prevNode);
+                if (isVerticalHovered_ != prevVH) RequestVerticalScrollDamage();
+                if (isHorizontalHovered_ != prevHH) RequestHorizontalScrollDamage();
                 return;
             }
 
@@ -2217,7 +2225,9 @@ namespace ZufyUI {
                 else SetCursor(LoadCursor(nullptr, IDC_ARROW));
                 hoveredNode_ = nullptr;
                 SetToolTip(std::wstring());
-                if (hoveredNode_ != prevNode || isVerticalHovered_ != prevVH || isHorizontalHovered_ != prevHH) RequestRepaint();
+                RequestHoverDamage(prevNode);
+                if (isVerticalHovered_ != prevVH) RequestVerticalScrollDamage();
+                if (isHorizontalHovered_ != prevHH) RequestHorizontalScrollDamage();
                 return;
             }
             else {
@@ -2231,7 +2241,12 @@ namespace ZufyUI {
             else
                 hoveredNode_ = nullptr;
             SetToolTip(hoveredNode_ ? hoveredNode_->tooltip : std::wstring());
-            if (hoveredNode_ != prevNode || isVerticalHovered_ != prevVH || isHorizontalHovered_ != prevHH) RequestRepaint();
+            if (hoveredNode_ != prevNode) {
+                RequestHoverDamage(prevNode);
+                RequestHoverDamage(hoveredNode_);
+            }
+            if (isVerticalHovered_ != prevVH) RequestVerticalScrollDamage();
+            if (isHorizontalHovered_ != prevHH) RequestHorizontalScrollDamage();
         }
 
         void OnMouseDown(float x, float y) override {
@@ -2411,13 +2426,17 @@ namespace ZufyUI {
         void OnMouseEnter() override { MouseEnter.Fire(); }
 
         void OnMouseLeave() override {
+            auto previousNode = hoveredNode_;
+            const bool previousVH = isVerticalHovered_, previousHH = isHorizontalHovered_;
             hoveredNode_ = nullptr;
             isVerticalHovered_ = false;
             isHorizontalHovered_ = false;
             SetToolTip(std::wstring());
             SetCursor(LoadCursor(nullptr, IDC_ARROW));
             MouseLeave.Fire();
-            RequestRepaint();
+            RequestHoverDamage(previousNode);
+            if (previousVH) RequestVerticalScrollDamage();
+            if (previousHH) RequestHorizontalScrollDamage();
         }
 
         bool OnMouseWheel(float deltaX, float deltaY) override {
@@ -2541,28 +2560,28 @@ namespace ZufyUI {
                 if (verticalScrollHoverProgress_ < 1.0f) {
                     verticalScrollHoverProgress_ += hoverAnimationSpeed_ * deltaTime;
                     if (verticalScrollHoverProgress_ > 1.0f) verticalScrollHoverProgress_ = 1.0f;
-                    RequestRepaint();
+                    RequestVerticalScrollDamage();
                 }
             }
             else {
                 if (verticalScrollHoverProgress_ > 0.0f) {
                     verticalScrollHoverProgress_ -= hoverAnimationSpeed_ * deltaTime;
                     if (verticalScrollHoverProgress_ < 0.0f) verticalScrollHoverProgress_ = 0.0f;
-                    RequestRepaint();
+                    RequestVerticalScrollDamage();
                 }
             }
             if (isHorizontalHovered_ || isDraggingHorizontal_) {
                 if (horizontalScrollHoverProgress_ < 1.0f) {
                     horizontalScrollHoverProgress_ += hoverAnimationSpeed_ * deltaTime;
                     if (horizontalScrollHoverProgress_ > 1.0f) horizontalScrollHoverProgress_ = 1.0f;
-                    RequestRepaint();
+                    RequestHorizontalScrollDamage();
                 }
             }
             else {
                 if (horizontalScrollHoverProgress_ > 0.0f) {
                     horizontalScrollHoverProgress_ -= hoverAnimationSpeed_ * deltaTime;
                     if (horizontalScrollHoverProgress_ < 0.0f) horizontalScrollHoverProgress_ = 0.0f;
-                    RequestRepaint();
+                    RequestHorizontalScrollDamage();
                 }
             }
             ConvergeValue(scrollOffsetX_, targetScrollOffsetX_, 0.1f);
@@ -3331,6 +3350,40 @@ namespace ZufyUI {
                 return rowLayout_[(size_t)index].top;
             EnsureRowMetrics();
             return rowMetrics_.Top(index);
+        }
+        Rect HoverDamageBounds(const std::shared_ptr<TreeNode>& node) const {
+            if (!node) return Rect();
+            const int index = GetVisibleIndex(node);
+            if (index < 0 || index >= (int)visibleNodes_.size()) return Rect();
+            const float headerOffset = headerVisible_ ? headerHeight_ : 0.0f;
+            const float viewportWidth =
+                arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float viewportHeight =
+                arrangedRect_.height - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float clipTop = arrangedRect_.y + headerOffset;
+            const float clipBottom = arrangedRect_.y + max(0.0f, viewportHeight);
+            const float rowTop = arrangedRect_.y + headerOffset +
+                GetRowTop(index) - Snap(scrollOffsetY_);
+            const float top = max(clipTop, rowTop);
+            const float bottom = min(clipBottom, rowTop + VisibleRowHeight(index));
+            const float width = max(0.0f, viewportWidth);
+            if (width <= 0.0f || bottom <= top) return Rect();
+            return Rect(arrangedRect_.x, top, width, bottom - top);
+        }
+        void RequestHoverDamage(const std::shared_ptr<TreeNode>& node) {
+            const Rect r = HoverDamageBounds(node);
+            if (r.width > 0.0f && r.height > 0.0f) RequestRepaint(r);
+        }
+        void RequestVerticalScrollDamage() {
+            if (!showVerticalScrollBar_ || scrollBarWidth_ <= 0.0f) return;
+            RequestRepaint(Rect(arrangedRect_.x + arrangedRect_.width - scrollBarWidth_ - 4.0f,
+                arrangedRect_.y, scrollBarWidth_ + 4.0f, arrangedRect_.height));
+        }
+        void RequestHorizontalScrollDamage() {
+            if (!showHorizontalScrollBar_ || scrollBarWidth_ <= 0.0f) return;
+            RequestRepaint(Rect(arrangedRect_.x,
+                arrangedRect_.y + arrangedRect_.height - scrollBarWidth_ - 4.0f,
+                arrangedRect_.width, scrollBarWidth_ + 4.0f));
         }
         int FindRowAtContentY(float contentY) const {
             if (UsingAnimatedPlacements()) {

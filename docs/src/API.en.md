@@ -334,8 +334,19 @@ template<class Result> class FetchFlow { void Start(AsyncOwner, Work, Ready, Err
 ###chapter: Global signals UIZSignals
 
 ```cpp
+struct OverlayDrawScope {
+    void DeclareDamage(const Rect& rect);
+    void DeclareNoDamage();
+    void DeclareFullWindow();
+};
+class OverlaySignal {
+public:
+    template<class Slot> Connection connect(Slot&& slot, ...);
+    size_t size() const;
+    void Fire(Window*, ID2D1RenderTarget*) const;
+};
 namespace UIZSignals {
-    inline ZSignal<Window*, ID2D1RenderTarget*> DrawOverlay;
+    inline OverlaySignal DrawOverlay;
     inline ZSignal<Window*, float, float> GlobalMouseDown;
     inline ZSignal<Window*> WindowActivated, WindowDeactivated;
     inline ZSignal<Window*, UIElement*> ElementCaptureRequest, ElementCaptureRelease, RepaintRequest;
@@ -346,12 +357,15 @@ namespace UIZSignals {
 ```
 - `RepaintRequest`/`LayoutInvalidated`/capture signals only fall back for **unmounted** elements; mounted ones route directly via `Window`.
 - `DeviceReset`: release all caches keyed to the render target/device (e.g. `ImageDeviceCache`).
+- `DrawOverlay` range-aware callbacks use `(Window*, ID2D1RenderTarget*, OverlayDrawScope&)`. The window first calls with `rt == nullptr` for a DamagePlan-only prepass, then calls with the real render target to draw; every call declares the current coverage. Built-in dropdown overlays use the same interface.
 
 ###block_red_start
 **Pitfall**
 
-- `DrawOverlay` carries a `Window*`; subscribers **must** filter by `GetWindow()`, or window A's overlay draws onto window B (classic multi-window cross-talk).
+- `DrawOverlay` carries a `Window*`; subscribers **must** filter by `GetWindow()` and call `DeclareNoDamage()` for unrelated windows. An omitted declaration, a range that does not cover the real drawing, or the legacy two-argument callback conservatively falls back to a full frame.
 ###block_red_end
+
+- **`Version`**: `UIZSignals::Error` = `v1.16.0`; range-aware `OverlaySignal / OverlayDrawScope` and legacy two-argument full-frame fallback = `v2.5.0`.
 
 ###chapter: FontSpec
 
@@ -921,6 +935,7 @@ struct PresentDamageStats {
     uint64_t fallbackAreaRatio = 0;
     uint64_t fallbackCustomRender = 0;
     uint64_t fallbackNoDamage = 0;
+    uint64_t fallbackOverlay = 0;
 };
 static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy);
 static PresentDamagePolicy GetDefaultPresentDamagePolicy();
@@ -944,9 +959,10 @@ Color GetPresentDamageDebugOverlayColor() const;
 ###block_green_start
 **Recommended**
 
-- Start with `FullFrame`; after verifying there are no global overlays, tooltips or non-blocking Present dependencies, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; without a window override it directly drives the presentation path, while `SetPresentDamagePolicy` overrides it for one window and `ResetPresentDamagePolicy` restores inheritance.
+- Start with `FullFrame`; after verifying range-aware global overlays, normal Tooltip geometry and no non-blocking Present dependency, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; without a window override it directly drives the presentation path, while `SetPresentDamagePolicy` overrides it for one window and `ResetPresentDamagePolicy` restores inheritance.
 - Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets `allowAcrylicContentPartial = true`. Call `RequestFullRedraw()` whenever a full-window frame must be forced.
 - A normal element's `bleed + shadow extent` enters PaintPlan whether or not offscreen caching is enabled. If `RenderContent()` bypasses the base element tree, it is forced to full frames after the first frame and counted in `fallbackCustomRender`. If the override still calls the base but adds direct drawing, report the old-union-new client-area DIP region through `RequestPresentDamage(Rect)` for every visual change; use `RequestFullRedraw()` when the region is unbounded or completeness cannot be proved.
+- Self-painted composite controls may call `RequestRepaint(Rect)` for a local change, using the same coordinate space as `GetArrangedRect()`; the window maps ancestor transforms/clipping and unions old damage. Ordinary controls keep using the argument-less `RequestRepaint()`.
 - Inspect `GetPresentDamageStats()` for `framesFull`, `framesPartialAccepted`, `framesSkippedNoDamage`, `pixelsComposed` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; purple marks only pixels actually updated by the current frame.
 ###block_green_end
 
@@ -954,12 +970,12 @@ Color GetPresentDamageDebugOverlayColor() const;
 **Warning**
 
 - The current implementation submits at most one merged physical dirty rectangle; `maxDirtyRects` is reserved for a later multi-rectangle planner. `fullRepaintAreaRatio` is active: when the merged physical dirty rectangle reaches that fraction of the client area, presentation falls back to a full frame. Values `<= 0` or non-finite values disable the threshold, values greater than `1` are treated as `1`, and hits increment `fallbackAreaRatio`.
-- First paint, theme reapplication, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, global `DrawOverlay`, active tooltips and debug highlighting still submit a full frame. These are correctness boundaries; do not hide the purple overlay or shrink clipping to bypass them. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
+- First paint, the single full-frame transaction of a theme switch, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, an unbounded `DrawOverlay` and debug highlighting still submit a full frame; after the theme transaction, later updates return to partial presentation. Range-aware `DrawOverlay` and active Tooltips use old-union-new partial presentation. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
 - `RequestPresentDamage(Rect)` records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within that range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change.
 - `SkipUnchanged` is available only with `Backdrop::None`; `PartialWhenSafe` on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.
 ###block_orange_end
 
-- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`.
+- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`; `v2.5.0` adds range-aware Overlay, old-union-new Tooltip/Combo damage, `RequestRepaint(Rect)`, leaf-only terminal animation frames and single-transaction theme switching.
 
 ###chapter: Creation / lifecycle
 
@@ -1423,7 +1439,7 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // defaul
 ###block_red_start
 **Pitfall**
 
-- the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds.
+- the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds; the built-in panel and shadow use the same `OverlayDrawScope` DamagePlan rather than bypassing it.
 - the popup defaults to a 360 px maximum width; long items ellipsize instead of stretching forever.
 - the collapsed control keeps its configured width by default; opt into growth with `SetAutoSizeToContent(true)`.
 - `GetSelectedIndex()` is the **filtered/visible** index; `SetItemDisabled` persists by **source** index (v1.15.0).
@@ -1975,7 +1991,7 @@ class StatusBar : public UIElement {
 ```
 - `MenuBar` opens the entry's `Menu` on click (reusing the menu popup); hovering only highlights, it does **not** auto-expand; the open entry stays "pressed" until the menu closes.
 - Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
-- **`Version`**: `v2.4.2` fixes the opaque Fluent status bar and the fully transparent custom-provider status bar, unifying both on `SurfaceAlt × SurfaceOpacity`.
+- **`Version`**: `v2.5.0` puts Fluent `SurfaceAlt × Opacity × SurfaceOpacity` into the actual `StatusBar::Draw()` paint multiplier, verified by an offscreen WIC pixel regression as neither opaque white nor fully transparent.
 
 ###block_orange_start
 
@@ -2465,7 +2481,7 @@ const std::wstring& GetEditError() const;
 ###block_green_start
 **Recommended**
 
-- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. Labels default to English; applications can call `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` for Chinese titles, Enabled, Cancel and Apply text. When only the body matters, use `SetEditorFactory`.
+- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. Labels default to English; applications can call `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` for Chinese titles including Edit value / Edit item, Enabled, Cancel and Apply. The same language state also covers TreeView's default first header, DataGrid validation/commit errors and async-load fallback errors. When only the body matters, use `SetEditorFactory`.
 - The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
 - To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
 ###block_green_end
@@ -2479,7 +2495,7 @@ const std::wstring& GetEditError() const;
 - `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
 ###block_orange_end
 
-- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks; `v2.4.2` adds Chinese text switching through `DataEditController::SetLanguage()`.
+- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks; `v2.4.2` adds baseline language switching through `DataEditController::SetLanguage()`; `v2.5.0` extends the same language state to list edit titles, TreeView's default first header, DataGrid validation/commit errors and async-load fallback errors.
 
 ###chapter: Charts | ChartBase, BarChart, LineChart, PieChart (v1.18.0)
 

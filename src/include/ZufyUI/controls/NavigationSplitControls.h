@@ -14,6 +14,12 @@ namespace ZufyUI {
     public:
         AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::Tab; }
         std::wstring_view GetStyleControlType() const override { return L"TabView"; }
+        StyleState GetStyleState() const override {
+            // Tab hover is resolved per tab rect; the host root stays normal.
+            return static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
+        }
         struct Tab {
             std::shared_ptr<Label> label; // 页签标题就是一个 Label（自带图标、整体对齐等）
             std::shared_ptr<Page> page;   // 内容用 Page 承载（复用 PageHost 的过渡动画）
@@ -622,14 +628,20 @@ namespace ZufyUI {
             int closeIdx = -1;
             if (idx >= 0 && tabs_[idx].closable && PointInCloseBox(idx, x, y)) closeIdx = idx;
             if (idx != hoverIndex_ || closeIdx != closeHoverIndex_ || ov != hoverOverflow_) {
+                RequestTabDamage(hoverIndex_);
+                RequestTabDamage(idx);
+                RequestOverflowDamage(hoverOverflow_);
+                RequestOverflowDamage(ov);
                 hoverIndex_ = idx; closeHoverIndex_ = closeIdx; hoverOverflow_ = ov;
-                RequestRepaint();
             }
         }
         void OnMouseLeave() override {
             pointerInStrip_ = false;
             if (hoverIndex_ != -1 || closeHoverIndex_ != -1 || hoverOverflow_ != 0 || hoverScrollThumb_) {
-                hoverIndex_ = -1; closeHoverIndex_ = -1; hoverOverflow_ = 0; hoverScrollThumb_ = false; RequestRepaint();
+                RequestTabDamage(hoverIndex_);
+                RequestOverflowDamage(hoverOverflow_);
+                if (hoverScrollThumb_) RequestStripDamage();
+                hoverIndex_ = -1; closeHoverIndex_ = -1; hoverOverflow_ = 0; hoverScrollThumb_ = false;
             }
         }
         void OnMouseDown(float x, float y) override {
@@ -673,7 +685,7 @@ namespace ZufyUI {
             if (moving) {
                 if (indicatorX_ != targetIndicatorX_ || indicatorW_ != targetIndicatorW_) {
                     indicatorX_ = targetIndicatorX_; indicatorW_ = targetIndicatorW_;
-                    RequestRepaint();
+                    RequestStripDamage();
                 }
             }
             else if (indicatorX_ != targetIndicatorX_ || indicatorW_ != targetIndicatorW_) {
@@ -682,14 +694,14 @@ namespace ZufyUI {
                 indicatorW_ += (targetIndicatorW_ - indicatorW_) * t;
                 if (fabs(indicatorX_ - targetIndicatorX_) < 0.5f) indicatorX_ = targetIndicatorX_;
                 if (fabs(indicatorW_ - targetIndicatorW_) < 0.5f) indicatorW_ = targetIndicatorW_;
-                RequestRepaint();
+                RequestStripDamage();
             }
             float ht = (hoverIndex_ >= 0) ? 1.0f : 0.0f;
             if (hoverProgress_ != ht) {
                 float s = clamp(hoverSpeed_ * deltaTime, 0.0f, 1.0f);
                 hoverProgress_ += (ht - hoverProgress_) * s;
                 if (fabs(hoverProgress_ - ht) < 0.01f) hoverProgress_ = ht;
-                RequestRepaint();
+                RequestTabDamage(hoverIndex_);
             }
             // 页签条平滑滚动（点滚动条 / 按钮 / 滚轮）
             {
@@ -698,7 +710,7 @@ namespace ZufyUI {
                 if (fabs(stripScroll_ - stripScrollTarget_) > 0.5f) {
                     stripScroll_ += (stripScrollTarget_ - stripScroll_) * min(1.0f, scrollAnimSpeed_ * deltaTime);
                     if (fabs(stripScroll_ - stripScrollTarget_) < 0.5f) stripScroll_ = stripScrollTarget_;
-                    stripDirty_ = true; InvalidateLayout(); RequestRepaint();
+                    stripDirty_ = true; InvalidateLayout(); RequestStripDamage();
                 }
             }
             // 页签平滑移动（关闭/增删时后续页签滑过来）
@@ -707,7 +719,7 @@ namespace ZufyUI {
                 if (tabs_[i].x != tx) {
                     tabs_[i].x += (tx - tabs_[i].x) * min(1.0f, tabMoveSpeed_ * deltaTime);
                     if (fabs(tabs_[i].x - tx) < 0.5f) tabs_[i].x = tx;
-                    RequestRepaint();
+                    RequestStripDamage();
                 }
             }
             if (hBar_) hBar_->TickAnimation(deltaTime);
@@ -806,6 +818,24 @@ namespace ZufyUI {
             float xx = (i >= 0 && i < (int)tabs_.size()) ? tabs_[i].x : 0.0f;
             float w = (i >= 0 && i < (int)tabWidths_.size()) ? tabWidths_[i] : 0.0f;
             return D2D1::RectF(xx, arrangedRect_.y, xx + w, arrangedRect_.y + tabHeight_);
+        }
+        void RequestTabDamage(int index) {
+            if (index < 0 || index >= (int)tabs_.size()) return;
+            const D2D1_RECT_F r = TabRect(index);
+            if (r.right > r.left)
+                RequestRepaint(Rect(r.left - 1.0f, r.top - 1.0f,
+                    r.right - r.left + 2.0f, r.bottom - r.top + 2.0f));
+        }
+        void RequestOverflowDamage(int which) {
+            if (which == 0) return;
+            const D2D1_RECT_F& r = which < 0 ? overflowLeftRect_ : overflowRightRect_;
+            if (r.right > r.left && r.bottom > r.top)
+                RequestRepaint(Rect(r.left, r.top, r.right - r.left, r.bottom - r.top));
+        }
+        void RequestStripDamage() {
+            if (arrangedRect_.width <= 0.0f || tabHeight_ <= 0.0f) return;
+            RequestRepaint(Rect(arrangedRect_.x, arrangedRect_.y,
+                arrangedRect_.width, tabHeight_ + 2.0f));
         }
         int TabIndexAt(float x, float y) const {
             if (y < arrangedRect_.y || y >= arrangedRect_.y + tabHeight_) return -1;
@@ -1608,8 +1638,9 @@ namespace ZufyUI {
     public:
         std::wstring_view GetStyleControlType() const override { return L"SplitView"; }
         StyleState GetStyleState() const override {
-            StyleState state = UIElement::GetStyleState();
-            if (hovered_ || collapseHint_ != 0) state |= StyleState::Hover;
+            StyleState state = static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
             if (dragging_) state |= StyleState::Pressed | StyleState::Dragging;
             return state;
         }
@@ -1979,6 +2010,7 @@ namespace ZufyUI {
             if (second_) { if (UIElement* h = second_->HitTest(x, y)) return h; }
             return this;
         }
+        void OnMouseEnter() override {}
         void OnMouseMove(float x, float y) override {
             lastX_ = x; lastY_ = y;
             if (switching_) return;
@@ -1986,9 +2018,9 @@ namespace ZufyUI {
             if (collapseActive()) { hovered_ = false; return; }   // 折叠期间只有小按钮要悬停
             Rect hit(splitterRect_.x - 3.0f, splitterRect_.y - 3.0f, splitterRect_.width + 6.0f, splitterRect_.height + 6.0f);
             bool h = hit.Contains(x, y);
-            if (h != hovered_) { hovered_ = h; RequestRepaint(); }
+            if (h != hovered_) { hovered_ = h; RequestSplitterDamage(); }
         }
-        void OnMouseLeave() override { if (hovered_) { hovered_ = false; RequestRepaint(); } }
+        void OnMouseLeave() override { if (hovered_) { hovered_ = false; RequestSplitterDamage(); } }
         void OnMouseDown(float x, float y) override {
             if (switching_) return;
             Rect hit(splitterRect_.x - 3.0f, splitterRect_.y - 3.0f, splitterRect_.width + 6.0f, splitterRect_.height + 6.0f);
@@ -2015,9 +2047,9 @@ namespace ZufyUI {
         }
         void OverlayMouseMove(float x, float y) {
             bool h = OverlayWantsMouse(x, y);
-            if (h != hoverExpand_) { hoverExpand_ = h; RequestRepaint(); }
+            if (h != hoverExpand_) { hoverExpand_ = h; RequestExpandButtonDamage(); }
         }
-        void OverlayMouseLeave() { if (hoverExpand_) { hoverExpand_ = false; RequestRepaint(); } }
+        void OverlayMouseLeave() { if (hoverExpand_) { hoverExpand_ = false; RequestExpandButtonDamage(); } }
         void OverlayMouseDown(float x, float y) {
             if (OverlayWantsMouse(x, y)) {
                 hoverExpand_ = false;
@@ -2025,6 +2057,16 @@ namespace ZufyUI {
             }
         }
         void StartCollapseAnim() { collapseFrom_ = collapseProg_; collapseT_ = 0.0f; InvalidateLayout(); RequestRepaint(); }
+
+        void RequestSplitterDamage() {
+            RequestRepaint(Rect(splitterRect_.x - 5.0f, splitterRect_.y - 5.0f,
+                splitterRect_.width + 10.0f, splitterRect_.height + 10.0f));
+        }
+        void RequestExpandButtonDamage() {
+            if (expandBtnRect_.width <= 0.0f || expandBtnRect_.height <= 0.0f) return;
+            RequestRepaint(Rect(expandBtnRect_.x - 4.0f, expandBtnRect_.y - 4.0f,
+                expandBtnRect_.width + 8.0f, expandBtnRect_.height + 8.0f));
+        }
 
         void DrawOverlay(ID2D1RenderTarget* rt) {
             if (!rt) return;

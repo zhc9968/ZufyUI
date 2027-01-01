@@ -164,6 +164,10 @@ namespace ZufyUI {
 
         // 请求重绘（仅视觉变化）；定义见文件末尾
         void RequestRepaint();
+        // 请求重绘元素内的一块已知范围。坐标与 GetArrangedRect() 相同，
+        // 由窗口在 PaintPlan 中应用祖先变换/裁剪；调用方必须把该元素的
+        // 全部变化（含旧范围与新范围）交给这里的并集。
+        void RequestRepaint(const Rect& dirtyRect);
 
         // 缓存有效性标记（由 Window 管理，但为了方便检查放在这里）
         bool cacheValid_ = false;
@@ -211,8 +215,8 @@ namespace ZufyUI {
         }
         virtual UIElement* HitTestOverlay(float, float) { return nullptr; }
 
-        virtual void OnMouseEnter() {}
-        virtual void OnMouseLeave() {}
+        virtual void OnMouseEnter() { RequestRepaint(); }
+        virtual void OnMouseLeave() { RequestRepaint(); }
         virtual void OnPointerCancel() { OnMouseLeave(); }
         virtual void OnMouseMove(float x, float y) {}
         virtual void OnMouseDown(float x, float y) {}

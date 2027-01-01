@@ -1641,6 +1641,7 @@ namespace ZufyUI {
             uint64_t fallbackAreaRatio = 0;
             uint64_t fallbackCustomRender = 0;
             uint64_t fallbackNoDamage = 0;
+            uint64_t fallbackOverlay = 0;
         };
         static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy) {
             std::lock_guard<std::mutex> lock(presentDamagePolicyMutex_);
@@ -2535,8 +2536,37 @@ namespace ZufyUI {
         void MarkRepaint(UIElement* elem) {
             if (!elem) return;
             std::lock_guard<std::recursive_mutex> lk(renderLock_);   // 与帧绘制/显式 LockRender 临界区串行
+            // 未限定范围的重绘必须覆盖元素自身，不能沿用此前更小的局部提示。
+            pendingLocalDamage_.erase(elem->GetElementId());
             deferredRepaints_.erase(elem);
             pendingRepaint_.insert(elem);
+            if (displayClock_.Running() && IsRenderVisible())
+                displayClock_.Request();
+        }
+        void MarkRepaint(UIElement* elem, const Rect& localDamage) {
+            if (!elem) return;
+            const bool valid =
+                std::isfinite(localDamage.x) && std::isfinite(localDamage.y) &&
+                std::isfinite(localDamage.width) && std::isfinite(localDamage.height) &&
+                localDamage.width > 0.0f && localDamage.height > 0.0f;
+            if (!valid) {
+                MarkRepaint(elem);
+                return;
+            }
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);
+            deferredRepaints_.erase(elem);
+            pendingRepaint_.insert(elem);
+            const D2D1_RECT_F incoming = localDamage.ToD2D();
+            auto it = pendingLocalDamage_.find(elem->GetElementId());
+            if (it == pendingLocalDamage_.end()) {
+                pendingLocalDamage_.emplace(elem->GetElementId(), incoming);
+            }
+            else {
+                it->second.left = min(it->second.left, incoming.left);
+                it->second.top = min(it->second.top, incoming.top);
+                it->second.right = max(it->second.right, incoming.right);
+                it->second.bottom = max(it->second.bottom, incoming.bottom);
+            }
             if (displayClock_.Running() && IsRenderVisible())
                 displayClock_.Request();
         }
@@ -2546,6 +2576,7 @@ namespace ZufyUI {
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
             pendingRepaint_.erase(elem);
             deferredRepaints_.erase(elem);
+            pendingLocalDamage_.erase(elem->GetElementId());
             lastActiveAnimElements_.erase(elem);   // 否则下一帧会把这个已销毁元素当“刚停止动画”塞回 pendingRepaint_ → 悬垂
             activeAnimScratch_.erase(elem);
         }
@@ -2565,7 +2596,11 @@ namespace ZufyUI {
             if (pressedElement_ == elem) pressedElement_ = nullptr;
             if (mouseCaptureElement_ == elem) mouseCaptureElement_ = nullptr;
             if (currentHovered_ == elem) currentHovered_ = nullptr;
-            if (tooltipTarget_ == elem) { tooltipTarget_ = nullptr; tooltipProgress_ = 0.0f; }
+            if (tooltipTarget_ == elem) {
+                tooltipTarget_ = nullptr;
+                tooltipProgress_ = 0.0f;
+                tooltipRepaintPending_ = true;
+            }
         }
         void MarkLayoutInvalidated() {
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
@@ -3341,7 +3376,8 @@ namespace ZufyUI {
         }
 
         void ClearTooltipTarget() {
-            if (tooltipTarget_) MarkRepaint(tooltipTarget_);
+            if (tooltipTarget_ || tooltipProgress_ > 0.0f || lastTooltipDamageValid_)
+                tooltipRepaintPending_ = true;
             tooltipTarget_ = nullptr;
             tooltipProgress_ = 0.0f;
         }
@@ -3370,7 +3406,7 @@ namespace ZufyUI {
             if (tooltipProgress_ < 1.0f) {
                 tooltipProgress_ += 0.12f;
                 if (tooltipProgress_ > 1.0f) tooltipProgress_ = 1.0f;
-                MarkRepaint(tooltipTarget_);
+                tooltipRepaintPending_ = true;
             }
         }
         bool HasRenderWork() const {
@@ -3381,7 +3417,7 @@ namespace ZufyUI {
             if (!activeAnimScratch_.empty()) return true;
             // tooltip 的推进（500ms 延迟、渐显）由每次 timer tick 里的 UpdateTooltip() 完成，
             // 不需要"重绘"来驱动；真正要重绘只在它已经出现/正在渐显时。
-            if (tooltipTarget_ || tooltipProgress_ > 0.0f) return true;
+            if (tooltipTarget_ || tooltipProgress_ > 0.0f || tooltipRepaintPending_) return true;
             // 注意：不要加"鼠标停在任何带 tooltip 的元素上就恒为 true" —— 会让定时器每 16ms 全窗重绘一次，白烧 CPU。
             return false;
         }
@@ -3596,6 +3632,15 @@ namespace ZufyUI {
                 if (!op.hasClip) return op.worldBounds;
                 return IntersectPaintRects(op.worldBounds, op.effectiveClip);
             };
+            auto hintedBounds = [](const D2D1_RECT_F& localHint, const PaintOpMeta& op) {
+                D2D1_RECT_F mapped = TransformPaintRect(localHint, op.transform);
+                if (op.hasClip) mapped = IntersectPaintRects(mapped, op.effectiveClip);
+                return mapped;
+            };
+            auto sameRect = [](const D2D1_RECT_F& a, const D2D1_RECT_F& b) {
+                return a.left == b.left && a.top == b.top &&
+                    a.right == b.right && a.bottom == b.bottom;
+            };
             auto include = [&](const D2D1_RECT_F& r) {
                 if (r.right <= r.left || r.bottom <= r.top) return;
                 diff.left = min(diff.left, r.left); diff.top = min(diff.top, r.top);
@@ -3625,8 +3670,23 @@ namespace ZufyUI {
                     ++currentCommonIndex;
                 }
                 if (old.revision != cur.revision || !sameMatrix || !sameClip || orderChanged) {
-                    include(paintBounds(old));
-                    include(paintBounds(cur));
+                    const bool geometryChanged =
+                        old.generation != cur.generation ||
+                        !sameMatrix || !sameClip || orderChanged ||
+                        !sameRect(old.localBounds, cur.localBounds);
+                    auto hint = pendingLocalDamage_.find(cur.elementId);
+                    if (!geometryChanged && hint != pendingLocalDamage_.end()) {
+                        // RequestRepaint(localRect) is an explicit assertion that
+                        // this element only changed within that known range.
+                        // Map it through both plans so transforms/clips changing
+                        // independently still fall back to whole-element bounds.
+                        include(hintedBounds(hint->second, old));
+                        include(hintedBounds(hint->second, cur));
+                    }
+                    else {
+                        include(paintBounds(old));
+                        include(paintBounds(cur));
+                    }
                 }
             }
             for (const PaintOpMeta& old : previousPaintOps_)
@@ -3763,16 +3823,32 @@ namespace ZufyUI {
                         tooltipProgress_);
             }
         }
-        void DrawToolTip(ID2D1RenderTarget* rt, const UIElement* styleTarget,
-                         const std::wstring& text,
-                         const std::wstring& description,
-                         const D2D1_POINT_2F& anchorPt, float alpha) {
+        struct TooltipVisual {
+            ComPtr<IDWriteTextLayout> layout;
+            StyleSnapshot style;
+            StyleCorners corners{};
+            Thickness padding{};
+            D2D1_RECT_F rect{};
+            D2D1_RECT_F damage{};
+            float padLeft = 0.0f, padTop = 0.0f, padRight = 0.0f, padBottom = 0.0f;
+            bool valid = false;
+        };
+
+        // Geometry used by both DamagePlan and the actual draw. Keeping one
+        // implementation prevents the reported Tooltip range from drifting
+        // from the pixels the renderer later paints.
+        bool BuildTooltipVisual(const UIElement* styleTarget,
+                                const std::wstring& text,
+                                const std::wstring& description,
+                                const D2D1_POINT_2F& anchorPt,
+                                float canvasWidth, float canvasHeight,
+                                TooltipVisual& out) {
+            out = TooltipVisual{};
             FontSpec tooltipFont = FontManager::Instance().GetGlobalFont();
             tooltipFont.size = clamp(tooltipFont.size, 11.0f, 13.0f);
             auto fmt = FontManager::Instance().GetFormat(tooltipFont);
             IDWriteFactory* factory = FontManager::Instance().GetFactory();
-            if (!fmt || !factory) return;
-            alpha = clamp(alpha, 0.0f, 1.0f);
+            if (!fmt || !factory) return false;
 
             const Theme& tooltipTheme = ThemeManager::AppTheme();
             StyleSnapshot tooltipDefaults;
@@ -3797,70 +3873,104 @@ namespace ZufyUI {
             StyleSnapshot tooltipStyle = ResolveElementStyle(
                 styleTarget, L"root", StyleState::Hover, tooltipDefaults,
                 -1, -1, L"Tooltip");
+            out.style = tooltipStyle;
             const FontSpec effectiveFont = tooltipStyle.GetFont(
                 StyleTokens::Font, tooltipFont);
             fmt = FontManager::Instance().GetFormat(effectiveFont);
-            if (!fmt) return;
-            const Thickness padding = tooltipStyle.GetThickness(
-                StyleTokens::Padding, Thickness(10.0f, 6.0f, 10.0f, 6.0f));
-            const float padLeft = max(0.0f, padding.left);
-            const float padTop = max(0.0f, padding.top);
-            const float padRight = max(0.0f, padding.right);
-            const float padBottom = max(0.0f, padding.bottom);
+            if (!fmt) return false;
+            FormatTooltipStyle(tooltipStyle, out);
 
-            D2D1_SIZE_F sz = rt->GetSize();
+            D2D1_SIZE_F sz = D2D1::SizeF(canvasWidth, canvasHeight);
             const float margin = 4.0f;
-            // 文本布局的宽/高都夹到“当前渲染目标可容纳的范围”，避免文字超出 tooltip 框 / 窗口
             float maxTextWidth = min(320.0f,
-                sz.width - margin * 2.0f - padLeft - padRight);
+                sz.width - margin * 2.0f - out.padLeft - out.padRight);
             if (maxTextWidth < 40.0f) maxTextWidth = 40.0f;
-            float maxTextHeight = sz.height - margin * 2.0f - padTop - padBottom;
+            float maxTextHeight = sz.height - margin * 2.0f - out.padTop - out.padBottom;
             if (maxTextHeight < 20.0f) maxTextHeight = 20.0f;
 
             const std::wstring composed = description.empty()
                 ? text : (text + L"\n" + description);
-            ComPtr<IDWriteTextLayout> layout;
             factory->CreateTextLayout(composed.c_str(), (UINT32)composed.length(), fmt,
-                                      maxTextWidth, maxTextHeight, &layout);
-            if (layout) {
+                                      maxTextWidth, maxTextHeight, &out.layout);
+            if (out.layout) {
                 // 布局高度先按整窗上限创建用于测量；这里必须用 NEAR。
                 // 若用 CENTER，文字会居中到“整窗高度”而非随后计算出的 Tooltip 高度，
                 // 最终落到裁剪框之外，表现就是只有白色圆角背景、没有文字。
-                layout->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
-                layout->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-                layout->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
-                // 放不下就省略号，绝不溢出
+                out.layout->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+                out.layout->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                out.layout->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
                 DWRITE_TRIMMING trimming{ DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0 };
                 ComPtr<IDWriteInlineObject> ellipsis;
-                if (SUCCEEDED(factory->CreateEllipsisTrimmingSign(fmt, &ellipsis))) {
-                    layout->SetTrimming(&trimming, ellipsis.Get());
-                }
-                layout->SetMaxWidth(maxTextWidth);
-                layout->SetMaxHeight(maxTextHeight);
+                if (SUCCEEDED(factory->CreateEllipsisTrimmingSign(fmt, &ellipsis)))
+                    out.layout->SetTrimming(&trimming, ellipsis.Get());
+                out.layout->SetMaxWidth(maxTextWidth);
+                out.layout->SetMaxHeight(maxTextHeight);
             }
 
             DWRITE_TEXT_METRICS tm{};
-            if (layout) layout->GetMetrics(&tm);
+            if (out.layout) out.layout->GetMetrics(&tm);
             float tw = (tm.width > 0.0f ? tm.width : 20.0f);
             float th = (tm.height > 0.0f ? tm.height : 16.0f);
-            if (tw > maxTextWidth) tw = maxTextWidth;      // 度量也可能略超，兜一下
+            if (tw > maxTextWidth) tw = maxTextWidth;
             if (th > maxTextHeight) th = maxTextHeight;
-            float w = tw + padLeft + padRight, h = th + padTop + padBottom;
+            float w = tw + out.padLeft + out.padRight;
+            float h = th + out.padTop + out.padBottom;
 
-            // 固定在“显示时的鼠标位置”上方，带固定偏移（不跟随鼠标移动）
             float x = anchorPt.x - w / 2.0f;
             float y = anchorPt.y - h - 14.0f;
             if (x < margin) x = margin;
             if (x + w > sz.width - margin) x = sz.width - w - margin;
             if (x < margin) x = margin;
-            if (y < margin) y = anchorPt.y + 18.0f;      // 上方空间不足则放到鼠标下方
+            if (y < margin) y = anchorPt.y + 18.0f;
             if (y + h > sz.height - margin) y = sz.height - h - margin;
-            if (y < margin) y = margin;                  // 兜底
+            if (y < margin) y = margin;
 
-            D2D1_RECT_F rr = D2D1::RectF(x, y, x + w, y + h);
-            // 柔和阴影（与元素阴影同一套高斯 CDF 分层，ToolTip 每帧绘制用较少层数）
-            const StyleCorners tooltipCorners = tooltipStyle.GetCorners(
+            out.rect = D2D1::RectF(x, y, x + w, y + h);
+            const float shadowBlur = tooltipStyle.GetFloat(
+                StyleTokens::ShadowBlur, 5.0f);
+            const float shadowPad = max(4.0f, shadowBlur + 6.0f);
+            out.damage = D2D1::RectF(
+                max(0.0f, x - shadowPad),
+                max(0.0f, y - shadowPad),
+                min(canvasWidth, x + w + shadowPad),
+                min(canvasHeight, y + h + shadowPad));
+            out.valid = out.damage.right > out.damage.left &&
+                out.damage.bottom > out.damage.top;
+            return out.valid;
+        }
+
+        static void FormatTooltipStyle(const StyleSnapshot& tooltipStyle,
+                                       TooltipVisual& out) {
+            const Thickness padding = tooltipStyle.GetThickness(
+                StyleTokens::Padding, Thickness(10.0f, 6.0f, 10.0f, 6.0f));
+            out.padding = padding;
+            out.padLeft = max(0.0f, padding.left);
+            out.padTop = max(0.0f, padding.top);
+            out.padRight = max(0.0f, padding.right);
+            out.padBottom = max(0.0f, padding.bottom);
+            out.corners = tooltipStyle.GetCorners(
                 StyleTokens::CornerRadius, StyleCorners(6.0f));
+        }
+
+        void DrawToolTip(ID2D1RenderTarget* rt, const UIElement* styleTarget,
+                         const std::wstring& text,
+                         const std::wstring& description,
+                         const D2D1_POINT_2F& anchorPt, float alpha) {
+            if (!rt) return;
+            const D2D1_SIZE_F sz = rt->GetSize();
+            TooltipVisual visual;
+            if (!BuildTooltipVisual(styleTarget, text, description, anchorPt,
+                                    sz.width, sz.height, visual))
+                return;
+            alpha = clamp(alpha, 0.0f, 1.0f);
+            const Theme& tooltipTheme = ThemeManager::AppTheme();
+            const StyleSnapshot& tooltipStyle = visual.style;
+            const D2D1_RECT_F& rr = visual.rect;
+            const float x = rr.left, y = rr.top;
+            const float w = rr.right - rr.left, h = rr.bottom - rr.top;
+            const float padLeft = visual.padLeft, padTop = visual.padTop;
+            const float padRight = visual.padRight, padBottom = visual.padBottom;
+            const StyleCorners& tooltipCorners = visual.corners;
             const Color shadow = tooltipStyle.GetColor(
                 StyleTokens::ShadowColor, Color::FromArgb(77, 0, 0, 0));
             const float shadowBlur = tooltipStyle.GetFloat(
@@ -3885,13 +3995,13 @@ namespace ZufyUI {
                 tooltipTheme.Get(ThemeRole::Text)).ToD2D();
             fgc.a *= alpha;
             rt->CreateSolidColorBrush(fgc, fg.GetAddressOf());
-            if (layout && fg) {
+            if (visual.layout && fg) {
                 // 裁剪到 tooltip 框内 —— 彻底保证文字不会画到外面
                 rt->PushAxisAlignedClip(D2D1::RectF(x + padLeft, y + padTop,
                     x + w - padRight, y + h - padBottom),
                                         D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
                 rt->DrawTextLayout(D2D1::Point2F(x + padLeft, y + padTop),
-                    layout.Get(), fg.Get());
+                    visual.layout.Get(), fg.Get());
                 rt->PopAxisAlignedClip();
             }
         }
@@ -4233,15 +4343,25 @@ namespace ZufyUI {
             for (UIElement* elem : repaintSnapshot) {
                 pendingVisibleIds.insert(elem->GetElementId());
             }
-            bool pendingHasVisiblePaint = false;
             for (const PaintOpMeta& op : currentPaintOps_) {
                 if (!pendingVisibleIds.count(op.elementId)) continue;
-                const D2D1_RECT_F b = op.hasClip
-                    ? IntersectPaintRects(op.worldBounds, op.effectiveClip)
-                    : op.worldBounds;
+                D2D1_RECT_F b{};
+                auto hint = pendingLocalDamage_.find(op.elementId);
+                if (hint != pendingLocalDamage_.end()) {
+                    b = TransformPaintRect(hint->second, op.transform);
+                    if (op.hasClip) b = IntersectPaintRects(b, op.effectiveClip);
+                }
+                else {
+                    b = op.hasClip
+                        ? IntersectPaintRects(op.worldBounds, op.effectiveClip)
+                        : op.worldBounds;
+                }
                 if (b.right <= b.left || b.bottom <= b.top) continue;
-                pendingHasVisiblePaint = true;
                 predictedDamageRects_.push_back(b);
+                predictedUnion.left = min(predictedUnion.left, b.left);
+                predictedUnion.top = min(predictedUnion.top, b.top);
+                predictedUnion.right = max(predictedUnion.right, b.right);
+                predictedUnion.bottom = max(predictedUnion.bottom, b.bottom);
             }
             // PaintPlan metadata diff is the authoritative damage oracle for
             // visual-only state, implicit transforms, clipping and ordering.
@@ -4289,10 +4409,78 @@ namespace ZufyUI {
             }
             lastFocusDamageDip_ = currentFocusDamage;
             lastFocusDamageValid_ = currentFocusDamageValid;
+
+            auto includeDamageRect = [&](const D2D1_RECT_F& raw) {
+                const D2D1_RECT_F r = IntersectPaintRects(
+                    raw, D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_));
+                if (r.right <= r.left || r.bottom <= r.top) return;
+                predictedDamageRects_.push_back(r);
+                predictedUnion.left = min(predictedUnion.left, r.left);
+                predictedUnion.top = min(predictedUnion.top, r.top);
+                predictedUnion.right = max(predictedUnion.right, r.right);
+                predictedUnion.bottom = max(predictedUnion.bottom, r.bottom);
+            };
+
+            // Tooltip is drawn after overlays, but its geometry is deterministic.
+            // Add old ∪ new so fade-out/shrink never leaves stale pixels and no
+            // active tooltip needs to disable partial presentation globally.
+            D2D1_RECT_F currentTooltipDamage{};
+            bool currentTooltipDamageValid = false;
+            if (tooltipTarget_ && tooltipProgress_ > 0.001f) {
+                const std::wstring tip = tooltipTarget_->GetToolTip();
+                if (!tip.empty()) {
+                    TooltipVisual tooltipVisual;
+                    if (BuildTooltipVisual(tooltipTarget_, tip,
+                            tooltipTarget_->GetToolTipDescription(),
+                            tooltipAnchorPt_, clientWidthDip_, clientHeightDip_,
+                            tooltipVisual)) {
+                        currentTooltipDamage = tooltipVisual.damage;
+                        currentTooltipDamageValid = currentTooltipDamage.right > currentTooltipDamage.left &&
+                            currentTooltipDamage.bottom > currentTooltipDamage.top;
+                    }
+                }
+            }
+            if (currentTooltipDamageValid || lastTooltipDamageValid_) {
+                if (lastTooltipDamageValid_) includeDamageRect(lastTooltipDamageDip_);
+                if (currentTooltipDamageValid) includeDamageRect(currentTooltipDamage);
+            }
+            lastTooltipDamageDip_ = currentTooltipDamage;
+            lastTooltipDamageValid_ = currentTooltipDamageValid;
+            tooltipRepaintPending_ = false;
+
+            // Range-aware overlays are measured before Compose. A callback that
+            // declares nothing (or a legacy two-argument subscriber) keeps the
+            // conservative full-window fallback. The previous union is included
+            // so a shrinking/vanishing overlay is erased correctly.
+            const OverlaySignal::DamagePlan overlayPlan =
+                UIZSignals::DrawOverlay.CollectDamage(this);
+            bool overlayRequiresFull = overlayPlan.hasSubscribers &&
+                overlayPlan.requiresFullWindow;
+            if (!overlayPlan.hasSubscribers && lastOverlayHadSubscribers_ &&
+                lastOverlayRequiresFull_)
+                overlayRequiresFull = true;
+            if (overlayPlan.hasSubscribers && !overlayRequiresFull &&
+                overlayPlan.hasDamage)
+                includeDamageRect(overlayPlan.damage.ToD2D());
+            if (lastOverlayDamageValid_)
+                includeDamageRect(lastOverlayDamageDip_);
+            if (overlayPlan.hasSubscribers && !overlayRequiresFull &&
+                overlayPlan.hasDamage) {
+                lastOverlayDamageDip_ = overlayPlan.damage.ToD2D();
+                lastOverlayDamageValid_ = true;
+            }
+            else {
+                lastOverlayDamageValid_ = false;
+            }
+            lastOverlayHadSubscribers_ = overlayPlan.hasSubscribers;
+            lastOverlayRequiresFull_ = overlayPlan.hasSubscribers &&
+                overlayPlan.requiresFullWindow;
+
             bool hasPredictedRect = predictedUnion.right > predictedUnion.left &&
                 predictedUnion.bottom > predictedUnion.top;
             D2D1_RECT_F currentDirtyUnion = predictedUnion;
             const bool hasCurrentDirtyRect = hasPredictedRect;
+            D2D1_RECT_F composeUnion = predictedUnion;
             if (hasPredictedRect) {
                 ++frameDamageStats.dirtyRectsPredicted;
                 const double w = max(0.0, (double)predictedUnion.right - predictedUnion.left);
@@ -4302,11 +4490,14 @@ namespace ZufyUI {
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
             if (presentDamageDebugOverlay_ && hasCurrentDirtyRect && lastDamageOverlayValid_) {
                 // Clear the previous debug rectangle while repainting the new
-                // actual damage, then overlay only the new damage below.
-                predictedUnion.left = min(predictedUnion.left, lastDamageOverlayDip_.left);
-                predictedUnion.top = min(predictedUnion.top, lastDamageOverlayDip_.top);
-                predictedUnion.right = max(predictedUnion.right, lastDamageOverlayDip_.right);
-                predictedUnion.bottom = max(predictedUnion.bottom, lastDamageOverlayDip_.bottom);
+                // actual damage, then overlay only the new damage below. This
+                // cleanup must not feed back into the real area-ratio trigger:
+                // otherwise a full-frame purple marker keeps forcing every
+                // following frame to full forever.
+                composeUnion.left = min(composeUnion.left, lastDamageOverlayDip_.left);
+                composeUnion.top = min(composeUnion.top, lastDamageOverlayDip_.top);
+                composeUnion.right = max(composeUnion.right, lastDamageOverlayDip_.right);
+                composeUnion.bottom = max(composeUnion.bottom, lastDamageOverlayDip_.bottom);
             }
 #endif
             // Active animations are state machines, not proof that this
@@ -4319,7 +4510,7 @@ namespace ZufyUI {
                 firstPaintPlan || lastFrameThemeChanged_ ||
                 fullRedrawRequested_.load(std::memory_order_acquire) ||
                 fullRedrawInFlight_ || presentRetry_ ||
-                (!trackedDamageValid_ && pendingHasVisiblePaint) ||
+                overlayRequiresFull ||
                 customRenderContentRequiresFull_ ||
                 damagePolicy.mode == PresentDamageMode::FullFrame;
             RECT partialPx{};
@@ -4331,27 +4522,33 @@ namespace ZufyUI {
             if (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
                 partialBackdropAllowed &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
-                hasPredictedRect && UIZSignals::DrawOverlay.size() == 0 &&
-                tooltipProgress_ <= 0.001f &&
+                hasPredictedRect &&
                 detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr) {
                 const float scale = (float)dpi_ / 96.0f;
-                partialPx.left = max(0L, (LONG)floor(predictedUnion.left * scale) - 1);
-                partialPx.top = max(0L, (LONG)floor(predictedUnion.top * scale) - 1);
-                partialPx.right = min(clientRc.right, (LONG)ceil(predictedUnion.right * scale) + 1);
-                partialPx.bottom = min(clientRc.bottom, (LONG)ceil(predictedUnion.bottom * scale) + 1);
-                const bool hasPartialPixels =
-                    partialPx.right > partialPx.left && partialPx.bottom > partialPx.top;
-                if (hasPartialPixels) {
-                    const uint64_t partialPixels =
-                        (uint64_t)(partialPx.right - partialPx.left) *
-                        (uint64_t)(partialPx.bottom - partialPx.top);
+                RECT realDamagePx{};
+                realDamagePx.left = max(0L, (LONG)floor(currentDirtyUnion.left * scale) - 1);
+                realDamagePx.top = max(0L, (LONG)floor(currentDirtyUnion.top * scale) - 1);
+                realDamagePx.right = min(clientRc.right, (LONG)ceil(currentDirtyUnion.right * scale) + 1);
+                realDamagePx.bottom = min(clientRc.bottom, (LONG)ceil(currentDirtyUnion.bottom * scale) + 1);
+                const bool hasRealDamagePixels =
+                    realDamagePx.right > realDamagePx.left &&
+                    realDamagePx.bottom > realDamagePx.top;
+                if (hasRealDamagePixels) {
+                    const uint64_t realDamagePixels =
+                        (uint64_t)(realDamagePx.right - realDamagePx.left) *
+                        (uint64_t)(realDamagePx.bottom - realDamagePx.top);
                     if (detail::DirtyAreaRequiresFullRepaint(
-                        damagePolicy.fullRepaintAreaRatio, partialPixels, clientPixels)) {
+                        damagePolicy.fullRepaintAreaRatio, realDamagePixels, clientPixels)) {
                         fullRequired = true;
                         ++frameDamageStats.fallbackAreaRatio;
                     }
                     else {
-                        usePartial = true;
+                        partialPx.left = max(0L, (LONG)floor(composeUnion.left * scale) - 1);
+                        partialPx.top = max(0L, (LONG)floor(composeUnion.top * scale) - 1);
+                        partialPx.right = min(clientRc.right, (LONG)ceil(composeUnion.right * scale) + 1);
+                        partialPx.bottom = min(clientRc.bottom, (LONG)ceil(composeUnion.bottom * scale) + 1);
+                        usePartial = partialPx.right > partialPx.left &&
+                            partialPx.bottom > partialPx.top;
                     }
                 }
             }
@@ -4363,7 +4560,6 @@ namespace ZufyUI {
                   backdrop_ == Backdrop::Acrylic && damagePolicy.allowAcrylicContentPartial)) &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
                 !hasPredictedRect &&
-                UIZSignals::DrawOverlay.size() == 0 && tooltipProgress_ <= 0.001f &&
                 detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr;
             if (skipUnchanged) {
                 ++frameDamageStats.framesSkippedNoDamage;
@@ -4373,6 +4569,7 @@ namespace ZufyUI {
                     deferredRepaints_.insert(pendingRepaint_.begin(), pendingRepaint_.end());
                     pendingRepaint_.clear();
                 }
+                pendingLocalDamage_.clear();
                 return S_OK;
             }
             if (lastFrameThemeChanged_) ++frameDamageStats.fallbackTheme;
@@ -4382,6 +4579,7 @@ namespace ZufyUI {
             if (damagePolicy.mode == PresentDamageMode::FullFrame) ++frameDamageStats.fallbackMode;
             if (customRenderContentRequiresFull_) ++frameDamageStats.fallbackCustomRender;
             if (!hasPredictedRect) ++frameDamageStats.fallbackNoDamage;
+            if (overlayRequiresFull) ++frameDamageStats.fallbackOverlay;
             const bool rendersFullFrame = !usePartial;
             if (rendersFullFrame) ++frameDamageStats.framesFull;
             if (damagePolicy.mode != PresentDamageMode::FullFrame && rendersFullFrame)
@@ -4493,6 +4691,7 @@ namespace ZufyUI {
                 deferredRepaints_.insert(pendingRepaint_.begin(), pendingRepaint_.end());
                 pendingRepaint_.clear();
             }
+            pendingLocalDamage_.clear();
             if (_dbg) {
                 debugStats_.cacheMs = cacheMs;
                 debugStats_.composeMs = composeMs;
@@ -4956,15 +5155,22 @@ namespace ZufyUI {
             if (!rootElement_ && !customTitleBar_ && !menuBar_ && !statusBar_) return;
             // 有菜单打开 / 输入被模态屏蔽时：本窗口元素不再悬停（防"悬停穿透"到菜单/模态之下）
             if (detail::g_activeMenu || inputBlocked_) {
-                if (currentHovered_) { currentHovered_->OnMouseLeave(); currentHovered_ = nullptr; }
+                if (currentHovered_) {
+                    currentHovered_->OnMouseLeave();
+                    currentHovered_ = nullptr;
+                }
                 ClearTooltipTarget();
                 return;
             }
             UIElement* hit = HitTestElement(x, y);
             if (hit && !hit->IsEffectivelyEnabled()) hit = nullptr;
             if (hit != currentHovered_) {
-                if (currentHovered_) currentHovered_->OnMouseLeave();
-                if (hit) hit->OnMouseEnter();
+                if (currentHovered_) {
+                    currentHovered_->OnMouseLeave();
+                }
+                if (hit) {
+                    hit->OnMouseEnter();
+                }
                 currentHovered_ = hit;
                 hoverStartTick_ = GetTickCount();
             }
@@ -5641,15 +5847,17 @@ namespace ZufyUI {
             }
         }
 
-        void CollectActiveAnimations(UIElement* elem, std::unordered_set<UIElement*>& activeSet) {
-            if (!elem || !elem->IsVisible() || !elem->IsAnimationTickEligible()) return;
-
-            if (elem->HasActiveAnimation()) {
-                activeSet.insert(elem);
-            }
-            for (auto* child : elem->GetChildren()) {
-                CollectActiveAnimations(child, activeSet);
-            }
+        bool CollectActiveAnimations(UIElement* elem, std::unordered_set<UIElement*>& activeSet) {
+            if (!elem || !elem->IsVisible() || !elem->IsAnimationTickEligible()) return false;
+            bool childActive = false;
+            for (auto* child : elem->GetChildren())
+                childActive = CollectActiveAnimations(child, activeSet) || childActive;
+            // Containers aggregate HasActiveAnimation() from descendants. Record
+            // only leaf-most active elements so a finished child animation does
+            // not put the root/full-window container into the final pending set.
+            const bool active = elem->HasActiveAnimation();
+            if (active && !childActive) activeSet.insert(elem);
+            return active || childActive;
         }
 
         void UpdateTimerState() {
@@ -5906,10 +6114,17 @@ namespace ZufyUI {
         UIElement* tooltipTarget_ = nullptr;
         float tooltipProgress_ = 0.0f;
         D2D1_POINT_2F tooltipAnchorPt_ = {};
+        bool tooltipRepaintPending_ = false;
+        D2D1_RECT_F lastTooltipDamageDip_{};
+        bool lastTooltipDamageValid_ = false;
         bool focusDirty_ = false;
         bool showFocusRing_ = false;
         D2D1_RECT_F lastFocusDamageDip_{};
         bool lastFocusDamageValid_ = false;
+        D2D1_RECT_F lastOverlayDamageDip_{};
+        bool lastOverlayDamageValid_ = false;
+        bool lastOverlayHadSubscribers_ = false;
+        bool lastOverlayRequiresFull_ = false;
         UINT dpi_;
         IDropTarget* dropTarget_ = nullptr;   // OLE 接收拖入（阶段1）
         COLORREF captionColor_, textColor_, borderColor_;
@@ -6072,6 +6287,8 @@ namespace ZufyUI {
         std::atomic<bool> uiAnimating_{ false };      // UI 线程发布：本帧是否有活跃动画（供计时器与 present 续帧协调）
         std::unordered_set<UIElement*> pendingRepaint_;
         std::unordered_set<UIElement*> deferredRepaints_;   // 离屏/不可见元素的未消费重绘，不驱动续帧
+        // id -> element-coordinate dirty rect; consumed and cleared by RenderFrame.
+        std::unordered_map<uint64_t, D2D1_RECT_F> pendingLocalDamage_;
         std::unordered_set<UIElement*> animationCulledScratch_;   // 本帧被裁剪的动画子树根
         bool layoutInvalidated_;
         // 用于记录上一帧活跃动画元素
@@ -6131,9 +6348,20 @@ namespace ZufyUI {
         return b;
     }
     inline void UIElement::RequestRepaint() {
+        // Theme application is a single full-frame transaction. Letting every
+        // themed setter enqueue a follow-up repaint after that frame used to
+        // turn one theme switch into several consecutive full submissions.
+        if (ThemeManager::IsApplying()) return;
         if (detail::DebugEnabled()) dbgRepaintCount_.fetch_add(1, std::memory_order_relaxed);
         visualRevision_.fetch_add(1, std::memory_order_acq_rel);
         if (Window* w = GetWindow()) w->MarkRepaint(this);
+        else UIZSignals::RepaintRequest(nullptr, this);
+    }
+    inline void UIElement::RequestRepaint(const Rect& dirtyRect) {
+        if (ThemeManager::IsApplying()) return;
+        if (detail::DebugEnabled()) dbgRepaintCount_.fetch_add(1, std::memory_order_relaxed);
+        visualRevision_.fetch_add(1, std::memory_order_acq_rel);
+        if (Window* w = GetWindow()) w->MarkRepaint(this, dirtyRect);
         else UIZSignals::RepaintRequest(nullptr, this);
     }
     inline bool UIElement::DebugFocused() const { Window* w = GetWindow(); return w && w->GetFocusedElement() == this; }

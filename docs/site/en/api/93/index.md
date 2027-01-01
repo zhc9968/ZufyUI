@@ -39,7 +39,7 @@ const std::wstring& GetEditError() const;
 ###block_green_start
 **Recommended**
 
-- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. Labels default to English; applications can call `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` for Chinese titles, Enabled, Cancel and Apply text. When only the body matters, use `SetEditorFactory`.
+- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. Labels default to English; applications can call `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` for Chinese titles including Edit value / Edit item, Enabled, Cancel and Apply. The same language state also covers TreeView's default first header, DataGrid validation/commit errors and async-load fallback errors. When only the body matters, use `SetEditorFactory`.
 - The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
 - To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
 ###block_green_end
@@ -53,4 +53,4 @@ const std::wstring& GetEditError() const;
 - `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
 ###block_orange_end
 
-- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks; `v2.4.2` adds Chinese text switching through `DataEditController::SetLanguage()`.
+- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks; `v2.4.2` adds baseline language switching through `DataEditController::SetLanguage()`; `v2.5.0` extends the same language state to list edit titles, TreeView's default first header, DataGrid validation/commit errors and async-load fallback errors.

@@ -58,6 +58,8 @@
 | 3.11 | 易错 | **呈现策略必须看解析后的有效值**：应用默认策略在没有窗口 override 时也必须实际驱动 `PartialWhenSafe` / `SkipUnchanged`；`fullRepaintAreaRatio` 达到阈值应回退整窗，`maxDirtyRects` 当前仍只保证一个合并矩形。`EnsureSwapBackBuffer` / `EndDraw` / `Present` 任意一步失败都要留下“直到下一次成功提交前必须整窗”的持久恢复状态，不能只设置下一帧就因 S_FALSE、遮挡或再次失败丢失。 |
 | 3.12 | 易错 | **PaintPlan 是实际绘制范围，不是 arrangedRect 清单**：未缓存元素仍会画阴影，`bleed + shadow extent` 必须在缓存开关之外始终参与边界；重写 `RenderContent()` 的窗口若绕过基类元素树要整窗，若调用基类后仍有直接绘制，则每次视觉变化都要用 `RequestPresentDamage()` 报告 DIP 区域，无法界定范围时用 `RequestFullRedraw()`。不能因为常规元素是局部的，就假设窗口自绘也已被追踪。 |
 | 3.13 | 易错 | **状态栏的半透明不是 `StyleFill::None()`**：`StatusBar::Draw()` 要把 Fluent `SurfaceAlt` 填充分量再乘 `Opacity × SurfaceOpacity`（默认 0.40），这样 Acrylic/Mica 能透出且仍保留统一表面色；自定义 Provider 写成 `None` 会得到“全透明”，完全不乘大表面透明度则会让 Fluent 状态栏变成不透明。内置数据编辑 Flyout 的本地化用 `DataEditController::SetLanguage()`，不要只在单个 Demo 页面临时替换按钮文本。 |
+| 3.14 | 易错 | **`DrawOverlay` 默认整窗不是性能开关**：范围式订阅收到 `(Window*, ID2D1RenderTarget*, OverlayDrawScope&)`，先以 `rt == nullptr` 做 DamagePlan 预检，再以非空 target 绘制；每次调用要声明当前范围，无关窗口声明无变化。旧两参数回调、遗漏声明和范围不足都按整窗兜底。Dropdown 等库内后绘制层必须走同一接口，并把阴影/旧范围并入 DamagePlan。 |
+| 3.15 | 易错 | **复合控件悬停与动画末帧不要标整祖先**：行、单元格、页签、分隔条等局部状态用 `RequestRepaint(Rect)`；`lastActiveAnimElements_` 只收最末端实际活动元素，容器聚合的 `HasActiveAnimation()` 不能把根容器带回 pending 集合。主题套用是单次整窗事务，`ThemeManager::IsApplying()` 时逐元素 `RequestRepaint()` 必须抑制。 |
 
 ## 4. 控件 / 窗口
 

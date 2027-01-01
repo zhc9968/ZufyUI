@@ -94,9 +94,9 @@ namespace ZufyUI { namespace detail { void DebugLog(const wchar_t* msg); } }   /
 
 // ---------- ZufyUI 版本 ----------
 #define ZufyUI_VERSION_MAJOR 2
-#define ZufyUI_VERSION_MINOR 4
-#define ZufyUI_VERSION_PATCH 2
-#define ZufyUI_VERSION_STRING L"2.4.2"
+#define ZufyUI_VERSION_MINOR 5
+#define ZufyUI_VERSION_PATCH 0
+#define ZufyUI_VERSION_STRING L"2.5.0"
 
 // ---------- 可选：启用 Common Controls v6（主题化）----------
 // 在包含本库头之前 #define ZUFYUI_ENABLE_COMCTL_V6 即可：本库会向链接器注入

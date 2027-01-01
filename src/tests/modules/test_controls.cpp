@@ -1417,6 +1417,592 @@ static void test_offscreen_cache_culling() {
         CHECK(ps.fallbackAreaRatio == 0);
     }
     {
+        // The experimental purple overlay is observability, not real damage.
+        // Clearing a full-frame purple marker must not feed back into the
+        // area-ratio trigger and lock the window to full frames forever.
+        Window w;
+        CHECK(w.Create(400, 240, L"present-overlay-no-full-loop"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        w.SetPresentDamageDebugOverlay(true);
+        auto root = std::make_shared<RowBox>();
+        auto label = std::make_shared<Label>(L"overlay loop probe");
+        label->SetWidth(80.0f);
+        label->SetHeight(24.0f);
+        label->SetHorizontalStretchWeight(0.0f);
+        root->AddChild(label);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();   // full frame leaves a full-window purple marker
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 200, 40, 40));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+
+        // The cleanup frame shrank the marker back to the real label damage;
+        // the next update should be a normal small partial frame again.
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 40, 160, 80));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t fullPixels =
+            (uint64_t)ceil(400.0 * scale) * (uint64_t)ceil(240.0 * scale);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(ps.pixelsComposed < fullPixels / 3ull);
+    }
+    {
+        // Scrollbar hover expansion is bounded by the bar's own bleed. It must
+        // not invalidate the whole parent ScrollViewer and then trip the
+        // area-ratio fallback into full-window frames.
+        Window w;
+        CHECK(w.Create(600, 300, L"present-scrollbar-hover-bounded"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto scroll = std::make_shared<ScrollViewer>();
+        scroll->SetVerticalScrollBarVisibility(ScrollViewer::ScrollBarVisibility::Always);
+        auto content = std::make_shared<ColumnBox>();
+        for (int i = 0; i < 18; ++i) {
+            auto row = std::make_shared<Label>(L"scrollbar hover row " + std::to_wstring(i));
+            row->SetHeight(32.0f);
+            content->AddChild(row);
+        }
+        scroll->SetContent(content);
+        scroll->SetFillWidth(true);
+        scroll->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(scroll);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        scroll->RefreshChildren();
+        ScrollBar* bar = nullptr;
+        for (UIElement* child : scroll->GetChildren())
+            if (auto* candidate = dynamic_cast<ScrollBar*>(child)) { bar = candidate; break; }
+        CHECK(bar != nullptr && bar->IsVisible());
+        if (bar) {
+            const Rect br = bar->GetArrangedRect();
+            const float scale = w.GetDpiScale() / 96.0f;
+            const LPARAM point = MAKELPARAM(
+                lround((br.x + br.width * 0.5f) * scale),
+                lround((br.y + br.height * 0.5f) * scale));
+            w.ResetPresentDamageStats();
+            SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, point);
+            w.RenderNowSync();
+            const auto ps = w.GetPresentDamageStats();
+            const uint64_t fullPixels =
+                (uint64_t)ceil(600.0 * scale) * (uint64_t)ceil(300.0 * scale);
+            CHECK(ps.framesFull == 0);
+            CHECK(ps.framesPartialAccepted >= 1);
+            CHECK(ps.fallbackAreaRatio == 0);
+            CHECK(ps.pixelsComposed < fullPixels / 4ull);
+        }
+    }
+    {
+        // Moving onto a normal small control must not invalidate a full window.
+        Window w;
+        CHECK(w.Create(400, 240, L"present-button-hover-bounded"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto button = std::make_shared<Button>(L"hover me");
+        button->SetWidth(96.0f);
+        button->SetHeight(34.0f);
+        button->SetHorizontalStretchWeight(0.0f);
+        root->AddChild(button);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        button->RefreshChildren();
+        const Rect br = button->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        const LPARAM point = MAKELPARAM(
+            lround((br.x + br.width * 0.5f) * scale),
+            lround((br.y + br.height * 0.5f) * scale));
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, point);
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+
+        // Finish the hover-in animation. Containers aggregate
+        // HasActiveAnimation() from children; the final cleanup frame must not
+        // put the full-window root into pendingRepaint_.
+        w.ResetPresentDamageStats();
+        bool hoverInFull = false;
+        for (int i = 0; i < 30; ++i) {
+            Sleep(6);
+            w.RenderNowSync();
+            hoverInFull |= w.GetPresentDamageStats().framesFull != 0;
+        }
+        CHECK(!hoverInFull);
+
+        // The hover-out animation has the same terminal-frame contract.
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSELEAVE, 0, 0);
+        bool hoverOutFull = false;
+        for (int i = 0; i < 30; ++i) {
+            Sleep(6);
+            w.RenderNowSync();
+            hoverOutFull |= w.GetPresentDamageStats().framesFull != 0;
+        }
+        CHECK(!hoverOutFull);
+    }
+    {
+        // DrawOverlay is range-aware. A bounded subscriber updates only its
+        // declared rectangle; omitting the declaration and legacy two-argument
+        // callbacks deliberately keep the full-window safety fallback.
+        Window w;
+        CHECK(w.Create(520, 300, L"present-overlay-range"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto label = std::make_shared<Label>(L"overlay base");
+        label->SetWidth(120.0f);
+        label->SetHeight(28.0f);
+        root->AddChild(label);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+
+        Window* overlayWindow = &w;
+        struct OverlayOwner : ConnectionOwner {
+            int planning = 0, drawing = 0;
+            void OnOverlay(Window*, ID2D1RenderTarget* rt, OverlayDrawScope& scope) {
+                scope.DeclareNoDamage();
+                if (rt) ++drawing; else ++planning;
+            }
+        };
+        OverlayOwner owner;
+        Connection owned = Connect(&owner, UIZSignals::DrawOverlay, &OverlayOwner::OnOverlay);
+        w.RenderNowSync();
+        CHECK(owner.planning >= 1);
+        owned.disconnect();
+
+        int planningCalls = 0, drawingCalls = 0;
+        Connection bounded = UIZSignals::DrawOverlay.connect(
+            [overlayWindow, &planningCalls, &drawingCalls](
+                Window* win, ID2D1RenderTarget* rt, OverlayDrawScope& scope) {
+                if (win != overlayWindow) { scope.DeclareNoDamage(); return; }
+                scope.DeclareDamage(Rect(40.0f, 50.0f, 72.0f, 24.0f));
+                if (rt) ++drawingCalls;
+                else ++planningCalls;
+            });
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t fullPixels =
+            (uint64_t)ceil(520.0 * scale) * (uint64_t)ceil(300.0 * scale);
+        CHECK(planningCalls >= 1);
+        CHECK(drawingCalls >= 1);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackOverlay == 0);
+        CHECK(ps.pixelsComposed < fullPixels / 4ull);
+        bounded.disconnect();
+
+        // With the last bounded range gone, one partial clear removes its
+        // pixels; a second unchanged frame can be skipped.
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesSkippedNoDamage >= 1);
+
+        Connection undeclared = UIZSignals::DrawOverlay.connect(
+            [overlayWindow](Window* win, ID2D1RenderTarget*,
+                            OverlayDrawScope& scope) {
+                if (win != overlayWindow) scope.DeclareNoDamage();
+                // Intentionally omit any declaration for overlayWindow.
+            });
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.fallbackOverlay >= 1);
+        undeclared.disconnect();
+        w.RenderNowSync();   // erase the legacy/undeclared unknown region
+
+        Connection legacy = UIZSignals::DrawOverlay.connect(
+            [overlayWindow](Window* win, ID2D1RenderTarget*) {
+                (void)win;
+            });
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.fallbackOverlay >= 1);
+        legacy.disconnect();
+    }
+    {
+        // Tooltip fade-in/out has deterministic geometry and must use partial
+        // presentation rather than disqualifying every frame.
+        Window w;
+        CHECK(w.Create(520, 300, L"present-tooltip-partial"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto target = std::make_shared<Label>(L"tooltip target");
+        target->SetWidth(120.0f);
+        target->SetHeight(30.0f);
+        target->SetMargin(Thickness(80.0f, 90.0f, 0.0f, 0.0f));
+        target->SetToolTip(L"bounded tooltip text");
+        root->AddChild(target);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.Show();
+        w.RenderNowSync();
+        PumpFor(30);
+        const Rect tr = target->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        const LPARAM inside = MAKELPARAM(
+            lround((tr.x + tr.width * 0.5f) * scale),
+            lround((tr.y + tr.height * 0.5f) * scale));
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, inside);
+        // Drive the production timer path deterministically instead of
+        // depending on how many wall-clock timer ticks land inside PumpFor.
+        Sleep(520);
+        bool tooltipAnyFull = false;
+        bool tooltipAnyNoDamage = false;
+        int tooltipPartialFrames = 0;
+        uint64_t tooltipMaxPixels = 0;
+        for (int i = 0; i < 10; ++i) {
+            w.ResetPresentDamageStats();
+            SendMessageW(w.GetHwnd(), WM_TIMER, 1, 0);
+            w.RenderNowSync();
+            const auto step = w.GetPresentDamageStats();
+            tooltipAnyFull |= step.framesFull != 0;
+            tooltipAnyNoDamage |= step.fallbackNoDamage != 0;
+            if (step.framesPartialAccepted)
+                ++tooltipPartialFrames;
+            tooltipMaxPixels = max(tooltipMaxPixels, step.pixelsComposed);
+        }
+        const uint64_t fullPixels =
+            (uint64_t)ceil(520.0 * scale) * (uint64_t)ceil(300.0 * scale);
+        CHECK(!tooltipAnyFull);
+        CHECK(tooltipPartialFrames >= 2);
+        CHECK(!tooltipAnyNoDamage);
+        CHECK(tooltipMaxPixels < fullPixels / 2ull);
+
+        const LPARAM outside = MAKELPARAM(
+            lround(510.0f * scale), lround(290.0f * scale));
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, outside);
+        SendMessageW(w.GetHwnd(), WM_TIMER, 1, 0);
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+    }
+    {
+        // Theme application is one full-frame transaction. Per-element setters
+        // must not queue a wake of extra full frames afterwards.
+        const Theme savedTheme = ThemeManager::AppTheme();
+        Window w;
+        CHECK(w.Create(560, 320, L"present-theme-single-full"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(std::make_shared<Label>(L"themed label"));
+        auto button = std::make_shared<Button>(L"themed button");
+        root->AddChild(button);
+        auto input = std::make_shared<TextBox>();
+        input->SetWidth(180.0f);
+        input->SetHeight(34.0f);
+        root->AddChild(input);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        ThemeManager::SetDarkAppTheme();
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.fallbackTheme >= 1);
+        w.ResetPresentDamageStats();
+        for (int i = 0; i < 6; ++i) {
+            w.RenderNowSync();
+        }
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.fallbackTheme == 0);
+        ThemeManager::SetAppTheme(savedTheme);
+    }
+    {
+        // A full-viewport ListView used to invalidate its whole element on row
+        // hover, immediately tripping the 60% area fallback. The row-only hint
+        // keeps both row transitions partial.
+        Window w;
+        CHECK(w.Create(720, 440, L"present-list-row-hover"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto list = std::make_shared<ListView>();
+        list->SetItemHeight(32.0f);
+        list->SetFillWidth(true);
+        list->SetFillHeight(true);
+        for (int i = 0; i < 12; ++i)
+            list->AddItem(L"row hover " + std::to_wstring(i));
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(list);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const Rect lr = list->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        auto pointAt = [&](float y) {
+            return MAKELPARAM(lround((lr.x + 90.0f) * scale),
+                              lround(y * scale));
+        };
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, pointAt(lr.y + 16.0f));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        const uint64_t fullPixels =
+            (uint64_t)ceil(720.0 * scale) * (uint64_t)ceil(440.0 * scale);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(ps.pixelsComposed < fullPixels / 5ull);
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, pointAt(lr.y + 48.0f));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.pixelsComposed < fullPixels / 5ull);
+    }
+    {
+        // Table/Tree share the same precise row/cell damage path. Their
+        // viewports occupy most of this window, so a regressed whole-element
+        // hint would be caught by the area-ratio fallback.
+        Window w;
+        CHECK(w.Create(720, 440, L"present-data-row-hover"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto table = std::make_shared<TableView>();
+        table->SetCellLabelProvider(8, 3, [](int row, int col, Label& label) {
+            label.SetTextFast(L"r" + std::to_wstring(row) + L"c" + std::to_wstring(col));
+        });
+        table->SetColumnWidth(0, 180.0f);
+        table->SetColumnWidth(1, 180.0f);
+        table->SetColumnWidth(2, 180.0f);
+        table->SetRowHeight(34.0f);
+        table->SetFillWidth(true);
+        table->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(table);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const Rect ar = table->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        const LPARAM cellPoint = MAKELPARAM(
+            lround((ar.x + 70.0f) * scale),
+            lround((ar.y + TableView::DefaultHeaderHeight + 16.0f) * scale));
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, cellPoint);
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(
+            lround((ar.x + 250.0f) * scale),
+            lround((ar.y + TableView::DefaultHeaderHeight + 50.0f) * scale)));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+    }
+    {
+        // Expanded ComboBox is an overlay subscriber, not a full-window gate.
+        Window w;
+        CHECK(w.Create(720, 460, L"present-combobox-overlay"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto combo = std::make_shared<ComboBox>();
+        combo->SetWidth(220.0f);
+        combo->SetHeight(36.0f);
+        combo->SetHorizontalStretchWeight(0.0f);
+        for (int i = 0; i < 7; ++i)
+            combo->AddItem(L"dropdown item " + std::to_wstring(i));
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(combo);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        combo->Expand();
+        bool sawPartial = false;
+        for (int i = 0; i < 8; ++i) {
+            Sleep(8);
+            w.ResetPresentDamageStats();
+            w.RenderNowSync();
+            const auto ps = w.GetPresentDamageStats();
+            CHECK(ps.framesFull == 0);
+            CHECK(ps.fallbackOverlay == 0);
+            sawPartial |= ps.framesPartialAccepted >= 1;
+        }
+        CHECK(sawPartial);
+        combo->Collapse();
+        for (int i = 0; i < 14; ++i) {
+            Sleep(8);
+            w.ResetPresentDamageStats();
+            w.RenderNowSync();
+            const auto ps = w.GetPresentDamageStats();
+            CHECK(ps.framesFull == 0);
+            CHECK(ps.fallbackOverlay == 0);
+        }
+    }
+    {
+        // TreeView uses the same row-local hover range as List/Table.
+        Window w;
+        CHECK(w.Create(720, 440, L"present-tree-row-hover"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto tree = std::make_shared<TreeView>();
+        tree->SetColumnCount(2);
+        for (int i = 0; i < 8; ++i)
+            tree->AddRoot(std::vector<std::wstring>{
+                L"tree row " + std::to_wstring(i), L"value" });
+        tree->SetFillWidth(true);
+        tree->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(tree);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const Rect ar = tree->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(
+            lround((ar.x + 120.0f) * scale),
+            lround((ar.y + TreeView::DefaultHeaderHeight + 18.0f) * scale)));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(
+            lround((ar.x + 120.0f) * scale),
+            lround((ar.y + TreeView::DefaultHeaderHeight + 52.0f) * scale)));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+    }
+    {
+        // TabView hover belongs to the tab strip/row, not the whole tab host.
+        Window w;
+        CHECK(w.Create(760, 460, L"present-tab-hover"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto tabs = std::make_shared<TabView>();
+        for (int i = 0; i < 5; ++i)
+            tabs->AddTab(L"tab " + std::to_wstring(i), nullptr, true);
+        tabs->SetFillWidth(true);
+        tabs->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(tabs);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const Rect ar = tabs->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(
+            lround((ar.x + 30.0f) * scale), lround((ar.y + 15.0f) * scale)));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        const uint64_t fullPixels =
+            (uint64_t)ceil(760.0 * scale) * (uint64_t)ceil(460.0 * scale);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.pixelsComposed < fullPixels / 8ull);
+    }
+    {
+        // SplitView splitter hover must stay inside the splitter handle even
+        // though both panes cover the complete window.
+        Window w;
+        CHECK(w.Create(720, 440, L"present-splitter-hover"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto split = std::make_shared<SplitView>();
+        split->SetFirst(std::make_shared<Label>(L"left pane"));
+        split->SetSecond(std::make_shared<Label>(L"right pane"));
+        split->SetSplitRatio(0.5f);
+        split->SetFillWidth(true);
+        split->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(split);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const Rect ar = split->GetArrangedRect();
+        const float scale = w.GetDpiScale() / 96.0f;
+        const float splitterX = ar.x + (ar.width - split->GetSplitterWidth()) * 0.5f +
+            split->GetSplitterWidth() * 0.5f;
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(
+            lround(splitterX * scale),
+            lround((ar.y + ar.height * 0.5f) * scale)));
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+    }
+    {
         // Shadow/bleed belong to an element's real self-painted bounds even
         // when caching is disabled. A label change must clear and repaint the
         // complete shadow extent, not only its arranged rectangle.

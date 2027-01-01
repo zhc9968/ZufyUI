@@ -188,6 +188,49 @@ static void test_data_edit_localization() {
     if (booleanSession.content)
         CHECK(FindLabelByText(booleanSession.content.get(), L"启用") != nullptr);
 
+    CHECK(viewcore::ExceptionMessage(
+        std::make_exception_ptr(std::runtime_error(""))) == L"异步加载失败");
+
+    {
+        Window window;
+        CHECK(window.Create(720, 420, L"data-edit-localization-list"));
+        auto root = std::make_shared<ColumnBox>();
+        root->SetMargin(Thickness(12.0f));
+        auto list = std::make_shared<ListView>();
+        list->SetWidth(320.0f);
+        list->SetHeight(110.0f);
+        list->AddItem(L"alpha");
+        list->SetEditCommitter([](const DataEditRequest&, const std::wstring&) {
+            return DataEditResult::Accept();
+        });
+        root->AddChild(list);
+
+        auto tree = std::make_shared<TreeView>();
+        tree->SetWidth(360.0f);
+        tree->SetHeight(160.0f);
+        auto node = tree->AddRoot(std::vector<std::wstring>{ L"Root" });
+        tree->SetEditCommitter([](const DataEditRequest&, const std::wstring&) {
+            return DataEditResult::Accept();
+        });
+        root->AddChild(tree);
+        window.SetRootLayout(root);
+        window.Show();
+        window.RenderNowSync();
+
+        CHECK(list->BeginEdit(0));
+        auto listRequest = list->CurrentEdit();
+        CHECK(listRequest && listRequest->columnTitle == L"编辑条目");
+        Flyout* flyout = ActiveEditFlyout(list.get());
+        UIElement* content = flyout ? flyout->GetContent().get() : nullptr;
+        CHECK(FindLabelByText(content, L"编辑条目") != nullptr);
+        list->CancelEdit();
+
+        CHECK(tree->BeginEdit(node, 0));
+        auto treeRequest = tree->CurrentEdit();
+        CHECK(treeRequest && treeRequest->columnTitle == L"名称");
+        tree->CancelEdit();
+    }
+
     DataEditController::SetLanguage(saved);
     CHECK(DataEditController::GetLanguage() == saved);
 }

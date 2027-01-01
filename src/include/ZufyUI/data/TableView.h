@@ -8,6 +8,13 @@ namespace ZufyUI {
     public:
         AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::DataGrid; }
         std::wstring_view GetStyleControlType() const override { return L"TableView"; }
+        StyleState GetStyleState() const override {
+            // Cell/row/column hover is reported explicitly; do not promote
+            // the whole table root into Hover.
+            return static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
+        }
     public:
         enum class SelectionMode { Cell, Row, Column, None };
 
@@ -1710,14 +1717,18 @@ namespace ZufyUI {
             return nullptr;
         }
 
-        void OnMouseEnter() override { RequestRepaint(); MouseEnter.Fire(); }
+        void OnMouseEnter() override { MouseEnter.Fire(); }
         void OnMouseLeave() override {
+            const int previousRow = hoveredRow_, previousCol = hoveredCol_;
+            const bool previousVH = isVerticalHovered_, previousHH = isHorizontalHovered_;
             hoveredRow_ = -1;
             hoveredCol_ = -1;
             isVerticalHovered_ = false;
             isHorizontalHovered_ = false;
             SetCursor(LoadCursor(nullptr, IDC_ARROW));
-            RequestRepaint();
+            RequestHoverDamage(previousRow, previousCol);
+            if (previousVH) RequestVerticalScrollDamage();
+            if (previousHH) RequestHorizontalScrollDamage();
             MouseLeave.Fire();
         }
         void OnMouseMove(float x, float y) override {
@@ -1778,7 +1789,9 @@ namespace ZufyUI {
                 else SetCursor(LoadCursor(nullptr, IDC_ARROW));
                 hoveredRow_ = -1;
                 hoveredCol_ = -1;
-                if (hoveredRow_ != prevRow || hoveredCol_ != prevCol || isVerticalHovered_ != prevVH || isHorizontalHovered_ != prevHH) RequestRepaint();
+                RequestHoverDamage(prevRow, prevCol);
+                if (isVerticalHovered_ != prevVH) RequestVerticalScrollDamage();
+                if (isHorizontalHovered_ != prevHH) RequestHorizontalScrollDamage();
                 return;
             }
             else {
@@ -1801,7 +1814,12 @@ namespace ZufyUI {
                 auto it = cellTips_.find(CellKey(hoveredRow_, hoveredCol_));
                 SetToolTip((hoveredRow_ >= 0 && it != cellTips_.end()) ? it->second : std::wstring());
             }
-            if (hoveredRow_ != prevRow || hoveredCol_ != prevCol || isVerticalHovered_ != prevVH || isHorizontalHovered_ != prevHH) RequestRepaint();
+            if (hoveredRow_ != prevRow || hoveredCol_ != prevCol) {
+                RequestHoverDamage(prevRow, prevCol);
+                RequestHoverDamage(hoveredRow_, hoveredCol_);
+            }
+            if (isVerticalHovered_ != prevVH) RequestVerticalScrollDamage();
+            if (isHorizontalHovered_ != prevHH) RequestHorizontalScrollDamage();
             MouseMove.Fire(x, y);
         }
         bool OnContextMenu(float x, float y) override {
@@ -2020,28 +2038,28 @@ namespace ZufyUI {
                 if (verticalScrollHoverProgress_ < 1.0f) {
                     verticalScrollHoverProgress_ += hoverAnimationSpeed_ * deltaTime;
                     if (verticalScrollHoverProgress_ > 1.0f) verticalScrollHoverProgress_ = 1.0f;
-                    RequestRepaint();
+                    RequestVerticalScrollDamage();
                 }
             }
             else {
                 if (verticalScrollHoverProgress_ > 0.0f) {
                     verticalScrollHoverProgress_ -= hoverAnimationSpeed_ * deltaTime;
                     if (verticalScrollHoverProgress_ < 0.0f) verticalScrollHoverProgress_ = 0.0f;
-                    RequestRepaint();
+                    RequestVerticalScrollDamage();
                 }
             }
             if (isHorizontalHovered_ || isDraggingHorizontal_) {
                 if (horizontalScrollHoverProgress_ < 1.0f) {
                     horizontalScrollHoverProgress_ += hoverAnimationSpeed_ * deltaTime;
                     if (horizontalScrollHoverProgress_ > 1.0f) horizontalScrollHoverProgress_ = 1.0f;
-                    RequestRepaint();
+                    RequestHorizontalScrollDamage();
                 }
             }
             else {
                 if (horizontalScrollHoverProgress_ > 0.0f) {
                     horizontalScrollHoverProgress_ -= hoverAnimationSpeed_ * deltaTime;
                     if (horizontalScrollHoverProgress_ < 0.0f) horizontalScrollHoverProgress_ = 0.0f;
-                    RequestRepaint();
+                    RequestHorizontalScrollDamage();
                 }
             }
             ConvergeValue(indicatorY_, targetIndicatorY_, 0.1f);
@@ -2545,6 +2563,53 @@ namespace ZufyUI {
             viewVersion_++;
         }
         void RebuildRowMetrics() { metricsDirty_ = true; EnsureView(); }
+        Rect HoverDamageBounds(int sourceRow, int column) const {
+            if (sourceRow < 0 || column < 0 || selectionMode_ == SelectionMode::None)
+                return Rect();
+            const int visibleIndex = VisibleOfSource(sourceRow);
+            if (visibleIndex < 0 || column >= colCount_) return Rect();
+            const float headerOffset = headerVisible_ ? headerHeight_ : 0.0f;
+            const float viewportWidth =
+                arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float viewportHeight =
+                arrangedRect_.height - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float clipLeft = arrangedRect_.x;
+            const float clipTop = arrangedRect_.y + headerOffset;
+            const float clipRight = arrangedRect_.x + max(0.0f, viewportWidth);
+            const float clipBottom = arrangedRect_.y + max(0.0f, viewportHeight);
+            if (clipRight <= clipLeft || clipBottom <= clipTop) return Rect();
+
+            float x0 = clipLeft, x1 = clipRight, y0 = clipTop, y1 = clipBottom;
+            if (selectionMode_ != SelectionMode::Column) {
+                const float rowTop = arrangedRect_.y + headerOffset +
+                    RowTop(visibleIndex) - Snap(scrollOffsetY_);
+                y0 = max(clipTop, rowTop);
+                y1 = min(clipBottom, rowTop + RowHeightAt(visibleIndex));
+            }
+            if (selectionMode_ != SelectionMode::Row) {
+                float colX = ContentToLocalX(0.0f);
+                for (int c = 0; c < column; ++c) colX += GetEffectiveColumnWidth(c);
+                x0 = max(clipLeft, colX);
+                x1 = min(clipRight, colX + GetEffectiveColumnWidth(column));
+            }
+            if (x1 <= x0 || y1 <= y0) return Rect();
+            return Rect(x0, y0, x1 - x0, y1 - y0);
+        }
+        void RequestHoverDamage(int sourceRow, int column) {
+            const Rect r = HoverDamageBounds(sourceRow, column);
+            if (r.width > 0.0f && r.height > 0.0f) RequestRepaint(r);
+        }
+        void RequestVerticalScrollDamage() {
+            if (!showVerticalScrollBar_ || scrollBarWidth_ <= 0.0f) return;
+            RequestRepaint(Rect(arrangedRect_.x + arrangedRect_.width - scrollBarWidth_ - 4.0f,
+                arrangedRect_.y, scrollBarWidth_ + 4.0f, arrangedRect_.height));
+        }
+        void RequestHorizontalScrollDamage() {
+            if (!showHorizontalScrollBar_ || scrollBarWidth_ <= 0.0f) return;
+            RequestRepaint(Rect(arrangedRect_.x,
+                arrangedRect_.y + arrangedRect_.height - scrollBarWidth_ - 4.0f,
+                arrangedRect_.width, scrollBarWidth_ + 4.0f));
+        }
         float RowTop(int vi) const {
             EnsureView();
             return rowMetrics_.Top(vi);

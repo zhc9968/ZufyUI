@@ -10,6 +10,13 @@ namespace ZufyUI {
     public:
         AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::List; }
         std::wstring_view GetStyleControlType() const override { return L"ListView"; }
+        StyleState GetStyleState() const override {
+            // Item hover is painted through each row's explicit StyleState;
+            // the full-viewport root must stay out of Hover.
+            return static_cast<StyleState>(
+                static_cast<uint32_t>(UIElement::GetStyleState()) &
+                ~static_cast<uint32_t>(StyleState::Hover));
+        }
     public:
         // 默认样式
         inline static float DefaultItemHeight = 28.0f;
@@ -162,7 +169,7 @@ namespace ZufyUI {
             request.kind = DataEditRequest::Kind::ListItem;
             request.row = row;
             request.text = GetItemText(row);
-            request.columnTitle = L"Edit item";
+            request.columnTitle = detail::DataEditText(L"Edit item", L"编辑条目");
             request.bounds = bounds;
             request.view = this;
             return edit_->Begin(this, std::move(request), editSpec_);
@@ -1411,12 +1418,14 @@ namespace ZufyUI {
             return nullptr;
         }
 
-        void OnMouseEnter() override { isHovered_ = true; RequestRepaint(); MouseEnter.Fire(); }
+        void OnMouseEnter() override { isHovered_ = true; MouseEnter.Fire(); }
         void OnMouseLeave() override {
+            const int previousHover = hoveredIndex_;
             isHovered_ = false;
             hoveredIndex_ = -1;
+            if (previousHover >= 0) RequestRowHoverDamage(previousHover);
+            if (isScrollBarHovered_ && showScrollBar_) RequestScrollBarDamage();
             isScrollBarHovered_ = false;
-            RequestRepaint();
             MouseLeave.Fire();
         }
         void OnMouseMove(float x, float y) override {
@@ -1457,13 +1466,15 @@ namespace ZufyUI {
             if (!arrangedRect_.Contains(x, y)) {
                 hoveredIndex_ = -1;
                 isScrollBarHovered_ = false;
-                if (hoveredIndex_ != prevHover || isScrollBarHovered_ != prevScrollHover) RequestRepaint();
+                if (prevHover >= 0) RequestRowHoverDamage(prevHover);
+                if (prevScrollHover && showScrollBar_) RequestScrollBarDamage();
                 return;
             }
             isScrollBarHovered_ = (showScrollBar_ && x >= arrangedRect_.x + arrangedRect_.width - scrollBarWidth_);
             if (showScrollBar_ && x >= arrangedRect_.x + arrangedRect_.width - scrollBarWidth_) {
                 hoveredIndex_ = -1;
-                if (hoveredIndex_ != prevHover || isScrollBarHovered_ != prevScrollHover) RequestRepaint();
+                if (prevHover >= 0) RequestRowHoverDamage(prevHover);
+                if (isScrollBarHovered_ != prevScrollHover && showScrollBar_) RequestScrollBarDamage();
                 return;
             }
             float relY = LocalToContentY(y);
@@ -1479,7 +1490,12 @@ namespace ZufyUI {
                 auto it = hp ? itemTips_.find(hp) : itemTips_.end();
                 SetToolTip((hp && it != itemTips_.end()) ? it->second : std::wstring());
             }
-            if (hoveredIndex_ != prevHover || isScrollBarHovered_ != prevScrollHover) RequestRepaint();
+            if (hoveredIndex_ != prevHover) {
+                if (prevHover >= 0) RequestRowHoverDamage(prevHover);
+                if (hoveredIndex_ >= 0) RequestRowHoverDamage(hoveredIndex_);
+            }
+            if (isScrollBarHovered_ != prevScrollHover && showScrollBar_)
+                RequestScrollBarDamage();
             MouseMove.Fire(x, y);
         }
         bool OnContextMenu(float x, float y) override {
@@ -2694,6 +2710,28 @@ namespace ZufyUI {
             bounds = Rect(left, top, max(0.0f, right - left), max(0.0f, bottom - top));
             clip = Rect(arrangedRect_.x, arrangedRect_.y, max(0.0f, viewportWidth), arrangedRect_.height);
             return bounds.width > 0.5f && bounds.height > 0.5f;
+        }
+        Rect RowDamageBounds(int sourceIndex) const {
+            const int visibleIndex = VisibleOfSource(sourceIndex);
+            if (visibleIndex < 0) return Rect();
+            EnsureItemMetrics();
+            const float viewportWidth =
+                arrangedRect_.width - (showScrollBar_ ? scrollBarWidth_ : 0.0f);
+            float top = arrangedRect_.y + RowTopAt(visibleIndex) - Snap(scrollOffsetY_);
+            float bottom = top + RowHeightAtVisible(visibleIndex);
+            top = max(top, arrangedRect_.y);
+            bottom = min(bottom, arrangedRect_.y + arrangedRect_.height);
+            if (viewportWidth <= 0.0f || bottom <= top) return Rect();
+            return Rect(arrangedRect_.x, top, viewportWidth, bottom - top);
+        }
+        void RequestRowHoverDamage(int sourceIndex) {
+            const Rect r = RowDamageBounds(sourceIndex);
+            if (r.width > 0.0f && r.height > 0.0f) RequestRepaint(r);
+        }
+        void RequestScrollBarDamage() {
+            if (showScrollBar_ && scrollBarWidth_ > 0.0f)
+                RequestRepaint(Rect(arrangedRect_.x + arrangedRect_.width - scrollBarWidth_,
+                    arrangedRect_.y, scrollBarWidth_, arrangedRect_.height));
         }
         void AppendEditFlyoutAnchor() {
             if (!edit_ || !edit_->IsEditing()) return;

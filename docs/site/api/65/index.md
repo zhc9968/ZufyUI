@@ -24,7 +24,7 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认
 ###block_red_start
 **易错**
 
-- 下拉画在全局 `DrawOverlay`，可超出控件边界。
+- 下拉画在全局 `DrawOverlay`，可超出控件边界；内置下拉层通过同一 `OverlayDrawScope` 报告展开面板及阴影范围，不能绕过 DamagePlan。
 - 弹层默认最大宽度 360px；超长选项单行省略，不会把整个弹层无限撑宽。
 - 收起态默认保持控件设定宽度，不随选项文本改变；需要自适应时显式启用 `SetAutoSizeToContent(true)`。
 - `GetSelectedIndex()` 是**过滤后可见序**；`SetItemDisabled` 按**源索引**持久（v1.15.0 修）。

@@ -9,6 +9,24 @@
 
 namespace ZufyUI {
 
+    enum class DataEditLanguage {
+        English,
+        Chinese
+    };
+
+    namespace detail {
+        inline DataEditLanguage& DataEditLanguageSlot() {
+            static DataEditLanguage language = DataEditLanguage::English;
+            return language;
+        }
+
+        inline const wchar_t* DataEditText(const wchar_t* english,
+                                           const wchar_t* chinese) {
+            return DataEditLanguageSlot() == DataEditLanguage::Chinese
+                ? chinese : english;
+        }
+    }
+
     struct ViewLabelData {
         std::wstring text;
         std::vector<LabelRun> runs;
@@ -75,7 +93,9 @@ namespace ZufyUI {
         }
         catch (const std::exception& ex) {
             const char* what = ex.what();
-            if (!what || !*what) return L"Async load failed";
+            const wchar_t* fallback =
+                detail::DataEditText(L"Async load failed", L"异步加载失败");
+            if (!what || !*what) return fallback;
             int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, what, -1, nullptr, 0);
             UINT codePage = CP_UTF8;
             DWORD flags = MB_ERR_INVALID_CHARS;
@@ -84,14 +104,14 @@ namespace ZufyUI {
                 flags = 0;
                 length = MultiByteToWideChar(codePage, flags, what, -1, nullptr, 0);
             }
-            if (length <= 1) return L"Async load failed";
+            if (length <= 1) return fallback;
             std::wstring text((size_t)length, L'\0');
             MultiByteToWideChar(codePage, flags, what, -1, text.data(), length);
             text.resize((size_t)length - 1);
             return text;
         }
         catch (...) {
-            return L"Async load failed";
+            return detail::DataEditText(L"Async load failed", L"异步加载失败");
         }
     }
 

@@ -24,7 +24,7 @@ void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // defaul
 ###block_red_start
 **Pitfall**
 
-- the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds.
+- the dropdown draws on the global `DrawOverlay` and may exceed the control's bounds; the built-in panel and shadow use the same `OverlayDrawScope` DamagePlan rather than bypassing it.
 - the popup defaults to a 360 px maximum width; long items ellipsize instead of stretching forever.
 - the collapsed control keeps its configured width by default; opt into growth with `SetAutoSizeToContent(true)`.
 - `GetSelectedIndex()` is the **filtered/visible** index; `SetItemDisabled` persists by **source** index (v1.15.0).

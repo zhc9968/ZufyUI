@@ -1202,9 +1202,39 @@ namespace ZufyUI {
         void EnsureOverlayConnected() {
             if (overlayConn_) return;
             overlayConn_ = UIZSignals::DrawOverlay.connect(
-                [this](Window* w, ID2D1RenderTarget* rt) {
-                    if (w != GetWindow()) return;                 // 只画在自己所属窗口上
-                    if (expanded_ || expandProgress_ > 0.01f) DrawExpandedList(rt);
+                [this](Window* w, ID2D1RenderTarget* rt, OverlayDrawScope& scope) {
+                    if (w != GetWindow()) { scope.DeclareNoDamage(); return; }
+                    if (!(expanded_ || expandProgress_ > 0.01f)) {
+                        scope.DeclareNoDamage();
+                        return;
+                    }
+                    // Planning runs with rt == nullptr; drawing repeats the
+                    // same geometry and only then touches Direct2D.
+                    if (rt) {
+                        const D2D1_SIZE_F size = rt->GetSize();
+                        UpdateListGeometry(size.width, size.height);
+                    }
+                    else {
+                        UpdateListGeometry(w->GetClientWidthDip(), w->GetClientHeightDip());
+                    }
+                    Rect damage = ExpandedListRect();
+                    if (damage.height > 0.0f && damage.width > 0.0f) {
+                        // DrawExpandedList paints a soft drop shadow below the
+                        // panel; include its extent so shrinking never leaks a
+                        // shadow fringe outside the declared dirty range.
+                        // DrawExpandedList caps provider shadow blur at 32
+                        // DIPs; use the same fixed outer envelope regardless
+                        // of whether the Provider or element color supplies it.
+                        const float shadowPad = 40.0f;
+                        damage = Rect(damage.x - shadowPad, damage.y - shadowPad,
+                            damage.width + shadowPad * 2.0f,
+                            damage.height + shadowPad * 2.0f);
+                        scope.DeclareDamage(damage);
+                    }
+                    else {
+                        scope.DeclareNoDamage();
+                    }
+                    if (rt) DrawExpandedList(rt);
                     // 不在 DrawOverlay 内 disconnect（避免在绘制期间修改连接计数）；
                     // 收起动画结束后的断连改由 UI 线程的 UpdateAnimation 完成。
                 },

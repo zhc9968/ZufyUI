@@ -97,6 +97,9 @@
 - 多线程渲染涉及的控件数据修改必须用 `RenderGuard()` / `LockRender()`，尤其 Tree/List/Table 的数据修改与渲染遍历。
 - **named-module header-unit 兼容**：MSVC 14.52 会把模块导入可见内联函数里的可析构 `thread_local` 发射成 C++ 修饰的 `__tlregdtor`，与 CRT 的 C 符号不匹配而链接失败。库只支持单一 UI 线程，模块可见的活动 Flyout 等 UI 栈不得重新改成可析构 `thread_local`；`module_smoke.cpp` 必须同时实际触发 `ZSignal::Fire`，防止只编译不实例化漏掉同类模板问题。
 - **PaintPlan 必须覆盖真实绘制溢出与窗口自绘**：元素 `bleed + shadow extent` 是其声明过的自身绘制边界，不能只在启用离屏缓存时才计入 damage；未缓存的阴影、自绘同样必须完整清除旧范围并更新新范围。重写 `RenderContent()` 且绕过基类元素树时自动固定整窗；仍调用基类但额外直接绘制时，调用方必须通过 `RequestPresentDamage()` 报告实际改动的客户区 DIP 范围，无界或无法证明安全的直接绘制必须调用 `RequestFullRedraw()`。
+- **后绘制层必须声明 DamagePlan 范围**：`UIZSignals::DrawOverlay` 的范围式回调签名为 `(Window*, ID2D1RenderTarget*, OverlayDrawScope&)`；`rt == nullptr` 是只报范围的预检，非空才绘制。每次调用都要 `DeclareDamage()`、`DeclareNoDamage()` 或 `DeclareFullWindow()`；旧两参数订阅和遗漏声明默认整窗。库内 Dropdown 必须走同一接口，禁止另开按控件类型硬编码的局部呈现通道。
+- **局部重绘必须按元素作用域提交**：复合自绘控件的行/页签/分隔条/滚动条悬停使用 `RequestRepaint(Rect)`，范围与 `GetArrangedRect()` 同坐标系，并包含旧范围 ∪ 新范围；窗口负责累计变换与裁剪。普通整元素状态才用无参 `RequestRepaint()`。任何在局部提示之后调用的无参 `RequestRepaint()` 都会扩大回元素自身。ListView/TableView/TreeView/TabView/MenuBar/SplitView/SettingsList 这类容器的内部条目悬停不得再伪装成整控件根 `StyleState::Hover`，条目状态通过对应 `row` / `header.item` / `splitter` 等 part 的显式状态解析。
+- **动画末帧只登记实际活动叶子**：容器 `HasActiveAnimation()` 会聚合子元素，不得把这类祖先放进 `lastActiveAnimElements_` 的最终补绘集合，否则悬停/展开结束会把占满窗口的根容器标脏。主题切换也只允许一次整窗事务，`ThemeManager::IsApplying()` 期间的逐元素 setter 不得再排队后续整窗。
 - `.with(&T::Method, args...)` 只用于无默认参数、无重载、非初始化列表的成员函数；可选行为拆成两个无默认参数的具名重载。`apply` 只作逃生舱；DSL 短工厂统一 `Z` 前缀。
 
 ## 测试、文档与构建
