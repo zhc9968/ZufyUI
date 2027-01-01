@@ -102,18 +102,18 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ## Size, memory and measured data
 
-> These are snapshots for `v2.5.0` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release. The Task Manager comparison remains the same-scope capture from the `v2.4.1` presentation architecture release; `v2.5.0` continues that main path while making Overlay, Tooltip, hover and theme-switch scope/transactions more precise.
+> These are snapshots for `v2.5.1` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release. The Task Manager comparison remains the same-scope capture from the `v2.4.1` presentation architecture release; `v2.5.1` continues that main path and completes multi-rectangle planning, masked replay and transparent-hover boundaries.
 
 | Metric | Observed | Measurement scope |
 | --- | --- | --- |
-| **Demo Release binary** | **4,074.5 KiB** (4,172,288 bytes, about 3.98 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
-| **Selective-linkage range** | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake link probes built with the same `Release / x64` toolchain. ZufyUI is header-only and has no fixed `ZufyUI.dll` or `.lib` footprint; the resulting EXE depends on the used modules plus CRT and Windows imports. The executable includes system import thunks and a small program entry point. |
-| **Demo mean memory** | **151.64–156.32 MB Working Set** (20-sample mean **154.67 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 178.44 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee. |
+| **Demo Release binary** | **4,091.0 KiB** (4,189,184 bytes, about 3.995 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
+| **Selective-linkage range** | Core smoke **36.5 KiB**; All smoke **643.5 KiB** | CMake link probes built with the same `Release / x64` toolchain. ZufyUI is header-only and has no fixed `ZufyUI.dll` or `.lib` footprint; the resulting EXE depends on the used modules plus CRT and Windows imports. The executable includes system import thunks and a small program entry point. |
+| **Demo mean memory** | **147.76–152.43 MB Working Set** (20-sample mean **151.73 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 178.70 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee. |
 | **Task Manager old/new progress-ring snapshots** | Old `v2.3.8`: DWM GPU **49.9%**, ZufyUI GPU **8.1%**, total GPU **58%**, DWM memory **230.8 MB**, ZufyUI memory **144.1 MB**, CPU **1.1% / 0.8%**; new `v2.4.1`: DWM GPU **12.1%**, ZufyUI GPU **4.9%**, total GPU **17%**, DWM memory **190.2 MB**, ZufyUI memory **135.0 MB**, CPU **1.1% / 0.3%** | Same-level Windows 11 Task Manager process-column captures on the progress-ring page, 1000×700 logical window, DPI 200%, Acrylic: DWM GPU **−75.8%**, total GPU **−70.7%**, DWM memory **−17.6%**; ZufyUI GPU **−39.5%**, memory **−6.3%**, CPU **−62.5%**. An earlier generic performance-counter result that reported DWM GPU as 73%→72% did not match Task Manager’s per-process scope and is withdrawn. |
 
 Task Manager’s per-process GPU columns expose the compositor and application cost directly, which is the clearest acceptance view for this render optimization: partial dirty-rect Present substantially reduces both app rendering and DWM composition pressure. These are steady-state readings on the same machine, page, window geometry, backdrop and comparable desktop load, not minimum-footprint guarantees across hardware.
 
-This release's compile benchmark on the same toolchain: 613 ms warm test-cache preparation, 12.339 s PCH-backed single-module compile, 12.433 s clean Core probe and 18.189 s aggregate Widgets probe (31.6% reduction in Core-focused inclusion time). All figures are regression baselines for this version, not universal guarantees across hardware.
+This release's compile benchmark on the same toolchain: 671 ms warm test-cache preparation, 11.550 s PCH-backed single-module compile, 13.502 s clean Core probe and 19.191 s aggregate Widgets probe (29.6% reduction in Core-focused inclusion time). All figures are regression baselines for this version, not universal guarantees across hardware.
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.en.md"><strong>Engineering guide</strong><br><span>Folders, script responsibilities, build and test outputs</span></a></p>
@@ -226,17 +226,17 @@ Output is written to ignored `temp/ascii/`, preserving runtime strings with esca
 
 ## Quality and verification
 
-`v2.5.0` extends partial presentation into later-drawn layers and composite controls: range-aware `DrawOverlay`, old-union-new Tooltip and Dropdown damage, row/tab/splitter-local hover, leaf-only terminal animation frames, one full transaction per theme switch, plus the real status-bar opacity paint multiplier and complete data-control localization.
+`v2.5.1` makes multiple dirty rectangles active in partial presentation: up to four disjoint physical rectangles are planned by default, replayed once through a geometry mask and submitted through one `Present1`. Whole-request priority, unknown Overlay unsubscription, swap-chain baselines and cache-failure recovery are tightened as well. Transparent `Label / Layout / PageHost / ScrollViewer` roots no longer become full-view damage when the pointer crosses blank margins, fixing the area fallback between navigation and content on the Window properties page.
 
 | Check | Result |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,606 assertions / 0 failures** (`test_async` 7,127, `test_controls` 819, `test_data_editing` 284, `test_style_safety` 8,379) |
+| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,685 assertions / 0 failures** (`test_async` 7,127, `test_controls` 898, `test_data_editing` 284, `test_style_safety` 8,379) |
 | Demo page check | `--verify-lazy-pages` passed 30/30 pages |
-| Extended matrix | `Release/Debug × x64/x86` all built Demo and Debugger and passed **17,606 assertions / 0 failures** per configuration, **70,424 total** |
-| Module/system specials | Range-aware Overlay, DamagePlan and Direct2D composition changes triggered the full four-configuration matrix; CMake Core/Data/All smoke, five-TU multi-TU and x64 Release C++20 named modules all passed |
+| Extended matrix | `Release/Debug × x64/x86` all built and ran the complete tests, passing **17,685 assertions / 0 failures** per configuration, **70,740 total** |
+| Module/system specials | Multi-RECT `Present1`, Direct2D geometry masks, swap-chain resize and hover routing touched system and public-header boundaries, triggering the full four-configuration matrix; CMake Core/Data/All smoke, five-TU multi-TU and x64 Release C++20 named modules all passed |
 | Documentation gate | 328 HTML pages and 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
 
-This release's x64 Release compile benchmark: 613 ms warm test-cache preparation, 12.339 s PCH-backed single-module compile, 12.433 s clean Core probe and 18.189 s aggregate Widgets probe (31.6% reduction in Core-focused inclusion time).
+This release's x64 Release compile benchmark: 671 ms warm test-cache preparation, 11.550 s PCH-backed single-module compile, 13.502 s clean Core probe and 19.191 s aggregate Widgets probe (29.6% reduction in Core-focused inclusion time).
 
 These are automated results for the current repository and toolchain. They are not exhaustive coverage of every GPU, DPI, Windows build, IME, touch/pen device or long-running scenario.
 
@@ -261,8 +261,9 @@ These are automated results for the current repository and toolchain. They are n
 
 ## Versions and releases
 
-> Current version: **2.5.0**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
+> Current version: **2.5.1**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.5.1**: multi-rectangle planning, one geometry-masked replay and multi-RECT `Present1`; tighter whole-request, Overlay unsubscription, swap-chain baseline, cache and statistics recovery; transparent blank hover no longer triggers full frames.
 - **2.5.0**: range-aware `DrawOverlay`, precise Dropdown/Tooltip/composite damage, leaf-only terminal animation frames and single-transaction theme switches; completes real status-bar large-surface opacity and bilingual data-control text; enlarges the README hero brand.
 - **2.4.2**: partial-present correctness closure — application defaults and area threshold take effect, commit failures retain full-frame recovery, uncached shadows and custom paint bounds are covered; status bar restores Fluent surface opacity, edit Flyouts support Chinese, and README artwork uses 2000×1400 originals.
 - **2.4.1**: two-level cache rendering architecture with PaintPlan/DamagePlan, dirty-rect Present, unchanged-frame skipping, caret deadlines and bounded input/IME/focus updates; the Demo adds an opt-in truthful dirty-region purple overlay.
