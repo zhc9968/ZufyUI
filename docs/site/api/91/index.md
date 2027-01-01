@@ -1,59 +1,59 @@
-TreeView 可以把任意 `UIElement` 放入节点列，自动测量列宽与节点行高，并对节点标签和按需子节点加载分别提供失败状态、错误文本与重试入口。
-
-```cpp
-using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
-bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
-bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
-std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
-void SetNodeContentProvider(NodeContentProvider provider);
-void SetNodeContentPadding(const Thickness& padding);
-const Thickness& GetNodeContentPadding() const;
-size_t GetCachedNodeContentCount() const;
-void SetAutoColumnWidth(bool enable);
-bool IsAutoColumnWidth() const;
-void SetAutoColumnWidthLimits(float minimum, float maximum);
-float GetAutoColumnWidthMin() const;
-float GetAutoColumnWidthMax() const;
-void SetAutoColumnWidthPadding(const Thickness& padding);
-Thickness GetAutoColumnWidthPadding() const;
-void SetAutoColumnWidthSampleRows(int maximumRows);
-int GetAutoColumnWidthSampleRows() const;
-void RecalculateColumnWidths();
-void SetAutoRowHeight(bool enable);
-bool IsAutoRowHeight() const;
-void SetAutoRowHeightLimits(float minimum, float maximum);
-float GetAutoRowHeightMin() const;
-float GetAutoRowHeightMax() const;
-void SetAutoRowHeightPadding(float verticalPadding);
-float GetAutoRowHeightPadding() const;
-void RecalculateRowHeights();
-void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
-bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
-bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
-bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
-ZSignal<std::exception_ptr> AsyncLoadFailed;
-void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
-bool IsAsyncLoading() const;
-bool HasAsyncLoadFailed() const;
-const std::wstring& GetAsyncLoadError() const;
-bool RetryAsyncLoad();
-```
-
 ###block_green_start
 **推荐**
 
-- 树节点承载开关、按钮或复合布局时，为 provider 返回的节点内容保持稳定节点身份；虚拟化区域离开视口后 provider 缓存会被裁剪，滚回时按需重建。
-- 自动行高适用于中英文换行和自定义内容；自动列宽默认只采样当前视图顺序前 128 行，设 `SetAutoColumnWidthSampleRows(0)` 可改为全量扫描，滚动不会触发隐式重采样。
-- 按需子节点加载用 `IsNodeLoading` / `IsNodeLoadFailed` 显示当前节点状态并调用 `RetryAsyncNodeLoad(node)`；节点标签异步加载则用 `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`。
+- 普通模式保留层级指针和表头；NavigationView 使用单列按钮模式，悬停/选中由行背景统一绘制。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- `SetNodeContent` 的同一元素只能属于一个节点列；替换、清除、折叠虚拟缓存和重置会解除旧父级，但不会替调用方销毁其仍持有的 `shared_ptr`。
-- 手动 `SetColumnWidth` / `SetNodeRowHeight` 会覆盖对应列或节点的自动测量；`ClearColumnWidth` / `ClearNodeRowHeight` 恢复自动策略。已绑定的可见内容尺寸变化会在下一次布局中基于已缓存控件重新测量；其他数据/内容变化后仍需显式重算，不要依赖滚动。
-- `RetryAsyncLoad()` 只重试节点标签批量加载；单个子节点失败必须调用 `RetryAsyncNodeLoad(node)`。失败不会自动无限重试。
-- 节点标签 batch 的 `first`、`cols`、行数与每行宽度必须严格匹配请求，否则进入失败态并发出 `AsyncLoadFailed`，不会把错误数据绑定到其他节点。
+- 指示器纵向比例全库一致；同层切换沿 Y 缓动，跨层切换先定 Y 再沿 X 进缓出。
 ###block_orange_end
 
-- **`版本`**：`v2.3.7` 新增 TreeView 任意节点内容、自动列宽/行高、固定采样集合、节点异步加载失败态与重试。
+```cpp
+enum class SelectionMode { Single, Extended, Multi };   enum class CheckMode { Linked, Independent };
+ZSignal<std::shared_ptr<TreeNode>> SelectionChanged, NodeClicked, ItemDoubleClicked, ItemRightClicked;
+ZSignal<std::shared_ptr<TreeNode>,bool> ExpandChanged;   ZSignal<int> HeaderClicked;
+ZSignal<std::shared_ptr<TreeNode>, TreeNode::CheckState> ItemCheckStateChanged;
+void SetColumnCount(int);  void SetHeaderLabels(const std::vector<std::wstring>&);  void SetColumnWidth(int,float);
+using NodeLabelProvider = std::function<void(const std::shared_ptr<TreeNode>&, int, Label&)>;
+void SetNodeLabelProvider(NodeLabelProvider);   void RefreshNodeLabels();
+void SetAsyncNodeLabelProvider(AsyncCellFetcher);
+void SetRichTextClip(Label::RichTextClip);
+void SetStretchLastColumn(bool);  bool GetStretchLastColumn() const;   // v1.27.2
+void SetButtonMode(bool);  bool IsButtonMode() const;
+void SetButtonSpacing(float);  float GetButtonSpacing() const;
+void SetButtonCornerRadius(float);  float GetButtonCornerRadius() const;
+std::shared_ptr<TreeNode> AddRoot(const std::wstring&);   std::shared_ptr<TreeNode> AddChild(parent, const std::wstring&);
+void RemoveNode(node);  void RemoveChildren(node);  void MoveNode(node, newParent, int index);  void Clear();
+void BeginUpdate();  void EndUpdate();                       // v1.15.0：延后 BuildVisibleList（避免 O(N^2)）
+void SetLazyLoader(std::function<void(std::shared_ptr<TreeNode>)>);   // called before expanding a node
+void SetNodeText(node,int col,const std::wstring&);   void SetNodeTooltip(node, ...);   void SetNodeIcon(node, ...);   void SetNodeHasChildren(node, bool);
+void ExpandNode(node,bool);  void ExpandAll();  void CollapseAll();  void ExpandToDepth(int);
+void SetExpandAnimationDuration(float seconds);  float GetExpandAnimationDuration() const;
+float GetNodeExpandProgress(node) const;  bool HasActiveExpandAnimation() const;
+void SetDefaultExpandDepth(int);                             // 只影响之后插入的节点
+void SetFilter(std::function<bool(const std::shared_ptr<TreeNode>&)>);   void Search(const std::wstring&);
+void SetSelectionMode(SelectionMode);  void SetSelectedNode(node);  std::vector<std::shared_ptr<TreeNode>> GetSelectedNodes() const;
+void SetCheckable(bool enable);  void SetCheckableShallow(bool enable);  void SetCheckMode(CheckMode);
+void SetNodeCheckable(node, bool);   void SetNodeCheckableRecursive(node, bool);
+void SetNodeEnabled(node, bool);     void SetNodeEnabledRecursive(node, bool);
+void SetNodeCheckState(node, TreeNode::CheckState);
+void SetNodeCheckStateFull(node, TreeNode::CheckState, bool updateChildren, bool updateParent);
+float GetScrollOffsetY() const;   void SetScrollOffsetY(float);   void ScrollToNode(node);   // v1.17.0
+```
+
+###block_red_start
+**易错**
+
+- `Search` 保留命中节点**及其祖先链**；`SetDefaultExpandDepth` 只影响**未来**插入；`CheckMode::Linked` 自动算 `PartiallyChecked`。
+- `GetVisibleNodeAt` 按**最新重建**的可见列表索引，不是节点树顺序。
+- `MoveNode` 不能把节点移到自己的后代（返回 `false`，树不变）；忽略返回值会误以为移动成功。
+- 节点展开/收起默认使用 0.18 秒、可反向中断的连续动画：子树按实际高度逐步展开，子行通过祖先裁剪区逐行揭示，箭头旋转与进度同步；设为 0 可立即切换。
+- `SetButtonMode(true)` 面向导航场景：强制单列，隐藏表头和网格线，根表面默认透明且无外围边框，并默认关闭框选；每个节点的普通、悬停、选中背景都是显式内缩圆角按钮，按钮间距与圆角由 `SetButtonSpacing` / `SetButtonCornerRadius` 控制。
+- 按钮模式下圆角背景覆盖完整行，展开箭头、文字与圆角指示器都位于按钮命中区内；指示器左缘与按钮可见左边界对齐。`NavigationView` 默认折叠子页，并把 `ExpandChanged` 写回页面状态，重建可见列表时不会重新展开所有页面。
+- 原版 TreeView 的指示器独立于行绘制并区分两套转场：新旧节点层级相同（或按钮模式）时 X 固定、仅 Y 按 ListView 的方式缓动；跨层级时 Y 立即到目标行，X 先短暂保持，再匀速移动，末段平滑减速到目标缩进。纵向高度比例继续与 ListView 等控件统一使用 `IndicatorHeightRatio`。
+###block_red_end
+
+- **`版本`**：`BeginUpdate`/`SetNodeText`/tooltip + 并发 `v1.15.0`；首列省略号修 `v1.16.0`；`Get/SetScrollOffsetY` + `ScrollToNode` + 节点 `bgColor` `v1.17.0`；`SetStretchLastColumn` 末列补宽 `v1.27.2`。
+- **v1.27.2 列宽补充**：`SetStretchLastColumn(true)`（默认）在内容总宽小于视口时把剩余宽度补给最后一列，避免单列树中文标签被 40px 最小列宽截成 `...`；`SetStretchLastColumn(false)` 恢复固定列宽行为。

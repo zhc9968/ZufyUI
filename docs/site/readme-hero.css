@@ -28,19 +28,21 @@ html[data-theme="dark"] .zf-readme-hero {
 }
 
 .site-prose .zf-readme-hero .zf-readme-name {
-    margin: 0 0 8px;
+    margin: 0 0 10px;
     color: var(--theme-text);
-    font-size: clamp(2.5rem, 5vw, 4rem);
-    font-weight: 750;
-    letter-spacing: -.045em;
-    line-height: 1.08;
+    font-size: clamp(1.45rem, 2.7vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.12;
 }
 
 .site-prose .zf-readme-hero .zf-readme-slogan {
-    margin: 0 0 13px;
+    margin: 0 0 14px;
     color: var(--theme-accent);
-    font-size: clamp(1.45rem, 3vw, 2.35rem);
-    line-height: 1.28;
+    font-size: clamp(1.9rem, 4.2vw, 3.15rem);
+    font-weight: 760;
+    letter-spacing: -.035em;
+    line-height: 1.18;
 }
 
 .site-prose .zf-readme-hero .zf-readme-lead {
@@ -163,6 +165,58 @@ html[data-theme="dark"] .zf-readme-point-icon {
     color: var(--theme-text);
 }
 
+.zf-render-flow {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin: 18px 0 8px;
+}
+
+.zf-render-flow > div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 15px 16px;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(0, 120, 214, .10), transparent 72%), var(--site-acrylic-strong);
+    box-shadow: var(--site-shadow);
+    text-align: left;
+}
+
+.zf-render-flow strong,
+.zf-render-flow span {
+    display: block;
+}
+
+.zf-render-flow strong {
+    margin-bottom: 5px;
+    color: var(--theme-accent);
+    font-size: 1rem;
+}
+
+.zf-render-flow span {
+    color: var(--theme-text-secondary);
+    font-size: .9rem;
+    line-height: 1.58;
+}
+
+.zf-render-flow .zf-render-arrow {
+    flex: 0 0 26px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--theme-accent);
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+html[data-theme="dark"] .zf-render-flow > div:not(.zf-render-arrow) {
+    background: linear-gradient(145deg, rgba(76, 194, 255, .12), transparent 72%), var(--site-acrylic-strong);
+}
+
 .zf-feature-shot {
     margin: 18px 0 28px;
 }
@@ -238,5 +292,14 @@ html[data-theme="dark"] .zf-readme-deep-dives a {
 
     .zf-readme-deep-dives {
         grid-template-columns: 1fr;
+    }
+
+    .zf-render-flow {
+        flex-direction: column;
+    }
+
+    .zf-render-flow .zf-render-arrow {
+        min-height: 24px;
+        transform: rotate(90deg);
     }
 }

@@ -673,6 +673,7 @@ namespace ZufyUI {
             hBar_->SetColors(D2D1::ColorF(0.55f, 0.55f, 0.55f, 0.9f), D2D1::ColorF(0.35f, 0.35f, 0.35f, 1.0f), D2D1::ColorF(0, 0, 0, 0));
             hBar_->ValueChanged = [this](float v, bool animate) { if (animate) targetScrollX_ = v; else { scrollX_ = targetScrollX_ = v; } RequestRepaint(); };
         }
+        ~TextEdit() override { CancelCursorBlink(); }
 
         // ---------- 文本 ----------
         std::wstring ToPlainText() const { return text_; }
@@ -876,7 +877,11 @@ namespace ZufyUI {
             if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::CornerRadius, StyleCorners(cornerRadius_));
             RequestRepaint();
         }
-        void SetCursorBlinkInterval(float s) { blinkInterval_ = s; }
+        void SetCursorBlinkInterval(float s) {
+            blinkInterval_ = max(0.0f, s);
+            ResetBlink();
+            RequestRepaint();
+        }
 
         // ---------- 操作 ----------
         void Undo() {
@@ -1014,6 +1019,7 @@ namespace ZufyUI {
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
         void AttachWindowRecursive(Window* w) override {
             if (!w) {
+                CancelCursorBlink();
                 focused_ = showCursor_ = hovered_ = dragging_ = dropCaret_ = false;
                 blinkTime_ = 0.0;
                 pendingHighSurrogate_ = 0;
@@ -1436,14 +1442,18 @@ namespace ZufyUI {
             if (changed) RequestRepaint();
             return changed;
         }
-        void OnFocus() override { focused_ = true; showCursor_ = true; blinkTime_ = 0; EnsureVisible_ = true; RequestRepaint(); }
-        void OnBlur() override { focused_ = false; showCursor_ = false; pendingHighSurrogate_ = 0; if (hasComposition_) { hasComposition_ = false; compositionText_.clear(); } RequestRepaint(); }
+        void OnFocus() override {
+            focused_ = true; showCursor_ = true; blinkTime_ = 0; EnsureVisible_ = true;
+            ScheduleCursorBlink();
+            RequestRepaint();
+        }
+        void OnBlur() override {
+            CancelCursorBlink();
+            focused_ = false; showCursor_ = false; pendingHighSurrogate_ = 0;
+            if (hasComposition_) { hasComposition_ = false; compositionText_.clear(); }
+            RequestRepaint();
+        }
         void UpdateAnimation(float dt) override {
-            if (focused_ && blinkInterval_ > 0) {
-                blinkTime_ += dt;
-                if (blinkTime_ >= blinkInterval_) { blinkTime_ = 0; showCursor_ = !showCursor_; RequestRepaint(); }   // 切换后必须重绘
-            }
-            else if (!dropCaret_) { if (showCursor_) RequestRepaint(); showCursor_ = false; blinkTime_ = 0; }
             if (EnsureVisible_) { EnsureVisible_ = false; DoEnsureVisible(); }
             if (dragging_) ScrollForDrag();
             if (vBar_) vBar_->TickAnimation(dt);
@@ -1452,8 +1462,7 @@ namespace ZufyUI {
             if (fabs(scrollX_ - targetScrollX_) > 0.3f) { scrollX_ += (targetScrollX_ - scrollX_) * min(1.0f, dt * 14.0f); RequestRepaint(); } else scrollX_ = targetScrollX_;
         }
         bool HasActiveAnimation() const override {
-            return (focused_ && blinkInterval_ > 0)
-                || fabs(scrollY_ - targetScrollY_) > 0.3f || fabs(scrollX_ - targetScrollX_) > 0.3f
+            return fabs(scrollY_ - targetScrollY_) > 0.3f || fabs(scrollX_ - targetScrollX_) > 0.3f
                 || (vBar_ && vBar_->IsAnimationTickEligible() && vBar_->HasActiveAnimation())
                 || (hBar_ && hBar_->IsAnimationTickEligible() && hBar_->HasActiveAnimation());
         }
@@ -1642,7 +1651,38 @@ namespace ZufyUI {
             cursorPos_ = Clamp(cursorPos_, 0, n); selStart_ = Clamp(selStart_, 0, n);
             selEnd_ = Clamp(selEnd_, 0, n); selAnchor_ = Clamp(selAnchor_, 0, n);
         }
-        void ResetBlink() { showCursor_ = true; blinkTime_ = 0.0f; }
+        void CancelCursorBlink() {
+            if (cursorBlinkToken_) {
+                detail::CancelWindowDeadline(GetWindow(), cursorBlinkToken_);
+                cursorBlinkToken_ = 0;
+            }
+        }
+        // Discrete caret blink: schedule only the next toggle instead of
+        // keeping the window in a 60 Hz animation loop while the caret waits.
+        void ScheduleCursorBlink() {
+            CancelCursorBlink();
+            if (!focused_ || blinkInterval_ <= 0.0f) return;
+            Window* w = GetWindow();
+            if (!w) return;
+            auto life = lifetime_;
+            const uint64_t delayMs = (uint64_t)max(
+                1.0, ceil((double)blinkInterval_ * 1000.0));
+            cursorBlinkToken_ = detail::RegisterWindowDeadline(
+                w, GetTickCount64() + delayMs, [this, life] {
+                    if (!life->alive.load(std::memory_order_acquire)) return;
+                    cursorBlinkToken_ = 0;
+                    if (!focused_) return;
+                    showCursor_ = !showCursor_;
+                    blinkTime_ = 0.0f;
+                    RequestRepaint();
+                    ScheduleCursorBlink();
+                });
+        }
+        void ResetBlink() {
+            showCursor_ = true;
+            blinkTime_ = 0.0f;
+            ScheduleCursorBlink();
+        }
         std::wstring TabString() const { return insertSpaces_ ? std::wstring(tabSize_, L' ') : std::wstring(1, L'\t'); }
 
         // ---- 度量 / 布局 ----
@@ -2262,6 +2302,7 @@ namespace ZufyUI {
         bool showNewlines_ = false;
         float dragX_ = 0, dragY_ = 0;
         float blinkTime_ = 0, blinkInterval_ = 0.5f;
+        uint64_t cursorBlinkToken_ = 0;
         bool showLineNumbers_ = false, showCurrentLine_ = false, insertSpaces_ = true;
         int tabSize_ = 4;
         float cornerRadius_ = 6.0f;

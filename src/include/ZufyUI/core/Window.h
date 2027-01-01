@@ -3496,6 +3496,69 @@ namespace ZufyUI {
             for (UIElement* e : npAfter_) CollectPaintOpsRecursive(e, rootPaint);
         }
 
+        // Damage oracle from the current/previous PaintPlan. Unlike pending
+        // element bounds, it also covers visual-only changes: stale pixels of
+        // a shrinking element (old bounds), element additions/removals, paint
+        // order, clip changes, and child transform matrices (old + new world
+        // bounds). The result is in DIPs and does not mutate statistics.
+        D2D1_RECT_F ComputeTrackedDamageDiff() {
+            std::unordered_map<uint64_t, const PaintOpMeta*> oldById;
+            std::unordered_map<uint64_t, size_t> oldOrder;
+            oldById.reserve(previousPaintOps_.size() * 2 + 1);
+            oldOrder.reserve(previousPaintOps_.size() * 2 + 1);
+            std::unordered_set<uint64_t> currentIds;
+            currentIds.reserve(currentPaintOps_.size() * 2 + 1);
+            for (const PaintOpMeta& cur : currentPaintOps_) currentIds.insert(cur.elementId);
+            size_t oldCommonIndex = 0;
+            for (size_t i = 0; i < previousPaintOps_.size(); ++i) {
+                const PaintOpMeta& op = previousPaintOps_[i];
+                oldById[op.elementId] = &op;
+                if (currentIds.count(op.elementId)) oldOrder[op.elementId] = oldCommonIndex++;
+            }
+            D2D1_RECT_F diff = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+            auto paintBounds = [](const PaintOpMeta& op) {
+                if (!op.hasClip) return op.worldBounds;
+                return IntersectPaintRects(op.worldBounds, op.effectiveClip);
+            };
+            auto include = [&](const D2D1_RECT_F& r) {
+                if (r.right <= r.left || r.bottom <= r.top) return;
+                diff.left = min(diff.left, r.left); diff.top = min(diff.top, r.top);
+                diff.right = max(diff.right, r.right); diff.bottom = max(diff.bottom, r.bottom);
+            };
+            size_t currentCommonIndex = 0;
+            for (const PaintOpMeta& cur : currentPaintOps_) {
+                auto it = oldById.find(cur.elementId);
+                if (it == oldById.end()) {
+                    include(paintBounds(cur));
+                    continue;
+                }
+                const PaintOpMeta& old = *it->second;
+                const bool sameMatrix =
+                    old.transform._11 == cur.transform._11 && old.transform._12 == cur.transform._12 &&
+                    old.transform._21 == cur.transform._21 && old.transform._22 == cur.transform._22 &&
+                    old.transform._31 == cur.transform._31 && old.transform._32 == cur.transform._32;
+                const bool sameClip = old.hasClip == cur.hasClip &&
+                    (!cur.hasClip || (old.effectiveClip.left == cur.effectiveClip.left &&
+                        old.effectiveClip.top == cur.effectiveClip.top &&
+                        old.effectiveClip.right == cur.effectiveClip.right &&
+                        old.effectiveClip.bottom == cur.effectiveClip.bottom));
+                auto oi = oldOrder.find(cur.elementId);
+                bool orderChanged = false;
+                if (oi != oldOrder.end()) {
+                    orderChanged = oi->second != currentCommonIndex;
+                    ++currentCommonIndex;
+                }
+                if (old.revision != cur.revision || !sameMatrix || !sameClip || orderChanged) {
+                    include(paintBounds(old));
+                    include(paintBounds(cur));
+                }
+            }
+            for (const PaintOpMeta& old : previousPaintOps_)
+                if (!currentIds.count(old.elementId)) include(paintBounds(old));
+            if (diff.right > diff.left && diff.bottom > diff.top) return diff;
+            return D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+        }
+
         void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt, const PaintTraversal& parentState) {
             PaintTraversal state;
             if (!ResolvePaintTraversal(elem, parentState, state)) return;
@@ -4042,27 +4105,101 @@ namespace ZufyUI {
             const uint64_t clientPixels =
                 (uint64_t)max(0L, clientRc.right - clientRc.left) *
                 (uint64_t)max(0L, clientRc.bottom - clientRc.top);
-            // TrackOnly uses this conservative union only for diagnostics. It is
-            // never used to restrict drawing until the full PaintPlan/DamagePlan
-            // pipeline is enabled.
             std::vector<UIElement*> repaintSnapshot;
             repaintSnapshot.reserve(pendingRepaint_.size());
             for (UIElement* elem : pendingRepaint_)
                 if (elem && elem->GetWindow() == this && elem->IsVisible())
                     repaintSnapshot.push_back(elem);
-            bool predictedEmpty = repaintSnapshot.empty();
+            ++renderFrameSerial_;
+            cacheFrameTick_ = GetTickCount64();
+            currentPaintOps_.clear();
+            CollectPaintPlanPrepass();
+            collectPaintOps_ = false;
+            const D2D1_RECT_F trackedDamageDip = ComputeTrackedDamageDiff();
+            trackedDamageValid_ = trackedDamageDip.right > trackedDamageDip.left &&
+                trackedDamageDip.bottom > trackedDamageDip.top;
+            if (trackedDamageValid_) {
+                const float pxScale = (float)dpi_ / 96.0f;
+                trackedDamagePixels_ = D2D1::RectF(
+                    floor(trackedDamageDip.left * pxScale), floor(trackedDamageDip.top * pxScale),
+                    ceil(trackedDamageDip.right * pxScale), ceil(trackedDamageDip.bottom * pxScale));
+                trackedDamagePixels_.left = max(trackedDamagePixels_.left, 0.0f);
+                trackedDamagePixels_.top = max(trackedDamagePixels_.top, 0.0f);
+                trackedDamagePixels_.right = min(trackedDamagePixels_.right, (float)clientRc.right);
+                trackedDamagePixels_.bottom = min(trackedDamagePixels_.bottom, (float)clientRc.bottom);
+                trackedDamageValid_ = trackedDamagePixels_.right > trackedDamagePixels_.left &&
+                    trackedDamagePixels_.bottom > trackedDamagePixels_.top;
+            }
             predictedDamageRects_.clear();
             predictedDamageRects_.reserve(repaintSnapshot.size());
             D2D1_RECT_F predictedUnion = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+            // PendingRepaint is only a dirty *hint*. The actual damage bounds
+            // must come from this frame's PaintPlan because they need all
+            // ancestor transforms and clips applied. In particular, an
+            // off-viewport element (for example a live status label above the
+            // scroll viewport) may request repaint without changing a pixel;
+            // its raw local rect must never turn into a full-window fallback.
+            std::unordered_set<uint64_t> pendingVisibleIds;
+            pendingVisibleIds.reserve(repaintSnapshot.size() * 2 + 1);
             for (UIElement* elem : repaintSnapshot) {
-                const D2D1_RECT_F b = ElementPaintBounds(elem);
-                if (b.right <= b.left || b.bottom <= b.top) continue;
-                predictedDamageRects_.push_back(b);
-                predictedUnion.left = min(predictedUnion.left, b.left);
-                predictedUnion.top = min(predictedUnion.top, b.top);
-                predictedUnion.right = max(predictedUnion.right, b.right);
-                predictedUnion.bottom = max(predictedUnion.bottom, b.bottom);
+                pendingVisibleIds.insert(elem->GetElementId());
             }
+            bool pendingHasVisiblePaint = false;
+            for (const PaintOpMeta& op : currentPaintOps_) {
+                if (!pendingVisibleIds.count(op.elementId)) continue;
+                const D2D1_RECT_F b = op.hasClip
+                    ? IntersectPaintRects(op.worldBounds, op.effectiveClip)
+                    : op.worldBounds;
+                if (b.right <= b.left || b.bottom <= b.top) continue;
+                pendingHasVisiblePaint = true;
+                predictedDamageRects_.push_back(b);
+            }
+            // PaintPlan metadata diff is the authoritative damage oracle for
+            // visual-only state, implicit transforms, clipping and ordering.
+            if (trackedDamageValid_) {
+                predictedDamageRects_.push_back(trackedDamageDip);
+                predictedUnion.left = min(predictedUnion.left, trackedDamageDip.left);
+                predictedUnion.top = min(predictedUnion.top, trackedDamageDip.top);
+                predictedUnion.right = max(predictedUnion.right, trackedDamageDip.right);
+                predictedUnion.bottom = max(predictedUnion.bottom, trackedDamageDip.bottom);
+            }
+            // Focus is a bounded visual state, not a reason to repaint the whole
+            // window. The old target is needed to clear its focus style/ring;
+            // the new target uses the real clipped PaintOp bounds expanded by
+            // the ring stroke.
+            D2D1_RECT_F currentFocusDamage = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+            bool currentFocusDamageValid = false;
+            if (focusedElement_) {
+                const uint64_t focusId = focusedElement_->GetElementId();
+                for (const PaintOpMeta& op : currentPaintOps_) {
+                    if (op.elementId != focusId) continue;
+                    D2D1_RECT_F fr = op.hasClip
+                        ? IntersectPaintRects(op.worldBounds, op.effectiveClip)
+                        : op.worldBounds;
+                    if (fr.right <= fr.left || fr.bottom <= fr.top) break;
+                    fr.left -= 2.0f; fr.top -= 2.0f;
+                    fr.right += 2.0f; fr.bottom += 2.0f;
+                    fr = IntersectPaintRects(
+                        fr, D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_));
+                    currentFocusDamage = fr;
+                    currentFocusDamageValid = fr.right > fr.left && fr.bottom > fr.top;
+                    break;
+                }
+            }
+            if (focusDirty_) {
+                auto includeFocus = [&](const D2D1_RECT_F& fr, bool valid) {
+                    if (!valid || fr.right <= fr.left || fr.bottom <= fr.top) return;
+                    predictedDamageRects_.push_back(fr);
+                    predictedUnion.left = min(predictedUnion.left, fr.left);
+                    predictedUnion.top = min(predictedUnion.top, fr.top);
+                    predictedUnion.right = max(predictedUnion.right, fr.right);
+                    predictedUnion.bottom = max(predictedUnion.bottom, fr.bottom);
+                };
+                includeFocus(lastFocusDamageDip_, lastFocusDamageValid_);
+                includeFocus(currentFocusDamage, currentFocusDamageValid);
+            }
+            lastFocusDamageDip_ = currentFocusDamage;
+            lastFocusDamageValid_ = currentFocusDamageValid;
             bool hasPredictedRect = predictedUnion.right > predictedUnion.left &&
                 predictedUnion.bottom > predictedUnion.top;
             D2D1_RECT_F currentDirtyUnion = predictedUnion;
@@ -4073,41 +4210,37 @@ namespace ZufyUI {
                 const double h = max(0.0, (double)predictedUnion.bottom - predictedUnion.top);
                 frameDamageStats.pixelsDeclaredDirty += (uint64_t)(w * h);
             }
-            // Active animations may use direct partial only when every animated
-            // element explicitly requested repaint, so its arranged bounds are
-            // a conservative damage source. Parent transform/mask-driven
-            // animations without RequestRepaint remain full-window fallbacks.
-            bool allActiveAnimationsBounded = true;
-            for (UIElement* animated : activeAnimScratch_) {
-                if (animated && pendingRepaint_.count(animated) == 0) {
-                    allActiveAnimationsBounded = false;
-                    break;
-                }
+#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+            if (presentDamageDebugOverlay_ && hasCurrentDirtyRect && lastDamageOverlayValid_) {
+                // Clear the previous debug rectangle while repainting the new
+                // actual damage, then overlay only the new damage below.
+                predictedUnion.left = min(predictedUnion.left, lastDamageOverlayDip_.left);
+                predictedUnion.top = min(predictedUnion.top, lastDamageOverlayDip_.top);
+                predictedUnion.right = max(predictedUnion.right, lastDamageOverlayDip_.right);
+                predictedUnion.bottom = max(predictedUnion.bottom, lastDamageOverlayDip_.bottom);
             }
-            const bool animationNeedsFull =
-                lastFrameHadActiveAnimations_ && !allActiveAnimationsBounded;
+#endif
+            // Active animations are state machines, not proof that this
+            // particular frame produced pixels (cursor blink waiting between
+            // toggles is the common example). Real visual changes must enter
+            // the PaintPlan diff or RequestRepaint. A frame with neither can
+            // skip unchanged work; it must not escalate to a full present.
+            const bool firstPaintPlan = previousPaintOps_.empty();
             const bool fullRequired =
-                lastFrameLayoutChanged_ || lastFrameThemeChanged_ ||
-                animationNeedsFull || fullRedrawRequested_.load(std::memory_order_acquire) ||
-                fullRedrawInFlight_ ||
-                presentRetry_ || focusDirty_ || damagePolicy.mode == PresentDamageMode::FullFrame;
-            if (lastFrameLayoutChanged_) ++frameDamageStats.fallbackLayout;
+                firstPaintPlan || lastFrameThemeChanged_ ||
+                fullRedrawRequested_.load(std::memory_order_acquire) ||
+                fullRedrawInFlight_ || presentRetry_ ||
+                (!trackedDamageValid_ && pendingHasVisiblePaint) ||
+                damagePolicy.mode == PresentDamageMode::FullFrame;
             if (lastFrameThemeChanged_) ++frameDamageStats.fallbackTheme;
-            if (animationNeedsFull) ++frameDamageStats.fallbackAnimation;
             if (fullRedrawRequested_.load(std::memory_order_acquire) || fullRedrawInFlight_)
                 ++frameDamageStats.fallbackFullRequest;
             if (presentRetry_) ++frameDamageStats.fallbackRetry;
-            if (focusDirty_) ++frameDamageStats.fallbackFocus;
             if (damagePolicy.mode == PresentDamageMode::FullFrame) ++frameDamageStats.fallbackMode;
             if (!hasPredictedRect) ++frameDamageStats.fallbackNoDamage;
             if (fullRequired || !hasPredictedRect) ++frameDamageStats.framesFull;
             if (damagePolicy.mode != PresentDamageMode::FullFrame && fullRequired)
                 ++frameDamageStats.fullFallbacks;
-            ++renderFrameSerial_;
-            cacheFrameTick_ = GetTickCount64();
-            currentPaintOps_.clear();
-            CollectPaintPlanPrepass();
-            collectPaintOps_ = false;
             RECT partialPx{};
             bool usePartial = false;
             if (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
@@ -4128,9 +4261,12 @@ namespace ZufyUI {
             const bool skipUnchanged =
                 (damagePolicy.mode == PresentDamageMode::SkipUnchanged ||
                  damagePolicy.mode == PresentDamageMode::PartialWhenSafe) &&
-                presentDamagePolicyOverride_.has_value() && backdrop_ == Backdrop::None &&
+                presentDamagePolicyOverride_.has_value() &&
+                (backdrop_ == Backdrop::None ||
+                 (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
+                  backdrop_ == Backdrop::Acrylic && damagePolicy.allowAcrylicContentPartial)) &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
-                !hasPredictedRect && pendingRepaint_.empty() &&
+                !hasPredictedRect &&
                 UIZSignals::DrawOverlay.size() == 0 && tooltipProgress_ <= 0.001f &&
                 detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr;
             if (skipUnchanged) {
@@ -4138,6 +4274,10 @@ namespace ZufyUI {
                 ++frameDamageStats.framesSkippedNoDamage;
                 presentDamageStats_ = frameDamageStats;
                 previousPaintOps_.swap(currentPaintOps_);
+                if (!pendingRepaint_.empty()) {
+                    deferredRepaints_.insert(pendingRepaint_.begin(), pendingRepaint_.end());
+                    pendingRepaint_.clear();
+                }
                 return S_OK;
             }
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
@@ -4175,25 +4315,23 @@ namespace ZufyUI {
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-                if (usePartial && presentDamageDebugOverlay_ && hasCurrentDirtyRect) {
+                if (presentDamageDebugOverlay_ && (!usePartial || hasCurrentDirtyRect)) {
                     if (!damageDebugBrush_) {
                         renderTarget_->CreateSolidColorBrush(
                             presentDamageOverlayColor_,
                             damageDebugBrush_.GetAddressOf());
                     }
-                    if (damageDebugBrush_)
-                        renderTarget_->FillRectangle(currentDirtyUnion, damageDebugBrush_.Get());
-                    lastDamageOverlayDip_ = currentDirtyUnion;
-                    lastDamageOverlayValid_ = true;
-                } else if (!usePartial && lastDamageOverlayValid_) {
-                    // Keep the previous debug rectangle visible until another
-                    // concrete damage updates it.
-                    if (!damageDebugBrush_) {
-                        renderTarget_->CreateSolidColorBrush(
-                            presentDamageOverlayColor_, damageDebugBrush_.GetAddressOf());
-                    }
-                    if (damageDebugBrush_)
+                    if (damageDebugBrush_) {
+                        // A full presentation genuinely updates the whole
+                        // surface, so its purple marker must cover the whole
+                        // client. Partial presentations mark only this frame's
+                        // concrete damage (old debug pixels were cleaned above).
+                        lastDamageOverlayDip_ = usePartial
+                            ? currentDirtyUnion
+                            : D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_);
+                        lastDamageOverlayValid_ = true;
                         renderTarget_->FillRectangle(lastDamageOverlayDip_, damageDebugBrush_.Get());
+                    }
                 }
 #endif
                 focusDirty_ = false;
@@ -4222,70 +4360,6 @@ namespace ZufyUI {
                     presentDirtyRect_ = partialPx;
                     hr = PresentFrame();
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
-                }
-            }
-            // TrackOnly metadata diff. This never restricts rendering yet; it is
-            // the oracle input used to validate the future DamagePlan.
-            {
-                std::unordered_map<uint64_t, const PaintOpMeta*> oldById;
-                std::unordered_map<uint64_t, size_t> oldOrder;
-                oldById.reserve(previousPaintOps_.size() * 2 + 1);
-                oldOrder.reserve(previousPaintOps_.size() * 2 + 1);
-                for (size_t i = 0; i < previousPaintOps_.size(); ++i) {
-                    const PaintOpMeta& op = previousPaintOps_[i];
-                    oldById[op.elementId] = &op;
-                    oldOrder[op.elementId] = i;
-                }
-                std::unordered_set<uint64_t> currentIds;
-                currentIds.reserve(currentPaintOps_.size() * 2 + 1);
-                D2D1_RECT_F diff{D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX)};
-                auto include = [&](const D2D1_RECT_F& r) {
-                    if (r.right <= r.left || r.bottom <= r.top) return;
-                    diff.left = min(diff.left, r.left); diff.top = min(diff.top, r.top);
-                    diff.right = max(diff.right, r.right); diff.bottom = max(diff.bottom, r.bottom);
-                };
-                size_t currentIndex = 0;
-                for (const PaintOpMeta& cur : currentPaintOps_) {
-                    currentIds.insert(cur.elementId);
-                    auto it = oldById.find(cur.elementId);
-                    if (it == oldById.end()) { include(cur.worldBounds); ++currentIndex; continue; }
-                    const PaintOpMeta& old = *it->second;
-                    const bool sameMatrix =
-                        old.transform._11 == cur.transform._11 && old.transform._12 == cur.transform._12 &&
-                        old.transform._21 == cur.transform._21 && old.transform._22 == cur.transform._22 &&
-                        old.transform._31 == cur.transform._31 && old.transform._32 == cur.transform._32;
-                    const bool sameClip = old.hasClip == cur.hasClip &&
-                        (!cur.hasClip || (old.effectiveClip.left == cur.effectiveClip.left &&
-                            old.effectiveClip.top == cur.effectiveClip.top &&
-                            old.effectiveClip.right == cur.effectiveClip.right &&
-                            old.effectiveClip.bottom == cur.effectiveClip.bottom));
-                    auto oi = oldOrder.find(cur.elementId);
-                    const bool orderChanged = oi != oldOrder.end() && oi->second != currentIndex;
-                    if (old.revision != cur.revision || !sameMatrix || !sameClip || orderChanged) {
-                        include(old.worldBounds);
-                        include(cur.worldBounds);
-                    }
-                    ++currentIndex;
-                }
-                for (const PaintOpMeta& old : previousPaintOps_)
-                    if (!currentIds.count(old.elementId)) include(old.worldBounds);
-                if (diff.right > diff.left && diff.bottom > diff.top) {
-                    frameDamageStats.dirtyRectsPredicted = 1;
-                    const float pxScale = (float)dpi_ / 96.0f;
-                    trackedDamagePixels_ = D2D1::RectF(
-                        floor(diff.left * pxScale), floor(diff.top * pxScale),
-                        ceil(diff.right * pxScale), ceil(diff.bottom * pxScale));
-                    trackedDamagePixels_.left = max(trackedDamagePixels_.left, 0.0f);
-                    trackedDamagePixels_.top = max(trackedDamagePixels_.top, 0.0f);
-                    trackedDamagePixels_.right = min(trackedDamagePixels_.right, (float)clientRc.right);
-                    trackedDamagePixels_.bottom = min(trackedDamagePixels_.bottom, (float)clientRc.bottom);
-                    trackedDamageValid_ = trackedDamagePixels_.right > trackedDamagePixels_.left &&
-                        trackedDamagePixels_.bottom > trackedDamagePixels_.top;
-                    const double w = max(0.0, (double)trackedDamagePixels_.right - trackedDamagePixels_.left);
-                    const double h = max(0.0, (double)trackedDamagePixels_.bottom - trackedDamagePixels_.top);
-                    frameDamageStats.pixelsDeclaredDirty = (uint64_t)(w * h);
-                } else {
-                    trackedDamageValid_ = false;
                 }
             }
             collectPaintOps_ = false;
@@ -4375,9 +4449,7 @@ namespace ZufyUI {
         // 只在 UI 线程调用；OnPaint 与 RenderNowSync 都会先持有 renderLock_。
         void AdvanceFrame() {
             const bool _dbg = detail::DebugEnabled(); const double _t0 = _dbg ? detail::NowMs() : 0.0;
-            lastFrameLayoutChanged_ = false;
             lastFrameThemeChanged_ = false;
-            lastFrameHadActiveAnimations_ = false;
             RECT rc; GetClientRect(hwnd_, &rc);
             float clientWidthDip = (rc.right - rc.left) * 96.0f / dpi_;
             float clientHeightDip = (rc.bottom - rc.top) * 96.0f / dpi_;
@@ -4450,7 +4522,6 @@ namespace ZufyUI {
             bool layoutWasUpdated = false;
             if (layoutInvalidated_ || layoutNeeded_ || (rootElement_ && rootElement_->NeedsLayout())) {
                 layoutWasUpdated = true;
-                lastFrameLayoutChanged_ = true;
                 if (rootElement_) {
                     rootElement_->Measure(Size(availWidth, availHeight));
                     rootElement_->Arrange(Rect(left, top, availWidth, availHeight));
@@ -4549,7 +4620,6 @@ namespace ZufyUI {
                     }
                 }
                 uiAnimating_.store(!activeAnimScratch_.empty(), std::memory_order_relaxed);
-                lastFrameHadActiveAnimations_ = !activeAnimScratch_.empty();
             }
             else {
                 // 暂停期间不参与"续帧"判断；否则单线程 present 自驱循环仍会在拖动中每帧重绘。
@@ -5379,7 +5449,10 @@ namespace ZufyUI {
                 compositionCursorPos_ = 0;
             }
             ImmReleaseContext(hwnd_, hIMC);
-            InvalidateRect(hwnd_, nullptr, FALSE);
+            // Callers immediately forward the composition state to the focused
+            // element (RequestRepaint). Invalidating the entire HWND here made
+            // every IME update ask for a full-window WM_PAINT even though the
+            // actual visual damage belongs only to that text input.
         }
 
         void SetImePosition() {
@@ -5718,6 +5791,8 @@ namespace ZufyUI {
         D2D1_POINT_2F tooltipAnchorPt_ = {};
         bool focusDirty_ = false;
         bool showFocusRing_ = false;
+        D2D1_RECT_F lastFocusDamageDip_{};
+        bool lastFocusDamageValid_ = false;
         UINT dpi_;
         IDropTarget* dropTarget_ = nullptr;   // OLE 接收拖入（阶段1）
         COLORREF captionColor_, textColor_, borderColor_;
@@ -5742,9 +5817,7 @@ namespace ZufyUI {
         PresentDamageStats presentDamageStats_{};
         std::atomic<bool> fullRedrawRequested_{ false };
         bool fullRedrawInFlight_ = false;
-        bool lastFrameLayoutChanged_ = true;
         bool lastFrameThemeChanged_ = true;
-        bool lastFrameHadActiveAnimations_ = true;
         RenderCacheStats renderCacheStats_{};
         uint64_t renderFrameSerial_ = 0;
         unsigned long long cacheFrameTick_ = 0;

@@ -9,7 +9,7 @@
 <div class="zf-readme-hero" align="center">
   <p class="zf-readme-name" role="heading" aria-level="1"><strong>ZufyUI</strong></p>
   <p class="zf-readme-slogan"><strong>What other UI libraries wouldn't dare to build —<br>in a handful of headers.</strong></p>
-  <p class="zf-readme-lead"><strong>Fluent is the opening act. Your brand is the feature.</strong><br>Header-only · no custom runtime · native Direct2D + DirectComposition</p>
+  <p class="zf-readme-lead"><strong>Fluent is the opening act. Your brand is the feature.</strong><br>Header-only · no custom runtime · native Direct2D + DirectComposition · two-level caching and dirty-rect presentation</p>
   <p class="zf-readme-badges">
     <a href="https://github.com/zhc9968/ZufyUI/releases"><img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6" alt="Latest Release"></a>
     <a href="https://github.com/zhc9968/ZufyUI/stargazers"><img src="https://img.shields.io/github/stars/zhc9968/ZufyUI?style=flat-square&amp;color=1F883D" alt="GitHub Stars"></a>
@@ -51,12 +51,26 @@ ZufyUI is a **C++20, header-only desktop UI framework for Windows 10 and 11**. C
 
 | Area | Implemented capabilities |
 | --- | --- |
-| **Rendering and layout** | Direct2D 1.1 + DirectWrite + DirectComposition; Per-Monitor V2 DPI; `ColumnBox` / `RowBox` / `GridLayout`, explicit sizing and Fill, `ScrollViewer` scroll chaining and `PageHost` transitions; per-element offscreen cache, clip-aware animation, GPU / WARP selection, non-blocking Present and FrameStats. |
+| **Rendering and layout** | Direct2D 1.1 + DirectWrite + DirectComposition; Per-Monitor V2 DPI; `ColumnBox` / `RowBox` / `GridLayout`, explicit sizing and Fill, `ScrollViewer` scroll chaining and `PageHost` transitions; **two-level caching across per-element offscreen bitmaps and retained swap-chain/DWM composition**, PaintPlan metadata diffs, clip/transform-aware damage rectangles, unchanged-frame skipping, clip-aware animation, GPU / WARP selection and FrameStats. |
 | **Basic and input controls** | `Label`, `Button` (icons, arbitrary content, drop modes), `TextBox` (selection, clipboard, undo, IME, password, drag-and-drop), `TextEdit` (incremental editing and viewport virtualization), `ComboBox`, `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, `NumberBox`, `ProgressBar` / `ProgressRing`, `ScrollViewer` / `ScrollBar`. |
 | **Containers and overlays** | `Card`, `LayoutHost`, `Page`, `PageHost`, `TabView`, `SplitView`, `Drawer`, `Expander`, `SettingsList`, `Flyout`, `ToolTip` / `RichToolTip`, `Menu`, `MessageBox`, `InfoBar` and `Notification`. |
 | **Images, text and documents** | `Image` / `ImageManager` and WIC device cache; `TextEdit` / `CodeEditor` (incremental editing and viewport virtualization), `MarkdownView`, `JsonViewer`, `ImageViewer` and `DiagramCanvas`. |
 | **Input, accessibility and diagnostics** | Mouse, keyboard, IME and drag-and-drop input; UIA roles and patterns; `AutomationId`; debug channel, element-tree dump, FrameStats and out-of-process `ZufyUIDebugger` with error logs. |
 | **Engineering** | One-way module layers, compatible aggregate headers, CMake `INTERFACE` targets, five-TU cross-module link validation and optional MSVC C++20 named modules; ten independent test modules, shared PCH, parallel test scripts and a static documentation generator. |
+
+### Rendering architecture: two-level caching × dirty-rect presentation
+
+ZufyUI does not flatten every control into a stale full-page texture. It reuses work at two complementary granularities:
+
+<div class="zf-render-flow">
+  <div><strong>Per-element cache</strong><span>Static visuals enter on-demand offscreen bitmaps. A soft budget and offscreen LRU limit VRAM and memory without force-evicting the visible working set.</span></div>
+  <div class="zf-render-arrow" aria-hidden="true">→</div>
+  <div><strong>PaintPlan + DamagePlan</strong><span>A prepass records stable element IDs, revisions, cumulative matrices, clips and paint order. Visual, size, transform and overlap changes produce old ∪ new projected damage rectangles.</span></div>
+  <div class="zf-render-arrow" aria-hidden="true">→</div>
+  <div><strong>Frame-level partial Present</strong><span>The swap chain and DWM composition retain the previous frame. Only real damage is cleared and replayed, then submitted through <code>Present1</code>; unchanged frames are skipped.</span></div>
+</div>
+
+This path is not limited to static content: caret blinking, IME composition, typed characters, focus changes, list scrolling, matrix transitions and continuous animations all stay inside a provably bounded region when possible. Hit shapes, shadows, animated overlays or theme changes that PaintPlan cannot fully prove still return conservatively to a full frame. `RequestFullRedraw()` remains the explicit full-window escape hatch, and the debug purple overlay truthfully shows the region actually updated by the current frame.
 
 ### Theme and StyleProvider
 
@@ -97,15 +111,18 @@ Light / Dark / HighContrast and default `FluentStyleProvider` are all driven thr
 
 ## Size, memory and measured data
 
-> These are snapshots for `v2.3.8` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
+> These are snapshots for `v2.4.1` on Windows 11 with the local MSVC Release toolchain. Binary size, memory, test counts, compile times and documentation page counts change between releases; re-measure them and update the [version-sensitive data and release recheck checklist](docs/RELEASE_METRICS.en.md) for every release.
 
 | Metric | Observed | Measurement scope |
 | --- | --- | --- |
-| **Demo Release binary** | **4,025.5 KiB** (4,122,112 bytes, about 3.9 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
+| **Demo Release binary** | **4,049.0 KiB** (4,146,176 bytes, about 3.95 MiB) | `ZufyUI.exe` from `Release / x64`. The Demo exercises virtually all public controls and major feature paths, so it is the practical near-full-linkage upper-bound sample for this release. |
 | **Selective-linkage range** | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake link probes built with the same `Release / x64` toolchain. ZufyUI is header-only and has no fixed `ZufyUI.dll` or `.lib` footprint; the resulting EXE depends on the used modules plus CRT and Windows imports. The executable includes system import thunks and a small program entry point. |
-| **Demo mean memory** | **Approximately 151–156 MB Working Set** (20-sample mean **153.9 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 177.9 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee and will continue to be optimized. |
+| **Demo mean memory** | **155.5–161.2 MB Working Set** (20-sample mean **159.5 MB**) | Main `ZufyUI.exe` process in its default 1000×700 logical window, which is **2000×1400** pixels at **DPI 200%**, with Acrylic enabled and WebView2 closed. Private Bytes averaged 178.7 MB over the same samples; external processes such as WebView2 are excluded. At 200% scaling, the same logical surface has four times the raster pixel count of 100%, increasing Direct2D / DirectComposition surface and offscreen-cache pressure. This is not a minimum-memory guarantee. |
+| **Task Manager old/new progress-ring snapshots** | Old `v2.3.8`: DWM GPU **49.9%**, ZufyUI GPU **8.1%**, total GPU **58%**, DWM memory **230.8 MB**, ZufyUI memory **144.1 MB**, CPU **1.1% / 0.8%**; new `v2.4.1`: DWM GPU **12.1%**, ZufyUI GPU **4.9%**, total GPU **17%**, DWM memory **190.2 MB**, ZufyUI memory **135.0 MB**, CPU **1.1% / 0.3%** | Same-level Windows 11 Task Manager process-column captures on the progress-ring page, 1000×700 logical window, DPI 200%, Acrylic: DWM GPU **−75.8%**, total GPU **−70.7%**, DWM memory **−17.6%**; ZufyUI GPU **−39.5%**, memory **−6.3%**, CPU **−62.5%**. An earlier generic performance-counter result that reported DWM GPU as 73%→72% did not match Task Manager’s per-process scope and is withdrawn. |
 
-This release's compile benchmark on the same toolchain: 620 ms warm test-cache preparation, 6.840 s PCH-backed single-module compile, 11.284 s clean Core probe and 16.628 s aggregate Widgets probe (32.1% reduction). All figures are regression baselines for this version, not universal guarantees across hardware.
+Task Manager’s per-process GPU columns expose the compositor and application cost directly, which is the clearest acceptance view for this render optimization: partial dirty-rect Present substantially reduces both app rendering and DWM composition pressure. These are steady-state readings on the same machine, page, window geometry, backdrop and comparable desktop load, not minimum-footprint guarantees across hardware.
+
+This release's compile benchmark on the same toolchain: 617 ms warm test-cache preparation, 8.003 s PCH-backed single-module compile, 9.350 s clean Core probe and 12.963 s aggregate Widgets probe (27.9% reduction in Core-focused inclusion time). All figures are regression baselines for this version, not universal guarantees across hardware.
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.en.md"><strong>Engineering guide</strong><br><span>Folders, script responsibilities, build and test outputs</span></a></p>
@@ -218,17 +235,17 @@ Output is written to ignored `temp/ascii/`, preserving runtime strings with esca
 
 ## Quality and verification
 
-`v2.3.8` adds a window-level per-element cache budget, offscreen LRU reclamation, statistics/trim APIs and DWM-cloaked frame-clock pausing. This release covers render caching and visibility detection without changing platform ABI or threading entry points, so the default `Release | x64` full build and self-test scope was used.
+`v2.4.1` establishes a two-level cache presentation architecture across per-element offscreen bitmaps and retained swap-chain/DWM composition, adding PaintPlan/DamagePlan, partial `Present1`, unchanged-frame skipping and the experimental dirty-region overlay. It removes focus, layout, waiting animations, IME and caret blink from full-window fallback; caret blink is now driven by window deadlines instead of a 60 Hz empty loop.
 
 | Check | Result |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,316 assertions / 0 failures** (`test_async` 7,127, `test_controls` 555, `test_data_editing` 269, `test_style_safety` 8,368) |
+| `Release / x64` | Demo + `ZufyUIDebugger` built; ten modules, **17,395 assertions / 0 failures** (`test_async` 7,127, `test_controls` 634, `test_data_editing` 269, `test_style_safety` 8,368) |
 | Demo page check | `--verify-lazy-pages` passed 30/30 pages |
-| Extended matrix | Not triggered: this release does not change system, platform or ABI behaviour; v2.3.5 matrix results remain historical baselines |
+| Extended matrix | Final Release/Debug × x64/x86 results are listed in the release report; the default publication baseline is `Release | x64` |
 | Module/system specials | Module boundaries, named-module interfaces and HWND/WebView2 interop are unchanged; related checks retain the v2.3.5 baseline and were not rerun |
-| Documentation gate | 326 HTML pages, 0 broken internal links; bilingual API block parity, BOM, dependency graph and script syntax pass |
+| Documentation gate | Final page count and link scan are listed in the release report; bilingual API block parity, BOM, dependency graph and script syntax pass |
 
-This release's x64 Release compile benchmark: 620 ms warm test-cache preparation, 6.840 s PCH-backed single-module compile, 11.284 s clean Core probe and 16.628 s aggregate Widgets probe (32.1% reduction).
+This release's x64 Release compile benchmark: 617 ms warm test-cache preparation, 8.003 s PCH-backed single-module compile, 9.350 s clean Core probe and 12.963 s aggregate Widgets probe (27.9% reduction in Core-focused inclusion time).
 
 These are automated results for the current repository and toolchain. They are not exhaustive coverage of every GPU, DPI, Windows build, IME, touch/pen device or long-running scenario.
 
@@ -253,8 +270,9 @@ These are automated results for the current repository and toolchain. They are n
 
 ## Versions and releases
 
-> Current version: **2.3.8**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
+> Current version: **2.4.1**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
 
+- **2.4.1**: two-level cache rendering architecture with PaintPlan/DamagePlan, dirty-rect Present, unchanged-frame skipping, caret deadlines and bounded input/IME/focus updates; the Demo adds an opt-in truthful dirty-region purple overlay.
 - **2.3.8**: window-level per-element render-cache budget, offscreen LRU reclamation, live statistics and forced trimming APIs; DWM cloak pauses the frame clock and animations.
 - **2.3.7**: ListView / TableView / TreeView auto row height and column width, stable sampling, arbitrary cell/node content, async failure state and explicit retry; fixes scroll-driven auto-width and row-height jitter.
 - **2.3.6**: README and bilingual documentation entry points, real-render feature images, measured footprint and memory, version-sensitive release recheck checklist and Gallery presentation refresh; no public runtime API change.
@@ -431,21 +449,22 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > This document records figures that change with implementation, optimization, toolchain and documentation size. They are release baselines to re-measure, not permanent specifications. README may quote these figures, but every release must refresh both language versions from that release's measurements.
 
-## Current baseline: v2.3.8
+## Current baseline: v2.4.1
 
-> `v2.3.8` changes window render-cache management and DWM visibility detection. Under the default test matrix it ran a full `Release | x64` build, Demo/Debugger build, ten self-test modules, page-construction verification, memory sampling, compile benchmarks and documentation-site rebuild. Platform ABI and threading entry points are unchanged, so Debug/x86 were not added.
+> `v2.4.1` adds PaintPlan/DamagePlan over the two-level cache, partial dirty-rect Present, unchanged-frame skipping, the experimental dirty-region overlay and caret deadlines. Because the change touches Direct2D partial Present, IME and Win32 window behaviour, this release adds full Release/Debug x64/x86 builds and tests and preserves Windows 11 Task Manager process-column captures of the old and new builds on the progress-ring page.
 
 | Item | Current record | Scope and interpretation | Main location |
 | --- | --- | --- | --- |
-| Current version | **2.3.8** | Single source of truth: `ZUFYUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. | Chinese/English README, CHANGELOG, documentation site |
-| Demo Release binary | **4,025.5 KiB** (4,122,112 bytes) | Current Demo `ZufyUI.exe` built with MSVC `Release / x64` on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag. | README section “Size, memory and measured data” |
-| Selective-linkage probes | Core smoke **36.5 KiB**; All smoke **599 KiB** | CMake probes from the same `Release / x64` toolchain. They illustrate the header-only footprint after selective linking; different probes contain different feature sets. | README, this document |
-| Optional Demo dependency | `WebView2Loader.dll` **159,112 bytes** (about 155.4 KiB) | Required only by the Demo and Release package; excluded from the main library and the 4,025.5 KiB `ZufyUI.exe`. SDK and licences are recorded in `THIRD_PARTY_NOTICES.md`. | Release package, README, third-party notices |
-| Demo mean memory | **151.4–156.1 MB Working Set, mean 153.9 MB; Private Bytes mean 177.9 MB** | Windows 11, `Release / x64` main process, default 1000×700 logical window (**2000×1400** pixels at DPI 200%), Acrylic enabled, WebView2 closed. Samples were taken 8 s after launch, every 0.75 s, 20 samples. External processes are excluded; a single-machine sample is not a minimum-memory guarantee. | README, this document |
-| Full self-test size | **17,316 assertions / 0 failures** | `v2.3.8`, ten test modules on Windows 11 under `Release / x64`: `test_async` 7,127, `test_controls` 555, `test_core_layout` 266, `test_data_editing` 269, `test_flyout` 114, `test_input_controls` 279, `test_professional` 251, `test_signals` 55, `test_style_safety` 8,368, `test_uia_threading` 32. Extended matrix was not triggered because platform/ABI behaviour did not change. | README “Quality and verification”, `build/tests/results/x64/Release/20261228-080147-23228/summary.txt` |
-| Focused regression | `--verify-lazy-pages` 30/30 pages; `test_controls` 555 checks, `test_data_editing` 269 checks, `test_async` 7,127 checks | Window cache budget, offscreen LRU eviction, visible-cache preservation and byte statistics; arbitrary data-view content, auto sizing, structural-edit remapping, invalid async responses and lazy page construction. | README, test results |
-| Compile performance | Warm cache **620 ms**; PCH single module **6.840 s**; Core probe **11.284 s**; aggregate Widgets probe **16.628 s** (32.1% reduction) | One measured run of the final v2.3.8 code on the current machine and MSVC `Release / x64` toolchain. | README, `build/cmake/benchmarks/latest.json` |
-| Documentation size | **326 HTML pages / 0 broken internal links** | Generated by `tools/build_docs.py` and scanned by `tools/check_repo.ps1`; the window cache-budget chapter brings the site to 326 HTML files. | README, release report |
+| Current version | **2.4.1** | Single source of truth: `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. | Chinese/English README, CHANGELOG, documentation site |
+| Demo Release binary | **4,049.0 KiB** (4,146,176 bytes) | Current Demo `ZufyUI.exe` built with MSVC `Release / x64` on Windows 11. The Demo exercises virtually all public controls and major feature paths, so it serves as the practical near-full-linkage upper-bound sample; the published asset is rebuilt by the GitHub Release workflow from the tag. | README section “Size, memory and measured data” |
+| Selective-linkage probes | Core smoke **36.5 KiB**; All smoke **599 KiB** (v2.3.8 baseline, not re-measured) | This release does not change module boundaries, aggregate entry points or CMake targets; retained only as historical reference, not presented as a v2.4.1 measurement. | README, this document |
+| Optional Demo dependency | `WebView2Loader.dll` **159,112 bytes** (about 155.4 KiB) | Required only by the Demo and Release package; excluded from the main library and the 4,049.0 KiB `ZufyUI.exe`. SDK and licences are recorded in `THIRD_PARTY_NOTICES.md`. | Release package, README, third-party notices |
+| Demo mean memory | **155.5–161.2 MB Working Set, mean 159.5 MB; Private Bytes mean 178.7 MB** | Windows 11, `Release / x64` main process, default 1000×700 logical window (**2000×1400** pixels at DPI 200%), Acrylic enabled, WebView2 closed. Samples were taken 8 s after launch, every 0.75 s, 20 samples. External processes are excluded; a single-machine sample is not a minimum-memory guarantee. | README, this document |
+| Task Manager old/new progress-ring captures | Old v2.3.8: DWM GPU **49.9%**, ZufyUI GPU **8.1%**, total GPU **58%**, DWM memory **230.8 MB**, ZufyUI memory **144.1 MB**; new v2.4.1: DWM GPU **12.1%**, ZufyUI GPU **4.9%**, total GPU **17%**, DWM memory **190.2 MB**, ZufyUI memory **135.0 MB** | Windows 11 Task Manager same-level process-column steady-state captures on the progress-ring page at 1000×700@200% Acrylic: DWM GPU **−75.8%**, total GPU **−70.7%**, DWM memory **−17.6%**; ZufyUI GPU **−39.5%**, memory **−6.3%**, CPU **0.8%→0.3%**. A generic counter earlier reported DWM GPU as 73%→72%, did not match Task Manager’s per-process scope, and is withdrawn. | README, this document, release report, user-provided captures |
+| Full self-test size | **17,395 assertions / 0 failures** | Ten test modules for the final functional code on Windows 11 under Release/Debug × x64/x86: `test_async` 7,127, `test_controls` 634, `test_core_layout` 266, `test_data_editing` 269, `test_flyout` 114, `test_input_controls` 279, `test_professional` 251, `test_signals` 55, `test_style_safety` 8,368, `test_uia_threading` 32. Final version/CI-fix commits were not locally re-run across the matrix per user instruction. | README “Quality and verification”, four-configuration test results |
+| Focused regression | `--verify-lazy-pages` 30/30 pages; `test_controls` 634 checks; `test_input_controls` 279 checks; `test_data_editing` 269 checks | Adds PaintPlan matrix/clip, stable list order, offscreen-pending skipping, focus/input/IME bounds, TextBox/TextEdit caret deadlines and full-window fallback reasons. | README, test results |
+| Compile performance | Warm cache **617 ms**; PCH single module **8.003 s**; Core probe **9.350 s**; aggregate Widgets probe **12.963 s** (27.9% reduction in Core-focused inclusion time) | Warm-cache run of the final functional code on the current machine and MSVC `Release / x64` toolchain. | README, `build/cmake/benchmarks/latest.json` |
+| Documentation size | **328 HTML pages / 0 broken internal links** | Generated by `tools/build_docs.py` and scanned by `tools/check_repo.ps1`; the new Chinese and English partial-presentation/dirty-rectangle chapters bring the site to 328 HTML files. | README, release report |
 | Feature captures and Demo claims | Four images: Theme / Data / HWND / Charts | This release adds auto-size and failure-state acceptance cards to data pages; the four feature images remain v2.3.6 captures and make no claim that the new cards are pictured. Retake the Data image at the next visual release. HWND art keeps the user-provided native PNG crops and does not synthesize page pixels. | `docs/images/promo-*`, Chinese/English README |
 | Platform, dependencies and boundaries | Windows 10 / 11, C++20 MSVC; WebView2 Demo-only | Update when adding platform fallbacks, changing dependencies, or adding/removing material limitations. | README, API, Known limitations |
 
@@ -495,7 +514,15 @@ Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, b
 
 > Full history with per-item details. README keeps a concise version history.
 
-> Current version: **2.3.8** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+> Current version: **2.4.1** (source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`; this changelog and the API doc header both derive from that macro).
+
+### 2027-01-01 — two-level caching × dirty-rect partial presentation (v2.4.1)
+- **Two-level render cache**: level one caches static visuals on demand in per-element offscreen bitmaps managed by a soft budget and offscreen LRU; level two retains unchanged regions in the swap chain and DWM composition surface. A complete PaintPlan prepass records stable element IDs/generations/revisions, cumulative matrices, clips and paint order, with `PresentDamagePolicy / PresentDamageStats` supporting `FullFrame / TrackOnly / SkipUnchanged / PartialWhenSafe`.
+- **Correctness-first DamagePlan**: content, size, cache, transform, clip, order, insertion and removal changes use old projected bounds ∪ new projected bounds. Virtual-list insertion/removal compares relative order only among surviving elements, so global index shifts no longer misclassify later sibling controls as dirty. Global overlays, active tooltips, theme reapplication, non-blocking Present, move/size, device recovery and Present retries that PaintPlan cannot prove still submit full frames; `RequestFullRedraw()` remains the explicit full-window escape hatch.
+- **Input paths stop triggering full frames**: focus only damages old/new target bounds; layout invalidation follows old/new PaintPlan rectangles instead of unconditional full presentation; active animations waiting for a later event no longer imply a visual change in this frame; IME composition repaints only the focused text input. `TextBox` / `TextEdit` caret blink is now a discrete window-deadline event instead of a 60 Hz empty animation loop.
+- **Truthful dirty-region verification**: Demo “Window properties → Rendering and transitions” adds “Show real dirty region (semi-transparent purple)”, off by default. When enabled it overlays only pixels actually updated by the current frame; turning it off triggers a full repaint to erase old purple. The live diagnostic readout now updates locally without invalidating page layout and exposes per-reason full-frame fallback counters.
+- **Task Manager old/new captures**: on the same progress-ring page at 1000×700, DPI 200%, Acrylic, old v2.3.8 → new v2.4.1: DWM GPU 49.9% → **12.1%** (−75.8%), total GPU 58% → **17%** (−70.7%), ZufyUI GPU 8.1% → **4.9%** (−39.5%), DWM memory 230.8 → **190.2 MB** (−17.6%), ZufyUI memory 144.1 → **135.0 MB** (−6.3%), ZufyUI CPU 0.8% → **0.3%**. An earlier generic performance-counter result that reported DWM GPU as 73%→72% did not match Task Manager’s per-process scope and is withdrawn.
+- **Release verification**: Release/Debug × x64/x86 all built Demo and ZufyUIDebugger and passed **17,395 assertions / 0 failures** per configuration across ten modules (69,580 total over four configurations); `test_controls` has 634 checks. Demo `ZufyUI.exe` is **4,049.0 KiB (4,146,176 bytes)**. The default home page measured 155.5–161.2 MB Working Set over 20 samples (mean 159.5 MB) and Private Bytes mean 178.7 MB. Compile benchmark: 617 ms warm-cache preparation, 8.003 s PCH-backed single-module compile, 9.350 s clean Core probe and 12.963 s aggregate Widgets probe (27.9% reduction in Core-focused inclusion time). The documentation site contains 328 HTML pages with 0 broken internal links.
 
 ### 2026-12-28 — window render-cache budget and DWM visibility power saving (v2.3.8)
 - **Window-level per-element cache budget**: added `Window::RenderCachePolicy`, `RenderCacheStats`, `Set/GetRenderCachePolicy`, `GetRenderCacheStats` and `TrimRenderCache()`. Defaults are a 64 MiB soft budget and 1200 ms offscreen grace; under pressure only offscreen bitmaps are evicted by least-recent visibility, the currently visible working set is never force-evicted, and entries rebuild in the same frame when scrolled back. Card's cache-off default, shadow quality and Provider paint semantics remain unchanged.
@@ -845,7 +872,7 @@ Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, b
 - **v1.19.3**: **theme system** (`Theme`/`ThemeRole`/`ThemeManager`; light/dark/high-contrast; follows system light/dark + accent; explicit instance colors win); `UIZSignals::ThemeChanged`/`ThemeReapply`.
 - **v1.19.4**: **fluent construction DSL** (`ZufyUIDsl.h`); fixed clipped `CheckBox` label; `ListView/TableView` cache collapsed into a single `ChildrenSig()`; `ChartBase` fill fallback.
 - **v1.19.5**: DSL enhancements — `dsl::App()` window builder + SFINAE per-control sugar + chart composition.
-- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.3.8`) + doc cleanup.
+- **v1.19.6**: fixed `ListView` button-mode checkbox hit off by 4px and `Label` wrap ignoring inline children width; version is now a single source (generator injects `2.4.1`) + doc cleanup.
 - **v1.19.7**: audit fixes (chart scrollbar allowance, NumberBox wheel, anim-set dangling, `Menu::ShowAt` exception, layout spacing, data-view child label release, IME association, etc.); added `TODO.md` merging the former plan files.
 
 ### 2026-10-06 — Docs & images update (v1.18.1)
@@ -1297,7 +1324,7 @@ Whenever any value above changes, update this file, `docs/RELEASE_METRICS.md`, b
 
 > **Two markers used throughout**:
 > - **`Pitfall`**: real traps / counter-intuitive behavior — read these first.
-> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.3.8**.
+> - **`Version`**: the release in which the API or its semantics changed notably (`added`/`changed`/`deprecated`). Current release is **v2.4.1**.
 
 ---
 
@@ -2229,7 +2256,11 @@ struct RenderCacheStats {
     size_t evictions = 0;
     size_t bypasses = 0;
 };
+static void SetDefaultRenderCachePolicy(const RenderCachePolicy& policy);
+static RenderCachePolicy GetDefaultRenderCachePolicy();
 void SetRenderCachePolicy(const RenderCachePolicy& policy);
+void ResetRenderCachePolicy();
+bool IsRenderCachePolicyOverridden() const;
 RenderCachePolicy GetRenderCachePolicy() const;
 RenderCacheStats GetRenderCacheStats() const;
 uint64_t TrimRenderCache();
@@ -2238,6 +2269,7 @@ uint64_t TrimRenderCache();
 ###block_green_start
 **Recommended**
 
+- Configure the application default once with static `SetDefaultRenderCachePolicy`; every window without an override inherits it. A window needing its own tuning calls `SetRenderCachePolicy`; `ResetRenderCachePolicy` clears the override and resumes inheriting the application default.
 - Set `byteBudget` when limiting GPU/Private peaks on long pages; under pressure only the oldest offscreen entries are evicted, and a visible working set above budget may temporarily exceed it instead of rebuilding every frame.
 - `offscreenGraceMs` controls how long an offscreen cache may remain before reclamation; `TrimRenderCache()` immediately force-evicts all offscreen caches and returns released bytes. Stats count actual bitmap pixels `width × height × 4`, including bleed/shadow expansion.
 ###block_green_end
@@ -2246,11 +2278,87 @@ uint64_t TrimRenderCache();
 **Warning**
 
 - This is a soft budget and cache-lifetime mechanism. It does not change `SetUseCache(false)`, Card's default cache-off choice or shadow quality; do not interpret it as visible-content degradation.
+- The application default applies only to windows without an override; changing it never replaces an explicit window override. `IsRenderCachePolicyOverridden()` reports whether the current window has one.
 - An evicted element rebuilds its cache in the same frame when it scrolls back into view. `peakBytes`, `evictedBytes` and `evictions` are monotonic until the Window is recreated.
 - Hidden, minimized or DWM-cloaked windows (for example another virtual desktop) pause the frame clock and animation advancement, then resume when visible again; do not replace visibility with foreground-focus checks.
 ###block_orange_end
 
 - **`Version`**: `v2.3.8` adds window-level cache policy, statistics, forced trimming and DWM cloak awareness.
+
+---
+
+# Window partial presentation and dirty rectangles (v2.4.1)
+
+Before every presentation Window walks the complete PaintPlan and compares stable element IDs, revisions, cumulative matrices, clips and paint order with the previous frame. Changes in content, size, transforms, insertion/removal or overlap order produce old-union-new damage rectangles. Partial mode clears and replays only the clipped dirty rectangle, then submits it through `Present1`; frames with no visible change can skip Present.
+
+```cpp
+enum class PresentDamageMode : uint8_t {
+    FullFrame = 0,
+    TrackOnly,
+    SkipUnchanged,
+    PartialWhenSafe
+};
+struct PresentDamagePolicy {
+    PresentDamageMode mode = PresentDamageMode::FullFrame;
+    uint32_t maxDirtyRects = 1;
+    float fullRepaintAreaRatio = 0.60f;
+    bool allowAcrylicContentPartial = false;
+};
+struct PresentDamageStats {
+    uint64_t framesScheduled = 0;
+    uint64_t framesSkippedNoDamage = 0;
+    uint64_t framesFull = 0;
+    uint64_t framesPartialAccepted = 0;
+    uint64_t fullFallbacks = 0;
+    uint64_t dirtyRectsPredicted = 0;
+    uint64_t dirtyRectsSubmitted = 0;
+    uint64_t pixelsComposed = 0;
+    uint64_t pixelsDeclaredDirty = 0;
+    uint64_t presentRetries = 0;
+    uint64_t fallbackLayout = 0;
+    uint64_t fallbackTheme = 0;
+    uint64_t fallbackAnimation = 0;
+    uint64_t fallbackFullRequest = 0;
+    uint64_t fallbackRetry = 0;
+    uint64_t fallbackFocus = 0;
+    uint64_t fallbackMode = 0;
+    uint64_t fallbackNoDamage = 0;
+};
+static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy);
+static PresentDamagePolicy GetDefaultPresentDamagePolicy();
+void SetPresentDamagePolicy(const PresentDamagePolicy& policy);
+void ResetPresentDamagePolicy();
+bool IsPresentDamagePolicyOverridden() const;
+PresentDamagePolicy GetPresentDamagePolicy() const;
+PresentDamageStats GetPresentDamageStats() const;
+void ResetPresentDamageStats();
+void RequestFullRedraw();
+
+#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+void SetPresentDamageDebugOverlay(bool enabled);
+bool GetPresentDamageDebugOverlay() const;
+void SetPresentDamageDebugOverlayColor(Color color);
+Color GetPresentDamageDebugOverlayColor() const;
+#endif
+```
+
+###block_green_start
+**Recommended**
+
+- Start with `FullFrame`; after verifying there are no global overlays, tooltips or non-blocking Present dependencies, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; a window can override it through `SetPresentDamagePolicy` and return to inheritance with `ResetPresentDamagePolicy`.
+- Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets `allowAcrylicContentPartial = true`. Call `RequestFullRedraw()` whenever a full-window frame must be forced.
+- Inspect `GetPresentDamageStats()` for `framesPartialAccepted`, `framesSkippedNoDamage`, `pixelsComposed` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; purple marks only pixels actually updated by the current frame.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- The current implementation submits at most one merged physical dirty rectangle. `maxDirtyRects` and `fullRepaintAreaRatio` are reserved for a later multi-rectangle planner; do not assume multiple rectangles are submitted today.
+- First paint, theme reapplication, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, global `DrawOverlay`, active tooltips and debug highlighting still submit a full frame. These are correctness boundaries; do not hide the purple overlay or shrink clipping to bypass them.
+- `SkipUnchanged` is available only with `Backdrop::None`; `PartialWhenSafe` on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.
+###block_orange_end
+
+- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay.
 
 ---
 
@@ -5270,7 +5378,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**:
   - Fix: `ListView` button mode checkbox **hit test was 4px off** (now aligned with the draw / child left edge).
   - Fix: `Label::MeasureOverride` wrap branch **ignored inline children width** (wrapping Labels with `AddChild` squeezed/overflowed text).
-  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.3.8`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
+  - Docs: version is now a **single source** (`API.md`/`README.md` headers reference the `ZufyUI.h` macro; the generator `mdapi2html.py` injects `2.4.1`); cleaned stale items (`ImageView` default row, `Sort`→`SortItems`, `Menu::onClosed`, chart fill wording, README menu `+90MB` history entry); `mdapi2html.py` fixes `--theme auto` semantics and `c++`-style language names in the code-fence regex.
 - **v1.19.7**:
   - Fixes: `ChartBase` swapped horizontal/vertical scrollbar allowance (`viewW` uses the vertical bar, `viewH` the horizontal) → rightmost/bottom content unreachable; `NumberBox` wheel focus check (focus is on the inner `TextBox`); `lastActiveAnimElements_` dangling (erased from the anim sets on destruction, prevents random crashes); `Menu::ShowAt` throwing `bad_weak_ptr` when not shared-owned; `ChildrenSig` missing `EnsureView`; `TreeView::SetDefaultExpandDepth` not applied by `AddRoot`/`AddChild`.
   - Fixes: `ColumnBox`/`RowBox` spacing counts only layout-participating children; `GridLayout` row/col count skips invisible; `Label` wrap ignored/duplicated spacing; `ListView`/`TableView` clear `childrenView_` before releasing labels and release pooled/rich/cell labels; `Window::defaultIMC_` via `ImmAssociateContext`; `DragData::GetFiles` buffer `len+1`; `TextEdit` fires `SelectionChanged` when clearing a selection; `MessageBox` default title localized.

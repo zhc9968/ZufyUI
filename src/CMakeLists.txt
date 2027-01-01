@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(ZufyUI VERSION 2.3.1 LANGUAGES CXX)
+project(ZufyUI VERSION 2.4.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,8 @@ function(zufyui_interface target)
     target_compile_features(${target} INTERFACE cxx_std_20)
     target_compile_definitions(${target} INTERFACE UNICODE _UNICODE WIN32 _WINDOWS)
     target_include_directories(${target} INTERFACE "${ZUFYUI_INCLUDE_DIR}")
+    target_compile_options(${target} INTERFACE
+        $<$<CXX_COMPILER_ID:MSVC>:/bigobj>)
 endfunction()
 
 zufyui_interface(ZufyUI_core)

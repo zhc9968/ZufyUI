@@ -1,32 +1,29 @@
 ###block_green_start
 **Recommended**
 
-- Always pass an owner window so centring, taskbar grouping and focus restoration follow the modal contract.
+- Build a short-lived Menu with AddItem/AddCheckItem/AddSubmenu, then hand it to a Button, context menu or `ShowAt`.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- The caller's mouse capture is released before the modal loop, so the very first click cannot pass through or get lost.
+- Menus are temporary top-level objects; do not synchronously walk a closed menu from its own callback.
 ###block_orange_end
 
 ```cpp
-enum class FastButton : unsigned { None=0, OK=1<<0, Cancel=1<<1, Apply=1<<2, Close=1<<3, Yes=1<<4, No=1<<5, Help=1<<6 };
-bool HasFlag(FastButton set, FastButton flag);
-class MessageBox : public Window {
-    enum class Icon { None, Info, Warning, Error, Question };
-    enum class Lang { English, Chinese };
-    MessageBox(Window* parent, const std::wstring& title, const std::wstring& content,
-               Icon icon = Icon::None, FastButton buttons = FastButton::OK, bool blocking = true);
-    FastButton GetResult() const;   ZSignal<FastButton> ButtonClicked;   void EndDialog(FastButton);
-    void SetUserContent(std::shared_ptr<UIElement>);
+class MenuBar : public UIElement {
+    int AddMenu(const std::wstring& title, std::shared_ptr<Menu> menu = nullptr);   // auto-created if omitted
+    std::shared_ptr<Menu> GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
+    void SetFont(const FontSpec&);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
+};
+class StatusBar : public UIElement {
+    int AddPanel(const std::wstring& text, bool rightAlign = false);
+    int AddPanel(Icon, const std::wstring& text, bool rightAlign = false);
+    void SetPanelText(int i, const std::wstring&);   void SetPanelIcon(int i, Icon);   int PanelCount() const;
+    void SetFont(const FontSpec&);   void SetColors(Color bg, Color border, Color text);
 };
 ```
-- Enter = leftmost; ESC = Cancel/Close (else leftmost).
+- `MenuBar` opens the entry's `Menu` on click (reusing the menu popup); hovering only highlights, it does **not** auto-expand; the open entry stays "pressed" until the menu closes.
+- Attach to a window with `Window::SetMenuBar` / `SetStatusBar` (see "Custom title bar").
 
-###block_red_start
-**Pitfall**
-
-- `ZufyUIWindowTool.h` `#undef`s the Win32 `MessageBox` macro — call `MessageBoxW/A` for Win32.
-- `blocking=true` runs the modal loop **inside the constructor**; after `SetUserContent` there are no preset buttons, so you must `EndDialog`.
-###block_red_end
+###block_orange_start

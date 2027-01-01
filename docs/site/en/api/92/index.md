@@ -1,49 +1,59 @@
-ListView, TableView, DataGrid and TreeView use an **independent Flyout** for user editing instead of embedding an editor inside a cell. Double-click, F2 or configured Enter opens the Flyout anchored to the target row/cell/node. The library never mutates caller data; the commit callback writes it back.
+TreeView can host any `UIElement` in a node column, measure column width and node row height automatically, and expose separate failure text/state/retry paths for async node labels and on-demand child loading.
 
 ```cpp
-enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
-enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
-struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
-struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
-struct DataEditorSession {
-    std::shared_ptr<UIElement> content;
-    std::shared_ptr<UIElement> focusTarget;
-    std::function<std::wstring()> readValue;
-    std::function<void(const std::wstring&)> setError;
-    std::function<void()> activate;
-    bool allowEmptyRead = false;
-};
-using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
-using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
-using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
-using DataEditFlyoutFactory = std::function<void(Flyout&)>;
-// Shared by ListView / TableView / DataGrid / TreeView:
-void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
-void SetEditorFactory(DataEditorFactory factory);
-void SetEditValidator(DataEditValidator validator);
-void SetEditCommitter(DataEditCommitter committer);
-void SetEditorFlyout(DataEditFlyoutFactory factory);
-void SetEditTriggers(DataEditTriggers triggers);
-bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
-bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
-const std::wstring& GetEditError() const;
+using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
+bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
+bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
+std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
+void SetNodeContentProvider(NodeContentProvider provider);
+void SetNodeContentPadding(const Thickness& padding);
+const Thickness& GetNodeContentPadding() const;
+size_t GetCachedNodeContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
+bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
+bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
+bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
 ```
 
 ###block_green_start
 **Recommended**
 
-- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. When only the body matters, use `SetEditorFactory`.
-- The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
-- To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
+- For switches, buttons or composite layouts hosted in tree cells, keep a stable node identity for provider content; provider cache entries outside the virtual viewport are pruned and recreated on demand when scrolled back.
+- Auto row height handles wrapped multilingual labels and custom content. Auto column width samples only the first 128 rows in current view order by default; `SetAutoColumnWidthSampleRows(0)` scans all rows, and scrolling never triggers hidden resampling.
+- For on-demand child loading, use `IsNodeLoading` / `IsNodeLoadFailed` and call `RetryAsyncNodeLoad(node)` for that node. For async node labels use `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- The `content` returned by `DataEditorFactory` must be newly created and have no parent/window; the library adopts it as Flyout content and releases it on close.
-- If `DataEditValidator` / `DataEditCommitter` returns `DataEditResult::Reject(message)`, the Flyout stays open and shows the error; only acceptance closes it and fires `EditCommitted`.
-- Esc, outside click or `CancelEdit()` cancels and fires `EditCanceled` without calling the committer. Scrolling ordinary List/Table views cancels editing; DataGrid structural/source changes also cancel it.
-- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
+- One element passed to `SetNodeContent` can belong to only one node column; replacement, clearing, virtual-cache collapse and reset detach the old parent without destroying the caller's `shared_ptr`.
+- Manual `SetColumnWidth` / `SetNodeRowHeight` overrides automatic measurement for that column or node; `ClearColumnWidth` / `ClearNodeRowHeight` restore auto policy. Resizes of already-bound visible content are re-measured from cached controls on the next layout pass; other data/content changes still require explicit recalculation instead of relying on scrolling.
+- `RetryAsyncLoad()` retries only batched node labels; retry a failed individual child load with `RetryAsyncNodeLoad(node)`. Failures never retry forever automatically.
+- Node-label batches must match the requested `first`, `cols`, row count and per-row width exactly; otherwise they enter the failed state and emit `AsyncLoadFailed` instead of binding wrong data to other nodes.
 ###block_orange_end
 
-- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks.
+- **`Version`**: `v2.3.7` adds arbitrary TreeView node content, auto column/row sizing, stable sampling, per-node async loading failure state and retry.

@@ -1,24 +1,26 @@
 ```cpp
-enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
-inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
-bool Window::SetDisplayAffinity(DisplayAffinity);
-Window::DisplayAffinity Window::GetDisplayAffinity() const;
-bool Window::IsDisplayAffinityApplied() const;
-bool Window::SetApplicationDisplayAffinity(DisplayAffinity);
-bool Window::SetFullscreen(bool);   bool Window::EnterFullscreen();   bool Window::ExitFullscreen();
-bool Window::ToggleFullscreen();    bool Window::IsFullscreen() const;
-ZSignal<DisplayAffinity, bool> Window::DisplayAffinityChanged;
-ZSignal<bool> Window::FullscreenChanged;
+bool Create(int w, int h, const std::wstring& title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
+bool IsValid() const;  HWND GetHwnd() const;  int GetId() const;
+void Show(); void ShowNoActivate(); void Hide(); void Raise(); void Close();
+void Run();  int RunModal(Window* owner = nullptr);
+void SetInputBlocked(bool);  bool IsInputBlocked() const;
+std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
+void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
+void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
+void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
+void SetAnimationsPaused(bool);     bool AreAnimationsPaused() const;
+double GetDisplayRefreshHz() const;
+enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
+void SetTransitionDurations(int enterMs, int exitMs);
+PresentationState GetPresentationState() const;  float GetPresentationProgress() const;  bool IsTransitionActive() const;
+inline static std::function<void(Window&)> DefaultWindowSetup;
 ```
-- `ExcludeFromCapture` maps to `WDA_EXCLUDEFROMCAPTURE` and requires Windows 10 2004+; `MonitorOnly` maps to the compatible `WDA_MONITOR` protected-content behaviour. `Allow` restores capture.
-- A per-window setting applies immediately to an existing HWND; if set before creation it is cached and applied during `Create` / first show. `SetApplicationDisplayAffinity` updates every current window and becomes the default for future windows.
-- The setter return value reports whether the system accepted the policy; failure does not close the window. Inspect `IsDisplayAffinityApplied()` and `DisplayAffinityChanged` for the actual state.
-- Fullscreen is a borderless cover of the current monitor; it does not change display resolution or take exclusive display ownership. Entering saves window style, placement and title-bar state; exiting restores them, and DPI/display changes refit the monitor.
-- Fullscreen hides the custom title bar by default. Menu bars, status bars and page content remain application-controlled.
+- `SetNonBlockingPresent` / `SetDisplayFramePacing` are off by default and on for menus by default; `SetFrameRateLimit` independently constrains default blocking and non-blocking Present and supports runtime changes back to 0 or to a new limit. `GetDisplayRefreshHz()` returns the current monitor refresh rate (60 when unknown).
+- `SetAnimationsPaused(true)` preserves every animation's current phase, stops frame continuation and clears the active set; input and static repaints still work. On resume, the first frame consumes the normal clamped step without catching up wall-clock time.
 
 ###block_red_start
 **Pitfall**
 
-- Capture protection is Win32 `SetWindowDisplayAffinity`, not a DWM corner/material attribute; support varies by Windows version and graphics capture backend, so always check the result.
-- Fullscreen requires a created HWND. Do not call the same direction repeatedly from `FullscreenChanged`; query `IsFullscreen()` first.
+- `Create` does **not** auto-`Show` (since v1.8.0). `RunModal` disables the owner (`EnableWindow(FALSE)`) and deliberately does **not** use `IsDialogMessage`.
+- `Create` requires the current UI thread to be an STA. If it was already initialized as MTA, creation fails with an error before any HWND is created. Layout, drawing, input, OLE and the UIA provider share this STA contract.
 ###block_red_end

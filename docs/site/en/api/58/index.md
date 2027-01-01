@@ -1,20 +1,20 @@
 ```cpp
-enum class Placement { SystemDefault, CenterOwner, CenterScreen };
-enum class MoveBounds { Unrestricted, OwnerClient, MonitorWorkArea };
-enum class CloseReason { Programmatic, Caption, Escape, System, Forced };
-void SetPlacement(Placement);   Placement GetPlacement() const;
-void CenterOnOwner();   void CenterOnScreen();
-void SetMovable(bool);   bool IsMovable() const;
-void SetCloseEnabled(bool);   bool IsCloseEnabled() const;
-void SetCloseOnEscape(bool);   bool GetCloseOnEscape() const;
-void SetFollowOwner(bool);   bool GetFollowOwner() const;
-void SetMoveBounds(MoveBounds);   MoveBounds GetMoveBounds() const;
-void RequestClose(CloseReason = CloseReason::Programmatic);   void ForceClose();
-ZSignal<> Opening, Opened, BehaviorChanged;
-ZSignal<CloseReason, bool*> CloseRequested;   ZSignal<CloseReason> CloseAccepted, CloseCancelled;
+void SetAccessibilityEnabled(bool);   bool IsAccessibilityEnabled() const;   // on by default, v1.17.0
+UIElement* GetFocusedElement/HoveredElement/PressedElement() const;
+void FocusElement(UIElement*);
+ZSignal<> Activated, Deactivated;   ZSignal<bool*> Closing;   ZSignal<> Closed;
+ZSignal<float, float> SizeChanged;   // client size in DIP
+ZSignal<float> DpiChanged;           // DPI scale (96 = 1.0)
+ZSignal<> BackdropUnsupported, DeviceLost;   ZSignal<HRESULT> RenderingError;
+std::shared_ptr<Timer> CreateTimer(int intervalMs = 1000);
 ```
+- `SizeChanged` fires on actual client-size changes in DIP (not when minimized); read the initial size with `GetClientWidthDip/HeightDip()`. `DpiChanged` fires first on a DPI change even if device rebuilding later fails; when the DIP client size changes, `SizeChanged` follows.
 
-- Center placement applies only when no explicit initial position was set; `SetPosition` marks it explicit.
-- `FollowOwner` moves owned child windows with the owner; `MoveBounds` constrains drag and monitor/owner-client bounds.
-- `CloseRequested` can veto; `ForceClose` bypasses veto but still performs normal HWND cleanup.
-- The first `Show` advances a frame before showing, reducing blank first popup frames.
+###block_orange_start
+
+###block_red_start
+**Pitfall**
+
+- in `Closing`, set `*cancel = true` to veto the close. The parameter is `bool*` (not a reference).
+- `FocusElement(e)` accepts only elements belonging to that window whose whole ancestor chain is visible and effectively enabled; hiding or disabling the current focus subtree clears focus. Window, page, and element transitions never retain a focus pointer in a hidden subtree.
+###block_red_end

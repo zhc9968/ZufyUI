@@ -33,6 +33,38 @@ public:
     D2D1::Matrix3x2F childTransform = D2D1::Matrix3x2F::Identity();
 };
 
+class AnimatedTransformProbe final : public ColumnBox {
+public:
+    AnimatedTransformProbe() {
+        child_ = std::make_shared<Label>(L"implicit transform");
+        child_->SetWidth(80.0f);
+        child_->SetHeight(32.0f);
+        AddChild(child_);
+    }
+    void Begin() { moving_ = true; }
+    void UpdateAnimation(float deltaTime) override {
+        if (moving_) {
+            shiftX_ += max(0.0f, deltaTime) * 120.0f;
+            if (shiftX_ >= 60.0f) {
+                shiftX_ = 60.0f;
+                moving_ = false;
+            }
+        }
+        ColumnBox::UpdateAnimation(deltaTime);
+    }
+    bool HasActiveAnimation() const override {
+        return moving_ || ColumnBox::HasActiveAnimation();
+    }
+    D2D1::Matrix3x2F GetChildRenderTransform(UIElement*) const override {
+        return D2D1::Matrix3x2F::Translation(shiftX_, 0.0f);
+    }
+
+private:
+    std::shared_ptr<Label> child_;
+    bool moving_ = false;
+    float shiftX_ = 0.0f;
+};
+
 class HwndViewBoundaryProbe final : public ColumnBox {
 public:
     explicit HwndViewBoundaryProbe(std::shared_ptr<HwndView> child)
@@ -945,6 +977,257 @@ static void test_offscreen_cache_culling() {
         CHECK(ps.pixelsComposed > 0);
     }
     {
+        // A parent container aggregates HasActiveAnimation() from descendants.
+        // That must not turn a self-repainting child's small animation into a
+        // full-window fallback.
+        Window w;
+        CHECK(w.Create(400, 240, L"present-damage-aggregate-animation"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto ring = std::make_shared<ProgressRing>(36.0f);
+        ring->SetIndeterminate(true);
+        root->AddChild(ring);
+        root->AddChild(std::make_shared<Label>(L"static sibling"));
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAnimation == 0);
+        CHECK(ps.pixelsComposed < 400ull * 240ull);
+        CHECK(ps.pixelsComposed > 0);
+    }
+    {
+        // Implicit render-transform animation does not call RequestRepaint.
+        // PaintPlan matrix diff (old + new world bounds) must localize it.
+        Window w;
+        CHECK(w.Create(400, 240, L"present-damage-transform-animation"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto host = std::make_shared<AnimatedTransformProbe>();
+        w.SetRootLayout(host);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        host->Begin();
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAnimation == 0);
+        CHECK(ps.pixelsComposed < 400ull * 240ull);
+        CHECK(ps.pixelsComposed > 0);
+    }
+    {
+        // Scrolling inserts/removes virtual rows before the sibling content.
+        // That shifts global paint indices but not relative order of surviving
+        // siblings, so it must not mark the right-hand static pane dirty.
+        Window w;
+        CHECK(w.Create(420, 220, L"present-damage-order-stability"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<RowBox>();
+        auto list = std::make_shared<ListView>();
+        list->SetWidth(140.0f);
+        list->SetHeight(220.0f);
+        list->SetHorizontalStretchWeight(0.0f);
+        for (int i = 0; i < 60; ++i) list->AddItem(L"row " + std::to_wstring(i));
+        auto staticPane = std::make_shared<Label>(L"static right pane");
+        staticPane->SetWidth(220.0f);
+        staticPane->SetHeight(60.0f);
+        staticPane->SetHorizontalStretchWeight(0.0f);
+        root->AddChild(list);
+        root->AddChild(staticPane);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        list->SetScrollAnimationSpeed(20.0f);
+        for (int i = 0; i < 12; ++i) list->OnMouseWheel(0.0f, -1.0f);
+        Sleep(5);
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t fullPx = (uint64_t)ceil(420.0 * scale) * (uint64_t)ceil(220.0 * scale);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAnimation == 0);
+        CHECK(ps.pixelsComposed < fullPx * 3ull / 4ull);
+        // Second animation frame exercises both parent animation aggregation
+        // and stable-relative-order metadata diff while rows keep sliding.
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAnimation == 0);
+        CHECK(ps.pixelsComposed < fullPx * 3ull / 4ull);
+    }
+    {
+        // A live off-viewport label may request repaint every timer tick. It
+        // has an empty effective clip, so no pixels are dirty and the window
+        // must skip presentation instead of converting the raw offscreen local
+        // rectangle into a full-window fallback.
+        Window w;
+        CHECK(w.Create(340, 200, L"present-damage-offscreen-pending"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto scroll = std::make_shared<ScrollViewer>();
+        auto content = std::make_shared<ColumnBox>();
+        auto top = std::make_shared<Label>(L"top visible");
+        top->SetHeight(40.0f);
+        auto bottom = std::make_shared<Label>(L"bottom offscreen");
+        bottom->SetHeight(36.0f);
+        bottom->SetMargin(Thickness(0.0f, 300.0f, 0.0f, 0.0f));
+        content->AddChild(top);
+        content->AddChild(bottom);
+        scroll->SetContent(content);
+        scroll->SetFillWidth(true);
+        scroll->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(scroll);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        bottom->SetTextFast(L"bottom offscreen updated");
+        bottom->RequestRepaint();
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesScheduled >= 1);
+        CHECK(ps.framesSkippedNoDamage >= 1);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.pixelsComposed == 0);
+        CHECK(ps.fallbackAnimation == 0);
+    }
+    {
+        // Focus changes, typing layout invalidation and IME composition are
+        // all bounded by the focused control. None of them may escalate to a
+        // whole-window frame.
+        Window w;
+        CHECK(w.Create(420, 220, L"present-damage-text-input"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto caption = std::make_shared<Label>(L"static caption");
+        caption->SetHeight(28.0f);
+        auto input = std::make_shared<TextBox>();
+        input->SetWidth(180.0f);
+        input->SetHeight(34.0f);
+        input->SetHorizontalStretchWeight(0.0f);
+        root->AddChild(caption);
+        root->AddChild(input);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t fullPx = (uint64_t)ceil(420.0 * scale) * (uint64_t)ceil(220.0 * scale);
+
+        w.ResetPresentDamageStats();
+        w.FocusElement(input.get());
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackFocus == 0);
+        CHECK(ps.pixelsComposed < fullPx / 2ull);
+
+        w.ResetPresentDamageStats();
+        input->OnChar(L'A');
+        Sleep(2);
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackLayout == 0);
+        CHECK(ps.pixelsComposed < fullPx / 2ull);
+
+        w.ResetPresentDamageStats();
+        input->SetCompositionText(L"ni", true, 2);
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.pixelsComposed < fullPx / 2ull);
+    }
+    {
+        // Caret blink is an 80 ms discrete deadline in this probe. It must
+        // produce a few bounded partial frames, not a 60 Hz empty animation
+        // loop or full-window fallback while the caret simply waits.
+        Window w;
+        CHECK(w.Create(360, 180, L"cursor-blink-deadline"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto input = std::make_shared<TextBox>();
+        input->SetWidth(160.0f);
+        input->SetHeight(34.0f);
+        input->SetHorizontalStretchWeight(0.0f);
+        input->SetCursorBlinkInterval(0.08f);
+        root->AddChild(input);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.Show();
+        PumpFor(20);
+        w.FocusElement(input.get());
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        PumpFor(320);
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 2);
+        CHECK(ps.framesPartialAccepted <= 6);
+        CHECK(ps.framesScheduled <= 8);
+        CHECK(ps.fallbackAnimation == 0);
+    }
+    {
+        Window w;
+        CHECK(w.Create(360, 200, L"textedit-blink-deadline"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto input = std::make_shared<TextEdit>();
+        input->SetWidth(220.0f);
+        input->SetHeight(100.0f);
+        input->SetHorizontalStretchWeight(0.0f);
+        input->SetCursorBlinkInterval(0.08f);
+        input->SetPlainText(L"alpha\nbeta");
+        root->AddChild(input);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.Show();
+        PumpFor(20);
+        w.FocusElement(input.get());
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        PumpFor(320);
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 2);
+        CHECK(ps.framesPartialAccepted <= 6);
+        CHECK(ps.framesScheduled <= 8);
+        CHECK(ps.fallbackAnimation == 0);
+    }
+    {
         Window w;
         CHECK(w.Create(320, 180, L"present-damage-skip-unchanged"));
         w.SetBackdrop(Backdrop::None);
@@ -1195,8 +1478,13 @@ static void test_menu_intrinsic_sizing() {
                 fmt, 10000.0f, 10000.0f, &layout)) && layout)
             layout->GetMetrics(&menuMetrics);
     }
-    CHECK(popup->ContentWidth() >= (int)ceilf(menuMetrics.width) + 40);
-    CHECK(popupRect.right - popupRect.left > 160);   // shadow + content, not the 60 DIP fallback
+    const int measuredContent = (int)ceilf(menuMetrics.width) + 40;
+    CHECK(popup->ContentWidth() >= measuredContent);
+    CHECK(popup->ContentWidth() > 60);   // not the old 60 DIP fallback
+    // The outer window must contain the computed content regardless of the
+    // runner's locale/font metrics; do not hard-code an English-width pixel
+    // threshold that varies across hosted Windows images.
+    CHECK(popupRect.right - popupRect.left >= popup->ContentWidth());
 
     auto shortcutMenu = std::make_shared<Menu>();
     shortcutMenu->AddItem(L"打开一个很长的测试菜单项目");

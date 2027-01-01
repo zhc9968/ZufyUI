@@ -1,15 +1,20 @@
-```cpp
-const detail::FrameStats& DebugStats() const;
-std::wstring detail::DumpFrameStats(Window*);
+###block_green_start
+**Recommended**
 
-struct detail::FrameStats {
-    unsigned long long frame;
-    double deltaTimeMs, frameIntervalMs, advanceMs;
-    double renderMs, cacheMs, composeMs, presentMs, frameMs;
-    int elementCount, visibleCount, pendingRepaint, activeAnims;
-};
-```
-- `deltaTimeMs` is the clamped animation step; `frameIntervalMs` is the unclamped wall-clock interval between `AdvanceFrame` calls.
-- `advanceMs` covers layout/animation/collection, `cacheMs` the cache pre-pass, `composeMs` the swap-chain target `BeginDraw → EndDraw`, `presentMs` includes blocking waits, and `frameMs` is the full `RenderFrame` wall time.
-- Compatibility field `renderMs = cacheMs + composeMs` and no longer includes Present wait. All counts are current-frame snapshots; `visibleCount` is never accumulated across frames.
-- `DumpFrameStats()` prints `interval / dt / advance / render / cache / compose / present / frameWall` plus element counts.
+- Give every interactive element an accessible name and stable automation id; actions recheck visibility/enabled/lifetime.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- A Window can only be created on an STA UI thread. `ProviderOptions_UseComThreading` makes external STA/MTA calls marshal through COM back to that STA. Nested message-loop reentry also stays on the same UI thread; do not make the provider depend on arbitrary RPC threads accessing UIElement directly.
+###block_orange_end
+
+- The UI Automation provider is implemented in core `core/WindowAccessibility.inl`; element APIs are in the "Element base" chapter.
+- Window APIs: `SetAccessibilityEnabled(bool)` (on by default), `FocusElement`, `GetFocused/Hovered/PressedElement`.
+
+###block_red_start
+**Pitfall**
+
+- the library stores no history and does no file I/O; the provider reflects only the current frame. `WM_GETOBJECT` is handled only when enabled.
+###block_red_end

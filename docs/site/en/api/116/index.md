@@ -1,42 +1,44 @@
 ###block_green_start
 **Recommended**
 
-- Set SelectionPrecision and date bounds first; typical use only reads the date and connects DateChanged.
+- Choose Mode, dialog options, filters and multi-selection explicitly; call `SetAllowEmpty(true)` for business branches that accept blank.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Day/month/year and year-input layers clip and transition independently; outgoing layers disable hit-testing.
+- Validation distinguishes Empty/InvalidCharacters/NotFound/TypeMismatch/IoError with specific text; input debounces 300 ms, programmatic/Shell changes validate immediately.
 ###block_orange_end
 
 ###block_red_start
 **Error**
 
-- Never validate only visible text; boundary months/years must be rejected by both selection and commit paths.
+- The Shell owner must be the main window; hide the topmost Flyout first and restore it afterwards. Never replace the real Shell chooser with a fake.
 ###block_red_end
 
-- The default button opens day/month/year layers; headings drill down, previous/next navigate and the year header opens numeric input.
-- `SelectionPrecision` controls year/month/day commit granularity, while `SetDateLimits` constrains years, months, days and page navigation together.
+- The composition contains a title, path editor, Shell chooser button, validation text and optional Cancel/Apply; it accepts drops and owns a persistent drop Flyout.
 
 ```cpp
-class DatePicker : public RowBox {
+class PathPicker : public Card {
 public:
-    enum class ViewMode { Days, Months, Years };
-    enum class SelectionPrecision { Year, Month, Day };
-    void SetDate(int year, int month, int day, bool notify = true);
-    SYSTEMTIME GetDate() const;
-    void SetSelectionPrecision(SelectionPrecision); SelectionPrecision GetSelectionPrecision() const;
-    bool SetDateLimits(int minY, int minM, int minD, int maxY, int maxM, int maxD);
-    bool SetMinDate(int year, int month = 1, int day = 1);
-    bool SetMaxDate(int year, int month = 12, int day = 31);
-    void ClearDateLimits(); bool HasDateLimits() const;
-    SYSTEMTIME GetMinDate() const; SYSTEMTIME GetMaxDate() const;
-    ViewMode GetViewMode() const; std::wstring GetHeaderText() const;
-    void SetViewAnimationDuration(float seconds); float GetViewAnimationDuration() const;
-    bool IsViewAnimating() const;
-    void ShowMonthView(); void ShowYearView();
-    bool ShowPopup(); void HidePopup(); bool IsPopupOpen() const;
-    std::shared_ptr<Flyout> GetPopup() const;
+    enum class Mode { OpenFile, SaveFile, Folder };
+    enum class ValidationError { None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError };
+    ZSignal<std::wstring> PathChanged, PathApplied; ZSignal<> Cancelled;
+    void SetTitle(const std::wstring&); std::wstring GetTitle() const;
+    void SetActionsVisible(bool); bool AreActionsVisible() const;
+    void SetFilesystemValidation(bool); void SetAllowEmpty(bool); bool AllowsEmpty() const;
+    bool IsValid() const;
+    ValidationError ValidatePath(const std::wstring&) const;
+    std::wstring DescribeValidationError(ValidationError) const;
+    ValidationError GetValidationError() const; std::wstring GetValidationMessage() const;
+    void SetDropFlyoutPinned(bool);
+    void SetMode(Mode); Mode GetMode() const;
+    void ShowDropFlyout(); void HideDropFlyout();
+    bool IsDropFlyoutOpen() const; std::shared_ptr<Flyout> GetDropFlyout() const;
+    bool SetPath(const std::wstring&); const std::wstring& GetPath() const;
+    void SetOptions(FileDialogOptions); const FileDialogOptions& GetOptions() const;
+    void SetPicker(std::function<std::optional<std::wstring>(HWND, const FileDialogOptions&)>);
+    bool Browse(); std::shared_ptr<TextBox> GetEditor() const;
+    std::shared_ptr<Button> GetBrowseButton() const;
 };
 ```

@@ -1,31 +1,52 @@
-Each ListView row can host any unparented `UIElement` in addition to the normal text `Label`. Button mode, rounded hover/selection backgrounds, the indicator and the built-in checkbox remain owned by ListView; custom content is arranged inside the button's real inner content rect.
-
-```cpp
-using ItemContentProvider = std::function<std::shared_ptr<UIElement>(int)>;
-bool AddItemContent(std::shared_ptr<UIElement> content, const std::wstring& text = {});
-bool SetItemContent(int row, std::shared_ptr<UIElement> content);
-bool ClearItemContent(int row);
-bool SetItemContentProvider(int count, ItemContentProvider provider);
-void SetItemContentPadding(const Thickness& padding);
-const Thickness& GetItemContentPadding() const;
-std::shared_ptr<UIElement> GetItemContent(int row) const;
-int GetHoveredIndex() const;
-```
-
 ###block_green_start
 **Recommended**
 
-- Use `AddItemContent` / `SetItemContent` for fixed rows; use `SetItemContentProvider` for large lists so content is created only when a row first becomes visible.
-- Interactive children such as buttons, inputs and checkboxes should implement `IsFocusable()` (or override `IsPointerInteractive()`); interactive clicks are consumed by the child, while clicking empty space in the row still selects the row.
-- The caller owns data refreshes: after provider content changes call `NotifyChanged(first, count)`, or `NotifyReset()` for a full reload.
+- Prefer `SetItemProvider` for large sets; bind item metadata to project objects instead of unstable indices.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- One `UIElement` cannot be bound to multiple rows; call `ClearItemContent` or replace the old row before reusing it.
-- `MoveItem` / swaps / sorting move row content together with normal text; `RemoveItem` / `Clear` detach custom content but never destroy a `shared_ptr` still held by the caller.
-- Virtual provider content is cached and owned by ListView; `NotifyChanged` invalidates that range and detaches it, recreating content through the provider when it becomes visible again.
+- When render-thread mode is enabled, sort/add/remove/swap operations must serialize with RenderGuard.
 ###block_orange_end
 
-- **`Version`**: `v2.3.0` adds arbitrary content, lazy providers, unified button-mode content bounds and interactive routing.
+```cpp
+enum class SelectionMode { Single, Extended, Multi, None };
+ZSignal<int> SelectionChanged, ItemClicked, ItemDoubleClicked, ItemRightClicked;
+ZSignal<std::vector<int>> SelectionChangedMulti;   ZSignal<int,bool> ItemCheckStateChanged;
+float ContentToLocalX/Y(float) const;   float LocalToContentX/Y(float) const;   // v1.10.0
+void AddItem(const std::wstring&);   void AddItemWidget(std::shared_ptr<Label> rich);   void SetItem(int, const std::wstring&);
+std::wstring GetItemText(int) const;   int GetItemCount() const;
+void SortItems(std::function<bool(const std::wstring&,const std::wstring&)>);   void ScrollToItem(int);
+void BeginUpdate();   void EndUpdate();
+// virtualization (v1.15.0)
+void SetItemCount(int n);
+void SetItemProvider(int n, std::function<std::wstring(int)>);
+using AsyncRowFetcher = std::function<AsyncRowBatch(int first, int count, AsyncCancelToken, AsyncProgress)>;
+void SetAsyncItemProvider(int n, AsyncRowFetcher);  void NotifyReset(int n = -1);  void NotifyChanged(int first, int count);
+using ItemLabelProvider = std::function<void(int, Label&)>;   void SetItemLabelProvider(int n, ItemLabelProvider);
+void SetAsyncLabelProvider(int n, AsyncLabelFetcher);
+void SetRichTextClip(Label::RichTextClip);
+void SetItemHidden(int src, bool=true);   bool IsItemHidden(int src) const;   void ClearHidden();
+void SetFilter(std::function<bool(int)>);  void ClearFilter();
+void SetViewComparator(std::function<bool(int,int)>);  void SortView(bool ascending=true);  void ClearViewSort();
+int  VisibleCount() const;   int SourceOfVisible(int vi) const;   int VisibleOfSource(int src) const;
+std::wstring TextAtVisible(int vi) const;   void SetSelectedVisible(int vi);   int GetSelectedVisible() const;
+// check / per-item metadata
+void SetCheckable(bool);  void SetItemChecked(int src,bool);  std::vector<int> GetCheckedIndices() const;
+void SetItemDisabled(int src,bool=true);  void SetItemTextColor(int src,Color);  void SetItemToolTip(int src,const std::wstring&);
+void SelectAll();  void ClearSelection();  void ClearMultiSelection();
+std::vector<int> GetSelectedIndices() const;  std::vector<bool> GetSelectionStates() const;  bool IsIndexSelected(int) const;
+```
+
+###block_red_start
+**Pitfall**
+
+- `SortItems()` rearranges `items_` and **clears multi-selection/checks**; `SortView` only changes **visible order**.
+- pooled text uses `SetTextFast`, and the container must re-measure on width change (`v1.18.0` adds `poolW_` to re-measure on width change, fixing stale ellipsis).
+- `SetFilter` / `SetViewComparator` store the `std::function` **inside the control**; captures by reference can dangle. In virtual mode the comparator calls `GetItemText` for every comparison — snapshot text first for large tables to avoid repeated hash lookups.
+- `SetItemHeight`, `SetRowHeight`, `SetItemHeightAt`, `SetRowHeightAt` and `SetNodeRowHeight` all clamp to ≥1; use the corresponding `Auto*` API for content sizing instead of passing 0.
+- `ListView` button mode paints normal, hover and selected rows as inset rounded rectangles, and the Y-axis indicator eases between row centres.
+###block_red_end
+
+- **`Version`**: `BeginUpdate` `v1.9.6`; coords `v1.10.0`; virtualization/hide/filter/visible order `v1.15.0`.

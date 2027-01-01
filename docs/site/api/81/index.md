@@ -11,19 +11,21 @@
 ###block_orange_end
 
 ```cpp
-class MenuBar : public UIElement {
-    int AddMenu(const std::wstring& title, std::shared_ptr<Menu> menu = nullptr);   // menu 省略自动建
-    std::shared_ptr<Menu> GetMenu(int i) const;   int MenuCount() const;   void CloseMenu();
-    void SetFont(const FontSpec&);   void SetTextColor(Color);   void SetHoverColor(Color);   void SetOpenColor(Color);
+class MenuWindowBase : public Window {
+    bool CreatePopup(int widthDip, int heightDip, int screenX, int screenY);
+    void ShowAtPoint(int x, int y);  void Hide();  void CloseAll();
+    void SetStandalone(bool);  bool IsPointInPopupTree(POINT ptScreen);
+    virtual bool OnMenuKeyDown(int vk);
 };
-class StatusBar : public UIElement {
-    int AddPanel(const std::wstring& text, bool rightAlign = false);
-    int AddPanel(Icon, const std::wstring& text, bool rightAlign = false);
-    void SetPanelText(int i, const std::wstring&);   void SetPanelIcon(int i, Icon);   int PanelCount() const;
-    void SetFont(const FontSpec&);   void SetColors(Color bg, Color border, Color text);
+class MenuWindow : public MenuWindowBase {
+    MenuWindow(std::shared_ptr<Menu> menu, HWND ownerHwnd, int x, int y);
 };
 ```
-- `MenuBar` 点击条目弹出该 `Menu`（复用菜单弹层）；**悬停只高亮、不自动展开**；菜单打开期间条目保持“按下”，关闭后复原。
-- 用 `Window::SetMenuBar` / `SetStatusBar` 挂到窗口（见「自定义标题栏」）。
+- 弹出窗口用 `WS_EX_NOACTIVATE|TOOLWINDOW|TOPMOST`、无 DWM 边框，`WM_MOUSEACTIVATE` 返回 `MA_NOACTIVATE` 不抢焦点。
+- 菜单未限宽时按全部项目文字、粗体默认项与快捷键列完整测量宽度，不把可读标签压缩为省略号。
 
-###block_orange_start
+###block_red_start
+**易错**
+
+- `CloseAll()` 只销毁 HWND；对象的 `shared_ptr`/`unique_ptr` 在消息处理器**之外**析构。
+###block_red_end

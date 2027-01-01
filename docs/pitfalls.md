@@ -54,6 +54,7 @@
 | 3.7 | 约定 | CJK 行高用**拉丁度量**（拿“中文国”取 max 会把行高撑到 ~2 倍）。`Snap()` 后偏移算 firstVisible。 |
 | 3.8 | 约定 | Windows 宏：`max/min` 是宏（用 `max(...)`，别 `std::max`）；`far` 是宏（用 `farEnd`）。 |
 | 3.9 | 约定 | `Label()` 默认文本已改为空字符串；不要再用无参 Label 当占位/Spacer，布局空白请用空容器或专用 Spacer。 |
+| 3.10 | 易错 | **脏区必须从 PaintPlan 取世界边界**：`pendingRepaint_` 只是提示，原始本地矩形未经过祖先矩阵/裁剪，离屏控件刷新会被误算成整窗。`HasActiveAnimation()` 会被容器向上聚合，也不代表本帧有像素变化；先比较稳定 ID/revision/矩阵/clip/顺序，内容与缓存变化取旧∪新范围。光标闪烁走窗口 deadline，不要常驻 60Hz 动画循环，IME 更新只重绘焦点输入控件。 |
 
 ## 4. 控件 / 窗口
 

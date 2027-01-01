@@ -1,12 +1,21 @@
-| 容易写成 | 正确写法 | 原因 |
-|---|---|---|
-| `ZufyUI::Dsl` | `ZufyUI::dsl` | 命名空间是小写 `dsl` |
-| `Col(...)` / `Row(...)` | `ZCol(...)` / `ZRow(...)` | 短工厂统一 `Z` 前缀 |
-| `Ref<TextBox>()` | `ZTxt()` | 默认 Ref 是空句柄，不是工厂 |
-| `SetPlaceholderText(...)` | `SetPlaceholder(...)` / `.placeholder(...)` | 实际 API 名不同 |
-| `ToggleSwitch(L"开关")` | `ZToggle(true)` + 旁边 `ZLbl` | `ZToggle` 只接收 bool，不带标签 |
-| `Button::OnClicked` / `.On(...)` | `.on<&Button::Clicked>(...)` 或 `Connect` | ZufyUI 使用信号槽 |
-| `auto app = ZApp().title(...)` | 直接链 `.run()`，或 `WindowApp app = ZApp()` | 链式返回左值引用，拷贝被删除 |
-| `ZApp().root(Col(...))` | `ZApp().root(ZCol(...))` | root 需要 `Ref<Layout>`，短工厂是 `ZCol` |
+直接链到 `.run()`：
 
-> 同时 `using namespace ZufyUI;` 和 `using namespace ZufyUI::dsl;` 是允许的：短工厂都有 `Z` 前缀，不会和类名冲突。
+```cpp
+return ZApp()
+    .title(L"ZufyUI DSL 示例")
+    .size(760, 520)
+    .root(ZCol(ZLbl(L"你好")))
+    .run();
+```
+
+需要保存 builder 时，先构造再分步调用：
+
+```cpp
+WindowApp app = ZApp();
+app.title(L"ZufyUI DSL 示例");
+app.size(760, 520);
+app.root(ZCol(ZLbl(L"你好")));
+return app.run();
+```
+
+不要写 `auto app = ZApp().title(...)`：链式方法返回 `WindowApp&`，而 `WindowApp` 拷贝构造被删除，所以这条会编译失败。`WindowApp` 可移动但不可拷贝；直接链到 `.run()`，或先 `WindowApp app = ZApp();` 是正确写法。

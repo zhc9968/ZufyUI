@@ -1382,6 +1382,7 @@ namespace ZufyUI {
             UpdateFullDisplayLayout();
             PushUndoState();
         }
+        ~TextBox() override { CancelCursorBlink(); }
 
         std::wstring GetText() const { return text_; }
         void SetText(const std::wstring& text) {
@@ -2049,11 +2050,13 @@ namespace ZufyUI {
         }
         void OnFocus() override {
             focused_ = true; showCursor_ = true; cursorBlinkTime_ = 0.0f;
+            ScheduleCursorBlink();
             EnsureCursorVisible();
             RequestRepaint();
             Focused.Fire();
         }
         void OnBlur() override {
+            CancelCursorBlink();
             focused_ = false; showCursor_ = false; cursorBlinkTime_ = 0.0f;
             pendingHighSurrogate_ = 0;
             // 失去焦点：重置自身输入法状态（组合串/下划线）——程序侧由 Window 统一取消 IME 组合
@@ -2064,6 +2067,7 @@ namespace ZufyUI {
         }
         void AttachWindowRecursive(Window* w) override {
             if (!w) {
+                CancelCursorBlink();
                 focused_ = showCursor_ = hovered_ = dropCaret_ = false;
                 passwordToggleHovered_ = passwordTogglePressed_ = false;
                 clearButtonHovered_ = clearButtonPressed_ = false;
@@ -2090,28 +2094,17 @@ namespace ZufyUI {
             MouseLeave.Fire();
         }
         void UpdateAnimation(float deltaTime) override {
-            const bool previousCursor = showCursor_;
             const float previousHover = hoverProgress_;
-            if (focused_ && cursorBlinkInterval_ > 0.0f) {
-                cursorBlinkTime_ += deltaTime;
-                if (cursorBlinkTime_ >= cursorBlinkInterval_) {
-                    cursorBlinkTime_ = fmodf(cursorBlinkTime_, cursorBlinkInterval_);
-                    showCursor_ = !showCursor_;
-                }
-            }
-            else { showCursor_ = focused_; cursorBlinkTime_ = 0.0f; }
-
             float target = hovered_ ? 1.0f : 0.0f;
             if (hoverProgress_ < target) { hoverProgress_ += hoverAnimSpeed_ * deltaTime; if (hoverProgress_ > target) hoverProgress_ = target; }
             else if (hoverProgress_ > target) { hoverProgress_ -= hoverAnimSpeed_ * deltaTime; if (hoverProgress_ < target) hoverProgress_ = target; }
 
-            if (previousCursor != showCursor_ || previousHover != hoverProgress_) RequestRepaint();
+            if (previousHover != hoverProgress_) RequestRepaint();
         }
         bool HasActiveAnimation() const override {
             const float epsilon = 0.001f;
-            bool cursorAnim = focused_ && cursorBlinkInterval_ > 0;
             bool hoverAnim = (hovered_ ? (hoverProgress_ < 1.0f - epsilon) : (hoverProgress_ > epsilon));
-            return cursorAnim || hoverAnim;
+            return hoverAnim;
         }
         void ReleaseDeviceResources() override {
             bgBrush_.Reset(); borderBrush_.Reset(); textBrush_.Reset();
@@ -2299,7 +2292,40 @@ namespace ZufyUI {
             }
         }
 
-        void ResetCursorBlink() { showCursor_ = true; cursorBlinkTime_ = 0.0f; }
+        void CancelCursorBlink() {
+            if (cursorBlinkToken_) {
+                detail::CancelWindowDeadline(GetWindow(), cursorBlinkToken_);
+                cursorBlinkToken_ = 0;
+            }
+        }
+        // Cursor blink is a discrete timed event, not continuous animation.
+        // A Window deadline wakes only when the caret must toggle; keeping
+        // HasActiveAnimation() true while merely waiting forced a 60 Hz empty
+        // present loop and, on the old fallback path, full-window frames.
+        void ScheduleCursorBlink() {
+            CancelCursorBlink();
+            if (!focused_ || cursorBlinkInterval_ <= 0.0f) return;
+            Window* w = GetWindow();
+            if (!w) return;
+            auto life = lifetime_;
+            const uint64_t delayMs = (uint64_t)max(
+                1.0, ceil((double)cursorBlinkInterval_ * 1000.0));
+            cursorBlinkToken_ = detail::RegisterWindowDeadline(
+                w, GetTickCount64() + delayMs, [this, life] {
+                    if (!life->alive.load(std::memory_order_acquire)) return;
+                    cursorBlinkToken_ = 0;
+                    if (!focused_) return;
+                    showCursor_ = !showCursor_;
+                    cursorBlinkTime_ = 0.0f;
+                    RequestRepaint();
+                    ScheduleCursorBlink();
+                });
+        }
+        void ResetCursorBlink() {
+            showCursor_ = true;
+            cursorBlinkTime_ = 0.0f;
+            ScheduleCursorBlink();
+        }
 
         float GetTextPositionX(int charIndex) const {
             if (fullDisplayLayout_) {
@@ -2536,6 +2562,7 @@ namespace ZufyUI {
         bool focused_;
         bool showCursor_;
         float cursorBlinkTime_;
+        uint64_t cursorBlinkToken_ = 0;
         bool hovered_;
         float hoverProgress_;
         ComPtr<IDWriteTextLayout> displayTextLayout_;

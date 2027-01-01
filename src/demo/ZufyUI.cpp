@@ -1247,8 +1247,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         presentPolicy.allowAcrylicContentPartial = true;
         win.SetPresentDamagePolicy(presentPolicy);
         win.ResetPresentDamageStats();
-        win.SetPresentDamageDebugOverlay(true);
-        win.SetPresentDamageDebugOverlayColor(Color::FromArgb(96, 174, 86, 255));
     }
 
     // 主窗口使用自定义标题栏（拖动标题栏移动窗口，右上角三件套与原生一致）
@@ -3956,11 +3954,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         // 呈现 damage 策略可视化验收：默认 FullFrame；用户可逐窗口切换
         // TrackOnly / SkipUnchanged / PartialWhenSafe，并观察真实统计。
         auto damageInfo = ZLbl(L"呈现策略：FullFrame｜等待首帧统计…");
+        damageInfo->SetTextOverflow(Label::TextOverflow::Ellipsis);
         auto damageMode = ZCombo().items({
             L"FullFrame（整窗）", L"TrackOnly（只统计）",
             L"SkipUnchanged（无变化跳过）", L"PartialWhenSafe（安全局部）" }).fillWidth(true);
         damageMode->SetSelectedIndex(3);
         auto acrylicPartial = ZToggle(true);
+        auto damageOverlay = ZToggle(false);
         auto pulseLabel = ZLbl(L"局部脉冲目标 · 点击下方按钮切换颜色");
         pulseLabel->SetWidth(220.0f);
         auto pulseState = std::make_shared<int>(0);
@@ -3977,7 +3977,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 (unsigned long long)d.fallbackAnimation, (unsigned long long)d.fallbackFullRequest,
                 (unsigned long long)d.fallbackRetry, (unsigned long long)d.fallbackFocus,
                 (unsigned long long)d.fallbackMode, (unsigned long long)d.fallbackNoDamage);
-            damageInfo->SetText(buf);
+            // Live diagnostics should not invalidate the page layout every
+            // 250ms (which would force a genuinely full frame on the readout
+            // itself). Repaint just this label within its existing bounds.
+            damageInfo->SetTextFast(buf);
+            damageInfo->RequestRepaint();
         };
         auto applyDamagePolicy = [w = &win, damageMode, acrylicPartial, refreshDamageInfo]() {
             Window::PresentDamagePolicy p;
@@ -3989,8 +3993,23 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         };
         damageMode->Connect(damageMode->SelectionChanged, [applyDamagePolicy](int) { applyDamagePolicy(); });
         acrylicPartial->Connect(acrylicPartial->Toggled, [applyDamagePolicy](bool) { applyDamagePolicy(); });
+        damageOverlay->Connect(damageOverlay->Toggled, [w = &win, refreshDamageInfo](bool on) {
+            if (on) {
+                // 半透明紫色：只覆盖本帧实际提交的局部脏区。
+                w->SetPresentDamageDebugOverlayColor(Color::FromArgb(96, 174, 86, 255));
+                w->SetPresentDamageDebugOverlay(true);
+            }
+            else {
+                w->SetPresentDamageDebugOverlay(false);
+            }
+            refreshDamageInfo();
+        });
         col->AddChild(ZRow(ZLbl(L"呈现 damage 策略").minWidth(kLabelW), damageMode).spacing(10.0f).shared());
         col->AddChild(ZRow(ZLbl(L"允许 Acrylic 内容局部").minWidth(kLabelW), acrylicPartial).spacing(10.0f).shared());
+        col->AddChild(ZRow(
+            ZLbl(L"实验：显示真实脏区（半透明紫色）").minWidth(kLabelW),
+            damageOverlay
+        ).spacing(10.0f).shared());
         col->AddChild(ZRow(
             ZBtn(L"局部脉冲").on<&Button::Clicked>([pulseLabel, pulseState, refreshDamageInfo]() {
                 ++*pulseState;
@@ -4007,8 +4026,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             pulseLabel
         ).spacing(10.0f).shared());
         col->AddChild(damageInfo.shared());
-        auto damageTimer = win.CreateTimer(250);
-        damageTimer->Tick.connect(refreshDamageInfo, ConnectionThread::CurrentThread, nullptr);
+        // Timer only registers a raw observer on the window; keep the shared
+        // owner alive for the lifetime of the demo process.
+        static std::vector<std::shared_ptr<Timer>> demoPageTimers;
+        demoPageTimers.push_back(win.CreateTimer(250));
+        demoPageTimers.back()->Tick.connect(refreshDamageInfo, ConnectionThread::CurrentThread, nullptr);
+        refreshDamageInfo();
 
         // 页面切换缓动
         auto easingCombo = ZCombo().items({ L"Linear（匀速）", L"EaseInOut（平滑）", L"EaseOut（缓出）" }).fillWidth(true);

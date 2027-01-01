@@ -32,9 +32,21 @@ jobs:
         run: |
           $base = '${{ github.event.pull_request.base.sha }}'
           if (-not $base) { $base = '${{ github.event.before }}' }
+          $basePresent = $false
           if ($base -and $base -notmatch '^0+$') {
+            # Windows PowerShell 5.1 turns native stderr into a terminating
+            # NativeCommandError when ErrorActionPreference is Stop. Redirect
+            # the probe while relaxed, then restore the action's strict mode.
+            $savedErrorAction = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            git cat-file -e "$base^{commit}" 2>&1 | Out-Null
+            $basePresent = ($LASTEXITCODE -eq 0)
+            $ErrorActionPreference = $savedErrorAction
+          }
+          if ($basePresent) {
             git diff --check "$base...HEAD"
           } else {
+            Write-Host "Base commit is absent after a force push; checking HEAD~1..HEAD instead."
             git diff --check HEAD~1 HEAD
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

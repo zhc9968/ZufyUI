@@ -1,13 +1,13 @@
 ###block_green_start
 **Recommended**
 
-- Reuse TextEdit/CodeEditor for multiline editing and code display; hand wheel scrolling to an outer ScrollViewer at the boundary.
+- Use ColorPicker swatches/HEX/channels for colour and the TagInput grid for tags; observe explicit value signals.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Current line and selection must stay visibly distinct, syntax colours must follow theme changes, and code must not be painted one flat blue.
+- Both must measure within finite parent width and must not expand the form or scroll area on X.
 ###block_orange_end
 
-- TextEdit hands the wheel to an outer viewer at its scroll boundary; CodeEditor separates keywords, strings, numbers, comments, current line and selection.
+- `ColorPicker` swatches, HEX/channel rows and the `TagInput` grid obey finite parent width and never widen a form into horizontal scrolling.
