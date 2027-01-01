@@ -1,26 +1,70 @@
+Window 在每次正式合成前预遍历完整 PaintPlan，以稳定元素 ID、revision、累计矩阵、裁剪和绘制顺序比较上一帧；内容、尺寸、变换、增删或覆盖顺序变化时生成旧范围 ∪ 新范围的脏区。局部模式只清理并重放经过裁剪的脏矩形，再通过 `Present1` 提交；没有可见变化时可跳过 Present。
+
 ```cpp
-bool Create(int w, int h, const std::wstring& title, int x=CW_USEDEFAULT, int y=CW_USEDEFAULT);
-bool IsValid() const;   HWND GetHwnd() const;   int GetId() const;
-void Show(); void ShowNoActivate(); void Hide(); void Raise(); void Close();
-void Run();  int RunModal(Window* owner = nullptr);
-void SetInputBlocked(bool);  bool IsInputBlocked() const;
-std::unique_lock<std::recursive_mutex> LockRender();  void RenderNowSync();
-void SetNonBlockingPresent(bool);   bool GetNonBlockingPresent() const;
-void SetDisplayFramePacing(bool);   bool GetDisplayFramePacing() const;
-void SetFrameRateLimit(int fps);    int GetFrameRateLimit() const;
-void SetAnimationsPaused(bool);     bool AreAnimationsPaused() const;
-double GetDisplayRefreshHz() const;
-enum class PresentationState { Hidden, Opening, Open, Closing, Closed };
-void SetTransitionDurations(int enterMs, int exitMs);
-PresentationState GetPresentationState() const;  float GetPresentationProgress() const;  bool IsTransitionActive() const;
-inline static std::function<void(Window&)> DefaultWindowSetup;
+enum class PresentDamageMode : uint8_t {
+    FullFrame = 0,
+    TrackOnly,
+    SkipUnchanged,
+    PartialWhenSafe
+};
+struct PresentDamagePolicy {
+    PresentDamageMode mode = PresentDamageMode::FullFrame;
+    uint32_t maxDirtyRects = 1;
+    float fullRepaintAreaRatio = 0.60f;
+    bool allowAcrylicContentPartial = false;
+};
+struct PresentDamageStats {
+    uint64_t framesScheduled = 0;
+    uint64_t framesSkippedNoDamage = 0;
+    uint64_t framesFull = 0;
+    uint64_t framesPartialAccepted = 0;
+    uint64_t fullFallbacks = 0;
+    uint64_t dirtyRectsPredicted = 0;
+    uint64_t dirtyRectsSubmitted = 0;
+    uint64_t pixelsComposed = 0;
+    uint64_t pixelsDeclaredDirty = 0;
+    uint64_t presentRetries = 0;
+    uint64_t fallbackLayout = 0;
+    uint64_t fallbackTheme = 0;
+    uint64_t fallbackAnimation = 0;
+    uint64_t fallbackFullRequest = 0;
+    uint64_t fallbackRetry = 0;
+    uint64_t fallbackFocus = 0;
+    uint64_t fallbackMode = 0;
+    uint64_t fallbackNoDamage = 0;
+};
+static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy);
+static PresentDamagePolicy GetDefaultPresentDamagePolicy();
+void SetPresentDamagePolicy(const PresentDamagePolicy& policy);
+void ResetPresentDamagePolicy();
+bool IsPresentDamagePolicyOverridden() const;
+PresentDamagePolicy GetPresentDamagePolicy() const;
+PresentDamageStats GetPresentDamageStats() const;
+void ResetPresentDamageStats();
+void RequestFullRedraw();
+
+#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+void SetPresentDamageDebugOverlay(bool enabled);
+bool GetPresentDamageDebugOverlay() const;
+void SetPresentDamageDebugOverlayColor(Color color);
+Color GetPresentDamageDebugOverlayColor() const;
+#endif
 ```
-- `SetNonBlockingPresent` / `SetDisplayFramePacing` 默认关，菜单默认开；`SetFrameRateLimit` 独立约束默认阻塞与非阻塞 Present，并支持运行时切回 0 或重新限速。`GetDisplayRefreshHz()` 返回当前显示器刷新率（未知时为 60）。
-- `SetAnimationsPaused(true)` 保持所有动画当前相位、停止续帧并清空活跃集合；交互和静态重绘仍可进行。恢复后首帧按正常钳制步长继续，不追赶暂停期间的墙钟。
 
-###block_red_start
-**易错**
+###block_green_start
+**推荐**
 
-- `Create` **不自动 `Show`**（v1.8.0 起）。`RunModal` 用 `EnableWindow(FALSE)` 禁用 owner、**不使用** `IsDialogMessage`。
-- `Create` 要求当前 UI 线程为 STA；若线程已被初始化为 MTA，会在创建 HWND 前失败并记录错误。布局、绘制、输入、OLE 和 UIA provider 共享这一 STA 契约。
-###block_red_end
+- 默认先用 `FullFrame`；确认没有全局 Overlay、Tooltip 或非阻塞 Present 依赖后，为窗口设置 `PartialWhenSafe`。应用级默认用静态 `SetDefaultPresentDamagePolicy`，单个窗口可用 `SetPresentDamagePolicy` 覆盖并用 `ResetPresentDamagePolicy` 恢复继承。
+- Acrylic 的模糊背景是独立表面；仅当窗口显式设置 `allowAcrylicContentPartial = true` 时，前景内容才允许局部 Present。需要保留强制整窗路径时直接调用 `RequestFullRedraw()`。
+- 通过 `GetPresentDamageStats()` 观察 `framesPartialAccepted / framesSkippedNoDamage / pixelsComposed` 与各 `fallback*` 分项。Demo 的“窗口属性 → 渲染与转场”可直接切换策略与实验紫色叠层；紫色只标记当前帧真实更新区域。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 当前实现每次至多提交一个合并后的物理脏矩形；`maxDirtyRects` 与 `fullRepaintAreaRatio` 为后续多矩形规划预留，不要据此假设当前会提交多矩形。
+- 首帧、主题重排、显式整窗请求、Present 重试/设备状态恢复、非阻塞 Present、窗口拖动/缩放、全局 `DrawOverlay`、活动 Tooltip 与调试高亮仍会整窗提交；这些是正确性边界，不应通过隐藏紫色或缩小裁剪来绕过。
+- `SkipUnchanged` 仅在 `Backdrop::None` 使用；`PartialWhenSafe` 对 Acrylic 需要显式 opt-in。关闭实验紫色叠层会触发一次整窗重绘，用于清除已写入交换链的紫色像素。
+###block_orange_end
+
+- **`版本`**：`v2.4.1` 新增 PaintPlan/DamagePlan 局部 Present、无变化跳过、统计策略、强制整窗与实验脏区叠层 API。

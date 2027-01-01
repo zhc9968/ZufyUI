@@ -1,34 +1,53 @@
 ###block_green_start
 **推荐**
 
-- 用 `SetDropItems`/索引 API 填选项；悬停和选中由主题统一成整行内缩圆角项。
+- 交互编辑用 TextEdit，只读日志/查看用只读模式；滚轮先在自身滚动范围消费。
+- 长日志优先用 `AppendPlainText()` 或 `ReplaceRange()` 做区间更新；只读扫描/前缀检查用 `GetTextView()`，避免反复 `GetText()` 复制全文。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 本体宽度、下拉宽度和拉伸由同一几何契约决定；有限父宽下先设 FillWidth/显式宽度，避免下拉与布局脱节。
+- 到达本地滚动边界后滚轮必须返回 false 给外层 ScrollViewer，否则页面会突然滚不动。
 ###block_orange_end
 
+> `QPlainTextEdit` 风格：行号、换行、Tab 缩进、跨行选择、剪贴板、撤销/重做、查找、只读富文本。
+
 ```cpp
-ZSignal<int> SelectionChanged;   ZSignal<> DropDownOpened, DropDownClosed;
-void AddItem/SetItems/InsertItem/RemoveItemAt/ClearItems(...);
-void SetSelectedIndex(int);  int GetSelectedIndex() const;   // 过滤后“可见序”
-void SetSelectedSourceIndex(int);  int GetSelectedSourceIndex() const;   // v1.15.0：源序
-void SetItemDisabled(int visibleIndex, bool);   // 按源索引持久
-void SetEditable(bool);  void SetFilterEnabled(bool);  void ApplyFilter();
-void SetMaxPopupWidth(float);   float GetMaxPopupWidth() const;   // 下拉弹层宽度上限
-void SetAutoSizeToContent(bool);   bool IsAutoSizeToContent() const;   // 默认 false
+enum class WrapMode { NoWrap, WidgetWidth };
+ZSignal<const std::wstring&> TextChanged;   ZSignal<int,int> CursorPositionChanged;  ZSignal<> SelectionChanged;
+std::wstring ToPlainText() const;  void SetPlainText(const std::wstring&);   // 清撤销
+std::wstring_view GetTextView() const;   // 只读零拷贝视图，下次修改前有效
+void SetText(const std::wstring&);  void SetText(std::wstring&&);   // 右值可移动，少一次整文复制
+void AppendPlainText(const std::wstring&);  void InsertPlainText(const std::wstring&);
+bool ReplaceRange(int start, int length, const std::wstring& replacement);   // 一个撤销步骤
+void SetRichText(const std::vector<std::vector<TextRun>>&);   // 强制只读；TextRun{ text, font, color, underline }
+void SetReadOnly(bool);  void SetShowLineNumbers(bool);  void SetShowNewlines(bool);
+void SetWrapMode(WrapMode);  void SetTabSize(int);  void SetInsertSpaces(bool);
+int GetCursorLine/Column() const;  void SetCursorLineColumn(int,int);   // 0 基
+void SelectLine(int);  void SelectWordAt(int);  bool Find(const std::wstring&, bool fwd=true, bool matchCase=false);
+void EnsureCursorVisible();  float GetScrollOffsetY() const;  void SetScrollOffsetY(float);
+bool UseCache() const override { return false; }
+bool AcceptsTab() const override { return !readOnly_; }   // 依赖基类新虚函数
+```
+- 默认 `Consolas 14`、`320×160`、tabSize 4。
+- 普通输入、删除、粘贴、拖拽、IME、`AppendPlainText`、Range 编辑和撤销/重做只重建受影响行的 DWrite 布局；`SetPlainText` 用公共前后缀 diff 复用未修改行的缓存。
+- **`版本`**：`v2.3.3` 新增 `ReplaceRange` / `GetTextView`、右值设置、增量行缓存和局部撤销记录。
+- **`版本`**：`v2.3.4` 起完整历史只保留轻量 `LineMetrics`，DWrite layout 按当前视口懒建并进入 64～1024 容量 LRU；正文、选区、行号和命中也只遍历可视行。未访问行只做不创建 layout 的轻量估算，进入视口后再实测修正。
+
+最小示例：
+```cpp
+auto edit = std::make_shared<TextEdit>();
+edit->SetPlainText(L"hello\nworld");
+edit->SetShowLineNumbers(true);
+root->AddChild(edit);                 // 记得给尺寸或让它随布局铺满
 ```
 
 ###block_red_start
 **易错**
 
-- 下拉画在全局 `DrawOverlay`，可超出控件边界。
-- 弹层默认最大宽度 360px；超长选项单行省略，不会把整个弹层无限撑宽。
-- 收起态默认保持控件设定宽度，不随选项文本改变；需要自适应时显式启用 `SetAutoSizeToContent(true)`。
-- `GetSelectedIndex()` 是**过滤后可见序**；`SetItemDisabled` 按**源索引**持久（v1.15.0 修）。
-- `SetSelectedIndex` 先提交内部选择、文本与收起状态，再发出 `SelectionChanged`；回调可以替换数据或销毁控件，回调返回后不会再访问旧数据。过滤时优先按源索引保留选择（同名项也稳定），插入/删除会同步修正映射，自动选中会跳过禁用项。
+- 换行宽度变化会清空全部行度量与旧 layout 缓存；虚拟视口仍只为当前可见行重新创建 DWrite layout，不会为 10 万行历史一次性建满。
+- 字体、换行模式、制表位等全局几何变化会主动清空几何缓存；普通文本编辑不会。
+- 富文本**构造即只读**。行/列 API 是 **0 基**。
+- 因 `AcceptsTab` 为真，Tab 是**插入缩进**而非切换焦点。
 ###block_red_end
-
-- **`版本`**：下拉几何/状态 `v1.12.0`；源索引 API `v1.15.0`；下拉箭头随展开进度旋转（smoothstep，`v1.19.0`）。自 `v1.31.0` 起，绘制、悬停、点击与宽度限制共用同一份动画几何矩形。

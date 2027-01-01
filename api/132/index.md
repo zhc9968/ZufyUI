@@ -1,15 +1,20 @@
-```cpp
-const detail::FrameStats& DebugStats() const;
-std::wstring detail::DumpFrameStats(Window*);
+###block_green_start
+**推荐**
 
-struct detail::FrameStats {
-    unsigned long long frame;
-    double deltaTimeMs, frameIntervalMs, advanceMs;
-    double renderMs, cacheMs, composeMs, presentMs, frameMs;
-    int elementCount, visibleCount, pendingRepaint, activeAnims;
-};
-```
-- `deltaTimeMs` 是钳制后的动画步长；`frameIntervalMs` 是相邻 `AdvanceFrame` 的未钳制墙钟间隔。
-- `advanceMs` 为布局/动画/收集，`cacheMs` 为缓存预通道，`composeMs` 为交换链目标 `BeginDraw → EndDraw`，`presentMs` 包含阻塞等待，`frameMs` 为整次 `RenderFrame` 墙钟。
-- 兼容字段 `renderMs = cacheMs + composeMs`，不再包含 Present 等待；所有计数都是当前帧快照，`visibleCount` 不跨帧累计。
-- `DumpFrameStats()` 输出 `interval / dt / advance / render / cache / compose / present / frameWall` 与元素计数。
+- 每个可交互控件设可访问名和稳定 automation id；动作前框架会复查可见、启用与生命周期。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- Window 只能在 STA UI 线程创建；`ProviderOptions_UseComThreading` 使外部 STA/MTA 客户端调用经 COM 封送回该 STA。嵌套消息循环重入仍发生在同一 UI 线程，不得把 provider 改成依赖任意 RPC 线程直接访问 UIElement。
+###block_orange_end
+
+- UI Automation 提供程序实现在核心 `core/WindowAccessibility.inl`；元素侧 API 见「元素基类」。
+- 窗口侧：`SetAccessibilityEnabled(bool)`（默认开）、`FocusElement`、`GetFocused/Hovered/PressedElement`。
+
+###block_red_start
+**易错**
+
+- 库**不存历史、不读写文件**，提供程序只反映当前帧。`WM_GETOBJECT` 仅在开启时处理。
+###block_red_end

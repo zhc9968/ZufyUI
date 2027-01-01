@@ -1,12 +1,18 @@
-| 方式 | 代码 | 所有权 | 消息循环 | 适用场景 |
-|---|---|---|---|---|
-| 栈上值 | `Window w; w.Create(...); w.Show(); app.Run();` | 你自己（作用域） | 共享 `Run()` | 单一主窗口、生命周期简单 |
-| `shared_ptr` | `auto w = app.CreateWindow(...); w->Show(); app.Run();` | `shared_ptr` 引用计数 | 共享 `Run()` | 多窗口、需动态创建/销毁 |
-| 模态 | `int r = w->RunModal(owner);` | 同 `shared_ptr` | **嵌套**循环，阻塞至关闭 | 对话框 / 确认框 |
+```cpp
+using KeyHandler = std::function<bool(int)>;
+int  AddKeyHandler(KeyHandler handler);
+void RemoveKeyHandler(int id);
+```
+- 在 `OnWindowKeyDown` 之后、焦点元素之前调用；返回 true 表示已处理。
+- 按注册顺序调用；`AddKeyHandler` 返回 id，`RemoveKeyHandler(id)` 注销。
+- 供抽屉/浮层临时拦截 Esc；组件关闭/detach/析构时必须移除。
+- **`版本`**：`v1.25.0`。
 
 ###block_red_start
 **易错**
 
-- `Window` **不可拷贝**；栈上用法要保证它**活得比 `Run()` 久**（否则消息循环仍在引用已析构窗口）。
-- `Application::CreateWindow` 返回的 `shared_ptr` **就是所有权**——丢掉指针窗口就销毁；`Create` 也不会自动 `Show`。
+- 每次按键会先复制一份 handler 快照；在回调里 `RemoveKeyHandler` 不会取消当前这一轮，已经被移除的 handler 仍可能再执行一次。
+- 返回 true 会吞掉按键，焦点元素和后续 handler 都收不到；不要无条件拦截 Tab/Enter/Esc。
+- handler 通常捕获裸 `this`；宿主必须在销毁前移除，否则窗口还活着时会回调悬空对象（`Drawer` 已自动处理）。
+- 键处理器在 UI 线程调用；不要在 handler 里长时间阻塞，也不要在其他线程增删。
 ###block_red_end

@@ -1,21 +1,18 @@
-###block_green_start
-**Recommended**
-
-- Call the real Windows Shell file/colour dialogs and leave owner, filters, folder and multi-select policy to the caller.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- Cancellation returns an empty optional, not an error; distinguish cancel, no selection and validation failure.
-###block_orange_end
-
 ```cpp
-struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
-struct FileDialogOptions {
-    std::wstring title, initialDir, defaultFileName, defaultExtension;
-    std::vector<FileFilter> filters; int filterIndex = 1;
-    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
-};
+bool Add(HICON icon, const std::wstring& tooltip, UINT id=1);
+void SetIcon(HICON);  void SetToolTip(const std::wstring&);  void SetMenu(std::shared_ptr<Menu>);
+void SetClickImmediate(bool);   bool IsClickImmediate() const;
+void SetBadge(Color = ...);   void ClearBadge();
+enum class BalloonIcon : DWORD { None, Info, Warning, Error, Custom };
+void ShowBalloon(const std::wstring& title, const std::wstring& text, BalloonIcon = BalloonIcon::Custom, HICON = nullptr, ...);
+ZSignal<> Clicked, DoubleClicked, RightClicked, HoverEnter, HoverLeave, BalloonClicked, ...;
 ```
-- Based on `IFileDialog`/`ChooseColor`; `forceFilesystem=true` forces a filesystem path.
+- Same `id` re-`Add` becomes `NIM_MODIFY`; auto re-adds after Explorer restart.
+
+###block_red_start
+**Pitfall**
+
+- with NOTIFYICON_VERSION_4 the right-click arrives as `WM_CONTEXTMENU` inside the callback and **double-click must be timed manually**. The custom callback message is `WM_APP+0x400`.
+###block_red_end
+
+- **`Version`**: `v1.16.0` fixed callback-message collision.

@@ -1,47 +1,56 @@
 ###block_green_start
 **推荐**
 
-- 非矩形区域用 HitShape；自定义绘制表面用 InputLayers 把 Hover/Press/Wheel/触摸走统一栈。
+- 普通浮层用 `SetContent` + Trigger/Placement；需要常驻就 Pin，RichToolTip 用结构体配置。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- Modal 层在区域外仍返回 blocked；透明背景不等于可以通过下层。
+- Flyout 的窗口和宿主元素可能在不同消息循环中被销毁；调用方用 shared_ptr/weak 管理生命周期。
 ###block_orange_end
 
 ###block_red_start
 **错误**
 
-- 不可见、禁用或被裁剪掉的部分不能继续命中；绘制形状与命中形状必须是同一份几何。
+- 不要在按钮回调里假设旧 Flyout 消息栈已经结束；Windows 消息处理场景必须由 Window 消息保活收尾。
 ###block_red_end
 
-- `HitShape` 使用元素局部 DIP：支持圆角矩形、椭圆、多边形、`ID2D1Geometry` 与透明位图 alpha 蒙版。`SetHitShape({})` 恢复普通矩形命中；`SetHitTestVisible(false)` 让元素完全退出命中。
-- `InputLayers` 是自绘表面的 UI 线程输入栈，可叠放 `Modal / NonModal / PassThrough / Shared / Observe / Custom` 层，并分别路由 Hover、Press、Wheel、Drag、Capture、Focus、Keyboard 与 Touch。
-- `DrawSurface::SetInputLayers` 把输入栈真正接入图层 Hover / Down / Up / Cancel 流程：坐标转换为画布局部 DIP，`Region::id` 与图层 id 对应。`Modal` 层在区域外仍返回 `blocked`，因此不会选中下层图层；`InputRouted` 暴露按下时的路由结果。
+- `Flyout` 是从社区普通窗口路径移植的小型应用浮层，支持 `Hover / Click / RightClick / Manual`、自动翻转、嵌套、拖动、Pin、外部点击、Esc 逐层关闭和焦点恢复。
+- `FlyoutFrame` 以 `ThemeRole::Backdrop` 绘制完整不透明表面；`SetBackgroundColor` 可显式覆盖。`RichToolTip` 本身就是被动、点击透明的 Flyout，默认 450 ms 打开、6 s 持续。
+- `HoverTick` 是窗口级 16 ms 生命周期节拍；无激活弹出层通过 `WM_WINDOWPOSCHANGED` 补同步定时器，不能依赖 `WM_SHOWWINDOW` 必然送达。
 
 ```cpp
-struct HitShape {
-    using Test = std::function<bool(float x, float y, float w, float h)>;
-    static Test Rounded(float radius);
-    static Test Ellipse(bool circle = false);
-    static Test Polygon(std::vector<D2D1_POINT_2F>);
-    static Test Geometry(ComPtr<ID2D1Geometry>);
-    static Test AlphaMask(UINT width, UINT height, std::vector<BYTE> alpha, BYTE threshold = 1);
+enum class FlyoutTrigger { Hover, Click, RightClick, Manual };
+enum class FlyoutPlacement { Bottom, Top, Left, Right };
+enum class FlyoutAlignment { Start, Center, End };
+struct RichToolTip {
+    std::wstring title, description, shortcut;
+    std::shared_ptr<Image> image;
+    float maxWidth = 320.0f, imageSize = 32.0f;
+    int openDelay = 450, closeDelay = 120, duration = 6000, fadeDuration = 100;
+    FlyoutPlacement placement = FlyoutPlacement::Top;
 };
-void UIElement::SetHitShape(HitShape::Test);
-void UIElement::SetHitTestVisible(bool);
-class InputLayers {
+class Flyout {
 public:
-    enum class Policy { Auto, Modal, NonModal, PassThrough, Shared, Observe, Custom };
-    enum class Channel { Hover, Press, Wheel, Drag, Capture, Focus, Keyboard, Touch, Count };
-    bool Push(Layer); bool Pop(uint64_t layer); bool Replace(uint64_t layer, std::vector<Region>);
-    Result Route(Channel, float x, float y) const;
-    const Result& Move(float x, float y); void Leave();
-    Result Down(float x, float y); Key Up(float x, float y); void Cancel();
-    Key Pressed() const; Key Captured() const; Key Focused() const; Key KeyboardTarget() const;
-    bool Focus(Key); bool Tab(bool backward = false);
+    void SetContent(std::shared_ptr<UIElement>);
+    std::shared_ptr<UIElement> GetContent() const;
+    void SetTrigger(FlyoutTrigger);
+    void SetOpenOnClick(bool);
+    void SetPlacement(FlyoutPlacement);
+    void SetAlignment(FlyoutAlignment);
+    void SetOpenDelay(int); void SetCloseDelay(int);
+    void SetMinSize(float, float); void SetMaxSize(float, float);
+    void SetPadding(float, float, float, float);
+    void SetCornerRadius(float);
+    void SetPinnable(bool); void SetDraggable(bool); void SetSnapDistance(int);
+    void SetArrowVisible(bool); void SetShadow(bool);
+    void SetBackgroundColor(Color); void SetOpacity(float);
+    bool Show(); bool ShowInteractive(); void Hide(); bool IsOpen() const;
+    void SetPinned(bool); bool IsPinned() const; HWND GetHwnd() const;
+    ZSignal<> Opened, Closed; ZSignal<bool> PinnedChanged;
 };
-void DrawSurface::SetInputLayers(std::shared_ptr<InputLayers>);
-ZSignal<InputLayers::Result> DrawSurface::InputRouted;
+void UIElement::SetFlyout(std::shared_ptr<Flyout>);
+void UIElement::SetRichToolTip(const RichToolTip&);
+void UIElement::ClearRichToolTip();
 ```

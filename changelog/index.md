@@ -2,7 +2,15 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.3.8**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.4.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2027-01-01 — 双级缓存 × 脏矩形局部呈现（v2.4.1）
+- **双级缓存渲染架构**：第一级按需把静态外观缓存进逐元素离屏位图，并由软预算/离屏 LRU 管理；第二级利用交换链与 DWM 持久合成表面保留未变区域。新增完整 PaintPlan 预遍历、稳定元素 ID/generation/revision、累计矩阵/裁剪/绘制顺序元数据和 `PresentDamagePolicy / PresentDamageStats`，支持 `FullFrame / TrackOnly / SkipUnchanged / PartialWhenSafe`。
+- **正确性优先的 DamagePlan**：内容、尺寸、缓存、变换、裁剪、顺序变化与增删均采用旧投影范围 ∪ 新投影范围；虚拟列表插入/删除只比较存活元素相对顺序，不再因全局索引移动把后续兄弟控件误判为脏。无法由 PaintPlan 证明的全局 Overlay、活动 Tooltip、主题重排、非阻塞 Present、窗口大小移动、设备恢复与 Present 重试仍整窗提交，`RequestFullRedraw()` 作为显式整窗逃生舱。
+- **输入路径不再误触整窗**：焦点新旧目标只更新局部焦点范围；布局失效由 PaintPlan 旧/新矩形决定，而非一律整窗；等待下一次触发的活跃动画不再视为本帧视觉变化；IME 组合更新只 `RequestRepaint` 当前输入控件。`TextBox` / `TextEdit` 光标闪烁改为窗口 deadline 驱动的离散事件，不再为等待闪烁维持 60Hz 空动画循环。
+- **可验证的真实脏区**：Demo“窗口属性 → 渲染与转场”新增“实验：显示真实脏区（半透明紫色）”，默认关闭，开启时只给本帧真实更新区域叠色，关闭时整窗重绘清除旧紫色。诊断文本改为不自失效页面布局的局部刷新，并显示整窗回退分项计数。
+- **任务管理器旧/新实拍**：同一进度环页、1000×700@DPI 200% Acrylic 下，旧 v2.3.8 → 新 v2.4.1：DWM GPU 49.9% → **12.1%**（−75.8%）、总 GPU 58% → **17%**（−70.7%）、ZufyUI GPU 8.1% → **4.9%**（−39.5%）、DWM 内存 230.8 → **190.2 MB**（−17.6%）、ZufyUI 内存 144.1 → **135.0 MB**（−6.3%）、ZufyUI CPU 0.8% → **0.3%**。通用性能计数器此前把 DWM GPU 采成 73%→72%，与任务管理器进程列口径不一致，已撤回该错误结论。
+- **发布验证**：Release/Debug × x64/x86 四配置均构建 Demo 与 ZufyUIDebugger，并通过 10 个模块每配置 **17,395 项 / 0 失败**（四配置合计 69,580 项）；`test_controls` 634 项。Demo `ZufyUI.exe` **4,049.0 KiB（4,146,176 bytes）**；默认首页 20 次采样 Working Set 155.5–161.2 MB、均值 159.5 MB，Private Bytes 均值 178.7 MB。编译基准：热缓存准备 617 ms、PCH 单模块 8.003 s、干净 Core 9.350 s、聚合 Widgets 12.963 s（Core 聚焦包含耗时降低 27.9%）。文档站 328 个 HTML 页面、0 内部链接缺失。
 
 ### 2026-12-28 — 窗口渲染缓存预算与 DWM 可见性节能（v2.3.8）
 - **窗口级逐元素缓存预算**：新增 `Window::RenderCachePolicy`、`RenderCacheStats`、`Set/GetRenderCachePolicy`、`GetRenderCacheStats` 与 `TrimRenderCache()`。默认 64 MiB 软预算、1200 ms 离屏宽限；预算压力下只按最近可见时间淘汰离屏位图，当前可见工作集永不强制淘汰，滚回视口时同帧重建。Card 默认缓存关闭、阴影质量与 Provider 绘制语义保持不变。
@@ -352,7 +360,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.3.8`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.4.1`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

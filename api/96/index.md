@@ -1,18 +1,20 @@
 ###block_green_start
 **推荐**
 
-- 用系列数据、标记、面积填充与坐标轴 API 组合折线图；数据更新和样式更新分开。
+- 通过系列/数据 API 填值，再设值轴、网格、图例与标签；动画只作用于视觉进度。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 颜色/标记/面积 alpha 都是显式状态，主题切换后不要在绘制内部保留旧颜色。
+- 实时更新值不应重播整段进场动画；固定范围时明确设置 min/max 防止坐标跳动。
 ###block_orange_end
 
 ```cpp
-enum class Marker { None, Circle, Square };
-void SetLineWidth(float);  void SetSmooth(bool);  void SetDashed(bool);
-void SetShowMarkers(bool);  void SetMarkerSize(float);  void SetMarker(Marker);
-void SetAreaFill(bool on, float alpha=0.25f);
+enum class Orientation { Vertical, Horizontal };   // v1.18.0补全 Horizontal 实现
+enum class StackMode { Grouped, Stacked, PercentStacked, Overlapped };
+void SetOrientation(Orientation);  void SetStackMode(StackMode);
+void SetBarGap(float 0..0.9);  void SetStackBarRatio(float 0.1..1);  void SetGroupGap(float 0..0.9);
+void SetCornerRadius(float);  void SetBarOutline(float w, Color c=...);
+void SetBarColor(int s, int c, Color);  void SetSelectedCategory(int c);
 ```

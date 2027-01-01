@@ -1,12 +1,31 @@
+###block_green_start
+**推荐**
+
+- PieChart 默认拉伸权为 0，给它显式尺寸或布局权值，再由 `AddSlice` 加数据。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 绘制半径、命中半径与滚轮缩放共用同一 zoom；改缩放不要只改绘制。
+###block_orange_end
+
 ```cpp
-class Image { int Width() const; int Height() const; bool IsNull() const; ... };
-static std::shared_ptr<Image> Image::FromHBITMAP(HBITMAP, bool premultipliedAlpha = true);   // 从文件/资源/HICON/流加载
-class ImageDeviceCache { /* 按渲染目标缓存的设备位图 */ };
+enum class LabelMode { None, Percent, Value, LabelAndPercent };
+ZSignal<int> SliceClicked;
+void AddSlice(const std::wstring& label, double value, Color = auto);
+void Clear();   int SliceCount() const;
+void SetDonut(float ratio);   // 0=饼图，0.5=环形
+void SetStartAngle(float deg);   void SetClockwise(bool);   void SetSliceGap(float deg);
+void SetLabelMode(LabelMode);   void SetShowLegend(bool);   void SetPalette(...);
+void SetZoom(float);   float GetZoom() const;   // v1.18.0：滚轮缩放 0.4..4
+bool OnMouseWheel(float,float) override;   // 滚轮缩放；绘制半径与命中检测同用 zoom_
+void SetAnimationEnabled(bool);
 ```
-- 设备丢失时（`UIZSignals::DeviceReset`）应释放与渲染目标绑定的位图缓存。
-- `Image::FromHBITMAP(hbmp, premultipliedAlpha = true)` 默认按 **HBITMAP 的 alpha 通道处理**；Shell 图标或 GDI+ 生成的 alpha 位图可传 `false`；32bpp 无 alpha 的位图按不透明处理。
 
 ###block_red_start
 **易错**
 
+- `PieChart` 默认拉伸权值为 0，需要显式尺寸或布局权值。
+- 标签带引导线，**右半边文字左对齐接在引线末端右边、左半边右对齐贴在末端左边**。
 ###block_red_end

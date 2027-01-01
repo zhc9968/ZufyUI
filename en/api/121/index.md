@@ -1,23 +1,13 @@
 ###block_green_start
 **Recommended**
 
-- Update MarkdownView through its text setter; tune DiagramCanvas node text with padding/alignment APIs.
+- Include `ZufyUIProfessional.h` and choose only the needed LogViewer, CodeEditor, Hex/JsonViewer, Markdown, ImageViewer, Dock, Ribbon or Diagram.
 ###block_green_end
 
-###block_orange_start
-**Warning**
+###block_red_start
+**Error**
 
-- Inline code is syntax-coloured only; embedding a read-only selectable control remains deferred.
-###block_orange_end
+- PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are outside the official API; FileExplorer is a separately planned extension.
+###block_red_end
 
-- MarkdownView parses common inline/block syntax and fenced code; DiagramCanvas exposes node text padding and alignment APIs.
-
-```cpp
-class DiagramCanvas : public UIElement {
-public:
-    void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
-    void SetNodeTextAlignment(Label::HAlign); Label::HAlign GetNodeTextAlignment() const;
-    int AddNode(std::wstring title, float x, float y);
-    bool Link(int from, int to); bool Selected(int index) const;
-};
-```
+- `ZufyUIProfessional.h` supplies log, code, terminal, hex, JSON, Markdown, image, docking, Ribbon, diagram and WebView2 host adapters; private composite controls stay out of the main library.
