@@ -2,7 +2,16 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.4.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.4.2**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2027-01-01 — 局部呈现收尾、状态栏材质与编辑本地化（v2.4.2）
+- **Present 策略真正生效**：应用默认的 `PartialWhenSafe / SkipUnchanged` 在没有窗口 override 时会直接进入实际渲染路径；`fullRepaintAreaRatio` 按合并后的物理脏区面积决定是否回退整窗，新增 `fallbackAreaRatio` 统计。`maxDirtyRects` 仍明确保留为后续多矩形规划。
+- **失败恢复契约收紧**：`EnsureSwapBackBuffer`、`EndDraw`、`Present1` 共用失败分类并保留“下一次成功提交前必须整窗”的持久恢复需求；覆盖 `DXGI_ERROR_WAS_STILL_DRAWING`、遮挡、设备移除/重置、`D2DERR_RECREATE_TARGET` 和普通 Present 失败。
+- **PaintPlan 边界补齐**：`bleed + shadow extent` 不再取决于是否启用离屏缓存；绕过基类的自定义 `RenderContent()` 自动固定整窗，保留基类并追加直接绘制时可使用新的 `RequestPresentDamage(Rect)` 报告客户区 DIP 范围，并新增 `fallbackCustomRender` 统计。
+- **状态栏恢复统一表面语义**：`StatusBar` 使用 Fluent `SurfaceAlt` 背景并乘 `Opacity × SurfaceOpacity`，Acrylic / Mica 可以透出；Demo 的厂商渐变与 Gallery Provider 不再将状态栏默认写成全透明。
+- **数据编辑 Flyout 本地化**：新增 `DataEditController::SetLanguage(English / Chinese)`，内置编辑器的标题、Enabled、Cancel、Apply 与默认错误文案可切换中文；Demo 中文界面已启用。
+- **README 图片重制**：Theme / Data / Charts 中英文海报由用户提供的 2000×1400 原图重排；原图保存在 `docs/images/originals/`，顶部 68 px 无损裁切为 2000×1332 并保存在 `docs/images/gallery-*.png`，成品为 1920×1080 `docs/images/promo-*.png`。HWND 网页图按约定不改。
+- **发布验证**：Release/Debug × x64/x86 四配置均构建 Demo 与 ZufyUIDebugger，并通过 10 个模块每配置 **17,469 项 / 0 失败**（合计 69,876 项）；`--verify-lazy-pages` 30/30 页通过。Demo `ZufyUI.exe` **4,050.0 KiB（4,147,200 bytes）**；默认首页 20 次采样 Working Set 153.2–157.9 MB、均值 157.2 MB，Private Bytes 均值 177.7 MB。编译基准：热缓存准备 638 ms、PCH 单模块 7.860 s、干净 Core 9.568 s、聚合 Widgets 13.215 s（Core 聚焦包含耗时降低 27.6%）。文档站 328 个 HTML 页面、0 个内部链接缺失。
 
 ### 2027-01-01 — 双级缓存 × 脏矩形局部呈现（v2.4.1）
 - **双级缓存渲染架构**：第一级按需把静态外观缓存进逐元素离屏位图，并由软预算/离屏 LRU 管理；第二级利用交换链与 DWM 持久合成表面保留未变区域。新增完整 PaintPlan 预遍历、稳定元素 ID/generation/revision、累计矩阵/裁剪/绘制顺序元数据和 `PresentDamagePolicy / PresentDamageStats`，支持 `FullFrame / TrackOnly / SkipUnchanged / PartialWhenSafe`。
@@ -360,7 +369,7 @@
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.4.1`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.4.2`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）

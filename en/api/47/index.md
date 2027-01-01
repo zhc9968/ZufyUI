@@ -31,6 +31,8 @@ struct PresentDamageStats {
     uint64_t fallbackRetry = 0;
     uint64_t fallbackFocus = 0;
     uint64_t fallbackMode = 0;
+    uint64_t fallbackAreaRatio = 0;
+    uint64_t fallbackCustomRender = 0;
     uint64_t fallbackNoDamage = 0;
 };
 static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy);
@@ -42,6 +44,7 @@ PresentDamagePolicy GetPresentDamagePolicy() const;
 PresentDamageStats GetPresentDamageStats() const;
 void ResetPresentDamageStats();
 void RequestFullRedraw();
+void RequestPresentDamage(const Rect& rect);
 
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
 void SetPresentDamageDebugOverlay(bool enabled);
@@ -54,17 +57,19 @@ Color GetPresentDamageDebugOverlayColor() const;
 ###block_green_start
 **Recommended**
 
-- Start with `FullFrame`; after verifying there are no global overlays, tooltips or non-blocking Present dependencies, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; a window can override it through `SetPresentDamagePolicy` and return to inheritance with `ResetPresentDamagePolicy`.
+- Start with `FullFrame`; after verifying there are no global overlays, tooltips or non-blocking Present dependencies, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; without a window override it directly drives the presentation path, while `SetPresentDamagePolicy` overrides it for one window and `ResetPresentDamagePolicy` restores inheritance.
 - Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets `allowAcrylicContentPartial = true`. Call `RequestFullRedraw()` whenever a full-window frame must be forced.
-- Inspect `GetPresentDamageStats()` for `framesPartialAccepted`, `framesSkippedNoDamage`, `pixelsComposed` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; purple marks only pixels actually updated by the current frame.
+- A normal element's `bleed + shadow extent` enters PaintPlan whether or not offscreen caching is enabled. If `RenderContent()` bypasses the base element tree, it is forced to full frames after the first frame and counted in `fallbackCustomRender`. If the override still calls the base but adds direct drawing, report the old-union-new client-area DIP region through `RequestPresentDamage(Rect)` for every visual change; use `RequestFullRedraw()` when the region is unbounded or completeness cannot be proved.
+- Inspect `GetPresentDamageStats()` for `framesFull`, `framesPartialAccepted`, `framesSkippedNoDamage`, `pixelsComposed` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; purple marks only pixels actually updated by the current frame.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- The current implementation submits at most one merged physical dirty rectangle. `maxDirtyRects` and `fullRepaintAreaRatio` are reserved for a later multi-rectangle planner; do not assume multiple rectangles are submitted today.
-- First paint, theme reapplication, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, global `DrawOverlay`, active tooltips and debug highlighting still submit a full frame. These are correctness boundaries; do not hide the purple overlay or shrink clipping to bypass them.
+- The current implementation submits at most one merged physical dirty rectangle; `maxDirtyRects` is reserved for a later multi-rectangle planner. `fullRepaintAreaRatio` is active: when the merged physical dirty rectangle reaches that fraction of the client area, presentation falls back to a full frame. Values `<= 0` or non-finite values disable the threshold, values greater than `1` are treated as `1`, and hits increment `fallbackAreaRatio`.
+- First paint, theme reapplication, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, global `DrawOverlay`, active tooltips and debug highlighting still submit a full frame. These are correctness boundaries; do not hide the purple overlay or shrink clipping to bypass them. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
+- `RequestPresentDamage(Rect)` records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within that range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change.
 - `SkipUnchanged` is available only with `Backdrop::None`; `PartialWhenSafe` on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.
 ###block_orange_end
 
-- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay.
+- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`.

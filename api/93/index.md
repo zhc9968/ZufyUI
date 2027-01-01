@@ -3,6 +3,13 @@ ListView、TableView、DataGrid、TreeView 的用户编辑统一使用 **独立 
 ```cpp
 enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
 enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+enum class DataEditLanguage { English, Chinese };
+class DataEditController {
+public:
+    using Lang = DataEditLanguage;
+    static void SetLanguage(Lang language);  static Lang GetLanguage();
+    // editing / commit / cancel API omitted
+};
 struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
 struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
 struct DataEditorSession {
@@ -32,7 +39,7 @@ const std::wstring& GetEditError() const;
 ###block_green_start
 **推荐**
 
-- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮；只需要改内容时优先使用 `SetEditorFactory`。
+- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮，文案默认英文；应用可调用 `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` 切换为“编辑值 / 启用 / 取消 / 应用”等中文文案。只需要改内容时优先使用 `SetEditorFactory`。
 - 工厂返回的 `content` 是完全由用户控制的 `UIElement`（可包含任意按钮、布局、输入控件、预览）。用提供的 `actions.commit()` / `actions.cancel()` / `actions.setError()` 驱动会话；自己提供 `readValue` 或用 `allowEmptyRead` + 自定义提交逻辑。
 - 需要改 Flyout 本身（Placement、Alignment、最大尺寸、箭头、阴影、拖动、Pin、背景等）时使用 `SetEditorFlyout`，它在每次打开前收到原始 `Flyout&`。
 ###block_green_end
@@ -46,4 +53,4 @@ const std::wstring& GetEditError() const;
 - `DataGrid::SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`Undo` / `Redo` 保持兼容；`DataGrid` 的编辑历史仍由它自己维护。
 ###block_orange_end
 
-- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调。
+- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调；`v2.4.2` 增加 `DataEditController::SetLanguage()` 中文文案切换。

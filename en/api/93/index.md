@@ -3,6 +3,13 @@ ListView, TableView, DataGrid and TreeView use an **independent Flyout** for use
 ```cpp
 enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
 enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
+enum class DataEditLanguage { English, Chinese };
+class DataEditController {
+public:
+    using Lang = DataEditLanguage;
+    static void SetLanguage(Lang language);  static Lang GetLanguage();
+    // editing / commit / cancel API omitted
+};
 struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
 struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
 struct DataEditorSession {
@@ -32,7 +39,7 @@ const std::wstring& GetEditError() const;
 ###block_green_start
 **Recommended**
 
-- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. When only the body matters, use `SetEditorFactory`.
+- Built-in `Text / Number / Choice / Boolean` editors provide a consistent Flyout panel with an error label and Cancel / Apply buttons. Labels default to English; applications can call `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` for Chinese titles, Enabled, Cancel and Apply text. When only the body matters, use `SetEditorFactory`.
 - The factory's `content` is a completely caller-controlled `UIElement` (buttons, layouts, inputs, previews). Drive the session through `actions.commit()` / `actions.cancel()` / `actions.setError()`; provide `readValue`, or use `allowEmptyRead` with custom commit logic.
 - To customize Flyout placement, alignment, size, arrow, shadow, dragging, Pin or background, use `SetEditorFlyout`; it receives the real `Flyout&` before every open.
 ###block_green_end
@@ -46,4 +53,4 @@ const std::wstring& GetEditError() const;
 - `DataGrid::SetEditor(sourceColumn, GridEditor::...)`, `EditCell`, `Undo` and `Redo` remain compatible; DataGrid continues to own its edit history.
 ###block_orange_end
 
-- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks.
+- **`Version`**: `v2.3.0` adds Flyout editing, custom-content factories and Flyout configuration callbacks; `v2.4.2` adds Chinese text switching through `DataEditController::SetLanguage()`.

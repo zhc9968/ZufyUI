@@ -2,6 +2,7 @@
 **Recommended**
 
 - Build a short-lived Menu with AddItem/AddCheckItem/AddSubmenu, then hand it to a Button, context menu or `ShowAt`.
+- A `StatusBar`'s default `SurfaceAlt` fill is multiplied by the active large-surface `SurfaceOpacity` (Fluent default 0.40), so the Acrylic / Mica backdrop remains visible. A custom Provider should not make the status bar fully transparent with `None`; override `Surface.Opacity` when a lighter or stronger tint is required.
 ###block_green_end
 
 ###block_orange_start
