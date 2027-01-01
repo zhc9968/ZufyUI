@@ -1,5 +1,5 @@
 <div class="zf-readme-hero" align="center">
-  <p class="zf-readme-name" role="heading" aria-level="1"><strong>ZufyUI</strong></p>
+  <h1 class="zf-readme-name" align="center">ZufyUI</h1>
   <p class="zf-readme-lead"><strong>把别人不敢想的，做成几个头文件。</strong><br>纯头文件 · 零自有运行时 · 原生 Direct2D + DirectComposition · 双级缓存与脏矩形局部呈现</p>
   <p class="zf-readme-badges">
     <a href="https://github.com/zhc9968/ZufyUI/releases"><img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6" alt="Latest Release"></a>

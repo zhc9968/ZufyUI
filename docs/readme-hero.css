@@ -27,13 +27,22 @@ html[data-theme="dark"] .zf-readme-hero {
     text-align: center;
 }
 
-.site-prose .zf-readme-hero .zf-readme-name {
+.site-prose .zf-readme-hero::before {
+    content: "ZufyUI";
+    display: block;
     margin: 0 0 14px;
+    padding: 0;
+    border: 0;
     color: var(--theme-text);
     font-size: clamp(2.6rem, 5.8vw, 4.6rem);
     font-weight: 800;
     letter-spacing: -.045em;
     line-height: 1.04;
+    background: none;
+}
+
+.site-prose .zf-readme-hero .zf-readme-name {
+    display: none;
 }
 
 .site-prose .zf-readme-hero .zf-readme-lead {
