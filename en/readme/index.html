@@ -55,7 +55,7 @@
             </header>
             <main class="site-main">
 <article class="site-sheet"><div class="site-doc-layout"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>Project</div><h1>README</h1><p class="site-doc-lead">Quick start, feature overview, build and release notes.</p><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>&lt;div class="zf-readme-hero" align="center"&gt;
-  &lt;p class="zf-readme-name" role="heading" aria-level="1"&gt;&lt;strong&gt;ZufyUI&lt;/strong&gt;&lt;/p&gt;
+  &lt;h1 class="zf-readme-name" align="center"&gt;ZufyUI&lt;/h1&gt;
   &lt;p class="zf-readme-lead"&gt;&lt;strong&gt;What other UI libraries wouldn't dare to build — in a handful of headers.&lt;/strong&gt;&lt;br&gt;Header-only · no custom runtime · native Direct2D + DirectComposition · two-level caching and dirty-rect presentation&lt;/p&gt;
   &lt;p class="zf-readme-badges"&gt;
     &lt;a href="https://github.com/zhc9968/ZufyUI/releases"&gt;&lt;img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;amp;label=release&amp;amp;color=0078D6" alt="Latest Release"&gt;&lt;/a&gt;
@@ -367,7 +367,6 @@ Full sources, authors, licences and adaptation scope are recorded in [THIRD_PART
 
 ZufyUI was originally named `ZUI` and is released under the **MIT License**. See [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE).
 </pre></div></div><div class="site-prose"><div align="center" class="zf-readme-hero">
-<p aria-level="1" class="zf-readme-name" role="heading"><strong>ZufyUI</strong></p>
 <p class="zf-readme-lead"><strong>What other UI libraries wouldn't dare to build — in a handful of headers.</strong><br/>Header-only · no custom runtime · native Direct2D + DirectComposition · two-level caching and dirty-rect presentation</p>
 <p class="zf-readme-badges">
 <a href="https://github.com/zhc9968/ZufyUI/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6"/></a>
@@ -558,7 +557,7 @@ ZufyUI was originally named `ZUI` and is released under the **MIT License**. See
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-03bae7bb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-57df0bc0', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -594,7 +593,7 @@ ZufyUI was originally named `ZUI` and is released under the **MIT License**. See
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-03bae7bb" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-57df0bc0" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -639,37 +638,37 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-879cbc3b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-69ec3b09', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>build/demo/x64/Release/ZufyUI.exe
 </pre></div>
-<pre id="code-879cbc3b" style="display: none;">build/demo/x64/Release/ZufyUI.exe</pre>
+<pre id="code-69ec3b09" style="display: none;">build/demo/x64/Release/ZufyUI.exe</pre>
 </div>
 <p>Build Demo, Debugger and tests in one command:</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-ccce7f70', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-698951a5', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">tools</span><span class="p">/</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Configuration</span> <span class="n">Release</span> <span class="n">-Platform</span> <span class="n">x64</span>
 </pre></div>
-<pre id="code-ccce7f70" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64</pre>
+<pre id="code-698951a5" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64</pre>
 </div>
 <p>Build only the Demo:</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-765f38f3', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-f9f662fa', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">tools</span><span class="p">/</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Configuration</span> <span class="n">Release</span> <span class="n">-Platform</span> <span class="n">x64</span> <span class="n">-SkipDebugger</span> <span class="n">-SkipTests</span>
 </pre></div>
-<pre id="code-765f38f3" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests</pre>
+<pre id="code-f9f662fa" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests</pre>
 </div>
 <h2 id="architecture-and-engineering">Architecture and engineering</h2>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-6901f562', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-40841103', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>core
  ├─ style / platform / drawing
@@ -678,7 +677,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
  └─ services / professional
       └─ dsl (optional construction sugar)
 </pre></div>
-<pre id="code-6901f562" style="display: none;">core
+<pre id="code-40841103" style="display: none;">core
  ├─ style / platform / drawing
  ├─ controls
  ├─ data / charts
@@ -696,11 +695,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-62f101f2', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-a970b615', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-62f101f2" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-a970b615" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <p>Output is written to ignored <code>temp/ascii/</code>, preserving runtime strings with escapes.</p>
 <h2 id="quality-and-verification">Quality and verification</h2>
@@ -833,7 +832,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     </div>
     <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
 <pre class="site-raw-source" id="siteRawSource">&lt;div class="zf-readme-hero" align="center"&gt;
-  &lt;p class="zf-readme-name" role="heading" aria-level="1"&gt;&lt;strong&gt;ZufyUI&lt;/strong&gt;&lt;/p&gt;
+  &lt;h1 class="zf-readme-name" align="center"&gt;ZufyUI&lt;/h1&gt;
   &lt;p class="zf-readme-lead"&gt;&lt;strong&gt;What other UI libraries wouldn't dare to build — in a handful of headers.&lt;/strong&gt;&lt;br&gt;Header-only · no custom runtime · native Direct2D + DirectComposition · two-level caching and dirty-rect presentation&lt;/p&gt;
   &lt;p class="zf-readme-badges"&gt;
     &lt;a href="https://github.com/zhc9968/ZufyUI/releases"&gt;&lt;img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;amp;label=release&amp;amp;color=0078D6" alt="Latest Release"&gt;&lt;/a&gt;

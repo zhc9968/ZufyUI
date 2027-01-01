@@ -1,5 +1,5 @@
 <div class="zf-readme-hero" align="center">
-  <p class="zf-readme-name" role="heading" aria-level="1"><strong>ZufyUI</strong></p>
+  <h1 class="zf-readme-name" align="center">ZufyUI</h1>
   <p class="zf-readme-lead"><strong>What other UI libraries wouldn't dare to build — in a handful of headers.</strong><br>Header-only · no custom runtime · native Direct2D + DirectComposition · two-level caching and dirty-rect presentation</p>
   <p class="zf-readme-badges">
     <a href="https://github.com/zhc9968/ZufyUI/releases"><img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6" alt="Latest Release"></a>

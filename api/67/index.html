@@ -89,7 +89,7 @@ static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用�
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3fc74cb2', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-afb0f73a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Unchecked</span><span class="p">,</span><span class="w"> </span><span class="n">PartiallyChecked</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="w"> </span><span class="p">};</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Toggled</span><span class="p">;</span><span class="w">   </span><span class="n">ZSignal</span><span class="o">&lt;</span><span class="n">State</span><span class="o">&gt;</span><span class="w"> </span><span class="n">StateChanged</span><span class="p">;</span>
@@ -97,7 +97,7 @@ static void DrawBox(...);   // 可复用的勾选框绘制（数据视图也用�
 <span class="kt">void</span><span class="w"> </span><span class="nf">SetSize</span><span class="p">(</span><span class="kt">float</span><span class="p">);</span><span class="w">  </span><span class="kt">float</span><span class="w"> </span><span class="nf">GetBoxSize</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="n">Rect</span><span class="w"> </span><span class="nf">GetBoxRect</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">DrawBox</span><span class="p">(...);</span><span class="w">   </span><span class="c1">// 可复用的勾选框绘制（数据视图也用）</span>
 </pre></div>
-<pre id="code-3fc74cb2" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
+<pre id="code-afb0f73a" style="display: none;">enum class State { Unchecked, PartiallyChecked, Checked };
 ZSignal&lt;bool&gt; Toggled;   ZSignal&lt;State&gt; StateChanged;
 void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
 void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;

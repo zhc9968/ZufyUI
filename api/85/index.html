@@ -120,7 +120,7 @@ std::vector&lt;int&gt; GetSelectedIndices() const;  std::vector&lt;bool&gt; GetS
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-7855592b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-adccdfab', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">SelectionMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Single</span><span class="p">,</span><span class="w"> </span><span class="n">Extended</span><span class="p">,</span><span class="w"> </span><span class="n">Multi</span><span class="p">,</span><span class="w"> </span><span class="n">None</span><span class="w"> </span><span class="p">};</span>
 <span class="n">ZSignal</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">SelectionChanged</span><span class="p">,</span><span class="w"> </span><span class="n">ItemClicked</span><span class="p">,</span><span class="w"> </span><span class="n">ItemDoubleClicked</span><span class="p">,</span><span class="w"> </span><span class="n">ItemRightClicked</span><span class="p">;</span>
@@ -149,7 +149,7 @@ std::vector&lt;int&gt; GetSelectedIndices() const;  std::vector&lt;bool&gt; GetS
 <span class="kt">void</span><span class="w"> </span><span class="nf">SelectAll</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearSelection</span><span class="p">();</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">ClearMultiSelection</span><span class="p">();</span>
 <span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetSelectedIndices</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetSelectionStates</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">IsIndexSelected</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </pre></div>
-<pre id="code-7855592b" style="display: none;">enum class SelectionMode { Single, Extended, Multi, None };
+<pre id="code-adccdfab" style="display: none;">enum class SelectionMode { Single, Extended, Multi, None };
 ZSignal&lt;int&gt; SelectionChanged, ItemClicked, ItemDoubleClicked, ItemRightClicked;
 ZSignal&lt;std::vector&lt;int&gt;&gt; SelectionChangedMulti;   ZSignal&lt;int,bool&gt; ItemCheckStateChanged;
 float ContentToLocalX/Y(float) const;   float LocalToContentX/Y(float) const;   // v1.10.0

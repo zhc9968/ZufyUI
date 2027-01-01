@@ -116,7 +116,7 @@ bool RetryAsyncLoad();
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-3c1664c4', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-942124b8', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">NodeContentProvider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">TreeNode</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">column</span><span class="p">)</span><span class="o">&gt;</span><span class="p">;</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">SetNodeContent</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">TreeNode</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">column</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">UIElement</span><span class="o">&gt;</span><span class="w"> </span><span class="n">content</span><span class="p">);</span>
@@ -155,7 +155,7 @@ bool RetryAsyncLoad();
 <span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">wstring</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">GetAsyncLoadError</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="kt">bool</span><span class="w"> </span><span class="nf">RetryAsyncLoad</span><span class="p">();</span>
 </pre></div>
-<pre id="code-3c1664c4" style="display: none;">using NodeContentProvider = std::function&lt;std::shared_ptr&lt;UIElement&gt;(const std::shared_ptr&lt;TreeNode&gt;&amp; node, int column)&gt;;
+<pre id="code-942124b8" style="display: none;">using NodeContentProvider = std::function&lt;std::shared_ptr&lt;UIElement&gt;(const std::shared_ptr&lt;TreeNode&gt;&amp; node, int column)&gt;;
 bool SetNodeContent(const std::shared_ptr&lt;TreeNode&gt;&amp; node, int column, std::shared_ptr&lt;UIElement&gt; content);
 bool ClearNodeContent(const std::shared_ptr&lt;TreeNode&gt;&amp; node, int column);
 std::shared_ptr&lt;UIElement&gt; GetNodeContent(const std::shared_ptr&lt;TreeNode&gt;&amp; node, int column) const;
