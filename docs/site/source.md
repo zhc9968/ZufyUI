@@ -110,18 +110,18 @@ Light / Dark / HighContrast 与默认 `FluentStyleProvider` 均可通过 `StyleP
 
 ## 体积、内存与实测数据
 
-> 以下为当前 `v2.5.0` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。任务管理器对照图仍来自 `v2.4.1` 局部呈现架构落地时的同口径实拍；`v2.5.0` 延续该主路径，把 Overlay、Tooltip、悬停与主题切换的范围和事务进一步精确化。
+> 以下为当前 `v2.5.1` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。任务管理器对照图仍来自 `v2.4.1` 局部呈现架构落地时的同口径实拍；`v2.5.1` 延续该主路径，把多脏矩形规划、几何遮罩重放和透明容器悬停边界补齐。
 
 | 指标 | 当前观测 | 测量口径 |
 | --- | --- | --- |
-| **Demo Release 二进制** | **4,074.5 KiB**（4,172,288 bytes，约 3.98 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
-| **按需链接范围** | Core smoke **36.5 KiB**；All smoke **599 KiB** | 同一 `Release / x64` 工具链的 CMake 链接探针。ZufyUI 是纯头文件库，没有固定的 `ZufyUI.dll` 或 `.lib` 体积；最终 EXE 取决于实际使用的模块与 CRT / 系统导入，包含系统符号与少量程序入口。 |
-| **Demo 平均内存** | **151.64–156.32 MB Working Set**（20 次采样均值 **154.67 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 178.44 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证。 |
+| **Demo Release 二进制** | **4,091.0 KiB**（4,189,184 bytes，约 3.995 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
+| **按需链接范围** | Core smoke **36.5 KiB**；All smoke **643.5 KiB** | 同一 `Release / x64` 工具链的 CMake 链接探针。ZufyUI 是纯头文件库，没有固定的 `ZufyUI.dll` 或 `.lib` 体积；最终 EXE 取决于实际使用的模块与 CRT / 系统导入，包含系统符号与少量程序入口。 |
+| **Demo 平均内存** | **147.76–152.43 MB Working Set**（20 次采样均值 **151.73 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 178.70 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证。 |
 | **任务管理器旧/新进度环快照** | 旧 `v2.3.8`：DWM GPU **49.9%**、ZufyUI GPU **8.1%**、总 GPU **58%**、DWM 内存 **230.8 MB**、ZufyUI 内存 **144.1 MB**、CPU **1.1% / 0.8%**；新 `v2.4.1`：DWM GPU **12.1%**、ZufyUI GPU **4.9%**、总 GPU **17%**、DWM 内存 **190.2 MB**、ZufyUI 内存 **135.0 MB**、CPU **1.1% / 0.3%** | Windows 11 任务管理器同级进程列稳态实拍：DWM GPU **−75.8%**、总 GPU **−70.7%**、DWM 内存 **−17.6%**；ZufyUI GPU **−39.5%**、内存 **−6.3%**、CPU **−62.5%**。两图均为 1000×700 逻辑窗口、DPI 200%、Acrylic 的进度环页。此前用通用性能计数器把 DWM GPU 采成 73%→72% 与任务管理器进程列口径不一致，该错误结论已撤回。 |
 
 任务管理器直接按进程 GPU 列展示合成器与应用的最终占用，是本次渲染优化最直观的验收口径：新版的局部脏矩形 Present 同时显著降低了应用自身渲染与 DWM 合成压力。表中为同机、同页面、同窗口规格、同背景与相近桌面负载下的稳态截图读数，不是跨硬件的最低占用保证。
 
-本版本同工具链编译基准：热测试缓存准备 613 ms、共享 PCH 下单模块编译 12.339 s、干净 Core 探针 12.433 s、聚合 Widgets 探针 18.189 s（Core 聚焦包含耗时降低 31.6%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
+本版本同工具链编译基准：热测试缓存准备 671 ms、共享 PCH 下单模块编译 11.550 s、干净 Core 探针 13.502 s、聚合 Widgets 探针 19.191 s（Core 聚焦包含耗时降低 29.6%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.md"><strong>工程说明</strong><br><span>目录结构、脚本职责、构建与测试产物</span></a></p>
@@ -234,17 +234,17 @@ python tools/export_ascii.py --force
 
 ## 质量与验证
 
-`v2.5.0` 把局部呈现推进到后绘制层和复合控件：`DrawOverlay` 支持范围声明，Tooltip 与 Dropdown 使用旧∪新范围，悬停只提交对应行/页签/分隔条，动画末帧不再把根容器带回 pending，主题切换只保留一次整窗事务，同时修正状态栏真实绘制透明度并补全数据控件中文文案。
+`v2.5.1` 让多脏矩形真正进入局部呈现路径：默认最多规划 4 个互不重叠的物理矩形，单次几何遮罩重放后由一次 `Present1` 提交。完整请求、未知 Overlay 退订、交换链基线与缓存失败恢复也同步收紧；透明 `Label / Layout / PageHost / ScrollViewer` 不再因空白边距 hover 整块标脏，修复窗口属性页导航与内容之间触发面积回退的问题。
 
 | 验证项 | 结果 |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,606 项 / 0 失败**（`test_async` 7,127、`test_controls` 819、`test_data_editing` 284、`test_style_safety` 8,379） |
+| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,685 项 / 0 失败**（`test_async` 7,127、`test_controls` 898、`test_data_editing` 284、`test_style_safety` 8,379） |
 | Demo 页面验收 | `--verify-lazy-pages` 30/30 页通过 |
-| 扩展矩阵 | `Release/Debug × x64/x86` 四配置均构建 Demo、Debugger 并通过 **17,606 项 / 0 失败**，合计 **70,424 项** |
-| 模块与系统专项 | 因范围式 Overlay、DamagePlan 与 Direct2D 合成路径涉及渲染核心，执行完整四配置矩阵；CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 均通过 |
+| 扩展矩阵 | `Release/Debug × x64/x86` 四配置均构建并运行完整测试并通过 **17,685 项 / 0 失败**，合计 **70,740 项** |
+| 模块与系统专项 | 因多 RECT `Present1`、Direct2D 几何遮罩、交换链 Resize 与 hover 路由涉及系统和公共头边界，执行完整四配置矩阵；CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 均通过 |
 | 文档门禁 | 328 个 HTML 页面、0 个失效内部链接；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
 
-本版本 x64 Release 编译基准：热测试缓存准备 613 ms、共享 PCH 下单模块 12.339 s、干净 Core 探针 12.433 s、聚合 Widgets 探针 18.189 s（Core 聚焦包含耗时降低 31.6%）。
+本版本 x64 Release 编译基准：热测试缓存准备 671 ms、共享 PCH 下单模块 11.550 s、干净 Core 探针 13.502 s、聚合 Widgets 探针 19.191 s（Core 聚焦包含耗时降低 29.6%）。
 
 以上为当前仓库和本机工具链的自动化结果，不等同于所有 GPU、DPI、Windows 版本、输入法、触摸/笔设备和长期运行场景的穷尽验证。
 
@@ -269,8 +269,9 @@ python tools/export_ascii.py --force
 
 ## 版本与发布
 
-> 当前版本：**2.5.0**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本：**2.5.1**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.5.1**：多脏矩形规划、单次几何遮罩重放与多 RECT `Present1`；完整请求、Overlay 退订、交换链基线、缓存与统计恢复收紧；透明容器空白 hover 不再触发整窗。
 - **2.5.0**：范围式 `DrawOverlay`、DropDown/Tooltip/复合控件局部 DamagePlan、动画末帧与主题单事务收尾；补齐状态栏真实大表面透明度和数据控件中英文切换；README 首屏改为大号品牌标题。
 - **2.4.2**：局部呈现正确性收尾——应用默认策略与面积阈值生效、Present 事务失败后持久整窗恢复、未缓存阴影与自定义自绘边界补齐；状态栏恢复 Fluent 表面透明度，编辑 Flyout 支持中文，README 图片改用 2000×1400 原图。
 - **2.4.1**：双级缓存渲染架构再进一步——PaintPlan/DamagePlan、局部脏矩形 Present、无变化跳帧、光标 deadline 与输入/IME/焦点局部更新；Demo 新增默认关闭的真实脏区紫色叠层。
@@ -450,23 +451,23 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 本文记录会随实现、优化、工具链和文档规模变化的数据。它不是“永远不变的规格”，而是每次版本更新必须重新测量的发布基线。README 中可以引用这些数字，但发布前必须以本版本的实测结果为准，同时更新中英文版本。
 
-## 当前基线：v2.5.0
+## 当前基线：v2.5.1
 
-> `v2.5.0` 将局部呈现扩展到后绘制层和复合控件：范围式 `DrawOverlay`、Dropdown/Tooltip 的旧∪新范围、行/页签/分隔条局部悬停、只登记叶子动画元素的末帧，以及主题切换单次整窗事务；同时补齐状态栏真实绘制透明度和数据控件中英文文案。由于改动触及 Direct2D 合成与 Overlay/DamagePlan 核心，本版执行 Release/Debug × x64/x86 完整构建与测试。
+> `v2.5.1` 真正启用多脏矩形局部呈现：默认最多 4 个互不重叠的物理矩形，经 1px 抗锯齿保护、重叠/超限合并后，以单次几何遮罩重放和一次多 RECT `Present1` 提交；同时收紧完整重绘优先级、未知 Overlay 退订、交换链基线和缓存失败恢复。透明 `Label / Layout / LayoutHost / PageHost / ScrollViewer` 的空白 hover 改为仅在显式 StyleProvider 下重绘，修复窗口属性页导航与内容之间约 60% 面积回退。由于改动触及 Direct2D 几何遮罩、DXGI 多 RECT Present、交换链 Resize 和系统鼠标消息，本版执行 Release/Debug × x64/x86 完整测试与相关模块专项。
 
 | 项目 | 当前记录 | 口径与说明 | 主要位置 |
 | --- | --- | --- | --- |
-| 当前版本号 | **2.5.0** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
-| Demo Release 二进制 | **4,074.5 KiB**（4,172,288 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
-| 按需链接探针 | Core smoke **36.5 KiB**；All smoke **599 KiB**（沿用 v2.3.8 基线，未复测） | 本版未修改模块边界、聚合入口或 CMake target；该行仅保留历史参考，不冒充 v2.5.0 重测结果。 | README、本文 |
-| Demo 可选外部依赖 | `WebView2Loader.dll` **159,112 bytes**（约 155.4 KiB） | 仅 Demo / Release 包需要，不计入主库或 4,074.5 KiB 的 `ZufyUI.exe`。SDK 与许可证见 `THIRD_PARTY_NOTICES.md`。 | Release 包、README、第三方声明 |
-| Demo 平均内存 | **151.64–156.32 MB Working Set，均值 154.67 MB；Private Bytes 均值 178.44 MB** | Windows 11、`Release / x64` 主进程，默认 1000×700 逻辑窗口在 DPI 200% 下为 **2000×1400** 像素，启用 Acrylic，WebView2 未打开；启动 8 s 后每 0.75 s 采样一次，共 20 次。外部进程另计；单机单次样本不是最低内存保证。 | README、本文 |
-| 任务管理器旧/新进度环实拍 | 旧 v2.3.8：DWM GPU **49.9%**、ZufyUI GPU **8.1%**、总 GPU **58%**、DWM 内存 **230.8 MB**、ZufyUI 内存 **144.1 MB**；新 v2.4.1：DWM GPU **12.1%**、ZufyUI GPU **4.9%**、总 GPU **17%**、DWM 内存 **190.2 MB**、ZufyUI 内存 **135.0 MB** | v2.4.1 建立当前局部呈现主路径时的 Windows 11 任务管理器同级进程列稳态实拍，同一进度环页、1000×700@200% Acrylic：DWM GPU **−75.8%**、总 GPU **−70.7%**、DWM 内存 **−17.6%**；ZufyUI GPU **−39.5%**、内存 **−6.3%**、CPU **0.8%→0.3%**。v2.5.0 延续该主路径并补齐后绘制层/悬停范围，不重复宣称新的 GPU 降幅。 | README、本文、发布报告、用户现场截图 |
-| 完整自测规模 | **17,606 项 / 0 失败（每配置；四配置合计 70,424 项）** | 本版最终功能代码的 10 个测试模块，在 Windows 11 上执行 Release/Debug × x64/x86；`test_async` 7,127、`test_controls` 819、`test_core_layout` 266、`test_data_editing` 284、`test_flyout` 114、`test_input_controls` 279、`test_professional` 251、`test_signals` 55、`test_style_safety` 8,379、`test_uia_threading` 32。 | README“质量与验证”、四配置测试结果 |
-| 专项回归 | `--verify-lazy-pages` 30/30 页；`--resource-audit` 30 页完成；`test_controls` 819；`test_data_editing` 284；`test_style_safety` 8,379 | 新增：范围式 Overlay 声明/缺省整窗、Tooltip、ComboBox 展开收起、主题单次整窗、Button 悬停进入/退出末帧，List/Table/Tree/Tab/Split 悬停；StatusBar WIC 像素 Alpha；列表编辑标题与其余数据控件文案本地化。 | README、测试结果 |
-| 编译性能 | 热缓存准备 **613 ms**；PCH 单模块 **12.339 s**；Core 探针 **12.433 s**；Widgets 聚合探针 **18.189 s**（Core 聚焦包含耗时降低 31.6%） | 本版最终功能代码在当前机器与 MSVC `Release / x64` 工具链上的热缓存实测。 | README、`build/cmake/benchmarks/latest.json` |
-| 文档站规模 | **328 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 生成后由 `tools/check_repo.ps1` 扫描；新增中英文窗口局部呈现与脏矩形章节后为 328 个 HTML 文件。 | README、发布报告 |
-| 功能截图与 Demo 描述 | 功能图沿用 v2.4.2 实拍素材；README 首屏改为大号品牌标题并重排宣传语 | Theme / Data / Charts 三张中英文功能图未改内容，原图保存在 `docs/images/originals/`，顶部 68 px 无损裁切源为 2000×1332 `docs/images/gallery-*.png`，成品为 1920×1080 `docs/images/promo-*.png`。本版只调整 README 首屏品牌标题和宣传语位置，不改 Demo 控件覆盖与已知限制。 | `docs/images/`、`docs/readme-hero.css`、中英文 README |
+| 当前版本号 | **2.5.1** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
+| Demo Release 二进制 | **4,091.0 KiB**（4,189,184 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
+| 按需链接探针 | Core smoke **36.5 KiB**（37,376 bytes）；Data smoke **1,042.5 KiB**（1,067,520 bytes）；All smoke **643.5 KiB**（658,944 bytes） | 最终 v2.5.1 公共头由同一 MSVC `Release / x64` 工具链重新编译并运行 CMake smoke；三个目标均通过。 | README、本文、CMake smoke |
+| Demo 可选外部依赖 | `WebView2Loader.dll` **159,112 bytes**（约 155.4 KiB） | 仅 Demo / Release 包需要，不计入主库或 4,091.0 KiB 的 `ZufyUI.exe`。SDK 与许可证见 `THIRD_PARTY_NOTICES.md`。 | Release 包、README、第三方声明 |
+| Demo 平均内存 | **147.76–152.43 MB Working Set，均值 151.73 MB；Private Bytes 均值 178.70 MB** | Windows 11、`Release / x64` 主进程，默认 1000×700 逻辑窗口在 DPI 200% 下为 **2000×1400** 像素，启用 Acrylic，WebView2 未打开；启动 8 s 后每 0.75 s 采样一次，共 20 次。外部进程另计；单机单次样本不是最低内存保证。 | README、本文 |
+| 任务管理器旧/新进度环实拍 | 旧 v2.3.8：DWM GPU **49.9%**、ZufyUI GPU **8.1%**、总 GPU **58%**、DWM 内存 **230.8 MB**、ZufyUI 内存 **144.1 MB**；新 v2.4.1：DWM GPU **12.1%**、ZufyUI GPU **4.9%**、总 GPU **17%**、DWM 内存 **190.2 MB**、ZufyUI 内存 **135.0 MB** | v2.4.1 建立当前局部呈现主路径时的 Windows 11 任务管理器同级进程列稳态实拍，同一进度环页、1000×700@200% Acrylic：DWM GPU **−75.8%**、总 GPU **−70.7%**、DWM 内存 **−17.6%**；ZufyUI GPU **−39.5%**、内存 **−6.3%**、CPU **0.8%→0.3%**。v2.5.1 延续该主路径并补齐多矩形/悬停范围，不重复宣称新的 GPU 降幅。 | README、本文、发布报告、用户现场截图 |
+| 完整自测规模 | **17,685 项 / 0 失败（每配置；四配置合计 70,740 项）** | 本版最终功能代码的 10 个测试模块，在 Windows 11 上执行 Release/Debug × x64/x86；`test_async` 7,127、`test_controls` 898、`test_core_layout` 266、`test_data_editing` 284、`test_flyout` 114、`test_input_controls` 279、`test_professional` 251、`test_signals` 55、`test_style_safety` 8,379、`test_uia_threading` 32。 | README“质量与验证”、四配置测试结果 |
+| 专项回归 | `test_controls` 898（含新增多矩形与 hover 边界）；`test_style_safety` 8,379；CMake Core/Data/All smoke、5-TU、x64 Release named modules | 新增：两远距离控件同帧两 RECT、同元素多局部 hint、完整请求压制后续局部 hint、外部 damage 与多范围 Overlay 单次回调、未知 Overlay 退订整窗清理、最终吸收代价 743 px 反例、最终面积比值、成功呈现累计统计、Resize 完整帧基线、空白 ScrollViewer 与小按钮之间的双向 hover。 | README、测试结果 |
+| 编译性能 | 热测试缓存准备 **671 ms**；PCH 单模块 **11.550 s**；Core 探针 **13.502 s**；Widgets 聚合探针 **19.191 s**（Core 聚焦包含耗时降低 29.6%） | 本版最终 v2.5.1 源码在当前机器与 MSVC `Release / x64` 工具链上的热缓存实测。 | README、`build/cmake/benchmarks/latest.json` |
+| 文档站规模 | **328 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 以 v2.5.1 为唯一版本注入并重建，再由 `tools/check_repo.ps1` 扫描。 | README、发布报告 |
+| 功能截图与 Demo 描述 | 功能图沿用 v2.4.2 实拍素材；README 首屏沿用 v2.5.0 大号品牌标题 | Theme / Data / Charts 三张中英文功能图未改内容，原图保存在 `docs/images/originals/`，顶部 68 px 无损裁切源为 2000×1332 `docs/images/gallery-*.png`，成品为 1920×1080 `docs/images/promo-*.png`。v2.5.1 只更新渲染诊断文本，不改公开控件覆盖、功能图或已知限制。 | `docs/images/`、`docs/readme-hero.css`、中英文 README |
 | 平台、依赖与边界 | Windows 10 / 11、C++20 MSVC；WebView2 仅 Demo | 新增平台回退、改变依赖、取消或增加重要限制时必须同步修改。 | README、API、已知限制 |
 
 ## 每次版本更新必须复测的项目
@@ -515,7 +516,14 @@ Screenshots and README claims refreshed: yes/no + note
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.5.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.5.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2027-01-01 — 多脏矩形局部呈现落地与透明容器 hover 整窗回归修复（v2.5.1）
+- **多脏矩形真正进入呈现路径**：`PresentDamagePolicy::maxDirtyRects` 默认提升为 `4` 并实际生效。PaintPlan diff、`RequestRepaint(Rect)`、`RequestPresentDamage(Rect)`、焦点、Tooltip 与 `DrawOverlay` 的多范围声明保留为独立候选；候选转物理像素并外扩 1px 抗锯齿保护，重叠范围合并，超限时按包含后续相交吸收的最终增面积合并，最多 64 个候选执行详细搜索，更大集合保守折叠为包围矩形。
+- **一次遮罩重放与一次多 RECT Present**：单矩形继续使用轴裁剪；多矩形逐块恢复背景后，用单个 `WINDING` 路径几何遮罩重放完整场景一次，`RenderContent()` 与 `DrawOverlay()` 仍每帧各调用一次，再由一次 `Present1` 提交全部物理 RECT。`fullRepaintAreaRatio` 改按最终规划矩形（包含必要过绘）的总面积判断，紫色叠层也分别标记真实矩形。
+- **呈现事务和缓存正确性收紧**：同帧已挂起的整元素重绘不再被后来的局部 hint 缩小；无界 Overlay 退订或变为有界时先整窗清除未知旧像素；主帧绘制前恢复 `Identity / DIPS / SOURCE_OVER`；缓存重建前失效，`EndDraw` 失败时退回直接绘制；交换链创建、Resize、Present 失败和设备重建后重新建立完整帧基线，Resize 失败可在安全时机重试且新后缓冲必须匹配客户区物理尺寸。`framesFull / framesPartialAccepted / dirtyRectsSubmitted / pixelsDeclaredDirty / pixelsComposed` 只在成功呈现后累计。
+- **透明容器 hover 不再放大为整窗**：`Label`、`Layout`、`LayoutHost`、`PageHost` 与 `ScrollViewer` 默认没有根级 hover 外观，新增 `HoverPaintRequiresProvider()` 让基类只在显式窗口/应用 `StyleProvider` 可能定制根 hover 时重绘。修复窗口属性页中指针进入导航栏与内容之间空白视口、触发约 60% 面积回退的问题；`Button`、`Card`、`ScrollBar`、`Slider` 等真实 hover 状态机保持原路径，并删除 `ScrollViewer` 向内容根伪造的 `OnMouseLeave` 和重复 `OnMouseMove` 转发。
+- **发布验证**：最终 `Release | x64` 重新构建 Demo、`ZufyUIDebugger` 并通过 10 个模块 **17,685 项 / 0 失败**；`Release/Debug × x64/x86` 四配置均为 **17,685 项 / 0 失败**，合计 **70,740 项**（扩展矩阵用于覆盖 Direct2D 几何遮罩、DXGI 多 RECT Present、交换链 Resize 与 hover 消息路由）。CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 全部通过。Demo `ZufyUI.exe` **4,091.0 KiB（4,189,184 bytes）**；默认首页 20 次采样 Working Set **147.76–152.43 MB**、均值 **151.73 MB**，Private Bytes 均值 **178.70 MB**。编译基准：热测试缓存准备 **671 ms**、PCH 单模块 **11.550 s**、干净 Core **13.502 s**、聚合 Widgets **19.191 s**（Core 聚焦包含耗时降低 **29.6%**）。文档站 **328 个 HTML 页面**、0 个内部链接缺失。
 
 ### 2027-01-01 — 范围式 Overlay、精确 DamagePlan 与全库局部呈现收尾（v2.5.0）
 - **范围式全局 Overlay API**：`UIZSignals::DrawOverlay` 改为 `OverlaySignal`，范围回调收到 `OverlayDrawScope`，通过 `DeclareDamage / DeclareNoDamage / DeclareFullWindow` 声明覆盖区域；窗口先以 `rt == nullptr` 做 DamagePlan 预检，再正式绘制。旧两参数订阅、遗漏声明和范围不足仍保守回退整窗；`ConnectionOwner::Connect`、自由 `Connect` 与 `ConnectWeak` 均可连接新信号。
@@ -892,7 +900,7 @@ Screenshots and README claims refreshed: yes/no + note
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.5.0`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.5.1`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1345,7 +1353,7 @@ Screenshots and README claims refreshed: yes/no + note
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.5.0**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.5.1**。
 
 ---
 
@@ -1926,6 +1934,7 @@ virtual int NonClientHitTest(float x, float y) const;
 ```cpp
 virtual UIElement* HitTest(float x, float y);
 virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(float,float);
+virtual bool HoverPaintRequiresProvider() const;
 virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
@@ -1940,6 +1949,7 @@ ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
 - 窗口优先调用 `OnMouseWheelAt` 并传入当前 DIP 坐标；默认实现转发给旧的 `OnMouseWheel`。滚动容器据此保证“指针在滚动条上时强制滚动该轴，到极限后返回 false 冒泡”。
+- `Label`、`Layout`、`LayoutHost`、`PageHost` 与 `ScrollViewer` 默认没有根级 hover 外观，故覆写 `HoverPaintRequiresProvider()`；基类只在显式窗口/应用 `StyleProvider` 可能存在根 hover 定制时 `RequestRepaint()`。自定义被动子类若在 `Draw()` 中依赖 `DebugHovered()`，应自行重写 `OnMouseEnter/Leave` 并登记实际范围；有真实 hover 动画或外观的控件继续使用自己的回调。
 - 容器向子元素转发动画时必须调用 `TickAnimation(dt)`；窗口会在本帧把被祖先裁剪/滚出视口的子树排除推进与活跃集合。无窗口帧上下文时它等价于直接调用 `UpdateAnimation(dt)`。
 
 ###block_red_start
@@ -1950,7 +1960,7 @@ ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 - 多行编辑器要让 `AcceptsTab()` 返回 true 才会吞掉 Tab 做缩进，否则 Tab 切焦点。
 ###block_red_end
 
-- **`版本`**：`AcceptsTab()` = `v1.18.0`（配合 `TextEdit`）；`TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`。
+- **`版本`**：`AcceptsTab()` = `v1.18.0`（配合 `TextEdit`）；`TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`；`HoverPaintRequiresProvider()` 与透明被动表面的条件式根 hover 重绘 = `v2.5.1`。
 
 ---
 
@@ -2325,7 +2335,7 @@ uint64_t TrimRenderCache();
 
 # 窗口局部呈现与脏矩形（v2.4.1）
 
-Window 在每次正式合成前预遍历完整 PaintPlan，以稳定元素 ID、revision、累计矩阵、裁剪和绘制顺序比较上一帧；内容、尺寸、变换、增删或覆盖顺序变化时生成旧范围 ∪ 新范围的脏区。局部模式只清理并重放经过裁剪的脏矩形，再通过 `Present1` 提交；没有可见变化时可跳过 Present。
+Window 在每次正式合成前预遍历完整 PaintPlan，以稳定元素 ID、revision、累计矩阵、裁剪和绘制顺序比较上一帧；内容、尺寸、变换、增删或覆盖顺序变化时生成旧范围 ∪ 新范围的多个候选脏区，再与外部请求、焦点、Tooltip、Overlay 的独立范围一起规划。局部模式会规范化出至多 `maxDirtyRects` 个互不重叠的物理像素矩形，分别恢复背景后单次重放场景，并通过一次 `Present1` 提交全部矩形；没有可见变化时可跳过 Present。
 
 ```cpp
 enum class PresentDamageMode : uint8_t {
@@ -2336,7 +2346,7 @@ enum class PresentDamageMode : uint8_t {
 };
 struct PresentDamagePolicy {
     PresentDamageMode mode = PresentDamageMode::FullFrame;
-    uint32_t maxDirtyRects = 1;
+    uint32_t maxDirtyRects = 4;
     float fullRepaintAreaRatio = 0.60f;
     bool allowAcrylicContentPartial = false;
 };
@@ -2388,20 +2398,21 @@ Color GetPresentDamageDebugOverlayColor() const;
 - 默认先用 `FullFrame`；确认全局 Overlay 已按范围声明、Tooltip 几何正常且没有非阻塞 Present 依赖后，为窗口设置 `PartialWhenSafe`。应用级默认用静态 `SetDefaultPresentDamagePolicy`，未设置窗口策略时它直接驱动实际呈现路径；单个窗口可用 `SetPresentDamagePolicy` 覆盖并用 `ResetPresentDamagePolicy` 恢复继承。
 - Acrylic 的模糊背景是独立表面；仅当窗口显式设置 `allowAcrylicContentPartial = true` 时，前景内容才允许局部 Present。需要保留强制整窗路径时直接调用 `RequestFullRedraw()`。
 - 正常元素树的 `bleed + shadow extent` 不论是否启用离屏缓存都会进入 PaintPlan。重写 `RenderContent()` 并绕过基类元素树时，首帧后会固定整窗并计入 `fallbackCustomRender`；若仍调用基类但额外直接绘制，每次改动都要用 `RequestPresentDamage(Rect)` 报告旧范围 ∪ 新范围的客户区 DIP 区域，范围无界或无法证明完整时调用 `RequestFullRedraw()`。
-- 自绘复合控件内的局部变化可调用 `RequestRepaint(Rect)`，坐标与 `GetArrangedRect()` 相同；窗口会映射祖先变换与裁剪并合并旧范围。普通控件状态变化继续用无参 `RequestRepaint()`。
-- 通过 `GetPresentDamageStats()` 观察 `framesFull / framesPartialAccepted / framesSkippedNoDamage / pixelsComposed` 与各 `fallback*` 分项。Demo 的“窗口属性 → 渲染与转场”可直接切换策略与实验紫色叠层；紫色只标记当前帧真实更新区域。
+- 自绘复合控件内的局部变化可调用 `RequestRepaint(Rect)`，坐标与 `GetArrangedRect()` 相同；窗口会映射祖先变换与裁剪，并保留同一元素的不同局部范围。普通控件状态变化继续用无参 `RequestRepaint()`；同帧先发生整元素重绘后，后续局部提示不能把它缩小。`RequestPresentDamage(Rect)` 连续调用也会保留各次独立范围。
+- 通过 `GetPresentDamageStats()` 观察 `framesFull / framesPartialAccepted / framesSkippedNoDamage / dirtyRectsPredicted / dirtyRectsSubmitted / pixelsComposed / pixelsDeclaredDirty` 与各 `fallback*` 分项。Demo 的“窗口属性 → 渲染与转场”可直接切换策略与实验紫色叠层；紫色分别标记当前帧的真实更新区域。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 当前实现每次至多提交一个合并后的物理脏矩形；`maxDirtyRects` 为后续多矩形规划预留。`fullRepaintAreaRatio` 已生效：合并后的物理脏区占客户区比例达到该阈值时回退整窗；`<= 0` 或非有限值禁用阈值，大于 `1` 按 `1` 处理，命中计入 `fallbackAreaRatio`。
-- 首帧、主题切换的首个整窗事务、显式整窗请求、Present 重试/设备状态恢复、非阻塞 Present、窗口拖动/缩放、未声明范围的 `DrawOverlay` 与调试高亮仍会整窗提交；主题切换只保留这一帧整窗，后续恢复局部呈现。范围式 `DrawOverlay` 与活动 Tooltip 使用旧范围 ∪ 新范围做局部 Present。`EnsureSwapBackBuffer`、`EndDraw` 或 `Present1` 失败都会保留“下次成功提交前必须整窗”的需求；重试、遮挡和设备重建不能清掉它，只有成功提交才解除。
-- `RequestPresentDamage(Rect)` 只记录客户区 DIP 范围，不代替重绘场景；直接绘制必须服从当前活动裁剪并在该范围内重画完整内容。它只接受之后的视觉变化，已经画在交换链上的旧像素不会被追溯清除，所以提交变化前必须同时报告旧范围和新范围。
+- `maxDirtyRects` 小于 1 时按 1 处理。每个候选范围转为物理像素并外扩 1px 保护抗锯齿边缘；重叠范围会合并，候选数仍超限时按包含后续相交吸收的最终增面积合并。最终矩形占客户区的总面积达到 `fullRepaintAreaRatio` 时回退整窗；`<= 0` 或非有限值禁用阈值，大于 `1` 按 `1` 处理，命中计入 `fallbackAreaRatio`。单帧超过 64 个独立候选时采用保守包围矩形规划，避免在 UI 线程上执行大规模组合搜索，因此可能更容易触发面积回退。
+- `dirtyRectsPredicted` 累计最终真实规划矩形数，`dirtyRectsSubmitted` 累计成功 Present 的矩形数；`pixelsDeclaredDirty` 与 `pixelsComposed` 在成功提交后分别累计声明/合成面积。`framesFull` 与 `framesPartialAccepted` 只统计成功呈现的帧。
+- 首帧或交换链重建后的未确认基线、主题切换的首个整窗事务、显式整窗请求、Present 重试/设备状态恢复、非阻塞 Present、窗口拖动/缩放、未声明范围的 `DrawOverlay` 与调试高亮仍会整窗提交；无界 Overlay 退订或变为有界时也会先整窗清除其未知旧像素。主题切换只保留这一帧整窗，后续恢复局部呈现。范围式 `DrawOverlay` 与活动 Tooltip 使用各声明的范围和旧范围做局部 Present。`EnsureSwapBackBuffer`、`EndDraw` 或 `Present1` 失败都会保留“下次成功提交前必须整窗”的需求；重试、遮挡和设备重建不能清掉它，只有成功提交才解除。
+- `RequestPresentDamage(Rect)` 只记录客户区 DIP 范围，不代替重绘场景；直接绘制必须服从当前活动裁剪并在该范围内重画完整内容。它只接受之后的视觉变化，已经画在交换链上的旧像素不会被追溯清除，所以提交变化前必须同时报告旧范围和新范围。多个局部矩形通过几何遮罩单次重放，`RenderContent()` 与 `DrawOverlay` 仍每帧各调用一次；自定义自绘若在局部路径主动 `Clear`、读取目标旧像素或使用依赖目标内容的混合模式，应改用完整帧。
 - `SkipUnchanged` 仅在 `Backdrop::None` 使用；`PartialWhenSafe` 对 Acrylic 需要显式 opt-in。关闭实验紫色叠层会触发一次整窗重绘，用于清除已写入交换链的紫色像素。
 ###block_orange_end
 
-- **`版本`**：`v2.4.1` 新增 PaintPlan/DamagePlan 局部 Present、无变化跳过、统计策略、强制整窗与实验脏区叠层 API；`v2.4.2` 补齐应用默认策略生效、面积阈值回退、未缓存阴影/自绘边界、Present 事务失败恢复与 `RequestPresentDamage()`；`v2.5.0` 新增范围式 Overlay、Tooltip/Combo 旧∪新范围、`RequestRepaint(Rect)`、只登记叶子动画末帧与主题单次整窗事务。
+- **`版本`**：`v2.4.1` 新增 PaintPlan/DamagePlan 局部 Present、无变化跳过、统计策略、强制整窗与实验脏区叠层 API；`v2.4.2` 补齐应用默认策略生效、面积阈值回退、未缓存阴影/自绘边界、Present 事务失败恢复与 `RequestPresentDamage()`；`v2.5.0` 新增范围式 Overlay、Tooltip/Combo 旧∪新范围、`RequestRepaint(Rect)`、只登记叶子动画末帧与主题单次整窗事务；`v2.5.1` 启用默认 4 个多脏矩形、几何遮罩单次重放、多 RECT `Present1`、最终规划面积阈值与成功提交统计，并补齐交换链基线、缓存失败和透明被动 hover 边界。
 
 ---
 
@@ -5425,7 +5436,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.5.0`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.5.1`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。

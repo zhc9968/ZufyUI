@@ -2,7 +2,14 @@
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.5.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.5.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2027-01-01 — 多脏矩形局部呈现落地与透明容器 hover 整窗回归修复（v2.5.1）
+- **多脏矩形真正进入呈现路径**：`PresentDamagePolicy::maxDirtyRects` 默认提升为 `4` 并实际生效。PaintPlan diff、`RequestRepaint(Rect)`、`RequestPresentDamage(Rect)`、焦点、Tooltip 与 `DrawOverlay` 的多范围声明保留为独立候选；候选转物理像素并外扩 1px 抗锯齿保护，重叠范围合并，超限时按包含后续相交吸收的最终增面积合并，最多 64 个候选执行详细搜索，更大集合保守折叠为包围矩形。
+- **一次遮罩重放与一次多 RECT Present**：单矩形继续使用轴裁剪；多矩形逐块恢复背景后，用单个 `WINDING` 路径几何遮罩重放完整场景一次，`RenderContent()` 与 `DrawOverlay()` 仍每帧各调用一次，再由一次 `Present1` 提交全部物理 RECT。`fullRepaintAreaRatio` 改按最终规划矩形（包含必要过绘）的总面积判断，紫色叠层也分别标记真实矩形。
+- **呈现事务和缓存正确性收紧**：同帧已挂起的整元素重绘不再被后来的局部 hint 缩小；无界 Overlay 退订或变为有界时先整窗清除未知旧像素；主帧绘制前恢复 `Identity / DIPS / SOURCE_OVER`；缓存重建前失效，`EndDraw` 失败时退回直接绘制；交换链创建、Resize、Present 失败和设备重建后重新建立完整帧基线，Resize 失败可在安全时机重试且新后缓冲必须匹配客户区物理尺寸。`framesFull / framesPartialAccepted / dirtyRectsSubmitted / pixelsDeclaredDirty / pixelsComposed` 只在成功呈现后累计。
+- **透明容器 hover 不再放大为整窗**：`Label`、`Layout`、`LayoutHost`、`PageHost` 与 `ScrollViewer` 默认没有根级 hover 外观，新增 `HoverPaintRequiresProvider()` 让基类只在显式窗口/应用 `StyleProvider` 可能定制根 hover 时重绘。修复窗口属性页中指针进入导航栏与内容之间空白视口、触发约 60% 面积回退的问题；`Button`、`Card`、`ScrollBar`、`Slider` 等真实 hover 状态机保持原路径，并删除 `ScrollViewer` 向内容根伪造的 `OnMouseLeave` 和重复 `OnMouseMove` 转发。
+- **发布验证**：最终 `Release | x64` 重新构建 Demo、`ZufyUIDebugger` 并通过 10 个模块 **17,685 项 / 0 失败**；`Release/Debug × x64/x86` 四配置均为 **17,685 项 / 0 失败**，合计 **70,740 项**（扩展矩阵用于覆盖 Direct2D 几何遮罩、DXGI 多 RECT Present、交换链 Resize 与 hover 消息路由）。CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 全部通过。Demo `ZufyUI.exe` **4,091.0 KiB（4,189,184 bytes）**；默认首页 20 次采样 Working Set **147.76–152.43 MB**、均值 **151.73 MB**，Private Bytes 均值 **178.70 MB**。编译基准：热测试缓存准备 **671 ms**、PCH 单模块 **11.550 s**、干净 Core **13.502 s**、聚合 Widgets **19.191 s**（Core 聚焦包含耗时降低 **29.6%**）。文档站 **328 个 HTML 页面**、0 个内部链接缺失。
 
 ### 2027-01-01 — 范围式 Overlay、精确 DamagePlan 与全库局部呈现收尾（v2.5.0）
 - **范围式全局 Overlay API**：`UIZSignals::DrawOverlay` 改为 `OverlaySignal`，范围回调收到 `OverlayDrawScope`，通过 `DeclareDamage / DeclareNoDamage / DeclareFullWindow` 声明覆盖区域；窗口先以 `rt == nullptr` 做 DamagePlan 预检，再正式绘制。旧两参数订阅、遗漏声明和范围不足仍保守回退整窗；`ConnectionOwner::Connect`、自由 `Connect` 与 `ConnectWeak` 均可连接新信号。

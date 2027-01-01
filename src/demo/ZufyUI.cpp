@@ -3970,10 +3970,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             auto d = w->GetPresentDamageStats();
             wchar_t buf[720];
             swprintf(buf, 720,
-                L"策略 %d｜scheduled=%llu full=%llu partial=%llu skipped=%llu composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu area=%llu custom=%llu overlay=%llu nodmg=%llu",
-                damageMode->GetSelectedIndex(), (unsigned long long)d.framesScheduled,
+                L"策略 %d｜maxRects=%u｜scheduled=%llu full=%llu partial=%llu skipped=%llu rects=%llu/%llu(提交/规划) composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu area=%llu custom=%llu overlay=%llu nodmg=%llu",
+                damageMode->GetSelectedIndex(),
+                (unsigned)w->GetPresentDamagePolicy().maxDirtyRects,
+                (unsigned long long)d.framesScheduled,
                 (unsigned long long)d.framesFull, (unsigned long long)d.framesPartialAccepted,
                 (unsigned long long)d.framesSkippedNoDamage,
+                (unsigned long long)d.dirtyRectsSubmitted,
+                (unsigned long long)d.dirtyRectsPredicted,
                 (unsigned long long)d.pixelsComposed,
                 (unsigned long long)d.fallbackLayout, (unsigned long long)d.fallbackTheme,
                 (unsigned long long)d.fallbackAnimation, (unsigned long long)d.fallbackFullRequest,

@@ -680,20 +680,21 @@ namespace ZufyUI {
             return this;
         }
 
+        // ScrollViewer 本身是透明滚动视口。默认 Fluent 下根元素的 hover 视觉
+        // 不变化；若仍沿袭 UIElement::OnMouseEnter 的无条件 RequestRepaint，
+        // 指针进入内容左侧的空白边距就会把整个大视口标脏，并在约 60% 面积
+        // 阈值处升级为整窗。只有显式安装 StyleProvider 时才保守保留
+        // Provider 可能自定义的根 hover 绘制；滚动条和内容仍由各自元素负责。
+        bool HoverPaintRequiresProvider() const override { return true; }
+        void OnMouseEnter() override {
+            if (ProviderStyleMayAffectHover()) RequestRepaint();
+        }
         void OnMouseMove(float x, float y) override {
             lastMouseX_ = x; lastMouseY_ = y;
-            // 滚动条 hover 状态更新（同时也会在 ScrollBar::OnMouseEnter/Leave 中设置，这里确保一致）
-            bool oldV = isVerticalHovered_, oldH = isHorizontalHovered_;
-            isVerticalHovered_ = (vScrollBar_ && vScrollBar_->IsVisible() && vScrollBar_->HitTest(x, y));
-            isHorizontalHovered_ = (hScrollBar_ && hScrollBar_->IsVisible() && hScrollBar_->HitTest(x, y));
-            if (oldV != isVerticalHovered_ || oldH != isHorizontalHovered_)
-                RequestRepaint();
-
-            // 传递给内容
-            if (content_ && !isVerticalHovered_ && !isHorizontalHovered_) {
-                UIElement* hit = content_->HitTest(x, y);
-                if (hit) hit->OnMouseMove(x, y);
-            }
+            // Window already dispatches Move to the deepest hit element. Only
+            // when the ScrollViewer itself is hovered do we get here; forwarding
+            // again could send Move without a matching Enter/Leave (for example
+            // while a drag started in the blank viewport crosses the content).
             MouseMove.Fire(x, y);
         }
 
@@ -732,9 +733,11 @@ namespace ZufyUI {
         void OnMouseLeave() override {
             isVerticalHovered_ = false;
             isHorizontalHovered_ = false;
-            if (content_) content_->OnMouseLeave();
             MouseLeave.Fire();
-            RequestRepaint();
+            // Window 只会在 currentHovered_ == this 时调用这里；此时没有任何
+            // 内容子元素处于 hover。禁止向 content_ 伪造 OnMouseLeave，也禁止
+            // 默认样式下把整个视口重新标脏。
+            if (ProviderStyleMayAffectHover()) RequestRepaint();
         }
 
         bool OnMouseWheelAt(float x, float y, float deltaX, float deltaY) override {

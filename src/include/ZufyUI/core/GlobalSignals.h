@@ -19,6 +19,11 @@ namespace ZufyUI {
                 return;
             const float l = rect.x, t = rect.y;
             const float r = rect.x + rect.width, b = rect.y + rect.height;
+            // Keep every declared range. The final non-overlapping subset is
+            // planned by Window together with element, focus, tooltip and
+            // external damage; collapsing here would discard the gaps between
+            // separate overlay updates.
+            damageRects_.push_back(D2D1::RectF(l, t, r, b));
             if (!hasDamage_) {
                 damage_ = D2D1::RectF(l, t, r, b);
                 hasDamage_ = true;
@@ -43,6 +48,7 @@ namespace ZufyUI {
                     damage_.right - damage_.left, damage_.bottom - damage_.top)
                 : Rect();
         }
+        const std::vector<D2D1_RECT_F>& GetDamageRects() const { return damageRects_; }
 
     private:
         friend class OverlaySignal;
@@ -51,6 +57,7 @@ namespace ZufyUI {
             if (!declaredThisCallback_) fullWindow_ = true;
         }
         D2D1_RECT_F damage_{};
+        std::vector<D2D1_RECT_F> damageRects_;
         bool hasDamage_ = false;
         bool fullWindow_ = false;
         bool declaredThisCallback_ = false;
@@ -63,6 +70,7 @@ namespace ZufyUI {
             bool requiresFullWindow = false;
             bool hasDamage = false;
             Rect damage;
+            std::vector<Rect> damageRects;
         };
 
         template<class Slot,
@@ -118,7 +126,14 @@ namespace ZufyUI {
             signal_.Fire(window, nullptr, scope);
             plan.requiresFullWindow = scope.RequiresFullWindow();
             plan.hasDamage = scope.HasDamage();
-            if (plan.hasDamage) plan.damage = scope.GetDamage();
+            if (plan.hasDamage) {
+                plan.damage = scope.GetDamage();
+                plan.damageRects.reserve(scope.GetDamageRects().size());
+                for (const D2D1_RECT_F& r : scope.GetDamageRects()) {
+                    plan.damageRects.emplace_back(r.left, r.top,
+                        r.right - r.left, r.bottom - r.top);
+                }
+            }
             return plan;
         }
 

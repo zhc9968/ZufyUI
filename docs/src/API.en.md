@@ -524,6 +524,7 @@ virtual int NonClientHitTest(float x, float y) const;
 ```cpp
 virtual UIElement* HitTest(float x, float y);
 virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(float,float);
+virtual bool HoverPaintRequiresProvider() const;
 virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
 virtual void OnFocus()/OnBlur();
 virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
@@ -538,6 +539,7 @@ ZSignal<float,float> MouseMove, MouseDown, MouseUp;
 ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
 - The window prefers `OnMouseWheelAt`, passing the current DIP position; its default implementation forwards to the legacy `OnMouseWheel`. Scroll containers use it to force the bar's axis and return false at the limit so the wheel bubbles.
+- `Label`, `Layout`, `LayoutHost`, `PageHost` and `ScrollViewer` have no default root-level hover appearance and override `HoverPaintRequiresProvider()`. The base implementation calls `RequestRepaint()` only when an explicit window/application `StyleProvider` may customize root hover. A custom passive subclass whose `Draw()` depends on `DebugHovered()` should override `OnMouseEnter/Leave` and register its real range; controls with intrinsic hover visuals or animations keep their own callbacks.
 - Containers forwarding animation to children must call `TickAnimation(dt)`. The window excludes subtrees clipped by an ancestor or scrolled outside the viewport from both ticking and the active set for that frame. Without a window frame context it is equivalent to `UpdateAnimation(dt)`.
 
 ###block_red_start
@@ -548,7 +550,7 @@ ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 - a multi-line editor must return true from `AcceptsTab()` to consume Tab for indent; otherwise Tab moves focus.
 ###block_red_end
 
-- **`Version`**: `AcceptsTab()` = `v1.18.0`; `TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`.
+- **`Version`**: `AcceptsTab()` = `v1.18.0`; `TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`; `HoverPaintRequiresProvider()` and conditional root-hover repaint for passive transparent surfaces = `v2.5.1`.
 
 ###chapter: Accessibility (UIA) — v1.17.0
 
@@ -899,7 +901,7 @@ uint64_t TrimRenderCache();
 
 ###chapter: Window partial presentation and dirty rectangles (v2.4.1)
 
-Before every presentation Window walks the complete PaintPlan and compares stable element IDs, revisions, cumulative matrices, clips and paint order with the previous frame. Changes in content, size, transforms, insertion/removal or overlap order produce old-union-new damage rectangles. Partial mode clears and replays only the clipped dirty rectangle, then submits it through `Present1`; frames with no visible change can skip Present.
+Before every presentation Window walks the complete PaintPlan and compares stable element IDs, revisions, cumulative matrices, clips and paint order with the previous frame. Changes in content, size, transforms, insertion/removal or overlap order produce multiple old-union-new damage candidates, planned together with independent ranges from external requests, focus, Tooltips and Overlays. Partial mode normalizes at most `maxDirtyRects` pairwise-disjoint physical-pixel rectangles, restores the background for each, replays the scene once, and submits the complete list through one `Present1` call. Frames with no visible change can skip Present.
 
 ```cpp
 enum class PresentDamageMode : uint8_t {
@@ -910,7 +912,7 @@ enum class PresentDamageMode : uint8_t {
 };
 struct PresentDamagePolicy {
     PresentDamageMode mode = PresentDamageMode::FullFrame;
-    uint32_t maxDirtyRects = 1;
+    uint32_t maxDirtyRects = 4;
     float fullRepaintAreaRatio = 0.60f;
     bool allowAcrylicContentPartial = false;
 };
@@ -962,20 +964,21 @@ Color GetPresentDamageDebugOverlayColor() const;
 - Start with `FullFrame`; after verifying range-aware global overlays, normal Tooltip geometry and no non-blocking Present dependency, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; without a window override it directly drives the presentation path, while `SetPresentDamagePolicy` overrides it for one window and `ResetPresentDamagePolicy` restores inheritance.
 - Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets `allowAcrylicContentPartial = true`. Call `RequestFullRedraw()` whenever a full-window frame must be forced.
 - A normal element's `bleed + shadow extent` enters PaintPlan whether or not offscreen caching is enabled. If `RenderContent()` bypasses the base element tree, it is forced to full frames after the first frame and counted in `fallbackCustomRender`. If the override still calls the base but adds direct drawing, report the old-union-new client-area DIP region through `RequestPresentDamage(Rect)` for every visual change; use `RequestFullRedraw()` when the region is unbounded or completeness cannot be proved.
-- Self-painted composite controls may call `RequestRepaint(Rect)` for a local change, using the same coordinate space as `GetArrangedRect()`; the window maps ancestor transforms/clipping and unions old damage. Ordinary controls keep using the argument-less `RequestRepaint()`.
-- Inspect `GetPresentDamageStats()` for `framesFull`, `framesPartialAccepted`, `framesSkippedNoDamage`, `pixelsComposed` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; purple marks only pixels actually updated by the current frame.
+- Self-painted composite controls may call `RequestRepaint(Rect)` for local changes in `GetArrangedRect()` coordinates; the window maps ancestor transforms/clips and keeps distinct local ranges on the same element. Ordinary controls keep using the argument-less `RequestRepaint()`. A whole-element request already pending in that frame cannot be narrowed by a later local hint. Repeated `RequestPresentDamage(Rect)` calls likewise keep their independent ranges.
+- Inspect `GetPresentDamageStats()` for `framesFull`, `framesPartialAccepted`, `framesSkippedNoDamage`, `dirtyRectsPredicted`, `dirtyRectsSubmitted`, `pixelsComposed`, `pixelsDeclaredDirty` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; it marks each region actually updated by the frame.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- The current implementation submits at most one merged physical dirty rectangle; `maxDirtyRects` is reserved for a later multi-rectangle planner. `fullRepaintAreaRatio` is active: when the merged physical dirty rectangle reaches that fraction of the client area, presentation falls back to a full frame. Values `<= 0` or non-finite values disable the threshold, values greater than `1` are treated as `1`, and hits increment `fallbackAreaRatio`.
-- First paint, the single full-frame transaction of a theme switch, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, an unbounded `DrawOverlay` and debug highlighting still submit a full frame; after the theme transaction, later updates return to partial presentation. Range-aware `DrawOverlay` and active Tooltips use old-union-new partial presentation. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
-- `RequestPresentDamage(Rect)` records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within that range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change.
+- `maxDirtyRects` values below 1 are treated as 1. Each candidate becomes physical pixels with a 1px guard for anti-aliased edges. Overlapping ranges are coalesced; when candidates still exceed the budget, pairs are combined by final added area including any further intersections absorbed by the expanded box. When the final rectangles' total area reaches `fullRepaintAreaRatio` of the client area, presentation falls back to a full frame. Values `<= 0` or non-finite disable the threshold, values greater than `1` are treated as `1`, and hits increment `fallbackAreaRatio`. A frame with more than 64 independent candidates uses one conservative bounding rectangle instead of large combinatorial searches on the UI thread, so it may trigger the area fallback more readily.
+- `dirtyRectsPredicted` accumulates the final planned rectangle count and `dirtyRectsSubmitted` the count actually presented successfully. `pixelsDeclaredDirty` and `pixelsComposed` accumulate declared/composed areas after a successful commit. `framesFull` and `framesPartialAccepted` count successfully presented frames only.
+- First paint or an unconfirmed baseline after swap-chain recreation, the single full-frame transaction of a theme switch, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, an unbounded `DrawOverlay` and debug highlighting still submit a full frame. Unsubscribing or bounding an unknown overlay first erases its unknown pixels with a full frame. After the theme transaction, later updates return to partial presentation. Range-aware `DrawOverlay` and active Tooltips use their declared and previous ranges for partial presentation. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
+- `RequestPresentDamage(Rect)` records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within each range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change. Multiple local rectangles replay through one geometry mask, so `RenderContent()` and `DrawOverlay` are still each called once per frame. Custom painting that calls `Clear`, reads prior destination pixels, or uses destination-dependent blending on the partial path should request full frames instead.
 - `SkipUnchanged` is available only with `Backdrop::None`; `PartialWhenSafe` on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.
 ###block_orange_end
 
-- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`; `v2.5.0` adds range-aware Overlay, old-union-new Tooltip/Combo damage, `RequestRepaint(Rect)`, leaf-only terminal animation frames and single-transaction theme switching.
+- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`; `v2.5.0` adds range-aware Overlay, old-union-new Tooltip/Combo damage, `RequestRepaint(Rect)`, leaf-only terminal animation frames and single-transaction theme switching; `v2.5.1` activates four multi-rectangle slots by default, one masked replay, multi-RECT `Present1`, final planned-area fallback and success-only statistics, and tightens swap-chain baselines, cache failure and transparent passive hover.
 
 ###chapter: Creation / lifecycle
 

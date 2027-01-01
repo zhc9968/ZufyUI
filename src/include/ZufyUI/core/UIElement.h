@@ -215,8 +215,19 @@ namespace ZufyUI {
         }
         virtual UIElement* HitTestOverlay(float, float) { return nullptr; }
 
-        virtual void OnMouseEnter() { RequestRepaint(); }
-        virtual void OnMouseLeave() { RequestRepaint(); }
+        // Passive surfaces (labels/layout containers) have no default hover
+        // paint. Their root hover can still be customized by an explicit
+        // StyleProvider, in which case the base implementation repaints.
+        virtual bool HoverPaintRequiresProvider() const { return false; }
+        bool ProviderStyleMayAffectHover() const;
+        virtual void OnMouseEnter() {
+            if (!HoverPaintRequiresProvider() || ProviderStyleMayAffectHover())
+                RequestRepaint();
+        }
+        virtual void OnMouseLeave() {
+            if (!HoverPaintRequiresProvider() || ProviderStyleMayAffectHover())
+                RequestRepaint();
+        }
         virtual void OnPointerCancel() { OnMouseLeave(); }
         virtual void OnMouseMove(float x, float y) {}
         virtual void OnMouseDown(float x, float y) {}

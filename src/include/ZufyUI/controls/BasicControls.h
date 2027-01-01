@@ -10,6 +10,7 @@ namespace ZufyUI {
         AccessibleRole DefaultAccessibleRole() const override { return AccessibleRole::Text; }
         std::wstring DefaultAccessibleName() const override { return text_; }
         std::wstring_view GetStyleControlType() const override { return L"Label"; }
+        bool HoverPaintRequiresProvider() const override { return true; }
         enum class TextOverflow {
             Wrap,      // 自动换行
             Ellipsis   // 单行，超出显示省略号

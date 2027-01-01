@@ -88,6 +88,120 @@ namespace ZufyUI {
             const float actual = (float)((double)dirtyPixels / (double)clientPixels);
             return actual >= normalized;
         }
+        inline uint64_t PhysicalDirtyRectArea(const RECT& r) {
+            if (r.right <= r.left || r.bottom <= r.top) return 0;
+            return (uint64_t)(r.right - r.left) * (uint64_t)(r.bottom - r.top);
+        }
+        inline RECT UnionPhysicalDirtyRect(const RECT& a, const RECT& b) {
+            return RECT{ min(a.left, b.left), min(a.top, b.top),
+                         max(a.right, b.right), max(a.bottom, b.bottom) };
+        }
+        inline bool PhysicalDirtyRectsOverlap(const RECT& a, const RECT& b) {
+            return a.left < b.right && b.left < a.right &&
+                a.top < b.bottom && b.top < a.bottom;
+        }
+        // Normalize physical damage into at most maxRects pairwise-disjoint
+        // rectangles. Overlapping seeds are coalesced first; if more disjoint
+        // islands remain than the policy allows, combine pairs by their final
+        // padding cost including any rectangles absorbed by the expanded box.
+        // Every input pixel is covered by the result; extra area is explicit
+        // overdraw and is therefore included in the area-ratio decision. The
+        // detailed search is bounded; one huge or very fragmented request
+        // collapses conservatively to its bounding rectangle instead of
+        // spending cubic time on the UI thread.
+        inline std::vector<RECT> PlanPhysicalDirtyRects(
+            std::vector<RECT> seeds, LONG width, LONG height, uint32_t maxRects) {
+            std::vector<RECT> planned;
+            if (width <= 0 || height <= 0) return planned;
+            const uint32_t limit = max(1u, maxRects);
+            std::vector<RECT> normalized;
+            normalized.reserve(seeds.size());
+            for (RECT r : seeds) {
+                r.left = max(0L, min(width, r.left));
+                r.top = max(0L, min(height, r.top));
+                r.right = max(0L, min(width, r.right));
+                r.bottom = max(0L, min(height, r.bottom));
+                if (r.right > r.left && r.bottom > r.top) normalized.push_back(r);
+            }
+            if (normalized.empty()) return planned;
+            constexpr size_t kDetailedSeedLimit = 64;
+            if (limit == 1 || normalized.size() > kDetailedSeedLimit) {
+                RECT bounds = normalized.front();
+                for (size_t i = 1; i < normalized.size(); ++i)
+                    bounds = UnionPhysicalDirtyRect(bounds, normalized[i]);
+                planned.push_back(bounds);
+                return planned;
+            }
+            planned.reserve(normalized.size());
+            auto absorbOverlaps = [](RECT& r, std::vector<RECT>& others) {
+                bool absorbed;
+                do {
+                    absorbed = false;
+                    for (size_t i = 0; i < others.size();) {
+                        if (!PhysicalDirtyRectsOverlap(r, others[i])) { ++i; continue; }
+                        r = UnionPhysicalDirtyRect(r, others[i]);
+                        others[i] = others.back();
+                        others.pop_back();
+                        absorbed = true;
+                    }
+                } while (absorbed);
+            };
+            for (RECT r : normalized) {
+                absorbOverlaps(r, planned);
+                planned.push_back(r);
+            }
+            while (planned.size() > limit) {
+                const size_t count = planned.size();
+                uint64_t areaBefore = 0;
+                for (const RECT& r : planned) areaBefore += PhysicalDirtyRectArea(r);
+                uint64_t bestAdded = ULLONG_MAX;
+                uint64_t bestAfter = ULLONG_MAX;
+                RECT bestRect{};
+                std::array<unsigned char, kDetailedSeedLimit> bestAbsorbed{};
+                for (size_t i = 0; i < count; ++i) {
+                    for (size_t j = i + 1; j < count; ++j) {
+                        RECT candidate = UnionPhysicalDirtyRect(planned[i], planned[j]);
+                        std::array<unsigned char, kDetailedSeedLimit> absorbed{};
+                        absorbed[i] = absorbed[j] = 1;
+                        bool grew;
+                        do {
+                            grew = false;
+                            for (size_t k = 0; k < count; ++k) {
+                                if (absorbed[k] || !PhysicalDirtyRectsOverlap(candidate, planned[k]))
+                                    continue;
+                                candidate = UnionPhysicalDirtyRect(candidate, planned[k]);
+                                absorbed[k] = 1;
+                                grew = true;
+                            }
+                        } while (grew);
+                        uint64_t after = PhysicalDirtyRectArea(candidate);
+                        for (size_t k = 0; k < count; ++k)
+                            if (!absorbed[k]) after += PhysicalDirtyRectArea(planned[k]);
+                        const uint64_t added = after >= areaBefore ? after - areaBefore : 0;
+                        if (added < bestAdded ||
+                            (added == bestAdded && after < bestAfter)) {
+                            bestAdded = added;
+                            bestAfter = after;
+                            bestRect = candidate;
+                            bestAbsorbed = absorbed;
+                        }
+                    }
+                }
+                std::vector<RECT> next;
+                next.reserve(count - 1);
+                for (size_t k = 0; k < count; ++k)
+                    if (!bestAbsorbed[k]) next.push_back(planned[k]);
+                next.push_back(bestRect);
+                planned.swap(next);
+            }
+            std::sort(planned.begin(), planned.end(), [](const RECT& a, const RECT& b) {
+                if (a.top != b.top) return a.top < b.top;
+                if (a.left != b.left) return a.left < b.left;
+                if (a.bottom != b.bottom) return a.bottom < b.bottom;
+                return a.right < b.right;
+            });
+            return planned;
+        }
     }
 
     // 必须在任何 Window::Create / GetD2DDevice 之前调用；设备创建后再调用只记录错误。
@@ -1616,7 +1730,7 @@ namespace ZufyUI {
         };
         struct PresentDamagePolicy {
             PresentDamageMode mode = PresentDamageMode::FullFrame;
-            uint32_t maxDirtyRects = 1;
+            uint32_t maxDirtyRects = 4;
             float fullRepaintAreaRatio = 0.60f;
             bool allowAcrylicContentPartial = false;
         };
@@ -1677,17 +1791,7 @@ namespace ZufyUI {
                   std::isfinite(rect.width) && std::isfinite(rect.height)) ||
                 rect.width <= 0.0f || rect.height <= 0.0f) return;
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
-            const D2D1_RECT_F incoming = rect.ToD2D();
-            if (!pendingExternalDamageValid_) {
-                pendingExternalDamage_ = incoming;
-                pendingExternalDamageValid_ = true;
-            }
-            else {
-                pendingExternalDamage_.left = min(pendingExternalDamage_.left, incoming.left);
-                pendingExternalDamage_.top = min(pendingExternalDamage_.top, incoming.top);
-                pendingExternalDamage_.right = max(pendingExternalDamage_.right, incoming.right);
-                pendingExternalDamage_.bottom = max(pendingExternalDamage_.bottom, incoming.bottom);
-            }
+            pendingExternalDamage_.push_back(rect.ToD2D());
             if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
         }
  #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
@@ -2554,19 +2658,21 @@ namespace ZufyUI {
                 return;
             }
             std::lock_guard<std::recursive_mutex> lk(renderLock_);
+            const uint64_t id = elem->GetElementId();
+            // A whole-element request is already the wider assertion. A later
+            // bounded hint must never shrink it back to a local rectangle in
+            // the same transaction (otherwise child draw code outside that
+            // hint keeps stale pixels). A deferred repaint has already lost
+            // its local hints at the previous frame boundary, so it is whole
+            // as well.
+            const bool wholeAlreadyPending =
+                deferredRepaints_.count(elem) != 0 ||
+                (pendingRepaint_.count(elem) != 0 &&
+                 pendingLocalDamage_.find(id) == pendingLocalDamage_.end());
             deferredRepaints_.erase(elem);
             pendingRepaint_.insert(elem);
-            const D2D1_RECT_F incoming = localDamage.ToD2D();
-            auto it = pendingLocalDamage_.find(elem->GetElementId());
-            if (it == pendingLocalDamage_.end()) {
-                pendingLocalDamage_.emplace(elem->GetElementId(), incoming);
-            }
-            else {
-                it->second.left = min(it->second.left, incoming.left);
-                it->second.top = min(it->second.top, incoming.top);
-                it->second.right = max(it->second.right, incoming.right);
-                it->second.bottom = max(it->second.bottom, incoming.bottom);
-            }
+            if (!wholeAlreadyPending)
+                pendingLocalDamage_[id].push_back(localDamage.ToD2D());
             if (displayClock_.Running() && IsRenderVisible())
                 displayClock_.Request();
         }
@@ -3475,11 +3581,7 @@ namespace ZufyUI {
         std::vector<PaintOpMeta> currentPaintOps_;
         std::vector<PaintOpMeta> previousPaintOps_;
         bool collectPaintOps_ = false;
-        bool trackedDamageValid_ = false;
-        D2D1_RECT_F trackedDamagePixels_{};
-        std::vector<D2D1_RECT_F> predictedDamageRects_;
-        D2D1_RECT_F pendingExternalDamage_{};
-        bool pendingExternalDamageValid_ = false;
+        std::vector<D2D1_RECT_F> pendingExternalDamage_;
 
         static D2D1_RECT_F TransformPaintRect(const D2D1_RECT_F& r, const D2D1::Matrix3x2F& m) {
             auto tx = [&](float x, float y, float* ox, float* oy) {
@@ -3613,7 +3715,7 @@ namespace ZufyUI {
         // a shrinking element (old bounds), element additions/removals, paint
         // order, clip changes, and child transform matrices (old + new world
         // bounds). The result is in DIPs and does not mutate statistics.
-        D2D1_RECT_F ComputeTrackedDamageDiff() {
+        std::vector<D2D1_RECT_F> ComputeTrackedDamageRects() {
             std::unordered_map<uint64_t, const PaintOpMeta*> oldById;
             std::unordered_map<uint64_t, size_t> oldOrder;
             oldById.reserve(previousPaintOps_.size() * 2 + 1);
@@ -3627,7 +3729,7 @@ namespace ZufyUI {
                 oldById[op.elementId] = &op;
                 if (currentIds.count(op.elementId)) oldOrder[op.elementId] = oldCommonIndex++;
             }
-            D2D1_RECT_F diff = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+            std::vector<D2D1_RECT_F> diff;
             auto paintBounds = [](const PaintOpMeta& op) {
                 if (!op.hasClip) return op.worldBounds;
                 return IntersectPaintRects(op.worldBounds, op.effectiveClip);
@@ -3643,8 +3745,9 @@ namespace ZufyUI {
             };
             auto include = [&](const D2D1_RECT_F& r) {
                 if (r.right <= r.left || r.bottom <= r.top) return;
-                diff.left = min(diff.left, r.left); diff.top = min(diff.top, r.top);
-                diff.right = max(diff.right, r.right); diff.bottom = max(diff.bottom, r.bottom);
+                if (!std::isfinite(r.left) || !std::isfinite(r.top) ||
+                    !std::isfinite(r.right) || !std::isfinite(r.bottom)) return;
+                diff.push_back(r);
             };
             size_t currentCommonIndex = 0;
             for (const PaintOpMeta& cur : currentPaintOps_) {
@@ -3675,13 +3778,16 @@ namespace ZufyUI {
                         !sameMatrix || !sameClip || orderChanged ||
                         !sameRect(old.localBounds, cur.localBounds);
                     auto hint = pendingLocalDamage_.find(cur.elementId);
-                    if (!geometryChanged && hint != pendingLocalDamage_.end()) {
+                    if (!geometryChanged && hint != pendingLocalDamage_.end() &&
+                        !hint->second.empty()) {
                         // RequestRepaint(localRect) is an explicit assertion that
                         // this element only changed within that known range.
                         // Map it through both plans so transforms/clips changing
                         // independently still fall back to whole-element bounds.
-                        include(hintedBounds(hint->second, old));
-                        include(hintedBounds(hint->second, cur));
+                        for (const D2D1_RECT_F& localHint : hint->second) {
+                            include(hintedBounds(localHint, old));
+                            include(hintedBounds(localHint, cur));
+                        }
                     }
                     else {
                         include(paintBounds(old));
@@ -3691,8 +3797,7 @@ namespace ZufyUI {
             }
             for (const PaintOpMeta& old : previousPaintOps_)
                 if (!currentIds.count(old.elementId)) include(paintBounds(old));
-            if (diff.right > diff.left && diff.bottom > diff.top) return diff;
-            return D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+            return diff;
         }
 
         void ComposeImpl(UIElement* elem, ID2D1RenderTarget* rt, const PaintTraversal& parentState) {
@@ -3720,16 +3825,14 @@ namespace ZufyUI {
                 clipPushed = true;
             }
 
-            // 判断是否使用缓存
+            // A cache bitmap is usable only after its offscreen EndDraw
+            // succeeded. If creation or rebuild failed, paint this element
+            // directly through the normal path instead of blitting a stale or
+            // partially written bitmap.
+            bool drewFromCache = false;
             if (elem->UseCache()) {
-                // 确保缓存存在且尺寸匹配
                 EnsureCache(elem);
-
-                // 如果待重绘或缓存无效，则绘制到缓存
-                // 缓存已在预通道(DrawDirtyCaches)画好 —— 这里只 blit 到主 RT
-
-                // 将缓存位图（ID2D1Bitmap1）绘制到主 RT
-                if (elem->cacheBitmap_) {
+                if (elem->cacheBitmap_ && elem->cacheValid_) {
                     elem->cacheLastVisibleFrame_ = renderFrameSerial_;
                     elem->cacheLastVisibleTick_ = cacheFrameTick_;
                     Rect r = elem->GetArrangedRect();
@@ -3747,10 +3850,12 @@ namespace ZufyUI {
                         1.0f,
                         D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR
                     );
+                    drewFromCache = true;
                 }
             }
-            else {
-                // 无缓存元素，直接绘制
+            if (!drewFromCache) {
+                // Uncached elements and failed cache rebuilds both take this
+                // direct path so content remains visible while recovery retries.
                 if (elem->HasShadow() && !elem->DrawsOwnShadow()) DrawShadow(rt, elem);
                 const bool backgroundHandled = PaintStyleOverrides(
                     elem, rt, StylePaintLayer::Background);
@@ -4072,6 +4177,10 @@ namespace ZufyUI {
                 EnsureCache(elem);
                 if (elem->cacheBitmap_ && cacheContext_ &&
                     (pendingRepaint_.count(elem) || deferredRepaints_.count(elem) || !elem->cacheValid_)) {
+                    // Invalidate before touching the target. If BeginDraw or
+                    // EndDraw fails, the old bitmap contents are not trusted;
+                    // ComposeImpl will fall back to direct painting.
+                    elem->cacheValid_ = false;
                     cacheContext_->SetTarget(elem->cacheBitmap_.Get());
                     cacheContext_->BeginDraw();
                     cacheContext_->Clear(D2D1::ColorF(0, 0, 0, 0));
@@ -4273,6 +4382,35 @@ namespace ZufyUI {
             }
         }
 
+        // Build one aliased vector mask for the disjoint physical dirty rects.
+        // The scene and overlays are still rendered once per frame under this
+        // layer; only pixels inside the planned damage region are touched.
+        ComPtr<ID2D1PathGeometry> CreateDamageRegionGeometry(
+            const std::vector<RECT>& rects, float pixelScale) {
+            if (rects.empty() || pixelScale <= 0.0f || !renderTarget_) return nullptr;
+            ComPtr<ID2D1Factory> factory;
+            renderTarget_->GetFactory(&factory);
+            ComPtr<ID2D1PathGeometry> geometry;
+            ComPtr<ID2D1GeometrySink> sink;
+            if (!factory || FAILED(factory->CreatePathGeometry(&geometry)) || !geometry ||
+                FAILED(geometry->Open(&sink)) || !sink) return nullptr;
+            sink->SetFillMode(D2D1_FILL_MODE_WINDING);
+            for (const RECT& r : rects) {
+                if (r.right <= r.left || r.bottom <= r.top) continue;
+                const float l = (float)r.left / pixelScale;
+                const float t = (float)r.top / pixelScale;
+                const float rr = (float)r.right / pixelScale;
+                const float b = (float)r.bottom / pixelScale;
+                sink->BeginFigure(D2D1::Point2F(l, t), D2D1_FIGURE_BEGIN_FILLED);
+                sink->AddLine(D2D1::Point2F(rr, t));
+                sink->AddLine(D2D1::Point2F(rr, b));
+                sink->AddLine(D2D1::Point2F(l, b));
+                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+            }
+            if (FAILED(sink->Close())) return nullptr;
+            return geometry;
+        }
+
         // 单帧渲染：合成 → 交换链后备缓冲 → Present；返回 EndDraw/Present 的 HRESULT。
         // 只在 UI 线程调用（单线程渲染）。
         HRESULT RenderFrame() {
@@ -4291,6 +4429,15 @@ namespace ZufyUI {
             const uint64_t clientPixels =
                 (uint64_t)max(0L, clientRc.right - clientRc.left) *
                 (uint64_t)max(0L, clientRc.bottom - clientRc.top);
+            bool swapBackBufferMatchesClient = false;
+            if (swapBackBuffer_) {
+                const D2D1_SIZE_U px = swapBackBuffer_->GetPixelSize();
+                swapBackBufferMatchesClient =
+                    px.width == (UINT)max(0L, clientRc.right - clientRc.left) &&
+                    px.height == (UINT)max(0L, clientRc.bottom - clientRc.top);
+            }
+            const bool hasReusableBaseline = hasPresentedBaseline_ &&
+                swapBackBufferMatchesClient;
             std::vector<UIElement*> repaintSnapshot;
             repaintSnapshot.reserve(pendingRepaint_.size());
             for (UIElement* elem : pendingRepaint_)
@@ -4301,37 +4448,21 @@ namespace ZufyUI {
             currentPaintOps_.clear();
             CollectPaintPlanPrepass();
             collectPaintOps_ = false;
-            const D2D1_RECT_F trackedDamageDip = ComputeTrackedDamageDiff();
-            trackedDamageValid_ = trackedDamageDip.right > trackedDamageDip.left &&
-                trackedDamageDip.bottom > trackedDamageDip.top;
-            if (trackedDamageValid_) {
-                const float pxScale = (float)dpi_ / 96.0f;
-                trackedDamagePixels_ = D2D1::RectF(
-                    floor(trackedDamageDip.left * pxScale), floor(trackedDamageDip.top * pxScale),
-                    ceil(trackedDamageDip.right * pxScale), ceil(trackedDamageDip.bottom * pxScale));
-                trackedDamagePixels_.left = max(trackedDamagePixels_.left, 0.0f);
-                trackedDamagePixels_.top = max(trackedDamagePixels_.top, 0.0f);
-                trackedDamagePixels_.right = min(trackedDamagePixels_.right, (float)clientRc.right);
-                trackedDamagePixels_.bottom = min(trackedDamagePixels_.bottom, (float)clientRc.bottom);
-                trackedDamageValid_ = trackedDamagePixels_.right > trackedDamagePixels_.left &&
-                    trackedDamagePixels_.bottom > trackedDamagePixels_.top;
-            }
-            predictedDamageRects_.clear();
-            predictedDamageRects_.reserve(repaintSnapshot.size());
-            D2D1_RECT_F predictedUnion = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
-            if (pendingExternalDamageValid_) {
-                const D2D1_RECT_F external = IntersectPaintRects(
-                    pendingExternalDamage_,
-                    D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_));
-                pendingExternalDamageValid_ = false;
-                if (external.right > external.left && external.bottom > external.top) {
-                    predictedDamageRects_.push_back(external);
-                    predictedUnion.left = min(predictedUnion.left, external.left);
-                    predictedUnion.top = min(predictedUnion.top, external.top);
-                    predictedUnion.right = max(predictedUnion.right, external.right);
-                    predictedUnion.bottom = max(predictedUnion.bottom, external.bottom);
-                }
-            }
+            // Collect every damage seed in client DIPs. Nothing is collapsed to
+            // a frame-wide union here: separate old/new/overlay/tooltip regions
+            // stay separate until the physical-pixel planner below.
+            std::vector<D2D1_RECT_F> damageSeeds;
+            auto includeDamageRect = [&](const D2D1_RECT_F& raw) {
+                const D2D1_RECT_F r = IntersectPaintRects(
+                    raw, D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_));
+                if (r.right <= r.left || r.bottom <= r.top) return;
+                if (!std::isfinite(r.left) || !std::isfinite(r.top) ||
+                    !std::isfinite(r.right) || !std::isfinite(r.bottom)) return;
+                damageSeeds.push_back(r);
+            };
+            for (const D2D1_RECT_F& r : ComputeTrackedDamageRects()) includeDamageRect(r);
+            for (const D2D1_RECT_F& r : pendingExternalDamage_) includeDamageRect(r);
+            pendingExternalDamage_.clear();
             // PendingRepaint is only a dirty *hint*. The actual damage bounds
             // must come from this frame's PaintPlan because they need all
             // ancestor transforms and clips applied. In particular, an
@@ -4347,30 +4478,19 @@ namespace ZufyUI {
                 if (!pendingVisibleIds.count(op.elementId)) continue;
                 D2D1_RECT_F b{};
                 auto hint = pendingLocalDamage_.find(op.elementId);
-                if (hint != pendingLocalDamage_.end()) {
-                    b = TransformPaintRect(hint->second, op.transform);
-                    if (op.hasClip) b = IntersectPaintRects(b, op.effectiveClip);
+                if (hint != pendingLocalDamage_.end() && !hint->second.empty()) {
+                    for (const D2D1_RECT_F& localHint : hint->second) {
+                        b = TransformPaintRect(localHint, op.transform);
+                        if (op.hasClip) b = IntersectPaintRects(b, op.effectiveClip);
+                        includeDamageRect(b);
+                    }
                 }
                 else {
                     b = op.hasClip
                         ? IntersectPaintRects(op.worldBounds, op.effectiveClip)
                         : op.worldBounds;
+                    includeDamageRect(b);
                 }
-                if (b.right <= b.left || b.bottom <= b.top) continue;
-                predictedDamageRects_.push_back(b);
-                predictedUnion.left = min(predictedUnion.left, b.left);
-                predictedUnion.top = min(predictedUnion.top, b.top);
-                predictedUnion.right = max(predictedUnion.right, b.right);
-                predictedUnion.bottom = max(predictedUnion.bottom, b.bottom);
-            }
-            // PaintPlan metadata diff is the authoritative damage oracle for
-            // visual-only state, implicit transforms, clipping and ordering.
-            if (trackedDamageValid_) {
-                predictedDamageRects_.push_back(trackedDamageDip);
-                predictedUnion.left = min(predictedUnion.left, trackedDamageDip.left);
-                predictedUnion.top = min(predictedUnion.top, trackedDamageDip.top);
-                predictedUnion.right = max(predictedUnion.right, trackedDamageDip.right);
-                predictedUnion.bottom = max(predictedUnion.bottom, trackedDamageDip.bottom);
             }
             // Focus is a bounded visual state, not a reason to repaint the whole
             // window. The old target is needed to clear its focus style/ring;
@@ -4397,29 +4517,13 @@ namespace ZufyUI {
             }
             if (focusDirty_) {
                 auto includeFocus = [&](const D2D1_RECT_F& fr, bool valid) {
-                    if (!valid || fr.right <= fr.left || fr.bottom <= fr.top) return;
-                    predictedDamageRects_.push_back(fr);
-                    predictedUnion.left = min(predictedUnion.left, fr.left);
-                    predictedUnion.top = min(predictedUnion.top, fr.top);
-                    predictedUnion.right = max(predictedUnion.right, fr.right);
-                    predictedUnion.bottom = max(predictedUnion.bottom, fr.bottom);
+                    if (valid) includeDamageRect(fr);
                 };
                 includeFocus(lastFocusDamageDip_, lastFocusDamageValid_);
                 includeFocus(currentFocusDamage, currentFocusDamageValid);
             }
             lastFocusDamageDip_ = currentFocusDamage;
             lastFocusDamageValid_ = currentFocusDamageValid;
-
-            auto includeDamageRect = [&](const D2D1_RECT_F& raw) {
-                const D2D1_RECT_F r = IntersectPaintRects(
-                    raw, D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_));
-                if (r.right <= r.left || r.bottom <= r.top) return;
-                predictedDamageRects_.push_back(r);
-                predictedUnion.left = min(predictedUnion.left, r.left);
-                predictedUnion.top = min(predictedUnion.top, r.top);
-                predictedUnion.right = max(predictedUnion.right, r.right);
-                predictedUnion.bottom = max(predictedUnion.bottom, r.bottom);
-            };
 
             // Tooltip is drawn after overlays, but its geometry is deterministic.
             // Add old ∪ new so fade-out/shrink never leaves stale pixels and no
@@ -4454,52 +4558,58 @@ namespace ZufyUI {
             // so a shrinking/vanishing overlay is erased correctly.
             const OverlaySignal::DamagePlan overlayPlan =
                 UIZSignals::DrawOverlay.CollectDamage(this);
-            bool overlayRequiresFull = overlayPlan.hasSubscribers &&
+            const bool overlayCurrentUnknown = overlayPlan.hasSubscribers &&
                 overlayPlan.requiresFullWindow;
-            if (!overlayPlan.hasSubscribers && lastOverlayHadSubscribers_ &&
-                lastOverlayRequiresFull_)
-                overlayRequiresFull = true;
-            if (overlayPlan.hasSubscribers && !overlayRequiresFull &&
-                overlayPlan.hasDamage)
-                includeDamageRect(overlayPlan.damage.ToD2D());
-            if (lastOverlayDamageValid_)
-                includeDamageRect(lastOverlayDamageDip_);
-            if (overlayPlan.hasSubscribers && !overlayRequiresFull &&
-                overlayPlan.hasDamage) {
-                lastOverlayDamageDip_ = overlayPlan.damage.ToD2D();
-                lastOverlayDamageValid_ = true;
+            // An unknown (legacy/undeclared) painter may have written anywhere.
+            // Once it disappears or becomes bounded, erase its previous pixels
+            // with one full frame even if another bounded overlay remains.
+            const bool overlayRequiresFull = overlayCurrentUnknown ||
+                (lastOverlayRequiresFull_ && !overlayCurrentUnknown);
+            const bool overlayHasBoundedDamage = overlayPlan.hasSubscribers &&
+                !overlayPlan.requiresFullWindow && overlayPlan.hasDamage;
+            if (overlayHasBoundedDamage) {
+                for (const Rect& r : overlayPlan.damageRects) includeDamageRect(r.ToD2D());
             }
-            else {
-                lastOverlayDamageValid_ = false;
+            for (const D2D1_RECT_F& r : lastOverlayDamageDip_) includeDamageRect(r);
+            lastOverlayDamageDip_.clear();
+            if (overlayHasBoundedDamage) {
+                lastOverlayDamageDip_.reserve(overlayPlan.damageRects.size());
+                for (const Rect& r : overlayPlan.damageRects) lastOverlayDamageDip_.push_back(r.ToD2D());
             }
-            lastOverlayHadSubscribers_ = overlayPlan.hasSubscribers;
             lastOverlayRequiresFull_ = overlayPlan.hasSubscribers &&
                 overlayPlan.requiresFullWindow;
 
-            bool hasPredictedRect = predictedUnion.right > predictedUnion.left &&
-                predictedUnion.bottom > predictedUnion.top;
-            D2D1_RECT_F currentDirtyUnion = predictedUnion;
-            const bool hasCurrentDirtyRect = hasPredictedRect;
-            D2D1_RECT_F composeUnion = predictedUnion;
+            // Convert each seed independently. The +/-1 physical pixel guard
+            // preserves the existing anti-aliasing fringe contract; the planner
+            // then removes overlap and enforces maxDirtyRects without ever
+            // dropping a seed.
+            const float pixelScale = (float)dpi_ / 96.0f;
+            std::vector<RECT> rawDamagePixels;
+            rawDamagePixels.reserve(damageSeeds.size());
+            for (const D2D1_RECT_F& seed : damageSeeds) {
+                const double l = floor((double)seed.left * pixelScale) - 1.0;
+                const double t = floor((double)seed.top * pixelScale) - 1.0;
+                const double r = ceil((double)seed.right * pixelScale) + 1.0;
+                const double b = ceil((double)seed.bottom * pixelScale) + 1.0;
+                RECT px{
+                    (LONG)max(0.0, min((double)max(0L, clientRc.right), l)),
+                    (LONG)max(0.0, min((double)max(0L, clientRc.bottom), t)),
+                    (LONG)max(0.0, min((double)max(0L, clientRc.right), r)),
+                    (LONG)max(0.0, min((double)max(0L, clientRc.bottom), b))
+                };
+                if (px.right > px.left && px.bottom > px.top) rawDamagePixels.push_back(px);
+            }
+            const uint32_t dirtyRectLimit = max(1u, damagePolicy.maxDirtyRects);
+            const std::vector<RECT> realDamageRects = detail::PlanPhysicalDirtyRects(
+                std::move(rawDamagePixels), max(0L, clientRc.right), max(0L, clientRc.bottom),
+                dirtyRectLimit);
+            const bool hasPredictedRect = !realDamageRects.empty();
+            uint64_t predictedDamagePixels = 0;
+            for (const RECT& r : realDamageRects)
+                predictedDamagePixels += detail::PhysicalDirtyRectArea(r);
             if (hasPredictedRect) {
-                ++frameDamageStats.dirtyRectsPredicted;
-                const double w = max(0.0, (double)predictedUnion.right - predictedUnion.left);
-                const double h = max(0.0, (double)predictedUnion.bottom - predictedUnion.top);
-                frameDamageStats.pixelsDeclaredDirty += (uint64_t)(w * h);
+                frameDamageStats.dirtyRectsPredicted += realDamageRects.size();
             }
-#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-            if (presentDamageDebugOverlay_ && hasCurrentDirtyRect && lastDamageOverlayValid_) {
-                // Clear the previous debug rectangle while repainting the new
-                // actual damage, then overlay only the new damage below. This
-                // cleanup must not feed back into the real area-ratio trigger:
-                // otherwise a full-frame purple marker keeps forcing every
-                // following frame to full forever.
-                composeUnion.left = min(composeUnion.left, lastDamageOverlayDip_.left);
-                composeUnion.top = min(composeUnion.top, lastDamageOverlayDip_.top);
-                composeUnion.right = max(composeUnion.right, lastDamageOverlayDip_.right);
-                composeUnion.bottom = max(composeUnion.bottom, lastDamageOverlayDip_.bottom);
-            }
-#endif
             // Active animations are state machines, not proof that this
             // particular frame produced pixels (cursor blink waiting between
             // toggles is the common example). Real visual changes must enter
@@ -4507,49 +4617,57 @@ namespace ZufyUI {
             // skip unchanged work; it must not escalate to a full present.
             const bool firstPaintPlan = previousPaintOps_.empty();
             bool fullRequired =
-                firstPaintPlan || lastFrameThemeChanged_ ||
+                firstPaintPlan || !hasReusableBaseline || lastFrameThemeChanged_ ||
                 fullRedrawRequested_.load(std::memory_order_acquire) ||
                 fullRedrawInFlight_ || presentRetry_ ||
                 overlayRequiresFull ||
                 customRenderContentRequiresFull_ ||
                 damagePolicy.mode == PresentDamageMode::FullFrame;
-            RECT partialPx{};
             bool usePartial = false;
+            std::vector<RECT> composeDamageRects;
+            ComPtr<ID2D1PathGeometry> partialMaskGeometry;
             const bool partialBackdropAllowed =
                 backdrop_ == Backdrop::None ||
                 (backdrop_ == Backdrop::Acrylic &&
                  damagePolicy.allowAcrylicContentPartial);
             if (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
                 partialBackdropAllowed &&
+                hasReusableBaseline &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
                 hasPredictedRect &&
                 detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr) {
-                const float scale = (float)dpi_ / 96.0f;
-                RECT realDamagePx{};
-                realDamagePx.left = max(0L, (LONG)floor(currentDirtyUnion.left * scale) - 1);
-                realDamagePx.top = max(0L, (LONG)floor(currentDirtyUnion.top * scale) - 1);
-                realDamagePx.right = min(clientRc.right, (LONG)ceil(currentDirtyUnion.right * scale) + 1);
-                realDamagePx.bottom = min(clientRc.bottom, (LONG)ceil(currentDirtyUnion.bottom * scale) + 1);
-                const bool hasRealDamagePixels =
-                    realDamagePx.right > realDamagePx.left &&
-                    realDamagePx.bottom > realDamagePx.top;
-                if (hasRealDamagePixels) {
-                    const uint64_t realDamagePixels =
-                        (uint64_t)(realDamagePx.right - realDamagePx.left) *
-                        (uint64_t)(realDamagePx.bottom - realDamagePx.top);
-                    if (detail::DirtyAreaRequiresFullRepaint(
-                        damagePolicy.fullRepaintAreaRatio, realDamagePixels, clientPixels)) {
-                        fullRequired = true;
-                        ++frameDamageStats.fallbackAreaRatio;
-                    }
-                    else {
-                        partialPx.left = max(0L, (LONG)floor(composeUnion.left * scale) - 1);
-                        partialPx.top = max(0L, (LONG)floor(composeUnion.top * scale) - 1);
-                        partialPx.right = min(clientRc.right, (LONG)ceil(composeUnion.right * scale) + 1);
-                        partialPx.bottom = min(clientRc.bottom, (LONG)ceil(composeUnion.bottom * scale) + 1);
-                        usePartial = partialPx.right > partialPx.left &&
-                            partialPx.bottom > partialPx.top;
-                    }
+                if (detail::DirtyAreaRequiresFullRepaint(
+                    damagePolicy.fullRepaintAreaRatio, predictedDamagePixels, clientPixels)) {
+                    fullRequired = true;
+                    ++frameDamageStats.fallbackAreaRatio;
+                }
+                else {
+                    composeDamageRects = realDamageRects;
+                    usePartial = !composeDamageRects.empty();
+                }
+            }
+#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
+            if (presentDamageDebugOverlay_ && usePartial && !lastDamageOverlayPixels_.empty()) {
+                // Repaint the previous purple markers with the real scene. This
+                // cleanup is part of composition/Present but deliberately does
+                // not feed the real-damage area-ratio decision.
+                std::vector<RECT> withCleanup = composeDamageRects;
+                withCleanup.insert(withCleanup.end(), lastDamageOverlayPixels_.begin(),
+                    lastDamageOverlayPixels_.end());
+                composeDamageRects = detail::PlanPhysicalDirtyRects(
+                    std::move(withCleanup), max(0L, clientRc.right),
+                    max(0L, clientRc.bottom), dirtyRectLimit);
+            }
+#endif
+            if (usePartial && composeDamageRects.size() > 1) {
+                partialMaskGeometry = CreateDamageRegionGeometry(
+                    composeDamageRects, pixelScale);
+                if (!partialMaskGeometry) {
+                    // Geometry allocation failure is a conservative full-frame
+                    // fallback; never clip to a partial mask that does not exist.
+                    usePartial = false;
+                    fullRequired = true;
+                    composeDamageRects.clear();
                 }
             }
             const bool skipUnchanged =
@@ -4581,7 +4699,6 @@ namespace ZufyUI {
             if (!hasPredictedRect) ++frameDamageStats.fallbackNoDamage;
             if (overlayRequiresFull) ++frameDamageStats.fallbackOverlay;
             const bool rendersFullFrame = !usePartial;
-            if (rendersFullFrame) ++frameDamageStats.framesFull;
             if (damagePolicy.mode != PresentDamageMode::FullFrame && rendersFullFrame)
                 ++frameDamageStats.fullFallbacks;
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
@@ -4593,20 +4710,20 @@ namespace ZufyUI {
             for (auto* e : npAfter_) DrawDirtyCaches(e);
             if (_dbg) cacheMs = detail::NowMs() - _cacheStart;
             HRESULT hr = E_FAIL;
+            bool presented = false;
             hr = EnsureSwapBackBuffer();
             if (SUCCEEDED(hr)) {
                 renderTarget_->SetTarget(swapBackBuffer_);
                 renderTarget_->SetDpi((FLOAT)dpi_, (FLOAT)dpi_);
                 const double _composeStart = _dbg ? detail::NowMs() : 0.0;
                 renderTarget_->BeginDraw();
-                if (usePartial) {
-                    const float scale = (float)dpi_ / 96.0f;
-                    renderTarget_->PushAxisAlignedClip(D2D1::RectF(
-                        (float)partialPx.left / scale, (float)partialPx.top / scale,
-                        (float)partialPx.right / scale, (float)partialPx.bottom / scale),
-                        D2D1_ANTIALIAS_MODE_ALIASED);
-                }
-                {
+                // Present1 coordinates, Clear clips and the damage geometry all
+                // share this frame's DIP coordinate space. Re-establish the
+                // contract even if a custom painter forgot to restore state.
+                renderTarget_->SetTransform(D2D1::Matrix3x2F::Identity());
+                renderTarget_->SetUnitMode(D2D1_UNIT_MODE_DIPS);
+                renderTarget_->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_SOURCE_OVER);
+                auto clearSurface = [&]() {
                     // 背景色 = 叠加在“背景（空 / 亚克力 / 云母）之上”的颜色。
                     // RGB = 颜色，A = 透出多少背景（0 = 全透、255 = 完全盖住）。对所有模式统一生效。
                     DWORD bg = backdropColor_;
@@ -4615,6 +4732,39 @@ namespace ZufyUI {
                     float g = ((bg >> 8) & 0xFF) / 255.0f;
                     float b = (bg & 0xFF) / 255.0f;
                     renderTarget_->Clear(D2D1::ColorF(r, g, b, a));
+                };
+                bool partialClipPushed = false;
+                bool partialLayerPushed = false;
+                const float scale = (float)dpi_ / 96.0f;
+                if (!usePartial) {
+                    clearSurface();
+                }
+                else if (composeDamageRects.size() == 1) {
+                    const RECT& r = composeDamageRects.front();
+                    renderTarget_->PushAxisAlignedClip(D2D1::RectF(
+                        (float)r.left / scale, (float)r.top / scale,
+                        (float)r.right / scale, (float)r.bottom / scale),
+                        D2D1_ANTIALIAS_MODE_ALIASED);
+                    partialClipPushed = true;
+                    clearSurface();
+                }
+                else {
+                    // Clear each disjoint rectangle through a cheap axis clip.
+                    // Clear is then followed by one masked replay, keeping
+                    // RenderContent/DrawOverlay at once-per-frame semantics.
+                    for (const RECT& r : composeDamageRects) {
+                        renderTarget_->PushAxisAlignedClip(D2D1::RectF(
+                            (float)r.left / scale, (float)r.top / scale,
+                            (float)r.right / scale, (float)r.bottom / scale),
+                            D2D1_ANTIALIAS_MODE_ALIASED);
+                        clearSurface();
+                        renderTarget_->PopAxisAlignedClip();
+                    }
+                    D2D1_LAYER_PARAMETERS layer = D2D1::LayerParameters(
+                        D2D1::InfiniteRect(), partialMaskGeometry.Get(),
+                        D2D1_ANTIALIAS_MODE_ALIASED);
+                    renderTarget_->PushLayer(&layer, nullptr);
+                    partialLayerPushed = true;
                 }
                 renderContentBaseCalled_ = false;
                 RenderContent(renderTarget_);
@@ -4623,23 +4773,41 @@ namespace ZufyUI {
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-                if (presentDamageDebugOverlay_ && (!usePartial || hasCurrentDirtyRect)) {
+                if (presentDamageDebugOverlay_) {
                     if (!damageDebugBrush_) {
                         renderTarget_->CreateSolidColorBrush(
                             presentDamageOverlayColor_,
                             damageDebugBrush_.GetAddressOf());
                     }
-                    if (damageDebugBrush_) {
-                        // A full presentation genuinely updates the whole
-                        // surface, so its purple marker must cover the whole
-                        // client. Partial presentations mark only this frame's
-                        // concrete damage (old debug pixels were cleaned above).
-                        lastDamageOverlayDip_ = usePartial
-                            ? currentDirtyUnion
-                            : D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_);
-                        lastDamageOverlayValid_ = true;
-                        renderTarget_->FillRectangle(lastDamageOverlayDip_, damageDebugBrush_.Get());
+                    // A full presentation genuinely updates the whole surface.
+                    // Partial presentations store exactly the real rectangles,
+                    // never the planner's extra overdraw or cleanup range.
+                    lastDamageOverlayPixels_.clear();
+                    if (usePartial) {
+                        lastDamageOverlayPixels_ = realDamageRects;
                     }
+                    else {
+                        lastDamageOverlayPixels_.push_back(RECT{
+                            0, 0, max(0L, clientRc.right), max(0L, clientRc.bottom) });
+                    }
+                    if (damageDebugBrush_) {
+                        if (!usePartial) {
+                            renderTarget_->FillRectangle(
+                                D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_),
+                                damageDebugBrush_.Get());
+                        }
+                        else {
+                            for (const RECT& r : realDamageRects) {
+                                renderTarget_->FillRectangle(D2D1::RectF(
+                                    (float)r.left / scale, (float)r.top / scale,
+                                    (float)r.right / scale, (float)r.bottom / scale),
+                                    damageDebugBrush_.Get());
+                            }
+                        }
+                    }
+                }
+                else {
+                    lastDamageOverlayPixels_.clear();
                 }
 #endif
                 focusDirty_ = false;
@@ -4658,15 +4826,17 @@ namespace ZufyUI {
                         }
                     }
                 }
-                if (usePartial) renderTarget_->PopAxisAlignedClip();
+                if (partialLayerPushed) renderTarget_->PopLayer();
+                else if (partialClipPushed) renderTarget_->PopAxisAlignedClip();
                 hr = renderTarget_->EndDraw();
                 if (_dbg) composeMs = detail::NowMs() - _composeStart;
                 renderTarget_->SetTarget(nullptr);
                 if (SUCCEEDED(hr)) {
                     const double _presentStart = _dbg ? detail::NowMs() : 0.0;
-                    presentHasDirtyRect_ = usePartial;
-                    presentDirtyRect_ = partialPx;
+                    presentDirtyRects_.clear();
+                    if (usePartial) presentDirtyRects_ = composeDamageRects;
                     hr = PresentFrame();
+                    presented = detail::ClassifyPresentResult(hr, nonBlockingPresent_).presented;
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
                 else {
@@ -4699,21 +4869,27 @@ namespace ZufyUI {
                 debugStats_.renderMs = cacheMs + composeMs;
                 debugStats_.frameMs = detail::NowMs() - _t0;
             }
-            if (usePartial) {
-                const uint64_t partialPixels =
-                    (uint64_t)max(0L, partialPx.right - partialPx.left) *
-                    (uint64_t)max(0L, partialPx.bottom - partialPx.top);
+            if (presented && usePartial) {
+                uint64_t partialPixels = 0;
+                for (const RECT& r : composeDamageRects)
+                    partialPixels += detail::PhysicalDirtyRectArea(r);
+                ++frameDamageStats.framesPartialAccepted;
+                frameDamageStats.dirtyRectsSubmitted += composeDamageRects.size();
+                frameDamageStats.pixelsDeclaredDirty += partialPixels;
                 frameDamageStats.pixelsComposed += partialPixels;
-                frameDamageStats.pixelsDeclaredDirty = partialPixels;
-                if (SUCCEEDED(hr) && hr != S_FALSE) {
-                    ++frameDamageStats.framesPartialAccepted;
-                    frameDamageStats.dirtyRectsSubmitted++;
-                }
-            } else {
+            }
+            else if (presented) {
+                ++frameDamageStats.framesFull;
                 frameDamageStats.pixelsComposed += clientPixels;
+                hasPresentedBaseline_ = true;
+            }
+            else {
+                // A retry/occlusion/failure did not establish a confirmed
+                // displayed frame. The next attempt must rebuild the baseline.
+                hasPresentedBaseline_ = false;
             }
             if (presentRetry_) ++frameDamageStats.presentRetries;
-            if (SUCCEEDED(hr) && hr != S_FALSE && fullRedrawInFlight_)
+            if (presented && fullRedrawInFlight_)
                 fullRedrawInFlight_ = false;
             presentDamageStats_ = frameDamageStats;
             return hr;
@@ -4722,8 +4898,10 @@ namespace ZufyUI {
             const detail::PresentTransactionTransition& transition) {
             presentTxState_ = transition.state;
             presentRetry_ = transition.retryPending;
-            if (transition.fullRedrawRequired)
+            if (transition.fullRedrawRequired) {
+                hasPresentedBaseline_ = false;
                 fullRedrawRequested_.store(true, std::memory_order_release);
+            }
             // Occluded windows must not self-invalidate in a tight loop; they
             // resume on the next WM_PAINT when DWM makes them visible again.
             if (hwnd_ && transition.fullRedrawRequired &&
@@ -4734,11 +4912,15 @@ namespace ZufyUI {
         // 只做 Present（持 gpuLock_，与建/弃设备串行），由 UI 线程的 RenderFrame 调用。
         HRESULT PresentFrame() {
             std::lock_guard<std::mutex> g(gpuLock_);
-            if (!swapChain_) return S_OK;
+            if (!swapChain_) {
+                ApplyPresentTransactionTransition(
+                    detail::ClassifyPresentResult(E_FAIL, nonBlockingPresent_));
+                return E_FAIL;
+            }
             DXGI_PRESENT_PARAMETERS pp{};
-            if (presentHasDirtyRect_) {
-                pp.DirtyRectsCount = 1;
-                pp.pDirtyRects = &presentDirtyRect_;
+            if (!presentDirtyRects_.empty()) {
+                pp.DirtyRectsCount = (UINT)presentDirtyRects_.size();
+                pp.pDirtyRects = presentDirtyRects_.data();
             }
             UINT syncInterval = (nonBlockingPresent_ || inSizeMove_) ? 0 : 1;
             HRESULT hr = swapChain_->Present1(syncInterval,
@@ -4749,7 +4931,7 @@ namespace ZufyUI {
                 ApplyPresentTransactionTransition(transition);
                 return S_FALSE;   // retry latest state via timer/clock; no busy spin
             }
-            presentHasDirtyRect_ = false;
+            presentDirtyRects_.clear();
             ApplyPresentTransactionTransition(transition);
             return hr;
         }
@@ -5226,25 +5408,52 @@ namespace ZufyUI {
             desc.Scaling = DXGI_SCALING_STRETCH;
             desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
             desc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
-            return factory->CreateSwapChainForComposition(dxgi, &desc, nullptr, &swapChain_);
+            HRESULT hr = factory->CreateSwapChainForComposition(dxgi, &desc, nullptr, &swapChain_);
+            if (SUCCEEDED(hr)) {
+                hasPresentedBaseline_ = false;
+                swapChainWidth_ = w;
+                swapChainHeight_ = h;
+            }
+            return hr;
         }
 
         HRESULT ResizeSwapChain(UINT w, UINT h) {
             if (!swapChain_) return E_FAIL;
+            hasPresentedBaseline_ = false;
             if (renderTarget_) { renderTarget_->SetTarget(nullptr); renderTarget_->Flush(); }
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
             swapBackBufferIndex_ = UINT_MAX;
             swapChainFrameIndex_ = 0;
-            return swapChain_->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0);
+            HRESULT hr = swapChain_->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0);
+            if (SUCCEEDED(hr)) {
+                swapChainWidth_ = w;
+                swapChainHeight_ = h;
+            }
+            return hr;
         }
 
         HRESULT EnsureSwapBackBuffer() {
             if (!swapChain_ || !renderTarget_) return E_FAIL;
+            RECT rc{};
+            GetClientRect(hwnd_, &rc);
+            const UINT expectedW = (UINT)max(0L, rc.right - rc.left);
+            const UINT expectedH = (UINT)max(0L, rc.bottom - rc.top);
+            // WM_SIZE records the new client size before ResizeBuffers runs.
+            // If that resize failed, retry from this safe pre-draw point and
+            // never hand out a first old-sized back buffer as if it matched.
+            if (swapChainWidth_ != expectedW || swapChainHeight_ != expectedH) {
+                HRESULT resizeHr = ResizeSwapChain(expectedW, expectedH);
+                if (FAILED(resizeHr)) return resizeHr;
+            }
             // IDXGISwapChain::GetBuffer(0) through the D2D interop path is the
             // current back buffer for this composition swap chain; D3D11 flip
             // ownership does not require manually alternating buffer indices.
             const UINT currentIndex = 0;
-            if (swapBackBuffer_ && swapBackBufferIndex_ == currentIndex) return S_OK;
+            if (swapBackBuffer_ && swapBackBufferIndex_ == currentIndex) {
+                const D2D1_SIZE_U px = swapBackBuffer_->GetPixelSize();
+                if (px.width == expectedW && px.height == expectedH) return S_OK;
+                return E_FAIL;
+            }
             renderTarget_->SetTarget(nullptr);
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
             ComPtr<IDXGISurface> bb;
@@ -5254,7 +5463,17 @@ namespace ZufyUI {
                 D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
                 (FLOAT)dpi_, (FLOAT)dpi_);
             HRESULT hr = renderTarget_->CreateBitmapFromDxgiSurface(bb.Get(), &props, &swapBackBuffer_);
-            if (SUCCEEDED(hr)) swapBackBufferIndex_ = currentIndex;
+            if (SUCCEEDED(hr)) {
+                const D2D1_SIZE_U px = swapBackBuffer_->GetPixelSize();
+                if (px.width != expectedW || px.height != expectedH) {
+                    swapChainWidth_ = px.width;
+                    swapChainHeight_ = px.height;
+                    swapBackBuffer_->Release();
+                    swapBackBuffer_ = nullptr;
+                    return E_FAIL;
+                }
+                swapBackBufferIndex_ = currentIndex;
+            }
             return hr;
         }
 
@@ -5630,6 +5849,7 @@ namespace ZufyUI {
 
         void DiscardDeviceResources() {
             std::lock_guard<std::mutex> g(gpuLock_);   // 与锁外的 PresentFrame 串行（建/弃交换链期间不能 Present）
+            hasPresentedBaseline_ = false;
             // 手动背景图层持有 swapchain/visual，设备重建时必须先拆掉
             if (wallpaperVisual_) wallpaperVisual_->put_Brush(nullptr);
             wallpaperVisual_.Reset(); wallpaperBrush_.Reset();
@@ -5638,6 +5858,8 @@ namespace ZufyUI {
             if (cacheContext_) { cacheContext_->SetTarget(nullptr); cacheContext_->Flush(); cacheContext_->Release(); cacheContext_ = nullptr; }
             if (renderTarget_) { renderTarget_->SetTarget(nullptr); renderTarget_->Flush(); renderTarget_->Release(); renderTarget_ = nullptr; }
             if (swapBackBuffer_) { swapBackBuffer_->Release(); swapBackBuffer_ = nullptr; }
+            swapChainWidth_ = 0;
+            swapChainHeight_ = 0;
             swapBackBufferIndex_ = UINT_MAX;
             swapChainFrameIndex_ = 0;
             if (contentVisual_) { contentVisual_->Release(); contentVisual_ = nullptr; }
@@ -6095,6 +6317,8 @@ namespace ZufyUI {
         ID2D1DeviceContext* cacheContext_ = nullptr;   // 第二个 DC：专画元素缓存到 ID2D1Bitmap1(TARGET)
         IDXGISwapChain1* swapChain_ = nullptr;
         ID2D1Bitmap1* swapBackBuffer_ = nullptr;
+        bool hasPresentedBaseline_ = false;
+        UINT swapChainWidth_ = 0, swapChainHeight_ = 0;
         UINT swapBackBufferIndex_ = UINT_MAX;
         UINT swapChainFrameIndex_ = 0;
         ICompositor* compositor_ = nullptr;     // 共享（AppCore 生命周期）
@@ -6121,9 +6345,7 @@ namespace ZufyUI {
         bool showFocusRing_ = false;
         D2D1_RECT_F lastFocusDamageDip_{};
         bool lastFocusDamageValid_ = false;
-        D2D1_RECT_F lastOverlayDamageDip_{};
-        bool lastOverlayDamageValid_ = false;
-        bool lastOverlayHadSubscribers_ = false;
+        std::vector<D2D1_RECT_F> lastOverlayDamageDip_;
         bool lastOverlayRequiresFull_ = false;
         UINT dpi_;
         IDropTarget* dropTarget_ = nullptr;   // OLE 接收拖入（阶段1）
@@ -6258,14 +6480,12 @@ namespace ZufyUI {
         bool displayFramePacing_ = false;
         detail::DisplayFrameClock displayClock_;
         bool presentRetry_ = false;
-        bool presentHasDirtyRect_ = false;
-        RECT presentDirtyRect_{};
+        std::vector<RECT> presentDirtyRects_;
  #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
         bool presentDamageDebugOverlay_ = false;
         D2D1_COLOR_F presentDamageOverlayColor_ = D2D1::ColorF(0.68f, 0.22f, 0.95f, 0.28f);
         ComPtr<ID2D1SolidColorBrush> damageDebugBrush_;
-        D2D1_RECT_F lastDamageOverlayDip_{};
-        bool lastDamageOverlayValid_ = false;
+        std::vector<RECT> lastDamageOverlayPixels_;
 #endif
         using PresentTxState = detail::PresentTransactionState;
         PresentTxState presentTxState_ = PresentTxState::Idle;
@@ -6288,7 +6508,7 @@ namespace ZufyUI {
         std::unordered_set<UIElement*> pendingRepaint_;
         std::unordered_set<UIElement*> deferredRepaints_;   // 离屏/不可见元素的未消费重绘，不驱动续帧
         // id -> element-coordinate dirty rect; consumed and cleared by RenderFrame.
-        std::unordered_map<uint64_t, D2D1_RECT_F> pendingLocalDamage_;
+        std::unordered_map<uint64_t, std::vector<D2D1_RECT_F>> pendingLocalDamage_;
         std::unordered_set<UIElement*> animationCulledScratch_;   // 本帧被裁剪的动画子树根
         bool layoutInvalidated_;
         // 用于记录上一帧活跃动画元素
@@ -6346,6 +6566,12 @@ namespace ZufyUI {
         }
         wchar_t b[32]; swprintf(b, 32, L"e%u", accessibleAutoId_);
         return b;
+    }
+    inline bool UIElement::ProviderStyleMayAffectHover() const {
+        const Window* w = GetWindow();
+        if (!w) return false;
+        if (w->GetStyleProvider()) return true;
+        return w->IsUsingAppStyleProvider() && StyleManager::AppProvider() != nullptr;
     }
     inline void UIElement::RequestRepaint() {
         // Theme application is a single full-frame transaction. Letting every

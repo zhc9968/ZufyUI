@@ -55,11 +55,12 @@
 | 3.8 | 约定 | Windows 宏：`max/min` 是宏（用 `max(...)`，别 `std::max`）；`far` 是宏（用 `farEnd`）。 |
 | 3.9 | 约定 | `Label()` 默认文本已改为空字符串；不要再用无参 Label 当占位/Spacer，布局空白请用空容器或专用 Spacer。 |
 | 3.10 | 易错 | **脏区必须从 PaintPlan 取世界边界**：`pendingRepaint_` 只是提示，原始本地矩形未经过祖先矩阵/裁剪，离屏控件刷新会被误算成整窗。`HasActiveAnimation()` 会被容器向上聚合，也不代表本帧有像素变化；先比较稳定 ID/revision/矩阵/clip/顺序，内容与缓存变化取旧∪新范围。光标闪烁走窗口 deadline，不要常驻 60Hz 动画循环，IME 更新只重绘焦点输入控件。 |
-| 3.11 | 易错 | **呈现策略必须看解析后的有效值**：应用默认策略在没有窗口 override 时也必须实际驱动 `PartialWhenSafe` / `SkipUnchanged`；`fullRepaintAreaRatio` 达到阈值应回退整窗，`maxDirtyRects` 当前仍只保证一个合并矩形。`EnsureSwapBackBuffer` / `EndDraw` / `Present` 任意一步失败都要留下“直到下一次成功提交前必须整窗”的持久恢复状态，不能只设置下一帧就因 S_FALSE、遮挡或再次失败丢失。 |
+| 3.11 | 易错 | **呈现策略必须看解析后的有效值**：应用默认策略在没有窗口 override 时也必须实际驱动 `PartialWhenSafe` / `SkipUnchanged`。候选 damage 要保留为多个独立种子，经物理像素规范化并按 `maxDirtyRects`（默认 4）合并；`fullRepaintAreaRatio` 必须按最终规划矩形（含合并过绘）的总面积判断。`EnsureSwapBackBuffer` / `EndDraw` / `Present` 任意一步失败都要留下“直到下一次成功提交前必须整窗”的持久恢复状态；交换链创建、Resize 或设备重建后没有已确认基线，首帧必须整窗。统计只累计成功 Present 的帧。 |
 | 3.12 | 易错 | **PaintPlan 是实际绘制范围，不是 arrangedRect 清单**：未缓存元素仍会画阴影，`bleed + shadow extent` 必须在缓存开关之外始终参与边界；重写 `RenderContent()` 的窗口若绕过基类元素树要整窗，若调用基类后仍有直接绘制，则每次视觉变化都要用 `RequestPresentDamage()` 报告 DIP 区域，无法界定范围时用 `RequestFullRedraw()`。不能因为常规元素是局部的，就假设窗口自绘也已被追踪。 |
 | 3.13 | 易错 | **状态栏的半透明不是 `StyleFill::None()`**：`StatusBar::Draw()` 要把 Fluent `SurfaceAlt` 填充分量再乘 `Opacity × SurfaceOpacity`（默认 0.40），这样 Acrylic/Mica 能透出且仍保留统一表面色；自定义 Provider 写成 `None` 会得到“全透明”，完全不乘大表面透明度则会让 Fluent 状态栏变成不透明。内置数据编辑 Flyout 的本地化用 `DataEditController::SetLanguage()`，不要只在单个 Demo 页面临时替换按钮文本。 |
 | 3.14 | 易错 | **`DrawOverlay` 默认整窗不是性能开关**：范围式订阅收到 `(Window*, ID2D1RenderTarget*, OverlayDrawScope&)`，先以 `rt == nullptr` 做 DamagePlan 预检，再以非空 target 绘制；每次调用要声明当前范围，无关窗口声明无变化。旧两参数回调、遗漏声明和范围不足都按整窗兜底。Dropdown 等库内后绘制层必须走同一接口，并把阴影/旧范围并入 DamagePlan。 |
 | 3.15 | 易错 | **复合控件悬停与动画末帧不要标整祖先**：行、单元格、页签、分隔条等局部状态用 `RequestRepaint(Rect)`；`lastActiveAnimElements_` 只收最末端实际活动元素，容器聚合的 `HasActiveAnimation()` 不能把根容器带回 pending 集合。主题套用是单次整窗事务，`ThemeManager::IsApplying()` 时逐元素 `RequestRepaint()` 必须抑制。 |
+| 3.16 | 易错 | **透明被动表面的 hover 不能无条件重绘整根**：`Label`、`Layout`、`LayoutHost`、`PageHost`、`ScrollViewer` 默认没有根级 hover 视觉，只可能在显式 `StyleProvider` 下被定制，因此覆写 `HoverPaintRequiresProvider()`；不要在 `ScrollViewer::OnMouseLeave` 中伪造 `content_->OnMouseLeave()`，也不要手工二次转发 `OnMouseMove`。否则铺满视口的透明内容根或大滚动视口会因进入/离开空白边距被整块标脏，并在面积阈值下触发整窗。按钮、卡片、滚动条、滑块等有真实 hover 动画/外观的控件仍由自身重写负责重绘。 |
 
 ## 4. 控件 / 窗口
 

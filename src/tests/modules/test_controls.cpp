@@ -77,7 +77,9 @@ public:
 
 class CustomRenderBaseWindow final : public Window {
 public:
+    int drawCalls = 0;
     void RenderContent(ID2D1DeviceContext* rt) override {
+        ++drawCalls;
         Window::RenderContent(rt);
     }
 };
@@ -1510,6 +1512,81 @@ static void test_offscreen_cache_culling() {
         }
     }
     {
+        // ScrollViewer is a transparent viewport. Entering its blank margin must
+        // not repaint the whole viewport through the base hover implementation,
+        // and leaving it must not fabricate a content-root mouse-leave either.
+        // The large viewport area here intentionally exceeds the 60% threshold
+        // once expanded to physical damage pixels, reproducing the real Demo.
+        Window w;
+        CHECK(w.Create(600, 300, L"present-scrollviewer-blank-hover"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto scroll = std::make_shared<ScrollViewer>();
+        auto content = std::make_shared<ColumnBox>();
+        auto hoverButton = std::make_shared<Button>(L"small hover target");
+        hoverButton->SetWidth(110.0f);
+        hoverButton->SetHeight(28.0f);
+        hoverButton->SetHorizontalStretchWeight(0.0f);
+        hoverButton->SetAutoSizeToText(false);
+        hoverButton->SetUseCache(false);
+        content->AddChild(hoverButton);
+        scroll->SetContent(content);
+        // Match the Demo's observable geometry: the stretched page content is
+        // inset from the viewport edge, leaving a blank ScrollViewer margin.
+        scroll->SetContentMargin(Thickness(100.0f, 20.0f, 0.0f, 0.0f));
+        scroll->SetFillWidth(true);
+        scroll->SetFillHeight(true);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(scroll);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.RenderNowSync();   // settle any first-layout / scrollbar-range work
+        const float scale = w.GetDpiScale() / 96.0f;
+        const uint64_t fullPixels =
+            (uint64_t)ceil(600.0 * scale) * (uint64_t)ceil(300.0 * scale);
+        const LPARAM blankPoint = MAKELPARAM(
+            (int)std::lround(30.0f * scale), (int)std::lround(100.0f * scale));
+        const Rect cr = hoverButton->GetArrangedRect();
+        const LPARAM contentPoint = MAKELPARAM(
+            (int)std::lround((cr.x + cr.width * 0.5f) * scale),
+            (int)std::lround((cr.y + cr.height * 0.5f) * scale));
+
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, blankPoint);
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(ps.pixelsComposed == 0);
+        CHECK(ps.framesSkippedNoDamage == 1);
+
+        // ScrollViewer -> content: only the content hover may be dirty.
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, contentPoint);
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.pixelsComposed < fullPixels / 4ull);
+
+        // content -> ScrollViewer blank margin: leaving the content stays local;
+        // entering the transparent viewport itself must not schedule a new full
+        // damage region.
+        w.ResetPresentDamageStats();
+        SendMessageW(w.GetHwnd(), WM_MOUSEMOVE, 0, blankPoint);
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.pixelsComposed < fullPixels / 4ull);
+    }
+    {
         // Moving onto a normal small control must not invalidate a full window.
         Window w;
         CHECK(w.Create(400, 240, L"present-button-hover-bounded"));
@@ -2081,6 +2158,335 @@ static void test_offscreen_cache_culling() {
         CHECK(ps.framesPartialAccepted >= 1);
         CHECK(ps.pixelsComposed >= expectedPixels);
         CHECK(ps.fallbackCustomRender == 0);
+    }
+    {
+        // Multi-rectangle planner: overlap coalescing, clipping, final-cost
+        // merging (including cascaded absorption), coverage and bounded work.
+        auto overlapPlan = detail::PlanPhysicalDirtyRects(
+            { RECT{ 0, 0, 20, 20 }, RECT{ 10, 10, 30, 30 },
+              RECT{ 45, 90, 60, 110 }, RECT{ -5, -5, 0, 4 } },
+            50, 100, 4);
+        CHECK(overlapPlan.size() == 2);
+        uint64_t overlapArea = 0;
+        for (const RECT& r : overlapPlan) overlapArea += detail::PhysicalDirtyRectArea(r);
+        CHECK(overlapArea == 950);
+
+        // If A+B would absorb the thin C, its real final cost is much larger
+        // than merging B+D. The planner must compare final covered area rather
+        // than only the immediate bounding box of each candidate pair.
+        auto cascadePlan = detail::PlanPhysicalDirtyRects(
+            { RECT{ 0, 0, 10, 10 }, RECT{ 13, 0, 23, 10 },
+              RECT{ 10, 9, 13, 100 }, RECT{ 40, 0, 50, 10 } },
+            50, 100, 3);
+        CHECK(cascadePlan.size() == 3);
+        uint64_t cascadeArea = 0;
+        for (const RECT& r : cascadePlan) cascadeArea += detail::PhysicalDirtyRectArea(r);
+        CHECK(cascadeArea == 743);
+        bool pairwiseDisjoint = true;
+        for (size_t i = 0; i < cascadePlan.size(); ++i)
+            for (size_t j = i + 1; j < cascadePlan.size(); ++j)
+                pairwiseDisjoint &= !detail::PhysicalDirtyRectsOverlap(
+                    cascadePlan[i], cascadePlan[j]);
+        CHECK(pairwiseDisjoint);
+
+        std::vector<RECT> manySeeds;
+        manySeeds.reserve(800);
+        for (int i = 0; i < 800; ++i) manySeeds.push_back(RECT{ i, 0, i + 1, 1 });
+        const auto planStart = std::chrono::steady_clock::now();
+        auto boundedPlan = detail::PlanPhysicalDirtyRects(manySeeds, 1000, 200, 4);
+        const double planMs = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - planStart).count();
+        CHECK(boundedPlan.size() == 1);
+        CHECK(boundedPlan[0].left == 0 && boundedPlan[0].right == 800);
+        CHECK(planMs < 250.0);
+    }
+    {
+        // Two distant controls changing in one frame must be submitted as two
+        // real dirty rects. The base RenderContent override also proves the
+        // multi-rect masked replay happens once per frame.
+        CustomRenderBaseWindow w;
+        CHECK(w.Create(400, 200, L"present-damage-multi-rects"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        p.maxDirtyRects = 4;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<RowBox>();
+        auto left = std::make_shared<Label>(L"left");
+        left->SetWidth(48.0f); left->SetHeight(28.0f); left->SetHorizontalStretchWeight(0.0f);
+        auto gap = std::make_shared<Label>(L"");
+        gap->SetWidth(200.0f); gap->SetHeight(28.0f); gap->SetHorizontalStretchWeight(0.0f);
+        auto right = std::make_shared<Label>(L"right");
+        right->SetWidth(48.0f); right->SetHeight(28.0f); right->SetHorizontalStretchWeight(0.0f);
+        root->AddChild(left); root->AddChild(gap); root->AddChild(right);
+        root->SetFillWidth(true); root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t fullPixels = (uint64_t)ceil(400.0 * scale) * (uint64_t)ceil(200.0 * scale);
+
+        int overlayPlanning = 0, overlayDrawing = 0;
+        Window* overlayWindow = &w;
+        Connection noDamageOverlay = UIZSignals::DrawOverlay.connect(
+            [&](Window* win, ID2D1RenderTarget* rt, OverlayDrawScope& scope) {
+                if (win != overlayWindow) { scope.DeclareNoDamage(); return; }
+                scope.DeclareNoDamage();
+                if (rt) ++overlayDrawing; else ++overlayPlanning;
+            });
+        const int drawsBefore = w.drawCalls;
+        w.ResetPresentDamageStats();
+        left->SetTextColor(Color::FromArgb(255, 210, 50, 50));
+        right->SetTextColor(Color::FromArgb(255, 40, 110, 220));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 2);
+        CHECK(ps.dirtyRectsSubmitted == 2);
+        CHECK(ps.pixelsComposed > 0 && ps.pixelsComposed < fullPixels / 2ull);
+        CHECK(ps.pixelsDeclaredDirty == ps.pixelsComposed);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(w.drawCalls == drawsBefore + 1);
+        CHECK(overlayPlanning == 1 && overlayDrawing == 1);
+        const uint64_t twoIslandPixels = ps.pixelsComposed;
+
+        // Three more successful partial frames with different pixel lists
+        // must accumulate submitted counts and declared/composed areas.
+        w.ResetPresentDamageStats();
+        for (int i = 0; i < 3; ++i) {
+            left->SetTextColor(Color::FromArgb(255, 80 + i * 40, 50, 50));
+            right->SetTextColor(Color::FromArgb(255, 40, 140 + i * 30, 220));
+            w.RenderNowSync();
+        }
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted == 3);
+        CHECK(ps.dirtyRectsPredicted == 6);
+        CHECK(ps.dirtyRectsSubmitted == 6);
+        CHECK(ps.pixelsDeclaredDirty == ps.pixelsComposed && ps.pixelsComposed > 0);
+
+        // Measure the two-island coverage and the maxDirtyRects=1 bounding box
+        // with the ratio disabled, then choose a threshold strictly between
+        // them. The same threshold must fall back for the padded merged box and
+        // stay partial when two real islands are allowed.
+        RECT measuredClient{};
+        GetClientRect(w.GetHwnd(), &measuredClient);
+        const uint64_t clientPixelArea = (uint64_t)max(0L, measuredClient.right - measuredClient.left) *
+            (uint64_t)max(0L, measuredClient.bottom - measuredClient.top);
+        p.maxDirtyRects = 1;
+        p.fullRepaintAreaRatio = 0.0f;
+        w.SetPresentDamagePolicy(p);
+        w.ResetPresentDamageStats();
+        left->SetTextColor(Color::FromArgb(255, 170, 70, 50));
+        right->SetTextColor(Color::FromArgb(255, 60, 160, 210));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0 && ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 1 && ps.dirtyRectsSubmitted == 1);
+        const uint64_t mergedBoxPixels = ps.pixelsComposed;
+        CHECK(mergedBoxPixels > twoIslandPixels);
+        const float thresholdBetween = (float)(
+            (((double)twoIslandPixels / (double)clientPixelArea) +
+             ((double)mergedBoxPixels / (double)clientPixelArea)) * 0.5);
+
+        p.maxDirtyRects = 1;
+        p.fullRepaintAreaRatio = thresholdBetween;
+        w.SetPresentDamagePolicy(p);
+        w.ResetPresentDamageStats();
+        left->SetTextColor(Color::FromArgb(255, 190, 80, 40));
+        right->SetTextColor(Color::FromArgb(255, 40, 180, 150));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 1 && ps.framesPartialAccepted == 0);
+        CHECK(ps.fallbackAreaRatio == 1);
+        CHECK(ps.dirtyRectsPredicted == 1);
+
+        p.maxDirtyRects = 2;
+        p.fullRepaintAreaRatio = thresholdBetween;
+        w.SetPresentDamagePolicy(p);
+        w.ResetPresentDamageStats();
+        left->SetTextColor(Color::FromArgb(255, 60, 190, 80));
+        right->SetTextColor(Color::FromArgb(255, 190, 80, 190));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 2 && ps.dirtyRectsSubmitted == 2);
+        CHECK(ps.fallbackAreaRatio == 0);
+        CHECK(ps.pixelsComposed < mergedBoxPixels);
+        noDamageOverlay.disconnect();
+    }
+    {
+        // Multiple bounded hints on one element stay separate; a wider whole-
+        // element request made first must dominate a later small hint.
+        Window w;
+        CHECK(w.Create(360, 200, L"present-damage-local-priority"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        p.maxDirtyRects = 4;
+        p.fullRepaintAreaRatio = 0.0f;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto body = std::make_shared<Label>(L"large locally damaged surface");
+        body->SetWidth(300.0f); body->SetHeight(120.0f); body->SetUseCache(false);
+        root->AddChild(body);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        body->RequestRepaint(Rect(12.0f, 10.0f, 20.0f, 18.0f));
+        body->RequestRepaint(Rect(220.0f, 80.0f, 28.0f, 22.0f));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 2 && ps.dirtyRectsSubmitted == 2);
+
+        w.ResetPresentDamageStats();
+        body->RequestRepaint();
+        body->RequestRepaint(Rect(12.0f, 10.0f, 20.0f, 18.0f));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        const double scale = w.GetDpiScale() / 96.0;
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 1 && ps.dirtyRectsSubmitted == 1);
+        CHECK(ps.pixelsComposed > (uint64_t)(10000.0 * scale * scale));
+    }
+    {
+        // RequestPresentDamage keeps separate caller ranges, and an Overlay
+        // declaring several ranges is planned once and painted exactly once.
+        CustomRenderBaseWindow w;
+        CHECK(w.Create(420, 220, L"present-damage-external-and-overlay"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        p.maxDirtyRects = 4;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(std::make_shared<Label>(L"static base"));
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        int drawsBefore = w.drawCalls;
+        w.ResetPresentDamageStats();
+        w.RequestPresentDamage(Rect(24.0f, 30.0f, 20.0f, 20.0f));
+        w.RequestPresentDamage(Rect(320.0f, 140.0f, 30.0f, 24.0f));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 2 && ps.dirtyRectsSubmitted == 2);
+        CHECK(w.drawCalls == drawsBefore + 1);
+
+        Window* overlayWindow = &w;
+        int planning = 0, drawing = 0;
+        Connection multiOverlay = UIZSignals::DrawOverlay.connect(
+            [&](Window* win, ID2D1RenderTarget* rt, OverlayDrawScope& scope) {
+                if (win != overlayWindow) { scope.DeclareNoDamage(); return; }
+                scope.DeclareDamage(Rect(48.0f, 80.0f, 24.0f, 18.0f));
+                scope.DeclareDamage(Rect(330.0f, 50.0f, 40.0f, 24.0f));
+                if (rt) ++drawing; else ++planning;
+            });
+        drawsBefore = w.drawCalls;
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(planning == 1 && drawing == 1);
+        CHECK(ps.framesFull == 0 && ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsPredicted == 2 && ps.dirtyRectsSubmitted == 2);
+        CHECK(w.drawCalls == drawsBefore + 1);
+        multiOverlay.disconnect();
+
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0 && ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsSubmitted == 2);
+    }
+    {
+        // When an unbounded legacy overlay leaves while a bounded one remains,
+        // erase the unknown pixels with one full frame, then resume partial.
+        Window w;
+        CHECK(w.Create(420, 220, L"present-overlay-unbounded-unsubscribe"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(std::make_shared<Label>(L"overlay erase base"));
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        Window* overlayWindow = &w;
+        int boundedDraws = 0;
+        Connection legacy = UIZSignals::DrawOverlay.connect(
+            [overlayWindow](Window* win, ID2D1RenderTarget* rt) {
+                if (win == overlayWindow && rt) { /* unknown destination writes */ }
+            });
+        Connection bounded = UIZSignals::DrawOverlay.connect(
+            [&](Window* win, ID2D1RenderTarget* rt, OverlayDrawScope& scope) {
+                if (win != overlayWindow) { scope.DeclareNoDamage(); return; }
+                scope.DeclareDamage(Rect(40.0f, 50.0f, 72.0f, 24.0f));
+                if (rt) ++boundedDraws;
+            });
+        w.RenderNowSync();   // unbounded subscriber present
+        legacy.disconnect();
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();   // must erase unknown output even though bounded remains
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.fallbackOverlay >= 1);
+        CHECK(ps.framesPartialAccepted == 0);
+
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();   // bounded overlay is usable again
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsSubmitted == 1);
+        CHECK(ps.fallbackOverlay == 0);
+        CHECK(boundedDraws >= 3);
+        bounded.disconnect();
+        w.RenderNowSync();
+    }
+    {
+        // ResizeBuffers creates a new surface with no trusted baseline. The
+        // first accepted frame after resize is full; later small edits resume
+        // partial presentation against that new baseline.
+        Window w;
+        CHECK(w.Create(360, 200, L"present-baseline-after-resize"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto label = std::make_shared<Label>(L"resize baseline");
+        label->SetWidth(90.0f); label->SetHeight(26.0f); label->SetUseCache(false);
+        root->AddChild(label);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        RECT before{};
+        RECT outerBefore{};
+        GetClientRect(w.GetHwnd(), &before);
+        GetWindowRect(w.GetHwnd(), &outerBefore);
+        const float dpiScale = w.GetDpiScale() / 96.0f;
+        const int grownWidth = (outerBefore.right - outerBefore.left) +
+            (int)std::lround(160.0f * dpiScale);
+        const int grownHeight = (outerBefore.bottom - outerBefore.top) +
+            (int)std::lround(120.0f * dpiScale);
+        w.ResetPresentDamageStats();
+        SetWindowPos(w.GetHwnd(), nullptr, 0, 0, grownWidth, grownHeight,
+            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        w.RenderNowSync();
+        RECT after{};
+        GetClientRect(w.GetHwnd(), &after);
+        CHECK(after.right - after.left > before.right - before.left);
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.framesPartialAccepted == 0);
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 190, 60, 80));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted == 1);
+        CHECK(ps.dirtyRectsSubmitted == 1);
     }
     SetDebugEnabled(oldDebug);
 }

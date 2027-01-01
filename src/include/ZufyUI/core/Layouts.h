@@ -10,6 +10,7 @@ namespace ZufyUI {
     // ---------- 布局基类 ----------
     class Layout : public UIElement {
     public:
+        bool HoverPaintRequiresProvider() const override { return true; }
         virtual ~Layout() = default;
         // 布局容器默认不使用缓存
         bool UseCache() const override { return false; }
@@ -879,6 +880,7 @@ namespace ZufyUI {
     // ---------- 可替换布局容器基类 ----------
     class LayoutHost : public UIElement {
     public:
+        bool HoverPaintRequiresProvider() const override { return true; }
         LayoutHost() = default;
         ~LayoutHost() override {
             if (layout_ && layout_->GetParent() == this) layout_->SetParent(nullptr);

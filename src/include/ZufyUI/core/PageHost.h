@@ -7,6 +7,7 @@ namespace ZufyUI {
     // ---------- 页面宿主（PageHost） ----------
     class PageHost : public UIElement {
     public:
+        bool HoverPaintRequiresProvider() const override { return true; }
         enum class TransitionDirection { Left, Right, Up, Down };
         // 过渡缓动曲线：Linear=匀速；EaseInOut=缓入缓出（默认，像指示器那种平滑）；EaseOut=缓出
         enum class TransitionEasing { Linear, EaseInOut, EaseOut };
