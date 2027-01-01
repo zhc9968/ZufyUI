@@ -467,8 +467,8 @@ namespace {
                 set(StyleTokens::CornerRadius, StyleCorners(5.0f));
             }
             else if (type == L"StatusBar") {
-                set(StyleTokens::BackgroundFill, StyleFill::None());
-                set(StyleTokens::BorderWidth, 0.0f);
+                // Keep the Fluent surface fill: StatusBar Draw multiplies it
+                // by the active large-surface opacity so Acrylic remains visible.
                 set(StyleTokens::TextColor, p.textSecondary);
                 set(StyleTokens::GridLineColor, p.divider);
             }
@@ -1230,6 +1230,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // 库的默认是 Backdrop::None（不替应用决定），所以不透明/着色都由应用这里指定。
     if (!frameTest) Window::SetDefaultBackdrop(Backdrop::Acrylic, 0x80FFFFFF);
     ThemeManager::SetFollowSystem(true);   // 默认跟随系统深/浅色 + 系统强调色（启动时读一次 + 监听系统消息）
+    MessageBox::SetLanguage(MessageBox::Lang::Chinese);
+    DataEditController::SetLanguage(DataEditController::Lang::Chinese);
     RowBox::SetDefaultFitToAvailable(true);
     const wchar_t* kTitle = L"ZufyUI 自动化布局综合测试 " ZufyUI_VERSION_STRING;
     Window win;
@@ -3968,7 +3970,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             auto d = w->GetPresentDamageStats();
             wchar_t buf[640];
             swprintf(buf, 640,
-                L"策略 %d｜scheduled=%llu full=%llu partial=%llu skipped=%llu composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu nodmg=%llu",
+                L"策略 %d｜scheduled=%llu full=%llu partial=%llu skipped=%llu composedPx=%llu | fallback: layout=%llu theme=%llu anim=%llu request=%llu retry=%llu focus=%llu mode=%llu area=%llu custom=%llu nodmg=%llu",
                 damageMode->GetSelectedIndex(), (unsigned long long)d.framesScheduled,
                 (unsigned long long)d.framesFull, (unsigned long long)d.framesPartialAccepted,
                 (unsigned long long)d.framesSkippedNoDamage,
@@ -3976,7 +3978,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 (unsigned long long)d.fallbackLayout, (unsigned long long)d.fallbackTheme,
                 (unsigned long long)d.fallbackAnimation, (unsigned long long)d.fallbackFullRequest,
                 (unsigned long long)d.fallbackRetry, (unsigned long long)d.fallbackFocus,
-                (unsigned long long)d.fallbackMode, (unsigned long long)d.fallbackNoDamage);
+                (unsigned long long)d.fallbackMode,
+                (unsigned long long)d.fallbackAreaRatio,
+                (unsigned long long)d.fallbackCustomRender,
+                (unsigned long long)d.fallbackNoDamage);
             // Live diagnostics should not invalidate the page layout every
             // 250ms (which would force a genuinely full frame on the readout
             // itself). Repaint just this label within its existing bounds.

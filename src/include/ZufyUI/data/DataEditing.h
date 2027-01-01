@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ZufyUI/controls/FlyoutControls.h"
 
 namespace ZufyUI {
@@ -20,6 +20,11 @@ namespace ZufyUI {
         F2 = 1u << 1,
         Enter = 1u << 2,
         Default = (1u << 0) | (1u << 1)
+    };
+
+    enum class DataEditLanguage {
+        English,
+        Chinese
     };
 
     inline constexpr DataEditTriggers operator|(DataEditTriggers a, DataEditTriggers b) {
@@ -96,6 +101,17 @@ namespace ZufyUI {
     };
 
     namespace detail {
+        inline DataEditLanguage& DataEditLanguageSlot() {
+            static DataEditLanguage language = DataEditLanguage::English;
+            return language;
+        }
+
+        inline const wchar_t* DataEditText(const wchar_t* english,
+                                           const wchar_t* chinese) {
+            return DataEditLanguageSlot() == DataEditLanguage::Chinese
+                ? chinese : english;
+        }
+
         inline UIElement* FindFirstFocusable(UIElement* root) {
             if (!root || !root->IsVisible() || !root->IsEffectivelyEnabled()) return nullptr;
             root->RefreshChildren();
@@ -114,7 +130,9 @@ namespace ZufyUI {
             root->SetSpacing(8.0f);
 
             auto title = std::make_shared<Label>(
-                request.columnTitle.empty() ? std::wstring(L"Edit value") : request.columnTitle);
+                request.columnTitle.empty()
+                    ? std::wstring(detail::DataEditText(L"Edit value", L"编辑值"))
+                    : request.columnTitle);
             title->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
             title->SetTextOverflow(Label::TextOverflow::Ellipsis);
             root->AddChild(title);
@@ -158,7 +176,8 @@ namespace ZufyUI {
                 box->SetWidth(CheckBox::DefaultSize);
                 box->SetHeight(CheckBox::DefaultSize);
                 row->AddChild(box);
-                row->AddChild(std::make_shared<Label>(L"Enabled"));
+                row->AddChild(std::make_shared<Label>(
+                    detail::DataEditText(L"Enabled", L"启用")));
                 control = row;
                 session.focusTarget = box;
                 session.readValue = [box] { return std::wstring(box->IsChecked() ? L"true" : L"false"); };
@@ -184,8 +203,10 @@ namespace ZufyUI {
             buttons->SetWidth(280.0f);
             buttons->SetSpacing(8.0f);
             buttons->SetJustify(Justify::End);
-            auto cancel = std::make_shared<Button>(L"Cancel");
-            auto apply = std::make_shared<Button>(L"Apply");
+            auto cancel = std::make_shared<Button>(
+                detail::DataEditText(L"Cancel", L"取消"));
+            auto apply = std::make_shared<Button>(
+                detail::DataEditText(L"Apply", L"应用"));
             cancel->SetWidth(76.0f);
             apply->SetWidth(76.0f);
             buttons->AddChild(cancel);
@@ -244,6 +265,14 @@ namespace ZufyUI {
 
     class DataEditController : public std::enable_shared_from_this<DataEditController> {
     public:
+        using Lang = DataEditLanguage;
+        static void SetLanguage(Lang language) {
+            detail::DataEditLanguageSlot() = language;
+        }
+        static Lang GetLanguage() {
+            return detail::DataEditLanguageSlot();
+        }
+
         std::function<void(const DataEditRequest&)> onStarted;
         std::function<void(const DataEditRequest&, const std::wstring&)> onCommitted;
         std::function<void(const DataEditRequest&)> onCanceled;
@@ -379,27 +408,45 @@ namespace ZufyUI {
             std::wstring value;
             bool ok = true;
             try { value = session_->readValue ? session_->readValue() : std::wstring(); }
-            catch (...) { ok = false; error_ = L"Editor could not read its value"; }
+            catch (...) {
+                ok = false;
+                error_ = detail::DataEditText(
+                    L"Editor could not read its value", L"编辑器无法读取当前值");
+            }
 
             if (ok && value != request.text && validator_) {
                 try {
                     const DataEditResult check = validator_(request, value);
                     if (!check.accepted) {
                         ok = false;
-                        error_ = check.message.empty() ? L"Input is invalid" : check.message;
+                        error_ = check.message.empty()
+                            ? std::wstring(detail::DataEditText(
+                                L"Input is invalid", L"输入无效"))
+                            : check.message;
                     }
                 }
-                catch (...) { ok = false; error_ = L"Validation callback threw"; }
+                catch (...) {
+                    ok = false;
+                    error_ = detail::DataEditText(
+                        L"Validation callback threw", L"校验回调抛出异常");
+                }
             }
             if (ok && value != request.text && committer_) {
                 try {
                     const DataEditResult result = committer_(request, value);
                     if (!result.accepted) {
                         ok = false;
-                        error_ = result.message.empty() ? L"Commit was rejected" : result.message;
+                        error_ = result.message.empty()
+                            ? std::wstring(detail::DataEditText(
+                                L"Commit was rejected", L"提交被拒绝"))
+                            : result.message;
                     }
                 }
-                catch (...) { ok = false; error_ = L"Commit callback threw"; }
+                catch (...) {
+                    ok = false;
+                    error_ = detail::DataEditText(
+                        L"Commit callback threw", L"提交回调抛出异常");
+                }
             }
             if (!ok) {
                 finishing_ = false;

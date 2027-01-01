@@ -171,6 +171,11 @@ Rect ApplyStyleTemplateArrange(const Window* window, const UIElement* element,
             ThemeManager::AppTheme().surfaceOpacity), 0.0f, 1.0f);
     }
 
+    inline float GetEffectiveSurfacePaintOpacity(const StyleSnapshot& style) {
+        return clamp(style.GetFloat(StyleTokens::Opacity, 1.0f), 0.0f, 1.0f) *
+            GetEffectiveSurfaceOpacity(style);
+    }
+
     namespace detail {
         // 统一库日志缓冲（供调试通道 cmd 13 查询；≤500 条）：
         //   级别 E=错误 / W=警告 / I=重要信息 / D=调试（仅 ZufyUI_DEBUG 下由调试宏写入）

@@ -2,6 +2,7 @@
 **推荐**
 
 - 用 AddItem/AddCheckItem/AddSubmenu 声明一个短生命周期菜单，再交给按钮、上下文菜单或 `ShowAt`。
+- `StatusBar` 的默认 `SurfaceAlt` 背景会乘以当前大表面的 `SurfaceOpacity`（Fluent 默认 0.40），因此始终能透出 Acrylic / Mica；自定义 Provider 不应把状态栏默认设成全透明 `None`，需要更弱或更强时覆盖 `Surface.Opacity`。
 ###block_green_end
 
 ###block_orange_start

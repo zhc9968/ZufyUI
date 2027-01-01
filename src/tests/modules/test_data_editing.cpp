@@ -25,6 +25,16 @@ static Button* FindButtonByText(UIElement* root, const std::wstring& text) {
     return nullptr;
 }
 
+static Label* FindLabelByText(UIElement* root, const std::wstring& text) {
+    if (!root) return nullptr;
+    if (auto* label = dynamic_cast<Label*>(root))
+        if (label->GetText() == text) return label;
+    root->RefreshChildren();
+    for (UIElement* child : root->GetChildren())
+        if (auto* found = FindLabelByText(child, text)) return found;
+    return nullptr;
+}
+
 static bool ClickAt(Window* window, float x, float y) {
     if (!window || !window->GetHwnd()) return false;
     const float scale = window->GetDpiScale() / 96.0f;
@@ -152,6 +162,36 @@ static void test_table_flyout_edit_validation_and_cancel() {
     CHECK(!table->IsEditing());
     CHECK(cancels == 2 && commits == 1);
 }
+
+static void test_data_edit_localization() {
+    std::printf("Flyout data editing: built-in labels switch to Chinese\n");
+    const DataEditController::Lang saved = DataEditController::GetLanguage();
+    DataEditController::SetLanguage(DataEditController::Lang::Chinese);
+    CHECK(DataEditController::GetLanguage() == DataEditController::Lang::Chinese);
+
+    DataEditRequest request;
+    request.text = L"abc";
+    DataEditorSpec spec;
+    spec.kind = DataEditKind::Text;
+    DataEditActions actions;
+    auto textSession = detail::MakeBuiltInDataEditor(request, spec, actions);
+    CHECK(textSession.content != nullptr);
+    if (textSession.content) {
+        CHECK(FindLabelByText(textSession.content.get(), L"编辑值") != nullptr);
+        CHECK(FindButtonByText(textSession.content.get(), L"取消") != nullptr);
+        CHECK(FindButtonByText(textSession.content.get(), L"应用") != nullptr);
+    }
+
+    spec.kind = DataEditKind::Boolean;
+    auto booleanSession = detail::MakeBuiltInDataEditor(request, spec, actions);
+    CHECK(booleanSession.content != nullptr);
+    if (booleanSession.content)
+        CHECK(FindLabelByText(booleanSession.content.get(), L"启用") != nullptr);
+
+    DataEditController::SetLanguage(saved);
+    CHECK(DataEditController::GetLanguage() == saved);
+}
+
 
 static void test_custom_flyout_content_and_config() {
     std::printf("Flyout data editing: custom content and Flyout configuration\n");
@@ -1154,6 +1194,7 @@ int main(int argc, char** argv) {
         { "table-arbitrary-content", test_table_arbitrary_control_cells },
         { "tree-arbitrary-content", test_tree_arbitrary_control_nodes },
         { "auto-sizing", test_data_view_auto_sizing },
+        { "data-edit-localization", test_data_edit_localization },
     };
     return ztest::RunSuites(argc, argv, suites, sizeof(suites) / sizeof(suites[0]), "data-editing");
 }

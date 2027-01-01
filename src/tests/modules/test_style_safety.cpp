@@ -467,6 +467,14 @@ static void test_style_layers_v2() {
     CHECK(std::fabs(Theme::Dark().surfaceOpacity - 0.40f) < 0.001f);
     CHECK(std::fabs(Theme::HighContrast().surfaceOpacity - 1.0f) < 0.001f);
     ThemeManager::SetLightAppTheme();
+    {
+        StyleSnapshot surfaceStyle;
+        surfaceStyle.values[StyleTokens::Opacity] = 0.75f;
+        ThemeManager::SetSurfaceOpacity(0.40f);
+        CHECK(std::fabs(GetEffectiveSurfacePaintOpacity(surfaceStyle) - 0.30f) < 0.001f);
+        surfaceStyle.values[StyleTokens::SurfaceOpacity] = 0.80f;
+        CHECK(std::fabs(GetEffectiveSurfacePaintOpacity(surfaceStyle) - 0.60f) < 0.001f);
+    }
     ThemeManager::SetSurfaceOpacity(0.65f);
     CHECK(std::fabs(ThemeManager::GetSurfaceOpacity() - 0.65f) < 0.001f);
     ThemeManager::SetLightAppTheme();

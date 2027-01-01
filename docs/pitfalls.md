@@ -55,6 +55,9 @@
 | 3.8 | 约定 | Windows 宏：`max/min` 是宏（用 `max(...)`，别 `std::max`）；`far` 是宏（用 `farEnd`）。 |
 | 3.9 | 约定 | `Label()` 默认文本已改为空字符串；不要再用无参 Label 当占位/Spacer，布局空白请用空容器或专用 Spacer。 |
 | 3.10 | 易错 | **脏区必须从 PaintPlan 取世界边界**：`pendingRepaint_` 只是提示，原始本地矩形未经过祖先矩阵/裁剪，离屏控件刷新会被误算成整窗。`HasActiveAnimation()` 会被容器向上聚合，也不代表本帧有像素变化；先比较稳定 ID/revision/矩阵/clip/顺序，内容与缓存变化取旧∪新范围。光标闪烁走窗口 deadline，不要常驻 60Hz 动画循环，IME 更新只重绘焦点输入控件。 |
+| 3.11 | 易错 | **呈现策略必须看解析后的有效值**：应用默认策略在没有窗口 override 时也必须实际驱动 `PartialWhenSafe` / `SkipUnchanged`；`fullRepaintAreaRatio` 达到阈值应回退整窗，`maxDirtyRects` 当前仍只保证一个合并矩形。`EnsureSwapBackBuffer` / `EndDraw` / `Present` 任意一步失败都要留下“直到下一次成功提交前必须整窗”的持久恢复状态，不能只设置下一帧就因 S_FALSE、遮挡或再次失败丢失。 |
+| 3.12 | 易错 | **PaintPlan 是实际绘制范围，不是 arrangedRect 清单**：未缓存元素仍会画阴影，`bleed + shadow extent` 必须在缓存开关之外始终参与边界；重写 `RenderContent()` 的窗口若绕过基类元素树要整窗，若调用基类后仍有直接绘制，则每次视觉变化都要用 `RequestPresentDamage()` 报告 DIP 区域，无法界定范围时用 `RequestFullRedraw()`。不能因为常规元素是局部的，就假设窗口自绘也已被追踪。 |
+| 3.13 | 易错 | **状态栏的半透明不是 `StyleFill::None()`**：`StatusBar::Draw()` 要把 Fluent `SurfaceAlt` 填充分量再乘 `Opacity × SurfaceOpacity`（默认 0.40），这样 Acrylic/Mica 能透出且仍保留统一表面色；自定义 Provider 写成 `None` 会得到“全透明”，完全不乘大表面透明度则会让 Fluent 状态栏变成不透明。内置数据编辑 Flyout 的本地化用 `DataEditController::SetLanguage()`，不要只在单个 Demo 页面临时替换按钮文本。 |
 
 ## 4. 控件 / 窗口
 

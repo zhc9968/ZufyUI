@@ -65,6 +65,23 @@ private:
     float shiftX_ = 0.0f;
 };
 
+class CustomRenderBypassWindow final : public Window {
+public:
+    int drawCalls = 0;
+
+    void RenderContent(ID2D1DeviceContext* rt) override {
+        (void)rt;
+        ++drawCalls;
+    }
+};
+
+class CustomRenderBaseWindow final : public Window {
+public:
+    void RenderContent(ID2D1DeviceContext* rt) override {
+        Window::RenderContent(rt);
+    }
+};
+
 class HwndViewBoundaryProbe final : public ColumnBox {
 public:
     explicit HwndViewBoundaryProbe(std::shared_ptr<HwndView> child)
@@ -1197,7 +1214,7 @@ static void test_offscreen_cache_culling() {
     }
     {
         Window w;
-        CHECK(w.Create(360, 200, L"textedit-blink-deadline"));
+        CHECK(w.Create(600, 300, L"textedit-blink-deadline"));
         w.SetBackdrop(Backdrop::None);
         Window::PresentDamagePolicy p;
         p.mode = Window::PresentDamageMode::PartialWhenSafe;
@@ -1250,6 +1267,234 @@ static void test_offscreen_cache_culling() {
         const auto forced = w.GetPresentDamageStats();
         CHECK(forced.framesSkippedNoDamage == 1);
         CHECK(forced.framesFull >= 1);
+    }
+    {
+        // Present recovery is a sticky full-frame contract. The same pure
+        // classifier drives EnsureSwapBackBuffer, EndDraw and Present1 in
+        // production, including hardware-loss and D2D target recreation.
+        const auto ok = detail::ClassifyPresentResult(S_OK, false);
+        CHECK(ok.state == detail::PresentTransactionState::Idle);
+        CHECK(ok.presented);
+        CHECK(!ok.retryPending && !ok.fullRedrawRequired);
+
+        const auto retry = detail::ClassifyPresentResult(
+            DXGI_ERROR_WAS_STILL_DRAWING, true);
+        CHECK(retry.state == detail::PresentTransactionState::RetryPending);
+        CHECK(retry.retryPending && !retry.presented);
+        CHECK(!retry.fullRedrawRequired);
+
+        const auto blockingBusy = detail::ClassifyPresentResult(
+            DXGI_ERROR_WAS_STILL_DRAWING, false);
+        CHECK(blockingBusy.state == detail::PresentTransactionState::FullRequired);
+        CHECK(blockingBusy.fullRedrawRequired && !blockingBusy.presented);
+
+        const auto occluded = detail::ClassifyPresentResult(DXGI_STATUS_OCCLUDED, false);
+        CHECK(occluded.state == detail::PresentTransactionState::Occluded);
+        CHECK(occluded.fullRedrawRequired && !occluded.presented);
+
+        const auto removed = detail::ClassifyPresentResult(DXGI_ERROR_DEVICE_REMOVED, false);
+        const auto reset = detail::ClassifyPresentResult(DXGI_ERROR_DEVICE_RESET, false);
+        CHECK(removed.state == detail::PresentTransactionState::DeviceLost);
+        CHECK(reset.state == detail::PresentTransactionState::DeviceLost);
+        CHECK(removed.fullRedrawRequired && reset.fullRedrawRequired);
+
+        const auto presentFailed = detail::ClassifyPresentResult(E_FAIL, false);
+        CHECK(presentFailed.state == detail::PresentTransactionState::FullRequired);
+        CHECK(presentFailed.fullRedrawRequired && !presentFailed.presented);
+        const auto drawFailed = detail::ClassifyRenderCommitResult(D2DERR_RECREATE_TARGET);
+        CHECK(drawFailed.state == detail::PresentTransactionState::FullRequired);
+        CHECK(drawFailed.fullRedrawRequired);
+        const auto drawOk = detail::ClassifyRenderCommitResult(S_OK);
+        CHECK(drawOk.state == detail::PresentTransactionState::Idle);
+        CHECK(!drawOk.fullRedrawRequired);
+
+        CHECK(detail::FailureRequiresDeviceRecreate(DXGI_ERROR_DEVICE_REMOVED));
+        CHECK(detail::FailureRequiresDeviceRecreate(DXGI_ERROR_DEVICE_RESET));
+        CHECK(detail::FailureRequiresDeviceRecreate(D2DERR_RECREATE_TARGET));
+        CHECK(!detail::FailureRequiresDeviceRecreate(E_FAIL));
+
+        CHECK(!detail::DirtyAreaRequiresFullRepaint(0.60f, 59, 100));
+        CHECK(detail::DirtyAreaRequiresFullRepaint(0.60f, 60, 100));
+        CHECK(!detail::DirtyAreaRequiresFullRepaint(0.0f, 100, 100));
+        CHECK(!detail::DirtyAreaRequiresFullRepaint(-1.0f, 100, 100));
+        CHECK(!detail::DirtyAreaRequiresFullRepaint(
+            std::numeric_limits<float>::quiet_NaN(), 100, 100));
+        CHECK(!detail::DirtyAreaRequiresFullRepaint(2.0f, 99, 100));
+        CHECK(detail::DirtyAreaRequiresFullRepaint(2.0f, 100, 100));
+    }
+    {
+        // An application default is the effective policy when the window has
+        // no override; it must enter the real partial path, not merely appear
+        // in GetPresentDamagePolicy().
+        const Window::PresentDamagePolicy saved = Window::GetDefaultPresentDamagePolicy();
+        Window::PresentDamagePolicy appDefault;
+        appDefault.mode = Window::PresentDamageMode::PartialWhenSafe;
+        Window::SetDefaultPresentDamagePolicy(appDefault);
+        {
+            Window w;
+            CHECK(w.Create(360, 200, L"present-default-partial-effective"));
+            w.SetBackdrop(Backdrop::None);
+            auto root = std::make_shared<ColumnBox>();
+            auto label = std::make_shared<Label>(L"default partial probe");
+            label->SetWidth(160.0f);
+            label->SetHeight(32.0f);
+            root->AddChild(label);
+            w.SetRootLayout(root);
+            CHECK(!w.IsPresentDamagePolicyOverridden());
+            CHECK(w.GetPresentDamagePolicy().mode == Window::PresentDamageMode::PartialWhenSafe);
+            w.RenderNowSync();
+            w.ResetPresentDamageStats();
+            label->SetTextColor(Color::FromArgb(255, 30, 120, 220));
+            w.RenderNowSync();
+            const auto ps = w.GetPresentDamageStats();
+            CHECK(ps.framesPartialAccepted >= 1);
+            CHECK(ps.framesFull == 0);
+            CHECK(ps.dirtyRectsSubmitted >= 1);
+        }
+        Window::SetDefaultPresentDamagePolicy(saved);
+    }
+    {
+        // SkipUnchanged has the same inheritance rule: no per-window override
+        // is required when the application default explicitly enables it.
+        const Window::PresentDamagePolicy saved = Window::GetDefaultPresentDamagePolicy();
+        Window::PresentDamagePolicy appDefault;
+        appDefault.mode = Window::PresentDamageMode::SkipUnchanged;
+        Window::SetDefaultPresentDamagePolicy(appDefault);
+        {
+            Window w;
+            CHECK(w.Create(320, 180, L"present-default-skip-effective"));
+            w.SetBackdrop(Backdrop::None);
+            auto root = std::make_shared<ColumnBox>();
+            root->AddChild(std::make_shared<Label>(L"default skip probe"));
+            w.SetRootLayout(root);
+            CHECK(!w.IsPresentDamagePolicyOverridden());
+            w.RenderNowSync();
+            w.ResetPresentDamageStats();
+            w.RenderNowSync();
+            const auto ps = w.GetPresentDamageStats();
+            CHECK(ps.framesScheduled == 1);
+            CHECK(ps.framesSkippedNoDamage == 1);
+            CHECK(ps.framesFull == 0);
+            CHECK(ps.pixelsComposed == 0);
+        }
+        Window::SetDefaultPresentDamagePolicy(saved);
+    }
+    {
+        // A merged damage rectangle over the configured area ratio must
+        // escalate to a full frame and leave an observable reason counter.
+        Window w;
+        CHECK(w.Create(360, 200, L"present-damage-area-ratio"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        p.fullRepaintAreaRatio = 0.01f;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        auto label = std::make_shared<Label>(L"area ratio probe");
+        label->SetWidth(160.0f);
+        label->SetHeight(32.0f);
+        root->AddChild(label);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 210, 60, 50));
+        w.RenderNowSync();
+        auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.framesPartialAccepted == 0);
+        CHECK(ps.fallbackAreaRatio >= 1);
+        CHECK(ps.fullFallbacks >= 1);
+
+        // Zero disables only the area threshold; safe partial presentation
+        // remains available and the fallback counter must stop increasing.
+        p.fullRepaintAreaRatio = 0.0f;
+        w.SetPresentDamagePolicy(p);
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 40, 180, 110));
+        w.RenderNowSync();
+        ps = w.GetPresentDamageStats();
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.fallbackAreaRatio == 0);
+    }
+    {
+        // Shadow/bleed belong to an element's real self-painted bounds even
+        // when caching is disabled. A label change must clear and repaint the
+        // complete shadow extent, not only its arranged rectangle.
+        Window w;
+        CHECK(w.Create(600, 300, L"present-damage-uncached-shadow"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<RowBox>();
+        auto label = std::make_shared<Label>(L"uncached shadow probe");
+        label->SetWidth(80.0f);
+        label->SetHeight(40.0f);
+        label->SetHorizontalStretchWeight(0.0f);
+        label->SetMargin(Thickness(100.0f, 80.0f, 0.0f, 0.0f));
+        label->SetUseCache(false);
+        label->SetShadow(true);
+        label->SetShadowBlur(10.0f);
+        label->SetShadowOffset(20.0f, 20.0f);
+        root->AddChild(label);
+        root->SetFillWidth(true);
+        root->SetFillHeight(true);
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        label->SetTextColor(Color::FromArgb(255, 180, 50, 70));
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t paddedLabelPixels = (uint64_t)(8000.0 * scale * scale);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.pixelsComposed > paddedLabelPixels);
+    }
+    {
+        // A custom RenderContent() that bypasses the base element tree cannot
+        // be covered by PaintPlan. The first full frame detects it and all
+        // later scheduled frames remain full until the contract changes.
+        CustomRenderBypassWindow w;
+        CHECK(w.Create(360, 200, L"present-custom-render-bypass"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        w.RenderNowSync();
+        CHECK(w.drawCalls >= 1);
+        w.ResetPresentDamageStats();
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        CHECK(ps.framesFull >= 1);
+        CHECK(ps.framesPartialAccepted == 0);
+        CHECK(ps.fallbackCustomRender >= 1);
+        CHECK(ps.pixelsComposed > 0);
+    }
+    {
+        // A custom override that still delegates to the base tree can report
+        // its additional direct-paint region in client DIPs for a safe partial
+        // update without forcing the whole window.
+        CustomRenderBaseWindow w;
+        CHECK(w.Create(360, 200, L"present-custom-external-damage"));
+        w.SetBackdrop(Backdrop::None);
+        Window::PresentDamagePolicy p;
+        p.mode = Window::PresentDamageMode::PartialWhenSafe;
+        w.SetPresentDamagePolicy(p);
+        auto root = std::make_shared<ColumnBox>();
+        root->AddChild(std::make_shared<Label>(L"base tree under custom paint"));
+        w.SetRootLayout(root);
+        w.RenderNowSync();
+        w.ResetPresentDamageStats();
+        w.RequestPresentDamage(Rect(30.0f, 40.0f, 50.0f, 30.0f));
+        w.RenderNowSync();
+        const auto ps = w.GetPresentDamageStats();
+        const double scale = w.GetDpiScale() / 96.0;
+        const uint64_t expectedPixels = (uint64_t)(1500.0 * scale * scale);
+        CHECK(ps.framesFull == 0);
+        CHECK(ps.framesPartialAccepted >= 1);
+        CHECK(ps.pixelsComposed >= expectedPixels);
+        CHECK(ps.fallbackCustomRender == 0);
     }
     SetDebugEnabled(oldDebug);
 }

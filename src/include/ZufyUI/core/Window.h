@@ -40,6 +40,56 @@ namespace ZufyUI {
         }
     }
 
+    namespace detail {
+        enum class PresentTransactionState : uint8_t {
+            Idle,
+            RetryPending,
+            Occluded,
+            DeviceLost,
+            FullRequired
+        };
+        struct PresentTransactionTransition {
+            PresentTransactionState state = PresentTransactionState::Idle;
+            bool retryPending = false;
+            bool fullRedrawRequired = false;
+            bool presented = false;
+        };
+        inline PresentTransactionTransition ClassifyPresentResult(
+            HRESULT hr, bool nonBlockingPresent) {
+            if (nonBlockingPresent && hr == DXGI_ERROR_WAS_STILL_DRAWING)
+                return { PresentTransactionState::RetryPending, true, false, false };
+            if (hr == DXGI_STATUS_OCCLUDED)
+                return { PresentTransactionState::Occluded, false, true, false };
+            if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
+                return { PresentTransactionState::DeviceLost, false, true, false };
+            if (SUCCEEDED(hr))
+                return { PresentTransactionState::Idle, false, false, hr != S_FALSE };
+            return { PresentTransactionState::FullRequired, false, true, false };
+        }
+        inline PresentTransactionTransition ClassifyRenderCommitResult(HRESULT hr) {
+            if (SUCCEEDED(hr))
+                return { PresentTransactionState::Idle, false, false, false };
+            return { PresentTransactionState::FullRequired, false, true, false };
+        }
+        inline bool FailureRequiresDeviceRecreate(HRESULT hr) {
+            return hr == DXGI_ERROR_DEVICE_REMOVED ||
+                hr == DXGI_ERROR_DEVICE_RESET ||
+                hr == D2DERR_RECREATE_TARGET;
+        }
+        inline float NormalizeFullRepaintAreaRatio(float ratio) {
+            if (!std::isfinite(ratio) || ratio <= 0.0f) return 0.0f;
+            return ratio > 1.0f ? 1.0f : ratio;
+        }
+        inline bool DirtyAreaRequiresFullRepaint(
+            float ratio, uint64_t dirtyPixels, uint64_t clientPixels) {
+            if (clientPixels == 0 || dirtyPixels == 0) return false;
+            const float normalized = NormalizeFullRepaintAreaRatio(ratio);
+            if (normalized <= 0.0f) return false;
+            const float actual = (float)((double)dirtyPixels / (double)clientPixels);
+            return actual >= normalized;
+        }
+    }
+
     // 必须在任何 Window::Create / GetD2DDevice 之前调用；设备创建后再调用只记录错误。
     inline void SetRenderDriver(RenderDriver d) {
         if (d == RenderDriver::Unknown) return;
@@ -838,6 +888,7 @@ namespace ZufyUI {
         // ---- 内容绘制（可重写）----
         // 默认绘制背景之上的元素树；子类可重写以完全自绘（弹出层 / 自定义窗口）。
         virtual void RenderContent(ID2D1DeviceContext* rt) {
+            renderContentBaseCalled_ = true;
             D2D1_SIZE_F rsz = rt->GetSize();
             if (rsz.width <= 0.0f || rsz.height <= 0.0f)
                 rsz = D2D1::SizeF(clientWidthDip_, clientHeightDip_);
@@ -1587,6 +1638,8 @@ namespace ZufyUI {
             uint64_t fallbackRetry = 0;
             uint64_t fallbackFocus = 0;
             uint64_t fallbackMode = 0;
+            uint64_t fallbackAreaRatio = 0;
+            uint64_t fallbackCustomRender = 0;
             uint64_t fallbackNoDamage = 0;
         };
         static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy& policy) {
@@ -1612,6 +1665,28 @@ namespace ZufyUI {
         // Force the next successful presentation to be a complete window frame.
         void RequestFullRedraw() {
             fullRedrawRequested_.store(true, std::memory_order_release);
+            if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
+        }
+        // Direct RenderContent() drawing outside the element PaintPlan reports
+        // its changed client-area rectangle (DIPs) through this API. Rects are
+        // accumulated into the next damage plan; an unprovable direct draw must
+        // use RequestFullRedraw() instead.
+        void RequestPresentDamage(const Rect& rect) {
+            if (!(std::isfinite(rect.x) && std::isfinite(rect.y) &&
+                  std::isfinite(rect.width) && std::isfinite(rect.height)) ||
+                rect.width <= 0.0f || rect.height <= 0.0f) return;
+            std::lock_guard<std::recursive_mutex> lk(renderLock_);
+            const D2D1_RECT_F incoming = rect.ToD2D();
+            if (!pendingExternalDamageValid_) {
+                pendingExternalDamage_ = incoming;
+                pendingExternalDamageValid_ = true;
+            }
+            else {
+                pendingExternalDamage_.left = min(pendingExternalDamage_.left, incoming.left);
+                pendingExternalDamage_.top = min(pendingExternalDamage_.top, incoming.top);
+                pendingExternalDamage_.right = max(pendingExternalDamage_.right, incoming.right);
+                pendingExternalDamage_.bottom = max(pendingExternalDamage_.bottom, incoming.bottom);
+            }
             if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
         }
  #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
@@ -3367,6 +3442,8 @@ namespace ZufyUI {
         bool trackedDamageValid_ = false;
         D2D1_RECT_F trackedDamagePixels_{};
         std::vector<D2D1_RECT_F> predictedDamageRects_;
+        D2D1_RECT_F pendingExternalDamage_{};
+        bool pendingExternalDamageValid_ = false;
 
         static D2D1_RECT_F TransformPaintRect(const D2D1_RECT_F& r, const D2D1::Matrix3x2F& m) {
             auto tx = [&](float x, float y, float* ox, float* oy) {
@@ -3398,13 +3475,12 @@ namespace ZufyUI {
             return result;
         }
 
-        // 元素自己的绘制范围（缓存位图含 bleed/shadow 扩展）；不代表子元素边界。
+        // 元素自己的实际绘制范围（含显式 bleed 与阴影外沿），
+        // 与是否启用离屏缓存无关；不代表子元素边界。
         D2D1_RECT_F ElementPaintBounds(UIElement* elem) const {
             D2D1_RECT_F r = elem->GetArrangedRect().ToD2D();
-            if (elem->UseCache()) {
-                const float bleed = elem->GetBleed() + elem->GetShadowExtent();
-                r.left -= bleed; r.top -= bleed; r.right += bleed; r.bottom += bleed;
-            }
+            const float bleed = elem->GetBleed() + elem->GetShadowExtent();
+            r.left -= bleed; r.top -= bleed; r.right += bleed; r.bottom += bleed;
             return r;
         }
 
@@ -4133,6 +4209,19 @@ namespace ZufyUI {
             predictedDamageRects_.clear();
             predictedDamageRects_.reserve(repaintSnapshot.size());
             D2D1_RECT_F predictedUnion = D2D1::RectF(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+            if (pendingExternalDamageValid_) {
+                const D2D1_RECT_F external = IntersectPaintRects(
+                    pendingExternalDamage_,
+                    D2D1::RectF(0.0f, 0.0f, clientWidthDip_, clientHeightDip_));
+                pendingExternalDamageValid_ = false;
+                if (external.right > external.left && external.bottom > external.top) {
+                    predictedDamageRects_.push_back(external);
+                    predictedUnion.left = min(predictedUnion.left, external.left);
+                    predictedUnion.top = min(predictedUnion.top, external.top);
+                    predictedUnion.right = max(predictedUnion.right, external.right);
+                    predictedUnion.bottom = max(predictedUnion.bottom, external.bottom);
+                }
+            }
             // PendingRepaint is only a dirty *hint*. The actual damage bounds
             // must come from this frame's PaintPlan because they need all
             // ancestor transforms and clips applied. In particular, an
@@ -4226,27 +4315,21 @@ namespace ZufyUI {
             // the PaintPlan diff or RequestRepaint. A frame with neither can
             // skip unchanged work; it must not escalate to a full present.
             const bool firstPaintPlan = previousPaintOps_.empty();
-            const bool fullRequired =
+            bool fullRequired =
                 firstPaintPlan || lastFrameThemeChanged_ ||
                 fullRedrawRequested_.load(std::memory_order_acquire) ||
                 fullRedrawInFlight_ || presentRetry_ ||
                 (!trackedDamageValid_ && pendingHasVisiblePaint) ||
+                customRenderContentRequiresFull_ ||
                 damagePolicy.mode == PresentDamageMode::FullFrame;
-            if (lastFrameThemeChanged_) ++frameDamageStats.fallbackTheme;
-            if (fullRedrawRequested_.load(std::memory_order_acquire) || fullRedrawInFlight_)
-                ++frameDamageStats.fallbackFullRequest;
-            if (presentRetry_) ++frameDamageStats.fallbackRetry;
-            if (damagePolicy.mode == PresentDamageMode::FullFrame) ++frameDamageStats.fallbackMode;
-            if (!hasPredictedRect) ++frameDamageStats.fallbackNoDamage;
-            if (fullRequired || !hasPredictedRect) ++frameDamageStats.framesFull;
-            if (damagePolicy.mode != PresentDamageMode::FullFrame && fullRequired)
-                ++frameDamageStats.fullFallbacks;
             RECT partialPx{};
             bool usePartial = false;
+            const bool partialBackdropAllowed =
+                backdrop_ == Backdrop::None ||
+                (backdrop_ == Backdrop::Acrylic &&
+                 damagePolicy.allowAcrylicContentPartial);
             if (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
-                presentDamagePolicyOverride_.has_value() &&
-                (backdrop_ == Backdrop::None ||
-                 (backdrop_ == Backdrop::Acrylic && damagePolicy.allowAcrylicContentPartial)) &&
+                partialBackdropAllowed &&
                 !fullRequired && !nonBlockingPresent_ && !inSizeMove_ &&
                 hasPredictedRect && UIZSignals::DrawOverlay.size() == 0 &&
                 tooltipProgress_ <= 0.001f &&
@@ -4256,12 +4339,25 @@ namespace ZufyUI {
                 partialPx.top = max(0L, (LONG)floor(predictedUnion.top * scale) - 1);
                 partialPx.right = min(clientRc.right, (LONG)ceil(predictedUnion.right * scale) + 1);
                 partialPx.bottom = min(clientRc.bottom, (LONG)ceil(predictedUnion.bottom * scale) + 1);
-                usePartial = partialPx.right > partialPx.left && partialPx.bottom > partialPx.top;
+                const bool hasPartialPixels =
+                    partialPx.right > partialPx.left && partialPx.bottom > partialPx.top;
+                if (hasPartialPixels) {
+                    const uint64_t partialPixels =
+                        (uint64_t)(partialPx.right - partialPx.left) *
+                        (uint64_t)(partialPx.bottom - partialPx.top);
+                    if (detail::DirtyAreaRequiresFullRepaint(
+                        damagePolicy.fullRepaintAreaRatio, partialPixels, clientPixels)) {
+                        fullRequired = true;
+                        ++frameDamageStats.fallbackAreaRatio;
+                    }
+                    else {
+                        usePartial = true;
+                    }
+                }
             }
             const bool skipUnchanged =
                 (damagePolicy.mode == PresentDamageMode::SkipUnchanged ||
                  damagePolicy.mode == PresentDamageMode::PartialWhenSafe) &&
-                presentDamagePolicyOverride_.has_value() &&
                 (backdrop_ == Backdrop::None ||
                  (damagePolicy.mode == PresentDamageMode::PartialWhenSafe &&
                   backdrop_ == Backdrop::Acrylic && damagePolicy.allowAcrylicContentPartial)) &&
@@ -4270,7 +4366,6 @@ namespace ZufyUI {
                 UIZSignals::DrawOverlay.size() == 0 && tooltipProgress_ <= 0.001f &&
                 detail::g_debugHighlight.load(std::memory_order_relaxed) == nullptr;
             if (skipUnchanged) {
-                if (frameDamageStats.framesFull > 0) --frameDamageStats.framesFull;
                 ++frameDamageStats.framesSkippedNoDamage;
                 presentDamageStats_ = frameDamageStats;
                 previousPaintOps_.swap(currentPaintOps_);
@@ -4280,6 +4375,17 @@ namespace ZufyUI {
                 }
                 return S_OK;
             }
+            if (lastFrameThemeChanged_) ++frameDamageStats.fallbackTheme;
+            if (fullRedrawRequested_.load(std::memory_order_acquire) || fullRedrawInFlight_)
+                ++frameDamageStats.fallbackFullRequest;
+            if (presentRetry_) ++frameDamageStats.fallbackRetry;
+            if (damagePolicy.mode == PresentDamageMode::FullFrame) ++frameDamageStats.fallbackMode;
+            if (customRenderContentRequiresFull_) ++frameDamageStats.fallbackCustomRender;
+            if (!hasPredictedRect) ++frameDamageStats.fallbackNoDamage;
+            const bool rendersFullFrame = !usePartial;
+            if (rendersFullFrame) ++frameDamageStats.framesFull;
+            if (damagePolicy.mode != PresentDamageMode::FullFrame && rendersFullFrame)
+                ++frameDamageStats.fullFallbacks;
             double cacheMs = 0.0, composeMs = 0.0, presentMs = 0.0;
             SetGlobalDpiScale(dpi_ / 96.0f);
             // 预通道：先把脏的元素缓存画好（独立 DC，独立 BeginDraw/EndDraw）——必须在主帧 BeginDraw 之前
@@ -4289,7 +4395,8 @@ namespace ZufyUI {
             for (auto* e : npAfter_) DrawDirtyCaches(e);
             if (_dbg) cacheMs = detail::NowMs() - _cacheStart;
             HRESULT hr = E_FAIL;
-            if (SUCCEEDED(EnsureSwapBackBuffer())) {
+            hr = EnsureSwapBackBuffer();
+            if (SUCCEEDED(hr)) {
                 renderTarget_->SetTarget(swapBackBuffer_);
                 renderTarget_->SetDpi((FLOAT)dpi_, (FLOAT)dpi_);
                 const double _composeStart = _dbg ? detail::NowMs() : 0.0;
@@ -4311,7 +4418,10 @@ namespace ZufyUI {
                     float b = (bg & 0xFF) / 255.0f;
                     renderTarget_->Clear(D2D1::ColorF(r, g, b, a));
                 }
+                renderContentBaseCalled_ = false;
                 RenderContent(renderTarget_);
+                if (!renderContentBaseCalled_)
+                    customRenderContentRequiresFull_ = true;
                 UIZSignals::DrawOverlay(this, renderTarget_);
                 DrawFocusAndTooltip(renderTarget_);
 #ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
@@ -4361,6 +4471,14 @@ namespace ZufyUI {
                     hr = PresentFrame();
                     if (_dbg) presentMs = detail::NowMs() - _presentStart;
                 }
+                else {
+                    ApplyPresentTransactionTransition(
+                        detail::ClassifyRenderCommitResult(hr));
+                }
+            }
+            else {
+                ApplyPresentTransactionTransition(
+                    detail::ClassifyRenderCommitResult(hr));
             }
             collectPaintOps_ = false;
             previousPaintOps_.swap(currentPaintOps_);
@@ -4401,6 +4519,19 @@ namespace ZufyUI {
             presentDamageStats_ = frameDamageStats;
             return hr;
         }
+        void ApplyPresentTransactionTransition(
+            const detail::PresentTransactionTransition& transition) {
+            presentTxState_ = transition.state;
+            presentRetry_ = transition.retryPending;
+            if (transition.fullRedrawRequired)
+                fullRedrawRequested_.store(true, std::memory_order_release);
+            // Occluded windows must not self-invalidate in a tight loop; they
+            // resume on the next WM_PAINT when DWM makes them visible again.
+            if (hwnd_ && transition.fullRedrawRequired &&
+                transition.state != detail::PresentTransactionState::Occluded) {
+                InvalidateRect(hwnd_, nullptr, FALSE);
+            }
+        }
         // 只做 Present（持 gpuLock_，与建/弃设备串行），由 UI 线程的 RenderFrame 调用。
         HRESULT PresentFrame() {
             std::lock_guard<std::mutex> g(gpuLock_);
@@ -4413,28 +4544,14 @@ namespace ZufyUI {
             UINT syncInterval = (nonBlockingPresent_ || inSizeMove_) ? 0 : 1;
             HRESULT hr = swapChain_->Present1(syncInterval,
                 nonBlockingPresent_ ? DXGI_PRESENT_DO_NOT_WAIT : 0, &pp);
-            presentRetry_ = nonBlockingPresent_ && hr == DXGI_ERROR_WAS_STILL_DRAWING;
-            if (presentRetry_) {
-                presentTxState_ = PresentTxState::RetryPending;
+            const detail::PresentTransactionTransition transition =
+                detail::ClassifyPresentResult(hr, nonBlockingPresent_);
+            if (transition.retryPending) {
+                ApplyPresentTransactionTransition(transition);
                 return S_FALSE;   // retry latest state via timer/clock; no busy spin
             }
             presentHasDirtyRect_ = false;
-            if (hr == DXGI_STATUS_OCCLUDED) {
-                presentTxState_ = PresentTxState::Occluded;
-                fullRedrawRequested_.store(true, std::memory_order_release);
-                return hr;
-            }
-            if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
-                presentTxState_ = PresentTxState::DeviceLost;
-                fullRedrawRequested_.store(true, std::memory_order_release);
-                return hr;
-            }
-            if (SUCCEEDED(hr)) {
-                presentTxState_ = PresentTxState::Idle;
-            } else {
-                presentTxState_ = PresentTxState::FullRequired;
-                fullRedrawRequested_.store(true, std::memory_order_release);
-            }
+            ApplyPresentTransactionTransition(transition);
             return hr;
         }
 
@@ -4687,7 +4804,7 @@ namespace ZufyUI {
                 }
             }
 
-                if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
+                if (detail::FailureRequiresDeviceRecreate(hr)) {
                     DiscardDeviceResources();
                     DeviceLost.Fire();
                     detail::RecordError(L"DeviceLost", L"device removed/reset");
@@ -5817,6 +5934,8 @@ namespace ZufyUI {
         PresentDamageStats presentDamageStats_{};
         std::atomic<bool> fullRedrawRequested_{ false };
         bool fullRedrawInFlight_ = false;
+        bool renderContentBaseCalled_ = false;
+        bool customRenderContentRequiresFull_ = false;
         bool lastFrameThemeChanged_ = true;
         RenderCacheStats renderCacheStats_{};
         uint64_t renderFrameSerial_ = 0;
@@ -5933,7 +6052,7 @@ namespace ZufyUI {
         D2D1_RECT_F lastDamageOverlayDip_{};
         bool lastDamageOverlayValid_ = false;
 #endif
-        enum class PresentTxState : uint8_t { Idle, RetryPending, Occluded, DeviceLost, FullRequired };
+        using PresentTxState = detail::PresentTransactionState;
         PresentTxState presentTxState_ = PresentTxState::Idle;
         detail::FrameStats debugStats_;      // 调试：当前帧统计（仅调试开启时更新）
         bool wasMinimized_ = false;         // 上一状态是否最小化（只有“最小化→还原”才恢复 owned 子窗口）

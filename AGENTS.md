@@ -5,6 +5,7 @@
 ## 协作与边界
 
 - **不要自动 `git commit` / `git push`**：含 Gitee、GitHub、gh-pages，必须等用户明确要求。
+- **修改一律直接在 `master` 分支进行**：源码、测试、文档和工程配置都在 `master` 上修改；除非用户明确要求切换或创建分支，否则不得先放到其他分支再合并。
 - **不要顺手更新文档**：API、README、CHANGELOG 等只在用户明确指定时改。
 - **多事项请求先列待办**：用户一次提出多项问题时，先逐条列成清单；完成一项勾一项，不能只听前半句。复杂修复要把“代码、回归测试、文档、编译验证”分别列项。
 - **不要做未被要求的重构或视觉改造**：先理解现有代码与用户已经验收过的外观，最小化修改。发现旁支问题先记录并说明，不要借修 bug 顺手大改。
@@ -52,6 +53,7 @@
 - **Provider 只决定“长什么样”**：边框、填充、文字、图标、渐变、图片、自定义 Brush、各状态颜色、动画视觉插值。控件逻辑、布局、命中测试、裁剪、拖拽、动画时钟、展开/收起、滚动、弹层行为属于库，不交给厂商重写。
 - 所有控件、所有状态、所有可视图层都必须能从 Provider 或元素 Style 覆盖；不能只有卡片/按钮支持。渐变、位图背景、自定义 Brush、三阶段 `PaintOverride` 和模板回调均已具备，新增控件也必须接同一套 Style。
 - **背景填充不要杀死亚克力**：大表面（Card、数据视图、Tab 内容、Expander、Drawer 等）默认使用可调半透明表面（`surfaceOpacity = 0.40`），在内容下方铺背景层，让窗口 Acrylic/Mica 透出来；不能改成不透明纯色或厚重底色压住边框层次。
+- **状态栏也必须透出背景**：`StatusBar` 使用 Fluent `SurfaceAlt` 背景并乘大表面 `SurfaceOpacity`，不能恢复成不透明底；Demo 的自定义 Provider 也不能把 StatusBar 默认改写成 `StyleFill::None()`，否则会绕过 Fluent 背景色。内置数据编辑 Flyout 的标题/按钮/默认错误文案由 `DataEditController::SetLanguage()` 统一切换，Demo 中文界面必须同步设置。
 - **控件内部 Acrylic 合成**仍是明确延后的独立模块任务：以后要复用窗口 Acrylic 能力做成可直接设置的控件填充 API；当前先由半透明表面 + `StyleFill::Bitmap/Custom` 过渡，不能把 Custom Brush 冒充完整内部 Acrylic。
 - **圆角必须内缩**：所有列表项、下拉项、按钮、卡片等圆角矩形都必须在父容器/视口矩形内，不能卡边或外扩到 Flyout/Dropdown 本体之外。标题栏三件套是特殊例外，保持直角。
 - **指示器不要被乱改**：各类选中指示器的纵向高度比例全库统一，且与左边界对齐；只改用户指定的圆角/位置/动画问题，不擅自缩小或换样式。
@@ -94,6 +96,7 @@
 - UIA 可在 COM/RPC 线程进入：context、元素 provider、映射表必须锁保护或持有稳定生命周期，窗口释放前 detach provider；不得留下可被 UIA 回调的悬垂对象。
 - 多线程渲染涉及的控件数据修改必须用 `RenderGuard()` / `LockRender()`，尤其 Tree/List/Table 的数据修改与渲染遍历。
 - **named-module header-unit 兼容**：MSVC 14.52 会把模块导入可见内联函数里的可析构 `thread_local` 发射成 C++ 修饰的 `__tlregdtor`，与 CRT 的 C 符号不匹配而链接失败。库只支持单一 UI 线程，模块可见的活动 Flyout 等 UI 栈不得重新改成可析构 `thread_local`；`module_smoke.cpp` 必须同时实际触发 `ZSignal::Fire`，防止只编译不实例化漏掉同类模板问题。
+- **PaintPlan 必须覆盖真实绘制溢出与窗口自绘**：元素 `bleed + shadow extent` 是其声明过的自身绘制边界，不能只在启用离屏缓存时才计入 damage；未缓存的阴影、自绘同样必须完整清除旧范围并更新新范围。重写 `RenderContent()` 且绕过基类元素树时自动固定整窗；仍调用基类但额外直接绘制时，调用方必须通过 `RequestPresentDamage()` 报告实际改动的客户区 DIP 范围，无界或无法证明安全的直接绘制必须调用 `RequestFullRedraw()`。
 - `.with(&T::Method, args...)` 只用于无默认参数、无重载、非初始化列表的成员函数；可选行为拆成两个无默认参数的具名重载。`apply` 只作逃生舱；DSL 短工厂统一 `Z` 前缀。
 
 ## 测试、文档与构建

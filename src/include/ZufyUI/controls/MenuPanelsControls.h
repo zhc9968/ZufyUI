@@ -77,7 +77,7 @@ namespace ZufyUI {
             PaintStyleFill(rt, r, StyleCorners(0.0f),
                 style.GetFill(StyleTokens::BackgroundFill,
                     StyleFill::Solid(bgColor_)),
-                style.GetFloat(StyleTokens::Opacity, 1.0f));
+                GetEffectiveSurfacePaintOpacity(style));
             IDWriteTextFormat* fmt = FontManager::Instance().GetFormat(font_);
             if (!fmt) return;
             const Color effectiveText = style.GetColor(StyleTokens::TextColor, textColor_);

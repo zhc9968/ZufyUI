@@ -9,6 +9,7 @@ Microsoft YaHei and Segoe UI.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -21,6 +22,20 @@ RIGHT_X = LEFT_W + 72
 RIGHT_W = W - RIGHT_X - 64
 MARGIN = 64
 MAX_TEXT_W = 590
+
+
+def _read_project_version() -> str:
+    foundation = ROOT / "src" / "include" / "ZufyUI" / "core" / "Foundation.h"
+    match = re.search(
+        r'ZufyUI_VERSION_STRING\s+L"([^"]+)"',
+        foundation.read_text(encoding="utf-8-sig"),
+    )
+    if not match:
+        raise RuntimeError(f"ZufyUI_VERSION_STRING not found in {foundation}")
+    return match.group(1)
+
+
+PROJECT_VERSION = _read_project_version()
 
 
 def _font(size: int, bold: bool = False, latin: bool = False) -> ImageFont.FreeTypeFont:
@@ -205,7 +220,7 @@ COPY = {
                 ("02  厂商渐变 Provider", "gallery-theme-vendor.png"),
                 ("03  Gallery Provider", "gallery-theme-gallery.png"),
             ],
-            "footnote": "同一 Demo 全控件页面 · 真实截图裁切 · 未合成控件外观 · v2.3.5",
+            "footnote": f"同一 Demo 全控件页面 · 真实截图裁切 · 未合成控件外观 · v{PROJECT_VERSION}",
         },
         "en": {
             "kicker": "STYLE PROVIDER  /  REAL RENDERS",
@@ -227,7 +242,7 @@ COPY = {
                 ("02  Vendor Gradient Provider", "gallery-theme-vendor.png"),
                 ("03  Gallery Provider", "gallery-theme-gallery.png"),
             ],
-            "footnote": "One Demo controls page · real crops · controls are not composited · v2.3.5",
+            "footnote": f"One Demo controls page · real crops · controls are not composited · v{PROJECT_VERSION}",
         },
     },
     "data": {
@@ -246,7 +261,7 @@ COPY = {
             "claim": "Flyout 是独立编辑层，不是单元格内嵌控件。",
             "footer": "ListView  ·  TableView  ·  DataGrid  ·  TreeView",
             "right_label": "DATA VIEW  /  REAL DEMO CAPTURE",
-            "caption": "TableView · 分组操作卡与已打开的姓名编辑 Flyout · v2.3.5",
+            "caption": f"TableView · 分组操作卡与已打开的姓名编辑 Flyout · v{PROJECT_VERSION}",
         },
         "en": {
             "kicker": "DATA VIEWS  /  FLYOUT EDITING",
@@ -263,7 +278,7 @@ COPY = {
             "claim": "A Flyout is a separate editing layer, not an inline cell widget.",
             "footer": "ListView  ·  TableView  ·  DataGrid  ·  TreeView",
             "right_label": "DATA VIEW  /  REAL DEMO CAPTURE",
-            "caption": "TableView · grouped action cards and an open name-editing Flyout · v2.3.5",
+            "caption": f"TableView · grouped action cards and an open name-editing Flyout · v{PROJECT_VERSION}",
         },
     },
     "hwnd": {
@@ -330,7 +345,7 @@ COPY = {
             "claim": "图表不是贴图，是输入、布局与渲染管线的一部分。",
             "footer": "BarChart  ·  LineChart  ·  PieChart",
             "right_label": "LINECHART  /  REAL DEMO CAPTURE",
-            "caption": "LineChart · 平滑曲线 / 面积填充 / 标记 / 阴影 · v2.3.5",
+            "caption": f"LineChart · 平滑曲线 / 面积填充 / 标记 / 阴影 · v{PROJECT_VERSION}",
         },
         "en": {
             "kicker": "CHARTS  /  NATIVE DIRECT2D",
@@ -347,7 +362,7 @@ COPY = {
             "claim": "Charts belong to the input, layout and paint pipeline.",
             "footer": "BarChart  ·  LineChart  ·  PieChart",
             "right_label": "LINECHART  /  REAL DEMO CAPTURE",
-            "caption": "LineChart · smoothed curves / area fill / markers / shadow · v2.3.5",
+            "caption": f"LineChart · smoothed curves / area fill / markers / shadow · v{PROJECT_VERSION}",
         },
     },
 }
@@ -479,7 +494,8 @@ def _render_theme(canvas: Image.Image, locale: str, palette: dict) -> None:
 
     # Crop away window chrome and sidebar. All three bands come from the same
     # "All controls" page, so the paint changes are directly comparable.
-    band_crop = (250, 246, 990, 425)
+    # Physical pixels from the native 2000x1332 capture (200% DPI).
+    band_crop = (500, 604, 1980, 920)
     band_x = RIGHT_X + 4
     band_w = RIGHT_W - 8
     label_y = [142, 447, 752]
@@ -556,7 +572,7 @@ def _render_single_shot(
     _draw_text(
         draw,
         (shot_x + 4, 1022),
-        "REAL APPLICATION CAPTURE  ·  ZufyUI v2.3.5  ·  WINDOWS NATIVE",
+        f"REAL APPLICATION CAPTURE  ·  ZufyUI v{PROJECT_VERSION}  ·  WINDOWS NATIVE",
         16,
         palette["footer"],
         bold=True,
