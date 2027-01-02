@@ -58,9 +58,10 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <PropertyGroup Label="BuildOutput">
-    <OutDir>$(RepoRoot)build\declarative-demo\$(ArtifactPlatform)\$(Configuration)\</OutDir>
+    <OutDir>$(RepoRoot)build\demo\$(ArtifactPlatform)\$(Configuration)\</OutDir>
     <IntDir>$(RepoRoot)build\obj\$(MSBuildProjectName)\$(ArtifactPlatform)\$(Configuration)\</IntDir>
-    <TargetName>ZufyUIDeclarativeDemo</TargetName>
+    <TargetName>ZufyUI</TargetName>
+    <LinkIncremental Condition="'$(Configuration)'=='Release'">false</LinkIncremental>
   </PropertyGroup>
   <ImportGroup Label="ExtensionSettings" />
   <ImportGroup Label="Shared" />
@@ -81,7 +82,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_WINDOWS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>ZUFYUI_GALLERY;_DEBUG;_WINDOWS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\include;$(ProjectDir)..\demo;$(ProjectDir)..\demo\third_party\webview2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -101,7 +102,8 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_WINDOWS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PreprocessorDefinitions>ZUFYUI_GALLERY;NDEBUG;_WINDOWS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\include;$(ProjectDir)..\demo;$(ProjectDir)..\demo\third_party\webview2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -128,19 +130,14 @@
     <ClCompile Include="..\demo\WebView2Demo.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <UiFile Include="ui\**\*.json" />
-    <UiFile Include="ui\**\*.png" />
+    <ResourceCompile Include="Gallery.rc">
+      <PreprocessorDefinitions Condition="'$(Platform)'=='Win32'">GALLERY_X86;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <None Include="GalleryFiles.inc" />
+    <None Include="ui\**\*.json;ui\**\*.png" />
+    <ClInclude Include="GalleryLoader.h" />
   </ItemGroup>
-  <Target Name="CopyDeclarativeUi" AfterTargets="Build">
-    <Copy SourceFiles="@(UiFile)" DestinationFiles="@(UiFile->'$(OutDir)ui\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-  </Target>
-  <Target Name="CopyWebView2Loader" AfterTargets="Build">
-    <PropertyGroup>
-      <WebView2LoaderSource>$(ProjectDir)..\demo\third_party\webview2\bin\amd64\WebView2Loader.dll</WebView2LoaderSource>
-      <WebView2LoaderSource Condition="'$(ArtifactPlatform)' == 'x86'">$(ProjectDir)..\demo\third_party\webview2\bin\x86\WebView2Loader.dll</WebView2LoaderSource>
-    </PropertyGroup>
-    <Copy SourceFiles="$(WebView2LoaderSource)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
-  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
 </Project>

@@ -115,7 +115,7 @@ The deepest contribution is not one individual control. The author continuously 
 
 **Removed or deferred**: PropertyGrid, VirtualTreeGrid, Timeline, DiffViewer, CommandPalette and CommandBar are private/highly composite strategies and are not official mainline API. FileExplorer became a separately planned ZExplorer-style extension. The official edition also fixed inline code, DiagramCanvas text padding/alignment, and CodeEditor current-line versus selection colours.
 
-###chapter: Declarative companion and tools (development branch)
+###chapter: Declarative companion and tools (v2.6.0)
 
 Thank you to **whrct22（gitee）** for the [ZufyUI community fork](https://gitee.com/whrct22/ZufyUI) (MIT). The reference revision was `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`. Earlier chapters describe the choices made for each historical release.
 

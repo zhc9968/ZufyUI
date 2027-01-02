@@ -1,24 +1,27 @@
 ```cpp
-virtual void Draw(ID2D1RenderTarget* rt) = 0;
-virtual void RefreshChildren();                              // update phase (UI thread)
-virtual const std::vector<UIElement*>& GetChildren() const;  // render phase: pure read
-virtual bool UseCache() const;   void SetUseCache(bool);     // default true
-virtual std::optional<D2D1_RECT_F> GetClipRect() const;
-void SetClipRect(const std::optional<Rect>&);
-void SetBleed(float);
-virtual void ReleaseDeviceResources();       // self only
-void ReleaseDeviceResourcesRecursive();      // whole subtree
-virtual D2D1::Matrix3x2F GetChildRenderTransform(UIElement* child) const;
+virtual Size MeasureOverride(const Size& avail) = 0;
+Size Measure(const Size& avail);   Size GetDesiredSize() const;
+virtual void ArrangeOverride(const Rect&);   void Arrange(const Rect&);
+Rect GetArrangedRect() const;
+void InvalidateLayout();        // bubbles to root
+void InvalidateLayoutSelf();    // self only (pool/virtual rebind), no bubble
+void SetWidth/SetHeight(float);   float GetWidth/GetHeight() const;
+void SetFillWidth/SetFillHeight(bool);   bool GetFillWidth/GetFillHeight() const;
+void SetMargin(const Thickness&);
+void SetMinWidth/SetMinHeight/SetMaxWidth/SetMaxHeight(float);
+void SetMinSize/SetMaxSize(float,float);
+void SetStretchWeights(float h, float v);
+void SetHorizontalStretchWeight(float);   void SetVerticalStretchWeight(float);
+virtual float GetDefaultHorizontalStretchWeight() const;   // and Vertical
 ```
-- **Cache**: `UseCache()==true` renders into a per-element offscreen `ID2D1Bitmap1`; rebuilt only when `RequestRepaint()`-marked or size changes. Shadows add `bleed`.
+- **Stretch weights**: containers (`ColumnBox`/`RowBox`/`GridLayout`) distribute **leftover** space by child weight. `FillWidth/Height` = "weight 1 on that axis". `GetDefault*` is the type default; `Set*` overrides it.
 
 ###block_red_start
 **Pitfall**
 
-- controls whose content **changes every frame** (animation, live text, spinners) or with **many instances** (thousands) should `SetUseCache(false)`, or VRAM/rebuild cost explodes.
-- `GetChildren()` must be pure-read at render time; `RefreshChildren()` must have run first (the window does this in `AdvanceFrame`).
-- `ReleaseDeviceResources()` releases **self only**; use the recursive variant for subtrees.
-- `SetVisible(false)` and `SetEnabled(false)` do more than stop drawing/hit testing: they also release keyboard focus held inside that subtree, so hidden pages and disabled controls cannot keep receiving input.
+- `SetWidth/SetHeight` is a **fixed size**; `SetFillWidth/Height` **fills the parent axis**; they compose with stretch weights.
+- `MinWidth / MinHeight / MaxWidth / MaxHeight` clamp the final `DesiredSize` at the end of `Measure()`. Content-sized edges therefore reach the parent already constrained instead of relying on an `Arrange` correction.
+- `GetDesiredSize()` is the result of the last `Measure`; may be stale right after changing content.
 ###block_red_end
 
-- **`Version`**: `ReleaseDeviceResourcesRecursive()` = `v1.18.0`; `SetUseCache(false)` now immediately frees an existing bitmap.
+- **`Version`**: `SetStretchWeights`/`GetDefault*` existed since the first release; **actual leftover distribution by explicit weights = `v1.17.0`**.

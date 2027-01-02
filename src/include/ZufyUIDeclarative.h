@@ -13,3 +13,4 @@
 #include "ZufyUI/declarative/Json.h"
 #include "ZufyUI/declarative/Export.h"
 #include "ZufyUI/declarative/runtime/Runtime.h"
+#include "ZufyUI/declarative/runtime/LazyPages.h"

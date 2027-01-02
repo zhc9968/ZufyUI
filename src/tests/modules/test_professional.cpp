@@ -380,7 +380,9 @@ static void test_community_professional_and_draw() {
     CHECK(dateWindow.Create(380, 180, L"DatePicker views"));
     dateWindow.SetRootLayout(std::make_shared<ColumnBox>());
     auto datePicker = std::make_shared<DatePicker>();
-    datePicker->SetViewAnimationDuration(0.2f);
+    // ShowInteractive 在返回前可能同步绘制并推进一帧。为开场缩放留出
+    // 足够的采样窗口，读完初始矩阵后恢复 200 ms 的实际翻页时长。
+    datePicker->SetViewAnimationDuration(2.0f);
     datePicker->SetDate(2025, 2, 14, false);
     dateWindow.GetRootColumnBox()->AddChild(datePicker);
     int selectedDates = 0;
@@ -431,7 +433,7 @@ static void test_community_professional_and_draw() {
     // 实际 Flyout/WM_TIMER 驱动由上方 Community Flyout 用例覆盖。
     auto finishPickerAnimation = [&] {
         if (auto content = datePicker->GetPopup()->GetContent()) {
-            content->UpdateAnimation(1.0f);
+            content->UpdateAnimation(datePicker->GetViewAnimationDuration());
             if (Window* popupWindow = content->GetWindow())
                 popupWindow->RenderNowSync();
         }
@@ -479,6 +481,7 @@ static void test_community_professional_and_draw() {
         const D2D1::Matrix3x2F transform = openingGrid->GetChildRenderTransform(openingCell);
         CHECK(transform._11 > 0.90f && transform._11 < 0.94f);
     }
+    datePicker->SetViewAnimationDuration(0.2f);
     UpdateWindow(datePicker->GetPopup()->GetHwnd());
     finishPickerAnimation();
     CHECK(!datePicker->IsViewAnimating());

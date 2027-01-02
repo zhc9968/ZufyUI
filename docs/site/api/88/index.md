@@ -1,46 +1,40 @@
+ListView 支持固定行高、按源行手动覆盖、按当前宽度自动测量三种模式。自动模式优先服从手动行高覆盖；新行滚入视口时补测，并用首个可见行做滚动锚点补偿。自动列宽与行高缓存不会因滚动位置改变采样集合。
+
+```cpp
+inline static float DefaultAutoItemHeightMin = 8.0f;
+inline static float DefaultAutoItemHeightMax = 4096.0f;
+void SetItemHeightAt(int sourceRow, float height);
+bool ClearItemHeightAt(int sourceRow);
+float GetItemHeightAt(int sourceRow) const;
+void SetAutoItemHeight(bool enable);
+bool IsAutoItemHeight() const;
+void SetAutoItemHeightLimits(float minimum, float maximum);
+float GetAutoItemHeightMin() const;
+float GetAutoItemHeightMax() const;
+void SetAutoItemHeightPadding(float verticalPadding);
+float GetAutoItemHeightPadding() const;
+void RecalculateItemHeights();
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
+```
+
 ###block_green_start
 **推荐**
 
-- 列、行、单元格数据由 source 或 provider 提供；列宽和可见性变化显式失效缓存。
+- 富内容行或需要随可用宽度换行的行启用 `SetAutoItemHeight(true)`，再用 `SetAutoItemHeightLimits` 和 `SetAutoItemHeightPadding` 限定上下界与上下留白。
+- 异步 provider 抛异常时，用 `SetAsyncPlaceholder` 给出明确的加载/失败文案，并订阅 `AsyncLoadFailed` 或读取 `GetAsyncLoadError()`；由用户点击后退避调用 `RetryAsyncLoad()`。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- 富单元格与纯文本单元格是两条路径；排序/删列后必须重映射按行列的元数据。
+- 旧的成功缓存行在失败后仍可继续显示；失败状态不会自动无限重试，`RetryAsyncLoad()` 只在失败态返回 `true` 并重新调度缺失范围。
+- 手动 `SetItemHeightAt` / `SetAutoItemHeight(false)` 会改变后续行高策略；富内容内容尺寸变化后应调用 `NotifyChanged` 或 `RecalculateItemHeights`，不要依赖滚动触发隐式全量重测。
+- 异步 label/row batch 的 `first` 与行数必须严格等于请求范围；响应契约不匹配会进入失败态并发出 `AsyncLoadFailed`，错误响应不会写入缓存，也不会自动重试。
 ###block_orange_end
 
-```cpp
-enum class SelectionMode { Cell, Row, Column, None };
-static long long CellKey(int r,int c); static int CellKeyRow(long long); static int CellKeyCol(long long);
-ZSignal<int,int> CellClicked, CellDoubleClicked, CurrentCellChanged, CellRightClicked;
-ZSignal<int> HeaderClicked;  ZSignal<std::vector<std::pair<int,int>>> SelectionChangedCells;
-void SetRowCount(int);  void SetColumnCount(int);  void BeginUpdate();  void EndUpdate();  void AppendRow/Column(); InsertRow/Column(int); RemoveRow/Column(int);
-void SetItem(int row,int col,const std::wstring&);  std::wstring GetItemText(int r,int c) const;
-using CellLabelProvider = std::function<void(int,int, Label&)>;   void SetCellLabelProvider(int rows,int cols,CellLabelProvider);
-void SetAsyncCellLabelProvider(int rows, int cols, AsyncCellFetcher);
-void SetRichTextClip(Label::RichTextClip);
-void SetHeaderLabel(int,const std::wstring&);  void SetColumnWidth(int,float);   // 最小 40
-void SetColumnAlignment(int, TextHAlign);   void SetRowHeight(float);  void SetRowHeightAt(int,float);
-void SetColumnVisible(int,bool);
-// 虚拟化（v1.15.0，全部按“源行”）：SetItemHidden/SetFilter/SetViewComparator/SortView/VisibleCount/SourceOfVisible/VisibleOfSource
-// 选中 / 勾选 / 元数据
-void SetSelectionMode(SelectionMode);  void SetCurrentCell(int,int);  void SelectRow/Column(int);
-void SelectRowNoScroll(int);  void SetCurrentCellNoScroll(int,int);
-struct CellHit { int row = -1, col = -1; explicit operator bool() const; };
-CellHit HitTestCellAt(float x,float y);  float GetScrollOffsetY() const; void SetScrollOffsetY(float);
-void SelectAll();  void ClearSelection();  std::vector<std::pair<int,int>> GetSelectedCells() const;  std::vector<int> GetSelectedRows() const;
-void SetCheckable(bool);  void SetRowChecked(int,bool);  void SetRowDisabled(int,bool);
-void SetCellTextColor(int,int,Color);   void SetCellToolTip(int,int,const std::wstring&);
-void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::wstring&)>);  void SortByColumn(int,bool=true);
-```
-
-`HitTestCellAt` 与鼠标路由使用同一套表头、滚动条和行高几何。`SelectRowNoScroll` / `SetCurrentCellNoScroll` 用于程序化恢复选择但不移动视口；`GetScrollOffsetY` / `SetScrollOffsetY` 读写当前滚动位置。
-
-###block_red_start
-**易错**
-
-- 默认 `Cell` 选择；行/单元格元数据随插入/删除/排序**重映射**；隐藏列不参与命中。
-- `SetRowHeight` 与 `SetRowHeightAt` 都夹到 ≥1；自动行高需显式 `SetAutoRowHeight(true)`，不要靠传 0。
-- 自动列宽默认只采样当前视图顺序的前 128 行；滚动不会改变采样集合。需要完整扫描时设 `SetAutoColumnWidthSampleRows(0)`。
-###block_red_end
+- **`版本`**：`v2.3.7` 新增按源行高度覆盖、自动行高与限制、异步加载/失败占位和重试查询。

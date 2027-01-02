@@ -1,15 +1,12 @@
-```cpp
-void SetOwner(Window*);  Window* GetOwner() const;
-std::vector<Window*> GetOwnedWindows() const;
-void HideOwnedWindows(); void ShowOwnedWindows();
-void SetPosition(int x, int y);  void SetSize(int w, int h);   // DIP
-void SetMinSize(int w, int h);
-void SetOwnedMinimizePolicy(OwnedMinimizePolicy);
-```
+| 方式 | 代码 | 所有权 | 消息循环 | 适用场景 |
+|---|---|---|---|---|
+| 栈上值 | `Window w; w.Create(...); w.Show(); app.Run();` | 你自己（作用域） | 共享 `Run()` | 单一主窗口、生命周期简单 |
+| `shared_ptr` | `auto w = app.CreateWindow(...); w->Show(); app.Run();` | `shared_ptr` 引用计数 | 共享 `Run()` | 多窗口、需动态创建/销毁 |
+| 模态 | `int r = w->RunModal(owner);` | 同 `shared_ptr` | **嵌套**循环，阻塞至关闭 | 对话框 / 确认框 |
 
 ###block_red_start
 **易错**
 
-- `SetOwner` 要在 `Create` **之前**，否则会自带任务栏按钮、且不随 owner 最小化。
-- `SetMinSize` 会**覆盖**基于内容的最小尺寸计算。含长文本/图表的窗口若不设，最小尺寸可能被内容撑大（内部用 `rootElement->Measure(Size(0,0))`，宽度 0 时换行 Label 会按整行宽度上报）。**含图表的调试器窗口已显式 `SetMinSize`。**
+- `Window` **不可拷贝**；栈上用法要保证它**活得比 `Run()` 久**（否则消息循环仍在引用已析构窗口）。
+- `Application::CreateWindow` 返回的 `shared_ptr` **就是所有权**——丢掉指针窗口就销毁；`Create` 也不会自动 `Show`。
 ###block_red_end

@@ -51,6 +51,29 @@ try {
             throw "Required organized project path is missing: $rel"
         }
     }
+    # Gallery.rc and the C++ resource table consume the same list.
+    $gallery = Join-Path $sourceRoot 'ZufyUIDeclarativeDemo'
+    $entries = @(Get-Content -LiteralPath (Join-Path $gallery 'GalleryFiles.inc'))
+    $ids = @{}
+    $names = foreach ($line in $entries) {
+        if ($line -cnotmatch '^GALLERY_FILE\(([1-9][0-9]*), "(ui/[^"]+)"\)$') {
+            throw "Invalid gallery resource entry: $line"
+        }
+        $id = [int]$Matches[1]
+        if ($id -gt 65535 -or $ids.ContainsKey($id) -or $id -in (301..305)) {
+            throw "Duplicate or reserved gallery resource ID: $id"
+        }
+        $ids[$id] = $true
+        $Matches[2]
+    }
+    $assets = @(Get-ChildItem -LiteralPath (Join-Path $gallery 'ui') -Recurse -File |
+        Where-Object { $_.Extension -in '.json', '.png' } |
+        ForEach-Object { $_.FullName.Substring($gallery.Length + 1).Replace('\','/') })
+    $delta = @(Compare-Object $assets $names -CaseSensitive)
+    if ($delta.Count) {
+        throw "Synchronize GalleryFiles.inc with the UI files: $($delta.InputObject -join ', ')"
+    }
+    Write-Host "  Verified $($assets.Count) embedded gallery assets."
     $testModules = @(Get-ChildItem -LiteralPath (Join-Path $sourceRoot 'tests\modules') -File -Filter '*.cpp')
     if ($testModules.Count -lt 2) { throw 'Tests must stay split across multiple module source files' }
     $buildDir = Join-Path $root 'build'

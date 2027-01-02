@@ -6,25 +6,25 @@
 
 | Path | Purpose | Committed |
 |---|---|---|
-| `src/include/` | Public compatibility aggregate headers (`ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, `ZufyUIWindowTool.h`, `ZufyUIProfessional.h`, `ZufyUIDsl.h`, …). Add this directory to your include path. | Yes |
+| `src/include/` | Public compatibility aggregate headers (`ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, `ZufyUIWindowTool.h`, `ZufyUIProfessional.h`, `ZufyUIDsl.h`, …) plus optional companion entries `ZufyUIDeclarative.h`, `ZufyUISettings.h` and `ZufyUIResources.h`. Add this directory to your include path. | Yes |
 | `src/include/ZufyUI/core/` | Foundation types, signals, style bridge, UIElement, layouts, PageHost, menus, Window and Application; `WindowAccessibility.inl` is the core-owned UIA/debug continuation included by `Window.h`. | Yes |
 | `src/include/ZufyUI/style/`, `platform/`, `drawing/` | Style; drag/drop, input and native HWND hosting; images, vectors and DrawSurface (`Drawing` contains low-level images/vectors; `Draw.h` belongs to `Controls` because it depends on controls + input). | Yes |
 | `src/include/ZufyUI/controls/` | Twelve control-family headers: WidgetBase, basics, combo/toggle, input/scrolling, navigation/split, drawer/text/settings, menu panels, flyouts, feedback, date/time, extra forms and icons. | Yes |
 | `src/include/ZufyUI/data/`, `charts/` | DataEditing, ViewCore, ListView, TableView, TreeView, DataGrid and Charts. | Yes |
-| `src/include/ZufyUI/services/`, `professional/`, `dsl/` | Window tools/title bars/dialogs, professional controls and the imperative DSL. | Yes |
+| `src/include/ZufyUI/services/`, `professional/`, `dsl/` | Window tools/title bars/dialogs, `SettingsStore.h`, `Resources.h`, professional controls and the imperative DSL. | Yes |
 | `src/include/ZufyUI/modules/` | Optional C++20 named-module interfaces (`ZufyUI.Core/Widgets/Data/Professional.ixx`) and the `ModuleData.h` header-unit umbrella; the default header-only build does not depend on it. | Yes |
-| `src/include/ZufyUI/declarative/` | Optional typed nodes, JSON runtime, component registry and bindings. | Yes |
-| `src/ZufyUIDeclarativeDemo/` | Main gallery host, JSON pages and assets. | Yes |
-| `src/demo/` | Archived imperative demo (maintenance only), `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
+| `src/include/ZufyUI/declarative/` | Optional typed nodes, `Var/Derived`/validation/export, plus the `zufyui.ui.v1` runtime, public component registry, Responsive layout, `ResourceManager` bridge and `LazyPages` under `runtime/`. | Yes |
+| `src/ZufyUIDeclarativeDemo/` | Default single-file declarative main gallery: first solution project `ZufyUIDeclarativeDemo.vcxproj`, host, `Gallery.rc`/`GalleryFiles.inc` RCDATA, `ui/main.zufyui.json`, 30 page modules, tokens and image assets. | Yes |
+| `src/demo/`, `src/ZufyUI.vcxproj` | Archived imperative demo (maintenance only): `ZufyUI.vcxproj`, `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
 | `src/tests/` | Shared test infrastructure (`test_pch.h/cpp`, `test_harness.h`) plus CMake and named-module smoke sources. | Yes |
-| `src/tests/modules/` | Sixteen full self-test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls, data-editing, professional, debugger-inspection, declarative, declarative-registry, declarative-runtime, designer and settings-store, among others. | Yes |
+| `src/tests/modules/` | Seventeen full self-test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls, data-editing, professional, debugger-inspection, declarative, declarative-registry, declarative-runtime, designer, settings-store, resources and uia-threading. | Yes |
 | `src/tests/multi_tu/` | Five independent TUs (core/controls/data/professional/main) that include only focused module headers before linking, proving ODR, inline state and dependency closure. | Yes |
 | `src/tests/benchmarks/` | Clean-compile probes for focused Core versus aggregate Widgets; used only by `benchmark_build.ps1`. | Yes |
-| `src/ZufyUIDesigner/` | Designer workbench and in-window preview. | Yes |
+| `src/ZufyUIDesigner/` | Designer workbench for full `zufyui.ui.v1` documents with same-window live preview. | Yes |
 | `src/ai/mcp/` | Python standard-library MCP experiments, read-only by default. | Optional |
-| `src/ZufyUIDebugger/` | Out-of-process debugger project and source (UIA + debug channel). | Yes |
-| `src/ZufyUI.slnx`, `src/ZufyUI.vcxproj` | MSBuild solution and demo project entry points. | Yes |
-| `src/CMakeLists.txt`, `src/CMakePresets.json` | CMake 3.28+ modular INTERFACE targets, three smokes and optional named-module build entry points. | Yes |
+| `src/ZufyUIDebugger/` | Official self-drawn debugger project and source (UIA + read-only inspection channel). | Yes |
+| `src/ZufyUI.slnx`, `src/ZufyUIDeclarativeDemo/ZufyUIDeclarativeDemo.vcxproj` | MSBuild solution and default declarative main-gallery project entry (the main gallery is the first solution item). | Yes |
+| `src/CMakeLists.txt`, `src/CMakePresets.json` | CMake 3.28+ modular INTERFACE targets, four smokes (including `ZufyUI::Resources`, `ZufyUI::Declarative` and `ZufyUI::Settings`) and optional named-module build entry points. | Yes |
 | `tools/` | Build, test, diagnostics, documentation and release helper scripts; scripts locate the repo through `$PSScriptRoot`/relative paths. | Yes |
 | `docs/src/` | Markdown sources for `API*.md`, `APPENDIX*.md` and `CONTRIBUTORS*.md`. | Yes |
 | `docs/site/` | Generated static documentation site, copied as a whole to gh-pages on release. | Yes |
@@ -32,12 +32,14 @@
 | `docs/images/` | README/documentation screenshots. | Yes |
 | `docs/diagrams/` | Screenshot/diagram source program and notes. | Yes |
 | `docs/dev/` | Historical handoff notes (`HANDOFF.md`; current engineering rules live in AGENTS). | Yes |
-| `docs/` root files | `site.json`, documentation entry `README.md`, `pitfalls.md`, `community-feedback.md` and site icons. | Yes |
-| `build/demo/<platform>/<config>/` | Demo output: `ZufyUI.exe`, Debug PDB and `SystemDump/`. | No |
-| `build/debugger/<platform>/<config>/` | `ZufyUIDebugger.exe` and its Debug PDB. | No |
+| `docs/` root files | `site.json`, documentation entry `README.md`, `DECLARATIVE.md`, `DESIGNER.md`, `SETTINGS.md`, `pitfalls.md`, `community-feedback.md` and site icons. | Yes |
+| `build/demo/<platform>/<config>/` | Default declarative main-gallery output: single-file `ZufyUI.exe`. Release uses the static CRT and embeds 32 JSON files, 2 PNGs and the architecture-specific WebView2 Loader as RCDATA; there is no external `ui/` or main-gallery DLL. Debug may include a PDB. | No |
+| `build/demo/<platform>/<config>/archive/` | Explicitly built imperative archive only: `ZufyUIImperativeDemo.exe`, adjacent `WebView2Loader.dll` and optional Debug PDB/`SystemDump/`. | No |
+| `build/declarative-demo/<platform>/<config>/` | Kept only for compatibility with historical local outputs; it is no longer the current default gallery output path. | No |
+| `build/debugger/<platform>/<config>/`, `build/designer/<platform>/<config>/` | Debugger / Designer EXE and matching Debug PDB. | No |
 | `build/obj/<project>/<platform>/<config>/` | MSBuild intermediates (`.obj`, `.tlog`, `.pch`, …). | No |
 | `build/cmake/` | CMake configure/build trees, `bin/<config>/` smoke executables, optional C++20 module IFC/OBJ caches and compile benchmark `benchmarks/latest.json`. | No |
-| `build/tests/bin/<platform>/<config>/` | Sixteen independent module test EXEs, emitted per platform/configuration. | No |
+| `build/tests/bin/<platform>/<config>/` | Seventeen independent module test EXEs, emitted per platform/configuration. | No |
 | `build/tests/symbols/<platform>/<config>/` | Debug PDBs for test modules, separated from executables. | No |
 | `build/tests/logs/<platform>/<config>/<run-id>/` | Per-run, per-module stdout/stderr and `compile/` compiler logs. | No |
 | `build/tests/results/<platform>/<config>/` | Per-run `summary.txt`, `latest.txt` and `latest-log.txt`. | No |
@@ -48,7 +50,7 @@
 | `.github/`, `.gitee/` | Issue/PR templates, GitHub Actions CI and the release-Demo upload workflow. | Yes |
 | Repository root files | `AGENTS.md`, `TODO.md`, `CHANGELOG*.md`, `README*.md`, `THIRD_PARTY_NOTICES.md` and `LICENSE`. | Yes |
 
-The only allowed top-level directories in `build/` are `cmake/`, `demo/`, `debugger/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
+The only allowed top-level directories in `build/` are `cmake/`, `declarative-demo/`, `demo/`, `debugger/`, `designer/`, `obj/` and `tests/`; all caches live under `temp/`. Old experiments, `final*`, `provider-test*`, source files and loose logs must not be placed in `build/`; `tools/check_repo.ps1` rejects unexpected top-level entries.
 
 ### Module layers and compatibility route
 
@@ -63,13 +65,13 @@ The default build remains header-only: existing aggregate headers are compatibil
 | L4 | `services/`, `professional/` | Depends on L0-L3. |
 | L5 | `dsl/` | Imperative sugar only; depends on L0-L4. |
 
-CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` targets. The optional C++20 route exports `ZufyUI.Core / Widgets / Data / Professional` from `src/include/ZufyUI/modules/*.ixx`. A small bridge TU supplies the Windows SDK WRL inline static, while importers include `d2d1helper.h` normally for its SDK-internal constants; default users are never forced onto modules.
+CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` targets plus independent companion targets `ZufyUI::Settings`, `ZufyUI::Resources` and `ZufyUI::Declarative`. `ZufyUI::All` remains the imperative aggregate and never forces optional companions; `Declarative` publicly depends on `All` and `Resources`, while `Settings` and the core do not depend on each other. CMake emits four smokes: Core, Data, All and Companion (Companion links both Declarative and Settings). The optional C++20 route exports `ZufyUI.Core / Widgets / Data / Professional` from `src/include/ZufyUI/modules/*.ixx`. A small bridge TU supplies the Windows SDK WRL inline static, while importers include `d2d1helper.h` normally for its SDK-internal constants; default users are never forced onto modules.
 
 ### Every script and tool
 
 | File | Purpose |
 |---|---|
-| `tools/build.ps1` | One-shot entry point: BOM guard → build Demo → Debugger → Designer → run tests. Supports `-Configuration Release/Debug`, `-Platform x64/x86`, `-SkipDebugger`, `-SkipDesigner`, `-SkipTests` and `-ForceTestRebuild`. |
+| `tools/build.ps1` | One-shot entry point: by default builds declarative main gallery → Debugger → Designer → tests. `-IncludeImperativeDemo` additionally builds the imperative archive; `-SkipDeclarativeDemo` skips the main gallery. Also supports `-Configuration Release/Debug`, `-Platform x64/x86`, `-SkipDebugger`, `-SkipDesigner`, `-SkipTests` and `-ForceTestRebuild`. It stops only processes explicitly named by the caller in `-KillProcesses`; no same-name process is stopped by default. |
 | `tools/run_tests.ps1` | Multi-module test builder/runner: shared PCH cache, per-module incremental builds, parallel execution, failure isolation and preserved logs/results. Supports `-Suite`, `-ListSuites`, `-BuildOnly`, `-ForceRebuild`, `-MaxParallel` and `-BuildParallel`. |
 | `tools/check_repo.ps1` | Pre-commit/release quality gate: API zh/en code-block parity, BOM, folder layout, `build/` hygiene, pure-ASCII/PowerShell syntax, Python syntax, diff whitespace and `docs/site` internal links. Use `-SkipDocs` for a fast pass. |
 | `tools/check_modules.py` | Statically validates layers, include targets, upward edges and cycles across 45 module headers/continuation units, plus optional `.ixx` declarations; invoked by `check_repo.ps1`. |
@@ -81,7 +83,9 @@ CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Ch
 | `tools/build_modules.ps1` | Optional MSVC C++20 named modules: builds/caches header units and four module IFCs, compiles the WRL bridge, then builds and runs `module_smoke.exe`; supports `-ForceRebuild` and x64/x86 Release/Debug. |
 | `tools/benchmark_build.ps1` | Records warm test-cache preparation, PCH-backed single-module compile, clean Core probe and aggregate Widgets probe times under `build/cmake/benchmarks/latest.json`. |
 | `tools/build_docs.py` | Documentation site wrapper: reads the version from `src/include/ZufyUI/core/Foundation.h`, selects `docs/site.json`, invokes generic md2html and writes to `docs/site/`; supports `--lang zh/en/both`. |
-| `tools/package_demo.ps1` | Packages the built `Release | x64` Demo, `WebView2Loader.dll`, README, LICENSE, third-party notices and WebView2 licenses under `temp/release-demo/` and emits zip/SHA256 paths; invoked by the GitHub Release workflow. |
+| `tools/package_demo.ps1` | Prepares `Release | x64` release outputs with SHA256: the directly published single-file main gallery `ZufyUI.exe` plus checksum, and a tools ZIP plus checksum. The ZIP root contains the same single-file `ZufyUI.exe` (no external `ui/` and no external main-gallery Loader), `ZufyUIDebugger.exe`, `ZufyUIDesigner.exe`, compatibility `ZufyUIImperativeDemo.exe` beside its `WebView2Loader.dll`, README, LICENSE, third-party notices and WebView2 licenses; invoked by the GitHub Release workflow. |
+| `tools/build_readme_media.py` | Composes localized README feature art from real ZufyUI screenshots (external backgrounds, technical typography, captions, rounded frames and shadows); requires Python 3.10+, Pillow and system fonts, and never redraws controls or fabricates interface states. |
+| `tools/capture_native_window.ps1` | Captures a real top-level window by process name for README/documentation screenshots, with explicit output path and target process controls. |
 | `tools/check_api_parity.py` | Verifies that method sets and code-block line counts match chapter by chapter between `docs/src/API.md` and `API.en.md`. |
 | `tools/export_ascii.py` | Produces a plain-ASCII, BOM-free temporary export under `temp/ascii/`, preserving runtime text via escapes and writing `EXPORT_REPORT.txt`. |
 | `tools/make_icon.py` | Generates `docs/icon.{png,ico,svg}` and `src/demo/{ZufyUI.ico,small.ico}` draft icons. |
@@ -92,16 +96,27 @@ CMake exposes matching `ZufyUI::Core / Platform / Drawing / Controls / Data / Ch
 ### Common engineering commands
 
 ```powershell
-# Build + debugger + full tests (Release x64)
+# Default build: declarative main gallery + Debugger + Designer + full tests (Release x64)
 powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
 
-# Run one suite; only matching modules launch
-powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+# Additionally build the archived imperative demo (output under build/demo/<platform>/<config>/archive/)
+powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -IncludeImperativeDemo
 
-# Package the GitHub Release x64 Demo (after a Release|x64 build)
-powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
+# Validate without showing the gallery. An absolute path makes the report easy to locate.
+.\build\demo\x64\Release\ZufyUI.exe --validate --report C:\project\ZufyUI\build\declarative-validate.txt
 
-# List all 39 suites / compile without running
+# Explicit entry: only this mode reads modules from disk and enables Watch; with no path, embedded RCDATA is used
+.\build\demo\x64\Release\ZufyUI.exe C:\project\ZufyUI\src\ZufyUIDeclarativeDemo\ui\main.zufyui.json
+
+# Run one suite family; only matching modules launch (resources, designer, settings examples)
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite resources
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite designer
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite settings
+
+# Stage x64 release assets after the -IncludeImperativeDemo build above
+powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.6.0
+
+# List all suites / compile without running
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -BuildOnly
 
@@ -115,6 +130,7 @@ cmake --build build/cmake/local-x64 --config Release --parallel
 .\build\cmake\bin\Release\zufyui_cmake_core_smoke.exe
 .\build\cmake\bin\Release\zufyui_cmake_data_smoke.exe
 .\build\cmake\bin\Release\zufyui_cmake_smoke.exe
+.\build\cmake\bin\Release\zufyui_cmake_companion_smoke.exe
 
 # Multi-TU boundary test / optional C++20 named modules / compile benchmark
 powershell -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release

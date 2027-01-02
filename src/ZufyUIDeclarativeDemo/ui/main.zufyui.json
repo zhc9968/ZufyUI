@@ -158,7 +158,7 @@
                 "id": "brandCaption",
                 "type": "Label",
                 "props": {
-                  "text": "声明式展厅    /    2.5.1",
+                  "text": "声明式展厅    /    2.6.0",
                   "fontSize": 12,
                   "margin": [
                     1,

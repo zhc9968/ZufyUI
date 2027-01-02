@@ -1563,45 +1563,8 @@ inline void ApplyProps(UIElement& element, const NodeSpec& node) {
     element.RequestRepaint();
 }
 
-inline Path ResolveImagePath(const Path& base, const Str& source) {
-    Require(!base.empty(), L"Image src requires LoadFile/Watch or a data:image/...;base64 URI");
-    Require(!source.empty() && source.size() <= 4096 && source.front() != L'/' &&
-        source.find_first_of(L"\\:") == Str::npos, L"Invalid image src " + source);
-    const Path relative(source);
-    for (const auto& part : relative) {
-        Require(part != L"." && part != L"..", L"Expected local image " + source);
-    }
-    const Str extension = relative.extension().wstring();
-    Require(extension == L".png" || extension == L".jpg" || extension == L".jpeg" ||
-        extension == L".bmp" || extension == L".gif" || extension == L".tif" || extension == L".tiff",
-        L"Unsupported image type " + source);
-    // Walk the validated relative components. Walking parents toward an
-    // unnormalized base can get stuck at the drive root (e.g. C:/ui/./).
-    Path path = base;
-    for (const auto& part : relative) {
-        path /= part;
-        const DWORD flags = GetFileAttributesW(path.c_str());
-        Require(flags != INVALID_FILE_ATTRIBUTES && !(flags & FILE_ATTRIBUTE_REPARSE_POINT),
-            L"Missing or linked image " + source);
-    }
-    WIN32_FILE_ATTRIBUTE_DATA info{};
-    Require(GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info) &&
-        info.nFileSizeHigh == 0 && info.nFileSizeLow <= 8u * 1024u * 1024u,
-        L"Invalid or oversized image " + source);
-    return path;
-}
-
-inline void ApplyResource(UIElement& element, const NodeSpec& node, const Path& baseDirectory) {
-    if (!node.builtin) return;
-    const auto found = node.props.find(L"src");
-    if (found == node.props.end()) return;
-    const Str& source = found->second.StringValue();
-    std::shared_ptr<Image> image;
-    if (source.starts_with(L"data:image/")) {
-        image = Image::FromBase64(WideToUtf8(source));
-    } else {
-        image = Image::FromFile(ResolveImagePath(baseDirectory, source).wstring());
-    }
+inline void ApplyResource(UIElement& element, const NodeSpec& node, const std::shared_ptr<Image>& image) {
+    if (!node.builtin || !node.props.contains(L"src")) return;
     Require(image != nullptr && !image->IsNull() && image->Width() > 0 && image->Height() > 0,
         L"Cannot decode image source on " + node.type);
     if (auto* label = dynamic_cast<Label*>(&element)) {

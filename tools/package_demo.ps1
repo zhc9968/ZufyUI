@@ -3,7 +3,7 @@
 #
 # ASCII-ONLY ON PURPOSE so Windows PowerShell 5.1 parses it reliably.
 # Requires build.ps1 -Configuration Release -Platform x64 to have run first.
-# Outputs the zip path and sha256 path (one absolute path per line).
+# Requires -IncludeImperativeDemo. Outputs ZIP, ZIP hash, EXE and EXE hash paths.
 # ============================================================================
 [CmdletBinding()]
 param(
@@ -31,8 +31,11 @@ if (-not $stage.StartsWith($outRoot + '\', [System.StringComparison]::OrdinalIgn
 }
 
 $files = [ordered]@{
+    'ZufyUIImperativeDemo.exe'   = Join-Path $demoDir 'archive\ZufyUIImperativeDemo.exe'
+    'ZufyUIDesigner.exe'         = Join-Path $root 'build\designer\x64\Release\ZufyUIDesigner.exe'
+    'ZufyUIDebugger.exe'         = Join-Path $root 'build\debugger\x64\Release\ZufyUIDebugger.exe'
     'ZufyUI.exe'                 = Join-Path $demoDir 'ZufyUI.exe'
-    'WebView2Loader.dll'         = Join-Path $demoDir 'WebView2Loader.dll'
+    'WebView2Loader.dll'         = Join-Path $demoDir 'archive\WebView2Loader.dll'
     'README.md'                  = Join-Path $root 'README.md'
     'README.en.md'               = Join-Path $root 'README.en.md'
     'LICENSE'                    = Join-Path $root 'LICENSE'
@@ -59,6 +62,15 @@ foreach ($name in $files.Keys) {
     Copy-Item -LiteralPath $files[$name] -Destination (Join-Path $stage $name) -Force
 }
 
+# This executable embeds its own UI and WebView2 loader. Only the archived
+# sample in the full toolkit ZIP needs the loose SDK loader.
+$exePath = Join-Path $outRoot ("ZufyUI-$safeTag-win64.exe")
+Copy-Item -LiteralPath (Join-Path $stage 'ZufyUI.exe') -Destination $exePath -Force
+$exeHashPath = "$exePath.sha256"
+$exeHash = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
+$exeLine = "$exeHash  $([System.IO.Path]::GetFileName($exePath))"
+[System.IO.File]::WriteAllText($exeHashPath, $exeLine + "`r`n", [System.Text.Encoding]::ASCII)
+
 $zipPath = Join-Path $outRoot ("ZufyUI-$safeTag-win64.zip")
 $hashPath = "$zipPath.sha256"
 if (Test-Path -LiteralPath $zipPath) {
@@ -75,3 +87,5 @@ $line = "$hash  $([System.IO.Path]::GetFileName($zipPath))"
 
 Write-Output $zipPath
 Write-Output $hashPath
+Write-Output $exePath
+Write-Output $exeHashPath

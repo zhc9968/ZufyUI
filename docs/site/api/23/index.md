@@ -1,11 +1,12 @@
 ```cpp
-struct ScrollAxis { float offset, target, viewport, content, maxOffset;
-    void SetMetrics(float viewport, float content);  void ScrollTo(float);  void EnsureVisible(float start, float size);
-    Range VisibleRange(float itemExtent, float overscan = 0, int itemCount = -1) const; };
-template<class T> class RecyclePool { std::shared_ptr<T> Acquire();  void Release(std::shared_ptr<T>);
-    void Trim(size_t maxIdle);  void Clear(); };
-template<class Result> class FetchFlow { void Start(AsyncOwner, Work, Ready, Error = {}, Progress = {}, Canceled = {});
-    void Cancel();  bool Wait();  FetchState GetState() const; };
+enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
+class AsyncOwner { /* weak owner: callbacks are dropped after it dies */ };
+class AsyncCancelToken { bool IsCancellationRequested() const; void ThrowIfCancellationRequested() const; };
+class AsyncProgress { void Report(float value, const std::wstring& message = {}); };
+template<class T> class AsyncTask { bool Cancel(); bool Wait(); AsyncTaskStatus GetStatus() const; AsyncCancelToken GetCancelToken() const; };
+template<class T, class Work> std::shared_ptr<AsyncTask<T>> RunAsync(AsyncOwner, Work&&,
+    std::function<void(T)> onCompleted, std::function<void(std::exception_ptr)> onFailed = {},
+    std::function<void(float, const std::wstring&)> onProgress = {}, std::function<void()> onCanceled = {});
 ```
 
-- ViewCore 只抽象滚动、元素回收和请求生命周期，不定义通用数据源；ListView 已经用 `ScrollAxis` 管理垂直滚动状态。
+- **v1.27.2 异步：** `RunAsync<T>` 在后台执行，`AsyncCancelToken` 取消，`AsyncProgress::Report` 合并到 UI 线程；完成/失败/取消回调都在 UI 线程发送，`AsyncOwner` 弱引用失效后丢弃回调。

@@ -1,56 +1,59 @@
-ListView、TableView、DataGrid、TreeView 的用户编辑统一使用 **独立 Flyout**，不在单元格内塞编辑控件。双击、F2 或配置后的 Enter 打开 Flyout；目标行/单元格/节点只作为锚点。库不修改数据模型，提交回调负责写回。
+TreeView 可以把任意 `UIElement` 放入节点列，自动测量列宽与节点行高，并对节点标签和按需子节点加载分别提供失败状态、错误文本与重试入口。
 
 ```cpp
-enum class DataEditKind { Text, Number, Choice, Boolean, Custom };
-enum class DataEditTriggers : unsigned { None, DoubleClick, F2, Enter, Default };
-enum class DataEditLanguage { English, Chinese };
-class DataEditController {
-public:
-    using Lang = DataEditLanguage;
-    static void SetLanguage(Lang language);  static Lang GetLanguage();
-    // editing / commit / cancel API omitted
-};
-struct DataEditRequest { /* row, column, TreeNode, text, columnTitle, bounds, view */ };
-struct DataEditActions { std::function<void()> commit, cancel; std::function<void(const std::wstring&)> setError; };
-struct DataEditorSession {
-    std::shared_ptr<UIElement> content;
-    std::shared_ptr<UIElement> focusTarget;
-    std::function<std::wstring()> readValue;
-    std::function<void(const std::wstring&)> setError;
-    std::function<void()> activate;
-    bool allowEmptyRead = false;
-};
-using DataEditorFactory = std::function<DataEditorSession(const DataEditRequest&, const DataEditActions&)>;
-using DataEditValidator = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
-using DataEditCommitter = std::function<DataEditResult(const DataEditRequest&, const std::wstring&)>;
-using DataEditFlyoutFactory = std::function<void(Flyout&)>;
-// Shared by ListView / TableView / DataGrid / TreeView:
-void SetEditor(DataEditKind kind, std::vector<std::wstring> choices = {});
-void SetEditorFactory(DataEditorFactory factory);
-void SetEditValidator(DataEditValidator validator);
-void SetEditCommitter(DataEditCommitter committer);
-void SetEditorFlyout(DataEditFlyoutFactory factory);
-void SetEditTriggers(DataEditTriggers triggers);
-bool BeginEdit(int row, int column = 0);  bool CommitEdit();  void CancelEdit();
-bool IsEditing() const;  std::optional<DataEditRequest> CurrentEdit() const;
-const std::wstring& GetEditError() const;
+using NodeContentProvider = std::function<std::shared_ptr<UIElement>(const std::shared_ptr<TreeNode>& node, int column)>;
+bool SetNodeContent(const std::shared_ptr<TreeNode>& node, int column, std::shared_ptr<UIElement> content);
+bool ClearNodeContent(const std::shared_ptr<TreeNode>& node, int column);
+std::shared_ptr<UIElement> GetNodeContent(const std::shared_ptr<TreeNode>& node, int column) const;
+void SetNodeContentProvider(NodeContentProvider provider);
+void SetNodeContentPadding(const Thickness& padding);
+const Thickness& GetNodeContentPadding() const;
+size_t GetCachedNodeContentCount() const;
+void SetAutoColumnWidth(bool enable);
+bool IsAutoColumnWidth() const;
+void SetAutoColumnWidthLimits(float minimum, float maximum);
+float GetAutoColumnWidthMin() const;
+float GetAutoColumnWidthMax() const;
+void SetAutoColumnWidthPadding(const Thickness& padding);
+Thickness GetAutoColumnWidthPadding() const;
+void SetAutoColumnWidthSampleRows(int maximumRows);
+int GetAutoColumnWidthSampleRows() const;
+void RecalculateColumnWidths();
+void SetAutoRowHeight(bool enable);
+bool IsAutoRowHeight() const;
+void SetAutoRowHeightLimits(float minimum, float maximum);
+float GetAutoRowHeightMin() const;
+float GetAutoRowHeightMax() const;
+void SetAutoRowHeightPadding(float verticalPadding);
+float GetAutoRowHeightPadding() const;
+void RecalculateRowHeights();
+void SetAsyncLazyLoader(AsyncTreeChildrenFetcher fetcher);
+bool IsNodeLoading(const std::shared_ptr<TreeNode>& node) const;
+bool IsNodeLoadFailed(const std::shared_ptr<TreeNode>& node) const;
+bool RetryAsyncNodeLoad(const std::shared_ptr<TreeNode>& node);
+ZSignal<std::exception_ptr> AsyncLoadFailed;
+void SetAsyncPlaceholder(std::wstring loading, std::wstring failed);
+bool IsAsyncLoading() const;
+bool HasAsyncLoadFailed() const;
+const std::wstring& GetAsyncLoadError() const;
+bool RetryAsyncLoad();
 ```
 
 ###block_green_start
 **推荐**
 
-- 内置 `Text / Number / Choice / Boolean` 提供统一 Flyout 面板、错误标签、Cancel / Apply 按钮，文案默认英文；应用可调用 `DataEditController::SetLanguage(DataEditController::Lang::Chinese)` 切换为“编辑值 / 编辑条目 / 启用 / 取消 / 应用”等中文文案。同一语言状态也覆盖 TreeView 默认首列、DataGrid 校验/提交错误和异步加载兜底错误。只需要改内容时优先使用 `SetEditorFactory`。
-- 工厂返回的 `content` 是完全由用户控制的 `UIElement`（可包含任意按钮、布局、输入控件、预览）。用提供的 `actions.commit()` / `actions.cancel()` / `actions.setError()` 驱动会话；自己提供 `readValue` 或用 `allowEmptyRead` + 自定义提交逻辑。
-- 需要改 Flyout 本身（Placement、Alignment、最大尺寸、箭头、阴影、拖动、Pin、背景等）时使用 `SetEditorFlyout`，它在每次打开前收到原始 `Flyout&`。
+- 树节点承载开关、按钮或复合布局时，为 provider 返回的节点内容保持稳定节点身份；虚拟化区域离开视口后 provider 缓存会被裁剪，滚回时按需重建。
+- 自动行高适用于中英文换行和自定义内容；自动列宽默认只采样当前视图顺序前 128 行，设 `SetAutoColumnWidthSampleRows(0)` 可改为全量扫描，滚动不会触发隐式重采样。
+- 按需子节点加载用 `IsNodeLoading` / `IsNodeLoadFailed` 显示当前节点状态并调用 `RetryAsyncNodeLoad(node)`；节点标签异步加载则用 `AsyncLoadFailed` / `HasAsyncLoadFailed` / `RetryAsyncLoad`。
 ###block_green_end
 
 ###block_orange_start
 **警告**
 
-- `DataEditorFactory` 返回的 `content` 必须是新建且未挂载父级/窗口的元素；库把它作为 Flyout 内容拥有并在关闭时释放。
-- `DataEditValidator` / `DataEditCommitter` 返回 `DataEditResult::Reject(message)` 时 Flyout 保持打开并显示错误；只有接受后才关闭并发出 `EditCommitted`。
-- Esc、点击外部或调用 `CancelEdit()` 会取消并发出 `EditCanceled`，不会调用提交回调。普通列表/表格视图滚动会取消编辑；DataGrid 的结构/数据源变化也会取消。
-- `DataGrid::SetEditor(sourceColumn, GridEditor::...)`、`EditCell`、`Undo` / `Redo` 保持兼容；`DataGrid` 的编辑历史仍由它自己维护。
+- `SetNodeContent` 的同一元素只能属于一个节点列；替换、清除、折叠虚拟缓存和重置会解除旧父级，但不会替调用方销毁其仍持有的 `shared_ptr`。
+- 手动 `SetColumnWidth` / `SetNodeRowHeight` 会覆盖对应列或节点的自动测量；`ClearColumnWidth` / `ClearNodeRowHeight` 恢复自动策略。已绑定的可见内容尺寸变化会在下一次布局中基于已缓存控件重新测量；其他数据/内容变化后仍需显式重算，不要依赖滚动。
+- `RetryAsyncLoad()` 只重试节点标签批量加载；单个子节点失败必须调用 `RetryAsyncNodeLoad(node)`。失败不会自动无限重试。
+- 节点标签 batch 的 `first`、`cols`、行数与每行宽度必须严格匹配请求，否则进入失败态并发出 `AsyncLoadFailed`，不会把错误数据绑定到其他节点。
 ###block_orange_end
 
-- **`版本`**：`v2.3.0` 新增 Flyout 编辑、自定义内容工厂和 Flyout 配置回调；`v2.4.2` 增加 `DataEditController::SetLanguage()` 基础文案切换；`v2.5.0` 将语言状态补齐到列表编辑标题、TreeView 默认首列、DataGrid 校验/提交错误与异步加载兜底错误。
+- **`版本`**：`v2.3.7` 新增 TreeView 任意节点内容、自动列宽/行高、固定采样集合、节点异步加载失败态与重试。

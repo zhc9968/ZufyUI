@@ -60,6 +60,15 @@ public:
         }
     }
 
+    ResourceManager& Resources() const { return *resources_; }
+    std::shared_ptr<ResourceManager> SharedResources() const { return resources_; }
+    void SetResources(std::shared_ptr<ResourceManager> resources) {
+        Require(resources && !loading_ && !watching_, L"Set resources before starting a watch");
+        resources_ = std::move(resources);
+    }
+    // Retry a missing/broken first document without starting a new timer on every failure.
+    void SetWaitForResources(bool enabled) noexcept { waitForResources_ = enabled; }
+
     Window& TargetWindow() const { return *window_; }
     ViewModel& Model() const { return *model_; }
 
@@ -102,6 +111,7 @@ public:
             Modules::Tokens{}.Apply(data);
             Install(data);
             modules_ = {};
+            waiting_ = false;
             stamps_.clear();
             error_.clear();
             ++applied_;
@@ -109,12 +119,16 @@ public:
             contentHash_ = Digest(WideToUtf8(std::wstring(source)));
             UpdateStatus();
             return true;
+        } catch (const ResourceError& failure) {
+            error_ = failure.detail;
         } catch (const Str& failure) {
             error_ = failure;
         } catch (const RuntimeFailure& failure) {
             error_ = failure.detail;
         } catch (const std::exception& failure) {
             error_ = Wide(failure.what());
+        } catch (...) {
+            error_ = L"Unexpected error while loading UI";
         }
         UpdateStatus();
         return false;
@@ -125,16 +139,8 @@ public:
 
     bool LoadFile(const Path& path) {
         if (loading_) return false;
-        if (watching_) {
-            std::error_code ec;
-            const auto requested = std::filesystem::absolute(path, ec).lexically_normal();
-            if (ec || requested != watchPath_) StopWatching();
-        }
-        if (IsUpdating(path)) {
-            error_ = L"UI file is being updated " + path.wstring();
-            UpdateStatus();
-            return false;
-        }
+        const auto requested = Pin(path);
+        if (watching_ && requested != watchPath_) StopWatching();
         struct Guard {
             bool& value;
             ~Guard() { value = false; }
@@ -143,22 +149,12 @@ public:
         ++attempts_;
         try {
             Modules next;
-            Json data = next.Load(path);
-            Require(!IsUpdating(path), L"UI changed while reading " + path.wstring());
-            const auto snapshot = SnapshotFor(next);
-            Require(snapshot.has_value(), L"UI changed while reading " + path.wstring());
-            std::set<Path> dirtyAssets;
-            for (const auto& [asset, bytes] : next.assets) {
-                (void)bytes;
-                const auto now = snapshot->find(asset);
-                if (now == snapshot->end()) continue;
-                const auto before = stamps_.find(asset);
-                if (before == stamps_.end() || before->second.digest != now->second.digest) dirtyAssets.insert(asset);
-            }
-            Install(data, next.entry.parent_path(), &dirtyAssets);
+            Json data = next.Load(*resources_, requested, watching_);
+            Install(data, &next);
             modules_ = std::move(next);
-            stamps_ = *snapshot;
-            contentHash_ = CombineHash(stamps_);
+            stamps_ = ExpectedSnapshot(modules_);
+            contentHash_ = CombineHash(modules_.digests);
+            waiting_ = false;
             pendingSnapshot_.reset();
             retryAt_ = 0;
             error_.clear();
@@ -166,26 +162,35 @@ public:
             revision_ = applied_;
             UpdateStatus();
             return true;
+        } catch (const ResourceError& failure) {
+            error_ = failure.detail;
         } catch (const Str& failure) {
             error_ = failure;
         } catch (const RuntimeFailure& failure) {
             error_ = failure.detail;
         } catch (const std::exception& failure) {
             error_ = Wide(failure.what());
+        } catch (...) {
+            error_ = L"Unexpected error while loading UI";
         }
         UpdateStatus();
         return false;
     }
 
     bool Watch(const Path& path, int intervalMs = 125) {
+        if (loading_ || path.empty()) return false;
         StopWatching();
         if (!window_ || !window_->GetHwnd()) {
             error_ = L"Watch requires a live Window for its UI timer";
             UpdateStatus();
             return false;
         }
-        if (!LoadFile(path)) return false;
-        watchPath_ = modules_.entry;
+        const auto requested = Pin(path);
+        if (!LoadFile(requested)) {
+            if (!waitForResources_) return false;
+            waiting_ = true;
+        }
+        watchPath_ = requested;
         watching_ = true;
         timer_ = window_->CreateTimer(0);
         if (!timer_) {
@@ -212,6 +217,7 @@ public:
         timer_.reset();
         watching_ = false;
         watchPath_.clear();
+        waiting_ = false;
         pendingSnapshot_.reset();
         retryAt_ = 0;
         UpdateStatus();
@@ -219,7 +225,7 @@ public:
 
     bool PollOnce() {
         if (!watching_ || watchPath_.empty()) return false;
-        if (IsUpdating(watchPath_)) return false;
+        if (loading_) return false;
         const ULONGLONG now = GetTickCount64();
         if (now < retryAt_) return false;
         ++pollCounter_;
@@ -227,9 +233,9 @@ public:
         // periodically and whenever a change is pending so same-mtime/same-size
         // edits are still detected without reading the whole UI tree 8x/second.
         const bool forceHash = pendingSnapshot_.has_value() || (pollCounter_ % 16 == 0);
-        const auto current = CurrentSnapshot(forceHash);
+        const auto current = waiting_ ? std::optional<Snapshot>(Snapshot{}) : CurrentSnapshot(modules_, forceHash);
         if (!current.has_value()) return false;
-        if (*current == stamps_) {
+        if (!waiting_ && *current == stamps_ && error_.empty()) {
             pendingSnapshot_.reset();
             return false;
         }
@@ -299,6 +305,8 @@ public:
     std::uint64_t Attempts() const noexcept { return attempts_; }
     const Str& ContentHash() const noexcept { return contentHash_; }
     const Path& EntryPath() const noexcept { return modules_.entry; }
+    // Source identities and SHA-256 digests of the last committed document.
+    const std::map<Str, Str>& ResourceDigests() const noexcept { return modules_.digests; }
     bool IsWatching() const noexcept { return watching_; }
     bool IsDegraded() const noexcept { return status_.degraded; }
     const std::vector<RuntimeDiagnostic>& Diagnostics() const noexcept { return diagnostics_; }
@@ -330,6 +338,19 @@ private:
     std::uint64_t attempts_ = 0;
     bool loading_ = false;
 
+    std::shared_ptr<ResourceManager> resources_ = std::make_shared<ResourceManager>();
+    bool waitForResources_ = false, waiting_ = false;
+    Path Pin(const Path& path) const {
+        if (path.empty()) return {};
+        // Legacy disk-only callers may pass ./ui/main.json. Pin it once to
+        // survive working-directory changes while the timer is running.
+        if (path.is_absolute() || (!resources_->HasLocations() && !path.generic_wstring().starts_with(L"@"))) {
+            std::error_code error;
+            auto full = std::filesystem::absolute(path, error);
+            if (!error) return full.lexically_normal();
+        }
+        return path.lexically_normal();
+    }
     Modules modules_;
     Path watchPath_;
     Snapshot stamps_;
@@ -338,7 +359,44 @@ private:
     std::uint64_t pollCounter_ = 0;
     std::optional<Size> embeddedViewport_;
     std::optional<Json> lastData_;
-    Path lastBase_;
+    struct Images {
+        std::map<Str, std::shared_ptr<Image>> byId;
+        std::shared_ptr<Image> Get(const Str& id) const {
+            auto i = byId.find(id);
+            return i == byId.end() ? nullptr : i->second;
+        }
+    };
+    Images images_;
+    Images PrepareImages(const Document& doc, Modules* files) {
+        Images result;
+        std::map<Str, std::shared_ptr<Image>> decoded;
+        for (const auto& [id, node] : doc.nodes) {
+            if (!node.builtin || !node.props.contains(L"src")) continue;
+            const auto& source = node.props.at(L"src").StringValue();
+            std::shared_ptr<Image> image;
+            if (source.starts_with(L"data:image/")) {
+                image = Image::FromBase64(WideToUtf8(source));
+            } else {
+                Require(files, L"Image src requires LoadFile/Watch or a data URI");
+                const auto ext = Path(source).extension().wstring();
+                Require(ext == L".png" || ext == L".jpg" || ext == L".jpeg" || ext == L".bmp" ||
+                    ext == L".gif" || ext == L".tif" || ext == L".tiff", L"Unsupported image " + source);
+                const auto file = files->Open(*resources_, source, ResourceKind::Image, files->origins.at(id));
+                auto& cached = decoded[file.identity];
+                const auto old = modules_.digests.find(file.identity);
+                if (!cached && old != modules_.digests.end() && old->second == files->digests.at(file.identity) &&
+                    modules_.imageSources.contains(id) && modules_.imageSources.at(id) == file.identity)
+                    cached = images_.Get(id);
+                if (!cached) cached = Image::FromMemory(file.bytes.data(), file.bytes.size());
+                files->imageSources[id] = file.identity;
+                image = cached;
+            }
+            Require(image && !image->IsNull() && image->Width() > 0 && image->Height() > 0,
+                L"Cannot decode image on " + id);
+            result.byId.emplace(id, std::move(image));
+        }
+        return result;
+    }
     bool liveMutated_ = false;
     std::shared_ptr<Timer> timer_;
     Connection timerConnection_;
@@ -534,7 +592,7 @@ private:
     // phase: a rejected reload leaves the current document, native controls
     // and subscriptions untouched. Keyed instances are still patched in place
     // during the commit below, so control identity and user state are kept.
-    static void ValidateShadow(const Document& doc, const Path& baseDirectory,
+    static void ValidateShadow(const Document& doc, const Images& images,
         const std::shared_ptr<ViewModel>& model) {
         // Third-party factories/setters may have observable side effects. Their
         // safety net is the commit rollback below; the shadow pass is limited
@@ -552,7 +610,7 @@ private:
             instance->SetAutomationId(id);
             ConfigureInput(*instance, node, nullptr);
             ApplyProps(*instance, node);
-            ApplyResource(*instance, node, baseDirectory);
+            ApplyResource(*instance, node, images.Get(id));
             shadow.emplace(id, std::move(instance));
         }
         for (const auto& [id, node] : doc.nodes) {
@@ -615,16 +673,15 @@ private:
 
     void RollbackCommitted() {
         const Json oldData = *lastData_;
-        const Path oldBase = lastBase_;
         CleanupFailedInstall();
-        InstallImpl(oldData, oldBase, nullptr);
+        InstallImpl(oldData, nullptr, true);
         liveMutated_ = false;
     }
 
-    void Install(const Json& data, const Path& baseDirectory = {}, const std::set<Path>* dirtyAssets = nullptr) {
+    void Install(const Json& data, Modules* files = nullptr) {
         liveMutated_ = false;
         try {
-            InstallImpl(data, baseDirectory, dirtyAssets);
+            InstallImpl(data, files, false);
         } catch (...) {
             const auto failure = std::current_exception();
             if (liveMutated_) {
@@ -641,9 +698,10 @@ private:
         }
     }
 
-    void InstallImpl(const Json& data, const Path& baseDirectory, const std::set<Path>* dirtyAssets) {
+    void InstallImpl(const Json& data, Modules* files, bool rollback) {
         std::vector<RuntimeDiagnostic> warnings;
         Document doc(data, warnings);
+        auto images = rollback ? images_ : PrepareImages(doc, files);
         std::map<Str, Element> next;
         std::map<Str, NativeDefaults> nextDefaults;
 
@@ -666,7 +724,12 @@ private:
             }
             next.emplace(id, std::move(instance));
         }
-        ValidateShadow(doc, baseDirectory, model_);
+        ValidateShadow(doc, images, model_);
+        if (files) {
+            for (auto& [path, probe] : files->probes) probe.pending = {};
+            const auto snapshot = CurrentSnapshot(*files, true);
+            Require(snapshot && *snapshot == ExpectedSnapshot(*files), L"UI changed while reading " + files->entry.wstring());
+        }
         liveMutated_ = true;
         DisconnectBindings();
         if (previous_) {
@@ -675,19 +738,6 @@ private:
                 if (auto panel = std::dynamic_pointer_cast<ResponsiveBox>(element)) panel->RestoreFonts();
             }
         }
-        auto assetDirty = [&](const NodeSpec& node) {
-            if (!dirtyAssets || dirtyAssets->empty()) return false;
-            const auto source = node.props.find(L"src");
-            if (source == node.props.end()) return false;
-            const Str& value = source->second.StringValue();
-            if (value.starts_with(L"data:image/")) return false;
-            try {
-                return dirtyAssets->contains(ResolveImagePath(baseDirectory, value).lexically_normal());
-            } catch (...) {
-                return false;
-            }
-        };
-
         for (const auto& [id, node] : doc.nodes) {
             const auto& element = next.at(id);
             if (controls_.contains(id) && controls_.at(id) == element) {
@@ -698,15 +748,15 @@ private:
                 const auto newSource = node.props.find(L"src");
                 const bool sourceChanged = (oldSource == oldNode.props.end()) != (newSource == node.props.end()) ||
                     (oldSource != oldNode.props.end() && oldSource->second != newSource->second);
-                if (newSource != node.props.end() && (sourceChanged || assetDirty(node))) {
-                    ApplyResource(*element, node, baseDirectory);
+                if (newSource != node.props.end() && (sourceChanged || images.Get(id) != images_.Get(id))) {
+                    ApplyResource(*element, node, images.Get(id));
                 }
             } else {
                 element->SetAutomationId(id);
                 NativeDefaults capture(*element);
                 ConfigureInput(*element, node, nullptr);
                 ApplyProps(*element, node);
-                ApplyResource(*element, node, baseDirectory);
+                ApplyResource(*element, node, images.Get(id));
                 nextDefaults.emplace(id, std::move(capture));
             }
         }
@@ -901,7 +951,7 @@ private:
         previous_->diagnostics_ = &diagnostics_;
         ApplyWindow(previousWindow);
         lastData_ = data;
-        lastBase_ = baseDirectory;
+        images_ = std::move(images);
         liveMutated_ = false;
     }
 
@@ -931,118 +981,42 @@ private:
         return false;
     }
 
-    std::optional<Snapshot> SnapshotFor(const Modules& source) const {
+    static Snapshot ExpectedSnapshot(const Modules& source) {
         Snapshot snapshot;
-        for (const auto& [path, expected] : source.originals) {
-            WIN32_FILE_ATTRIBUTE_DATA info{};
-            if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info) ||
-                info.nFileSizeHigh != 0) return std::nullopt;
-            Str current;
-            try {
-                current = ReadTextFile(path, 4u * 1024u * 1024u);
-            } catch (...) {
-                return std::nullopt;
-            }
-            if (current != expected) return std::nullopt;
-            const Str digest = Digest(WideToUtf8(current));
-            if (digest.empty()) return std::nullopt;
-            const std::uint64_t modified = (static_cast<std::uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
-                info.ftLastWriteTime.dwLowDateTime;
-            snapshot[path] = FileState{ modified, info.nFileSizeLow, digest };
-        }
-        for (const auto& [path, expected] : source.assets) {
-            WIN32_FILE_ATTRIBUTE_DATA info{};
-            if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info) ||
-                info.nFileSizeHigh != 0) return std::nullopt;
-            std::string current;
-            try {
-                std::ifstream input(path, std::ios::binary | std::ios::ate);
-                const auto end = input.tellg();
-                if (end <= 0 || static_cast<std::size_t>(end) > 8u * 1024u * 1024u) return std::nullopt;
-                current.resize(static_cast<std::size_t>(end));
-                input.seekg(0);
-                if (!input.read(current.data(), static_cast<std::streamsize>(current.size()))) return std::nullopt;
-            } catch (...) {
-                return std::nullopt;
-            }
-            if (current != expected) return std::nullopt;
-            const Str digest = Digest(current);
-            if (digest.empty()) return std::nullopt;
-            const std::uint64_t modified = (static_cast<std::uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
-                info.ftLastWriteTime.dwLowDateTime;
-            snapshot[path] = FileState{ modified, info.nFileSizeLow, digest };
+        snapshot[Path{}] = {source.generation, 0, {}};
+        for (const auto& [path, probe] : source.probes) {
+            const auto& stamp = probe.stamp;
+            snapshot[path] = {stamp.time, stamp.size, stamp.exists ? source.fileDigests.at(path) : L"<missing>"};
         }
         return snapshot;
     }
 
-    std::optional<Snapshot> CurrentSnapshot(bool forceHash) const {
+    std::optional<Snapshot> CurrentSnapshot(const Modules& source, bool forceHash) const {
         Snapshot snapshot;
-        for (const auto& [path, loaded] : modules_.originals) {
-            (void)loaded;
-            WIN32_FILE_ATTRIBUTE_DATA info{};
-            if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info) ||
-                info.nFileSizeHigh != 0) {
-                // A previously loaded module may have been deleted together
-                // with its reference. Record a sentinel instead of aborting:
-                // the entry file still has to be polled so it can reload.
-                snapshot[path] = FileState{ 0, 0, L"<missing>" };
-                continue;
-            }
-            const std::uint64_t modified = (static_cast<std::uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
-                info.ftLastWriteTime.dwLowDateTime;
-            const auto cached = stamps_.find(path);
-            if (!forceHash && cached != stamps_.end() && cached->second.mtime == modified &&
-                cached->second.size == info.nFileSizeLow && !cached->second.digest.empty() &&
-                cached->second.digest.front() != L'<') {
-                snapshot[path] = cached->second;
-                continue;
-            }
-            Str current;
+        snapshot[Path{}] = {resources_->Revision(), 0, {}};
+        for (const auto& [path, probe] : source.probes) {
             try {
-                current = ReadTextFile(path, 4u * 1024u * 1024u);
-            } catch (...) {
-                snapshot[path] = FileState{ 0, 0, L"<unreadable>" };
-                continue;
-            }
-            const Str digest = Digest(WideToUtf8(current));
-            if (digest.empty()) return std::nullopt;
-            snapshot[path] = FileState{ modified, info.nFileSizeLow, digest };
-        }
-        for (const auto& [path, expected] : modules_.assets) {
-            (void)expected;
-            WIN32_FILE_ATTRIBUTE_DATA info{};
-            if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info) ||
-                info.nFileSizeHigh != 0) {
-                snapshot[path] = FileState{ 0, 0, L"<missing>" };
-                continue;
-            }
-            const std::uint64_t modified = (static_cast<std::uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
-                info.ftLastWriteTime.dwLowDateTime;
-            const auto cached = stamps_.find(path);
-            if (!forceHash && cached != stamps_.end() && cached->second.mtime == modified &&
-                cached->second.size == info.nFileSizeLow && !cached->second.digest.empty() &&
-                cached->second.digest.front() != L'<') {
-                snapshot[path] = cached->second;
-                continue;
-            }
-            auto bytes = Modules::ReadBinary(path, 8u * 1024u * 1024u);
-            if (bytes.empty()) {
-                snapshot[path] = FileState{ 0, 0, L"<unreadable>" };
-                continue;
-            }
-            const Str digest = Digest(bytes);
-            if (digest.empty()) return std::nullopt;
-            snapshot[path] = FileState{ modified, info.nFileSizeLow, digest };
+                if (IsUpdating(path)) return std::nullopt;
+                const auto stamp = ResourceManager::Inspect(probe.root, path);
+                if (!stamp.exists) {
+                    snapshot[path] = {0, 0, L"<missing>"};
+                    continue;
+                }
+                const bool cached = !forceHash && probe.stamp == stamp && source.fileDigests.contains(path);
+                auto hash = cached ? source.fileDigests.at(path) :
+                    Digest(ResourceManager::Read(path, stamp, probe.limit).bytes);
+                snapshot[path] = {stamp.time, stamp.size, std::move(hash)};
+            } catch (const ResourceError&) { snapshot[path] = {0, 0, L"<unreadable>"}; }
         }
         return snapshot;
     }
 
-    static Str CombineHash(const Snapshot& snapshot) {
+    static Str CombineHash(const std::map<Str, Str>& digests) {
         std::string aggregate;
-        for (const auto& [path, state] : snapshot) {
-            aggregate += WideToUtf8(path.filename().wstring());
+        for (const auto& [identity, hash] : digests) {
+            aggregate += WideToUtf8(identity);
             aggregate.push_back('|');
-            aggregate += WideToUtf8(state.digest);
+            aggregate += WideToUtf8(hash);
             aggregate.push_back(';');
         }
         return Digest(aggregate);

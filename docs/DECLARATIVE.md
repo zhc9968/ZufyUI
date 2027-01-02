@@ -354,28 +354,77 @@ runtime.Action(L"gaugeChanged", [](const EventContext& e) {
 
 ### Modules、tokens 与组件实例
 
-`LoadFile`/`Watch` 使用与社区相同的受限路径规则，所有文件必须位于入口 JSON 所在目录内，禁止绝对路径、盘符、反斜杠、`.`/`..` 和 reparse/symlink 组件：
+默认以入口 JSON 所在目录解析引用。C++ 宿主可显式提供额外目录、内存和查找回调。JSON 里的逻辑路径统一用 `/`，不接受绝对路径、盘符、反斜杠、空段、`.`、`..` 或设备名。内置目录查找拒绝根目录以下的重解析点。宿主指定的根目录和回调返回的路径需要可信。
 
-- `"include":"extra.json"`：把完整节点文件插入当前 `children`；循环/重复 include、超过 128 个模块或展开后超过 1 MiB 均失败。
+- `"include":"extra.json"`：把完整节点文件插入当前 `children`；循环/重复 include、超过 128 个独立 JSON 来源或源文本累计超过 1,048,576 个 UTF-16 代码单元 均失败。
 - `"component":"components/item.json","id":"badge","args":{...},"overrides":{...}`：模板根 id 使用实例 id，模板内稳定 ID 变成 `实例id.局部id`；`args` 写入该实例的 token 作用域，`overrides` 覆盖属性但不能改 `type/id/children/component/include/template` 等结构字段。
 - 顶层 `tokens` 可以是对象或外部 JSON 文件；`tokenThemes/tokenTheme` 选择激活主题；`{"$token":"accent"}` 在标量位置展开，循环或缺失 token 直接报错。
 - `materials` 可以是对象或外部文件；节点 `material` 合并其 `props/motion/glass/effects`。`motion/glass/effects` 记录 `D_DEGRADED_VISUAL`。
 
+### JSON 查找与混合来源
+
+使用 `ZufyUIDeclarative.h`。单独读取资源可只包含 `ZufyUIResources.h`。`Load(source)` 适合内联文档。多文件 UI 即使全在内存，也用逻辑名调用 `LoadFile` 或 `Watch`。下例中的 `window` 已创建，保持 `ui` 存活至消息循环结束。
+
+```cpp
+using namespace ZufyUI;
+decl::Runtime ui(window);
+auto& files = ui.Resources();
+files.SetResourceRoot(L"D:/project/ui");
+files.AddSearchPath(L"D:/shared/ui");
+files.MountDirectory(L"@theme", L"D:/themes/blue");
+files.PutText(L"main.json", R"({"schema":"zufyui.ui.v1","root":{"id":"root","type":"ColumnBox","children":[{"include":"pages/home.json"}]}})");
+files.PutText(L"pages/home.json", R"({"id":"welcome","type":"Label","props":{"text":"Home"}})");
+files.SetPolicy(ResourcePolicy::FileFirst);
+files.SetPolicy(L"main.json", ResourcePolicy::EmbeddedOnly);
+files.SetPolicy(L"@theme/**", ResourcePolicy::FileOnly);
+files.OnResourceMissing([](const ResourceRequest& request) {
+    if (request.kind == ResourceKind::Include && request.name == L"pages/help.json")
+        return ResolveResult::File(L"D:/support/help.json");
+    return ResolveResult::Pass();
+});
+if (!ui.Watch(L"main.json")) OutputDebugStringW(ui.LastError().c_str());
+```
+
+- 此例固定使用内存入口。磁盘上的 `pages/home.json` 可覆盖内存页，删除覆盖后恢复内存版本。文件内容损坏或拒绝访问会报告错误。单个 JSON 上限 4 MiB，引用图片上限 8 MiB。
+- `SetResourceRoot` 指定相对入口的根目录。没有挂载和内存项时，普通相对入口按进程当前目录固定为绝对路径。绝对入口以父目录为基准。普通引用先尝试入口的逻辑目录，再尝试根下的名称。启用 `SetRelativeToRequester(true)` 会先尝试引用方所在的逻辑目录。使用 `@theme/colors.json` 明确指定别名。
+- `SetFileResolver` 在内置查找前执行，`OnResourceMissing` 只处理未命中。两个回调均可查询 `name/kind/entry/requester/baseDirectory/isReload`，返回 `Pass()`、`File(path)`、`Bytes(utf8)` 或 `Fail(message)`。显式返回文件或字节仍受 `FileOnly` / `EmbeddedOnly` 约束。自定义来源变更时调用 `NotifyResourceChanged()`。回调内不可重入或改写管理器。
+- 每个候选名先匹配精确规则，再匹配最长的 `目录/**`，最后用全局策略。`FileFirst` 为默认，`EmbeddedFirst` 优先内存，`MountOrder` 先查直接注入项和根，再按挂载顺序。可用 `Remove` 撤销注入、`Unmount` 撤销挂载。
+- `PutText/PutBytes` 持有数据。`MountMemory` 需要保持不可变缓冲区有效的共享 owner，`MountEmbedded` 需要静态数据或等效 owner。保留 `Open` 返回的 `ResourceData` 才能继续使用其字节视图。`SetCacheBudget` 默认为零，`Preload/Evict/TrimCache/ClearCache/GetStats` 管理直接读取的文件字节。预算不含内存来源、已返回的数据、控件或解码图片。Runtime 重载强制重新读取并复核文件。
+- 管理器与 Runtime 在同一 UI 线程使用。通过 `SharedResources()` 和 `SetResources(...)` 共享配置，在启动 Watch 前接好。应用打包、外部文件释放、DLL 和自定义异步等待页见 [ZufyApp 规划](../app_todo.md)。
+
+### 按需打开完整页面
+
+`LazyPages` 接收已经挂在窗口中的 `LayoutHost`。每个路由指向带 `schema` 和 `root` 的完整文档，拥有独立 Runtime、ID 和 ViewModel。`include` 仍会在加载所属文档时立即展开。
+
+```cpp
+using namespace ZufyUI;
+auto outlet = std::make_shared<Card>();
+window.GetRootColumnBox()->AddChild(outlet);
+decl::LazyPages pages(window, outlet);
+pages.Resources().SetResourceRoot(L"D:/project/ui");
+pages.SetCacheLimit(2);
+pages.Add(L"home", L"home.json");
+pages.Add(L"detail", L"detail.json", decl::LazyPages::Retention::ReleaseOnLeave,
+    [](decl::Runtime& page) { page.Action(L"save", [] { /* save */ }); }, true);
+if (!pages.Navigate(L"home")) OutputDebugStringW(pages.LastError().c_str());
+```
+
+`Add` 只登记路由。`Navigate` 在 UI 线程同步加载，失败保留当前页面。最后一个参数控制活动页 Watch，离开时停止。默认最多缓存三个非活动页，按最近使用顺序淘汰。设为零或使用 `ReleaseOnLeave` 可在离开时释放。未开启 Watch 的缓存页在资源版本未变化时直接复用，外部文件更新可主动通知或 `Evict` 非活动页。`Current()` 返回借用指针，切页或淘汰后重新获取。路由器应先于窗口析构。
+
 ### 声明式组件展厅
 
-[展厅](../src/ZufyUIDeclarativeDemo/README.md) 的入口为 `ui/main.zufyui.json`，主界面由侧栏搜索、分组导航、PageHost 与状态栏组成。默认导航含 10 个分组标题和 30 个可选页面。每页对应一个 `ui/pages/NN_*.json` 模块，通过 `include` 展开，由 `Watch` 监控。构建产物为 `build/declarative-demo/x64/Release/ZufyUIDeclarativeDemo.exe`。
+[展厅](../src/ZufyUIDeclarativeDemo/README.md) 的入口为 `ui/main.zufyui.json`，主界面由侧栏搜索、分组导航、PageHost 与状态栏组成。默认导航含 10 个分组标题和 30 个可选页面。每页对应一个 `ui/pages/NN_*.json` 模块，通过 `include` 展开。默认构建的 `build/demo/x64/Release/ZufyUI.exe` 直接读取内嵌 JSON 和图片。运行时传入 `src/ZufyUIDeclarativeDemo/ui/main.zufyui.json` 路径可切换到文件热重载。
 
-C++ 宿主只创建唯一主 `Window`、初始化 ViewModel 字段、注册 `Runtime::Action`、调用 `Watch` 与更新声明式状态栏。主页面可见控件树来自 JSON；声明式语法无法直接表达的官方能力由 C++ 宿主调用公开 API 后注入，包括富文本 Button `SetContent`、官方 `FileDialog` / `PathPicker` 配置、同步/异步列表表格树 Provider、自定义 `StyleProvider`、多窗口/托盘/任务栏、同进程 `HwndView` 和真实 WebView2 控制器。宿主注入不会把 JSON 或 ViewModel 放入渲染核心，也不会为设计器预览创建嵌套窗口。
+C++ 宿主只创建唯一主 `Window`、初始化 ViewModel 字段、注册 `Runtime::Action`、按启动参数调用 `LoadFile` 或 `Watch` 并更新声明式状态栏。主页面可见控件树来自 JSON；声明式语法无法直接表达的官方能力由 C++ 宿主调用公开 API 后注入，包括富文本 Button `SetContent`、官方 `FileDialog` / `PathPicker` 配置、同步/异步列表表格树 Provider、自定义 `StyleProvider`、多窗口/托盘/任务栏、同进程 `HwndView` 和真实 WebView2 控制器。宿主注入不会把 JSON 或 ViewModel 放入渲染核心，也不会为设计器预览创建嵌套窗口。
 
 ### 热重载
 
 `Watch` 采用以下闭环：
 
-1. 初始化时 `LoadFile` 一次，并记录每个已读取源文件（入口、include、component/template、外部 tokens/materials）的修改时间、大小和 SHA-256 内容摘要。
-2. UI Timer 每 `intervalMs` 调用 `PollOnce`。若 `*.updating` 标记存在或文件被独占，跳过本轮。
-3. 计算当前快照；必须连续两次观察到相同的变更快照才提交，避免编辑器分步写入时半成品闪烁。
-4. 即使编辑器保留时间戳，内容摘要变化仍能触发重载。
-5. 新文档解析、校验、模块展开全部成功后才修改控件树；失败时保留上一棵有效树、焦点和滚动状态，设置 `LastError()`，500 ms 后重试。成功则递增 `Revision()`、更新 `ContentHash()`、触发 `Reloaded`。
+1. 首次加载成功后记录入口、模块、外部 tokens/materials、图片及可能覆盖它们的缺失文件。可通过 `ResourceDigests()` 查询已提交来源与 SHA-256。
+2. 窗口定时器默认每 125 ms 检查文件时间、大小与资源管理器版本。遇到 `*.updating` 标记暂缓。每 16 次轮询及有待确认变更时复核内容，可发现时间和长度都没变的编辑。
+3. 连续两次变更快照一致才尝试重载。失败保留上一版界面和图片，设置 `LastError()`，500 ms 后可重试。成功更新 `Revision()`、`ContentHash()` 并触发 `Reloaded`。
+4. 默认首次失败返回 false。提前调用 `SetWaitForResources(true)` 后，`Watch` 返回 true 只表示已启动监听。检查 `Root()` 和 `LastError()` 判断首屏是否就绪。切换入口或调用 `Load` 会停止旧监听。
 
 `LoadFile` 在安装前再次核对磁盘内容与已解析文本一致，避免“读取过程中文件又变了但仍用旧内容”。资产文件摘要变化时，即使 `props.src` 字符串未变，也会对复用的 `Label`/`ImageViewer` 重新解码应用。顶层 `window` 块按字段差异应用：重载不会重设用户手动调整的尺寸/标题，窗口主题使用窗口级 `SetTheme`，不会改写进程级 `ThemeManager`。`StopWatching`/析构会停止 Timer 并断开连接；`Runtime` 析构会先从窗口或 `LayoutHost` 摘除自己拥有的根，再触发自定义 `unmount`。
 
@@ -408,7 +457,9 @@ C++ 宿主只创建唯一主 `Window`、初始化 ViewModel 字段、注册 `Run
 
 ## 验证
 
-三个模块测试位于 `src/tests/modules/test_declarative.cpp`、`test_declarative_registry.cpp` 与 `test_declarative_runtime.cpp`。`declarative` 覆盖类型化 C++ API 的严格 JSON 往返、绑定、动作、导出与 RAII 断连；`declarative_registry` 覆盖 86 个内置组件清单、公开注册/作用域覆盖、生命周期、属性适配、自定义单向绑定与提交失败回滚；`declarative_runtime` 用真实 `zufyui.ui.v1` JSON 覆盖：
+资源专项在 `src/tests/modules/test_resources.cpp` 中，涵盖内存与磁盘覆盖、别名目录、查找回调、引用循环、缓存淘汰、共享缓冲区生命周期、首屏等待、损坏后的恢复、图片回滚和 `LazyPages` 的保留与释放。
+
+另三个模块测试位于 `src/tests/modules/test_declarative.cpp`、`test_declarative_registry.cpp` 与 `test_declarative_runtime.cpp`。`declarative` 覆盖类型化 C++ API 的严格 JSON 往返、绑定、动作、导出与 RAII 断连；`declarative_registry` 覆盖 86 个内置组件清单、公开注册/作用域覆盖、生命周期、属性适配、自定义单向绑定与提交失败回滚；`declarative_runtime` 用真实 `zufyui.ui.v1` JSON 覆盖：
 
 - 全类型控件加载、ViewModel 初始化、单/双向文本/布尔/数值/下拉绑定与命令；
 - 键控控件复用、属性 patch 与默认值恢复、同级重排、跨父移动、当前输入与绑定监听器不重复；
@@ -419,6 +470,7 @@ C++ 宿主只创建唯一主 `Window`、初始化 ViewModel 字段、注册 `Run
 - 结构化降级诊断、缺省窗口字段降级、`Draw` 拒绝与失败后旧树/旧 revision 保持。
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite resources -Configuration Release -Platform x64
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite declarative_runtime -Configuration Release -Platform x64
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite declarative_registry -Configuration Release -Platform x64
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite declarative -Configuration Release -Platform x64

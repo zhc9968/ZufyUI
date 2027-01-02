@@ -1,44 +1,41 @@
 ###block_green_start
 **Recommended**
 
-- Choose Mode, dialog options, filters and multi-selection explicitly; call `SetAllowEmpty(true)` for business branches that accept blank.
+- Use `SetPathCodec` to map any path language to segments; a filesystem is only one possible validator/codec.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- Validation distinguishes Empty/InvalidCharacters/NotFound/TypeMismatch/IoError with specific text; input debounces 300 ms, programmatic/Shell changes validate immediately.
+- Segment clicks navigate; only the blank trailing region begins editing, and the first edit must expose the full path.
 ###block_orange_end
 
 ###block_red_start
 **Error**
 
-- The Shell owner must be the main window; hide the topmost Flyout first and restore it afterwards. Never replace the real Shell chooser with a fake.
+- Never hard-wire the address bar to filesystem paths; missing/invalid errors must flow through the public validation hooks.
 ###block_red_end
 
-- The composition contains a title, path editor, Shell chooser button, validation text and optional Cancel/Apply; it accepts drops and owns a persistent drop Flyout.
+- A leading icon/text, path segments, separators, overflow menu and trailing blank edit area are connected to any path language through codec and validator callbacks.
 
 ```cpp
-class PathPicker : public Card {
+class Breadcrumb : public GridLayout {
 public:
-    enum class Mode { OpenFile, SaveFile, Folder };
-    enum class ValidationError { None, Empty, InvalidCharacters, NotFound, TypeMismatch, IoError };
-    ZSignal<std::wstring> PathChanged, PathApplied; ZSignal<> Cancelled;
-    void SetTitle(const std::wstring&); std::wstring GetTitle() const;
-    void SetActionsVisible(bool); bool AreActionsVisible() const;
-    void SetFilesystemValidation(bool); void SetAllowEmpty(bool); bool AllowsEmpty() const;
-    bool IsValid() const;
-    ValidationError ValidatePath(const std::wstring&) const;
-    std::wstring DescribeValidationError(ValidationError) const;
-    ValidationError GetValidationError() const; std::wstring GetValidationMessage() const;
-    void SetDropFlyoutPinned(bool);
-    void SetMode(Mode); Mode GetMode() const;
-    void ShowDropFlyout(); void HideDropFlyout();
-    bool IsDropFlyoutOpen() const; std::shared_ptr<Flyout> GetDropFlyout() const;
-    bool SetPath(const std::wstring&); const std::wstring& GetPath() const;
-    void SetOptions(FileDialogOptions); const FileDialogOptions& GetOptions() const;
-    void SetPicker(std::function<std::optional<std::wstring>(HWND, const FileDialogOptions&)>);
-    bool Browse(); std::shared_ptr<TextBox> GetEditor() const;
-    std::shared_ptr<Button> GetBrowseButton() const;
+    using PathParser = std::function<std::vector<std::wstring>(const std::wstring&)>;
+    using PathFormatter = std::function<std::wstring(const std::vector<std::wstring>&)>;
+    ZSignal<int> Navigate;
+    ZSignal<std::wstring> PathChanged, EditCommitted, ValidationFailed;
+    void SetPath(const std::vector<std::wstring>&);
+    void SetPathText(const std::wstring&);
+    void SetPathString(const std::wstring&, wchar_t separator = L'\\');
+    const std::wstring& GetPath() const; const std::wstring& GetPathText() const;
+    void SetPathCodec(PathParser, PathFormatter);
+    void SetLeadingIcon(Icon, float size = 14.0f); void SetLeadingText(std::wstring);
+    void SetPathValidator(std::function<bool(const std::wstring&)>);
+    void SetEditable(bool); bool IsEditable() const; bool IsEditing() const;
+    void BeginEdit(); void CommitEdit(); void CancelEdit();
+    bool IsError() const; bool ValidatePath(const std::wstring&) const;
+    std::shared_ptr<TextBox> GetEditor() const;
+    void NavigateTo(int index);
 };
 ```

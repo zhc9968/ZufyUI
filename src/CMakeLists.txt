@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
-project(ZufyUI VERSION 2.4.1 LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/ZufyUI/core/Foundation.h" version_line
+    REGEX "^#define ZufyUI_VERSION_STRING ")
+string(REGEX MATCH "[0-9]+[.][0-9]+[.][0-9]+" zufyui_version "${version_line}")
+project(ZufyUI VERSION "${zufyui_version}" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -128,6 +131,23 @@ target_sources(ZufyUI_all INTERFACE
 )
 add_library(ZufyUI::All ALIAS ZufyUI_all)
 
+zufyui_interface(ZufyUI_settings)
+target_sources(ZufyUI_settings INTERFACE
+    "${ZUFYUI_INCLUDE_DIR}/ZufyUISettings.h"
+    "${ZUFYUI_INCLUDE_DIR}/ZufyUI/services/SettingsStore.h")
+add_library(ZufyUI::Settings ALIAS ZufyUI_settings)
+
+zufyui_interface(ZufyUI_resources)
+target_sources(ZufyUI_resources INTERFACE
+    "${ZUFYUI_INCLUDE_DIR}/ZufyUIResources.h"
+    "${ZUFYUI_INCLUDE_DIR}/ZufyUI/services/Resources.h")
+add_library(ZufyUI::Resources ALIAS ZufyUI_resources)
+
+zufyui_interface(ZufyUI_declarative)
+target_link_libraries(ZufyUI_declarative INTERFACE ZufyUI_all ZufyUI_resources)
+target_sources(ZufyUI_declarative INTERFACE "${ZUFYUI_INCLUDE_DIR}/ZufyUIDeclarative.h")
+add_library(ZufyUI::Declarative ALIAS ZufyUI_declarative)
+
 function(zufyui_smoke target source target_link)
     add_executable(${target} "${source}")
     target_link_libraries(${target} PRIVATE ${target_link})
@@ -139,6 +159,9 @@ endfunction()
 zufyui_smoke(zufyui_cmake_core_smoke tests/cmake_core_smoke.cpp ZufyUI_core)
 zufyui_smoke(zufyui_cmake_data_smoke tests/cmake_data_smoke.cpp ZufyUI_data)
 zufyui_smoke(zufyui_cmake_smoke tests/cmake_header_smoke.cpp ZufyUI_all)
+
+zufyui_smoke(zufyui_cmake_companion_smoke tests/cmake_companion_smoke.cpp ZufyUI::Declarative)
+target_link_libraries(zufyui_cmake_companion_smoke PRIVATE ZufyUI::Settings)
 
 option(ZUFYUI_BUILD_CPP20_MODULES "Build optional MSVC C++20 named modules" OFF)
 if(ZUFYUI_BUILD_CPP20_MODULES)

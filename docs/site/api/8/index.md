@@ -1,22 +1,3 @@
-```cpp
-#include "ZufyUI.h"
-#include "ZufyUIWidgets.h"
-using namespace ZufyUI;
-
-int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {   // Windows 子系统（/SUBSYSTEM:WINDOWS）
-    Application app = Application::Instance();
-    auto win = app.CreateWindow(900, 600, L"Hello ZufyUI");
-    auto root = win->GetRootColumnBox();          // 默认根是 ColumnBox，margin(20)，spacing 10
-    auto btn  = std::make_shared<Button>(L"点我");
-    btn->Connect(btn->Clicked, [] { /* ... */ });
-    root->AddChild(btn);
-    win->Show();                                  // Create 不会自动 Show（v1.8.0 起）
-    return app.Run();
-}
-```
-
-###block_red_start
-**易错**
-
-- GUI 程序用 `wWinMain` + `/SUBSYSTEM:WINDOWS`。若坚持用 `int main()`，请把子系统设为控制台 `/SUBSYSTEM:CONSOLE`，或加 `#pragma comment(linker, "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")`，否则链接会找不到入口。
-###block_red_end
+- **启用/禁用**：`UIElement::SetEnabled(false)` 让该元素及子树不可交互（鼠标/键盘被拦截），控件需自己用 `IsEffectivelyEnabled()` 决定是否画灰。**禁用不改变布局**（仍占位）。`SetEnabled(false)` ≠ `SetVisible(false)`。
+- **焦点**：只有已挂载、整个父链可见且 `IsEffectivelyEnabled()` 为 true 且 `IsFocusable()` 为 true 的元素能拿键盘焦点。窗口按 Tab 遍历聚焦元素；焦点环只在“通过 Tab 获得焦点”时显示，鼠标点击焦点不显示。隐藏或禁用子树会立即释放其中的当前焦点，切换到不可用元素的焦点请求会被拒绝。
+- **离屏缓存**：见「元素基类」的“缓存机制”。默认开启；动画频繁/实例极多的控件用 `SetUseCache(false)` 关掉以省显存。

@@ -115,11 +115,11 @@
 
 **官方版删减/延后**：PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 属于社区私有或高度组合策略，官方主线不提供；FileExplorer 改为 ZExplorer 风格独立扩展待办。官方还给 Markdown 行内代码、DiagramCanvas 文本边距/对齐、CodeEditor 当前行和选区颜色做了独立修正。
 
-###chapter: 声明式伴随层与工具（开发版）
+###chapter: 声明式伴随层与工具（v2.6.0）
 
 感谢 **whrct22（gitee）** 维护的 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)（MIT）。此次参考提交为 `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`。上文记录各历史版本当时的取舍。
 
-开发版移植并手工适配了 `zufyui.ui.v1`、模块与令牌、响应式布局、ViewModel 绑定、命令和热重载。设计器的编辑预览、MCP 检查流程和设置存储的备份迁移设计也参考了社区工作。官方版通过可选头文件和独立工具提供这些功能，没有整包引入社区工程。使用命令式核心的应用仍可只包含控件头文件。
+v2.6.0 移植并手工适配了 `zufyui.ui.v1`、模块与令牌、响应式布局、ViewModel 绑定、命令和热重载。设计器的编辑预览、MCP 检查流程和设置存储的备份迁移设计也参考了社区工作。官方版通过可选头文件和独立工具提供这些功能，没有整包引入社区工程。使用命令式核心的应用仍可只包含控件头文件。
 
 ###chapter: 核心与工具的边界
 

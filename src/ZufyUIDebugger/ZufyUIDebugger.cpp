@@ -1438,7 +1438,7 @@ constexpr int InspectionDashboard::kCommands[InspectionDashboard::kPageCount];
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     Window win;
-    if (!win.Create(1240, 820, L"ZufyUI Debugger · vNext")) return 1;
+    if (!win.Create(1240, 820, L"ZufyUI Debugger · v" ZufyUI_VERSION_STRING)) return 1;
     win.SetMinSize(960, 620);
     win.SetBackdrop(Backdrop::None, 0x00000000);
     win.SetBackgroundColor(Color::FromArgb(255, 243, 243, 243));

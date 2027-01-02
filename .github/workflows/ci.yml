@@ -77,7 +77,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build/cmake/ci-x64 --config Release --parallel
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($name in @('zufyui_cmake_core_smoke', 'zufyui_cmake_data_smoke', 'zufyui_cmake_smoke')) {
+          foreach ($name in @('zufyui_cmake_core_smoke', 'zufyui_cmake_data_smoke', 'zufyui_cmake_smoke', 'zufyui_cmake_companion_smoke')) {
             & ".\build\cmake\bin\Release\$name.exe"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

@@ -2,6 +2,9 @@
 #include "WebView2.h"
 #include "WebView2Demo.h"
 #include "ZufyUIProfessional.h"
+#ifdef ZUFYUI_GALLERY
+#include "GalleryLoader.h"
+#endif
 
 namespace ZufyUIDemo {
 namespace {
@@ -40,17 +43,27 @@ std::wstring ExecutableDirectory() {
 const LoaderApi& GetLoaderApi() {
     static const LoaderApi api = [] {
         LoaderApi result;
+#ifdef ZUFYUI_GALLERY
+        static GalleryLoader embedded;
+        result.module = embedded.Open();
+        if (!result.module) embedded.Reset();
+#else
         const std::wstring directory = ExecutableDirectory();
         if (directory.empty()) return result;
         const std::wstring path = directory + L"WebView2Loader.dll";
         result.module = LoadLibraryW(path.c_str());
+#endif
         if (!result.module) return result;
         result.query = reinterpret_cast<QueryRuntimeFn>(
             GetProcAddress(result.module, "GetAvailableCoreWebView2BrowserVersionString"));
         result.createEnvironment = reinterpret_cast<CreateEnvironmentFn>(
             GetProcAddress(result.module, "CreateCoreWebView2EnvironmentWithOptions"));
         if (!result.query || !result.createEnvironment) {
+#ifdef ZUFYUI_GALLERY
+            embedded.Reset();
+#else
             FreeLibrary(result.module);
+#endif
             result = {};
         }
         return result;
@@ -299,9 +312,13 @@ private:
             return;
         }
         if (!api.module || !api.query || !api.createEnvironment) {
+#ifdef ZUFYUI_GALLERY
+            const std::wstring fallback = L"无法释放或加载内嵌的 WebView2Loader.dll，请检查本地应用数据目录权限。";
+#else
             owner->Probe(nullptr);
             const std::wstring fallback =
-                L"未找到 WebView2Loader.dll；请确认它与 ZufyUI.exe 位于同一目录。";
+                L"未找到 WebView2Loader.dll；请确认它与当前程序位于同一目录。";
+#endif
             owner->SetFallback(fallback);
             Fail(fallback);
             return;

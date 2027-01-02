@@ -12,7 +12,8 @@
 #   ... -VsRoot "C:\path\to\VS"     override Visual Studio auto-detection
 #   ... -SkipDebugger               do not build the in-repo ZufyUIDebugger
 #   ... -SkipDesigner               do not build the in-repo ZufyUIDesigner
-#   ... -SkipDeclarativeDemo        do not build ZufyUIDeclarativeDemo
+#   ... -SkipDeclarativeDemo        skip the default JSON gallery
+#   ... -IncludeImperativeDemo      also build the archived C++ gallery
 #   ... -SkipTests                  do not run the ZufyUI self-test
 #   ... -ForceTestRebuild           ignore the self-test executable cache
 #   ... -SkipBomFix                 skip the BOM step
@@ -21,7 +22,7 @@
 # PIPELINE
 #   1. BOM guard (fix missing UTF-8 BOMs)
 #   2. kill processes holding the output files
-#   3. build ZufyUI (the demo / smoke test)
+#   3. build the declarative gallery as ZufyUI.exe
 #   4. build ZufyUIDebugger (library changes must be verified against it too)
 #   5. run the ZufyUI self-test
 #
@@ -43,11 +44,12 @@ param(
     [switch]$SkipDebugger,
     [switch]$SkipDesigner,
     [switch]$SkipDeclarativeDemo,
+    [switch]$IncludeImperativeDemo,
     [switch]$SkipTests,
     [switch]$ForceTestRebuild,
 
-    # Processes killed before building (open file handles break the link step)
-    [string[]]$KillProcesses = @('ZufyUI', 'ZufyUIDebugger', 'ZufyUIDesigner', 'ZufyUIDeclarativeDemo')
+    # Only stop explicitly named processes. Other running configurations may share the same name.
+    [string[]]$KillProcesses = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,7 +61,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $root = Split-Path -Parent $PSScriptRoot
 $sourceRoot = Join-Path $root 'src'
 if (-not $DebuggerProject) { $DebuggerProject = Join-Path $sourceRoot 'ZufyUIDebugger\ZufyUIDebugger.vcxproj' }
-$project = Join-Path $sourceRoot 'ZufyUI.vcxproj'
+$archiveProject = Join-Path $sourceRoot 'ZufyUI.vcxproj'
 
 # The .vcxproj configurations are Win32/x64; the solution calls Win32 "x86".
 $msbuildPlatform = if ($Platform -eq 'x86' -or $Platform -eq 'Win32') { 'Win32' } else { $Platform }
@@ -69,7 +71,7 @@ $debuggerDir = Join-Path $root "build\debugger\$artifactPlatform\$Configuration"
 $designerProject = Join-Path $sourceRoot 'ZufyUIDesigner\ZufyUIDesigner.vcxproj'
 $designerDir = Join-Path $root "build\designer\$artifactPlatform\$Configuration"
 $declarativeDemoProject = Join-Path $sourceRoot 'ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj'
-$declarativeDemoDir = Join-Path $root "build\declarative-demo\$artifactPlatform\$Configuration"
+$archiveDir = Join-Path $demoDir 'archive'
 
 . (Join-Path $PSScriptRoot 'vs_tools.ps1')
 try { $msbuild = Resolve-MSBuild $VsRoot }
@@ -94,7 +96,7 @@ else {
     Step '1/4 BOM check skipped (-SkipBomFix)'
 }
 
-if (-not (Test-Path -LiteralPath $project)) { Bad "Project not found: $project"; exit 2 }
+if (-not $SkipDeclarativeDemo -and -not (Test-Path -LiteralPath $declarativeDemoProject)) { Bad "Project not found: $declarativeDemoProject"; exit 2 }
 
 # ---------- 2. kill holders ----------
 Step '2/4 stop processes holding output files'
@@ -114,10 +116,12 @@ $msbArgs = @(
 ) + $symbolArgs + @('/m', '/nologo', '/v:minimal')
 
 # ---------- 3. build ----------
-Step "3/4 build ZufyUI ($Configuration|$Platform)"
-& $msbuild $project @msbArgs
-if ($LASTEXITCODE -ne 0) { Bad "ZufyUI build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
-Ok "  -> $(Join-Path $demoDir 'ZufyUI.exe')"
+if (-not $SkipDeclarativeDemo) {
+    Step "3/4 build ZufyUI declarative gallery ($Configuration|$Platform)"
+    & $msbuild $declarativeDemoProject @msbArgs
+    if ($LASTEXITCODE -ne 0) { Bad "ZufyUI gallery build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
+    Ok "  -> $(Join-Path $demoDir 'ZufyUI.exe')"
+}
 
 if (-not $SkipDebugger) {
     if (Test-Path -LiteralPath $DebuggerProject) {
@@ -144,16 +148,11 @@ if (-not $SkipDesigner) {
     }
 }
 
-if (-not $SkipDeclarativeDemo) {
-    if (Test-Path -LiteralPath $declarativeDemoProject) {
-        Step "3d/4 build ZufyUIDeclarativeDemo ($Configuration|$Platform)"
-        & $msbuild $declarativeDemoProject @msbArgs
-        if ($LASTEXITCODE -ne 0) { Bad "ZufyUIDeclarativeDemo build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
-        Ok "  -> $(Join-Path $declarativeDemoDir 'ZufyUIDeclarativeDemo.exe')"
-    }
-    else {
-        Write-Host "  skipped: $declarativeDemoProject not found" -ForegroundColor Yellow
-    }
+if ($IncludeImperativeDemo) {
+    Step "3d/4 build archived imperative demo ($Configuration|$Platform)"
+    & $msbuild $archiveProject @msbArgs
+    if ($LASTEXITCODE -ne 0) { Bad "Archived demo build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
+    Ok "  -> $(Join-Path $archiveDir 'ZufyUIImperativeDemo.exe')"
 }
 
 # ---------- 4. self-test ----------

@@ -3,8 +3,8 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj" Id="7f3a1b2c-5d4e-4a6b-9c8d-1e2f3a4b5c6d" />
   <Project Path="ZufyUI.vcxproj" Id="4830f903-064f-4537-8726-f3bcc395416c" />
   <Project Path="ZufyUIDebugger\ZufyUIDebugger.vcxproj" Id="b7e2a1c4-3f5d-4a9e-8c21-5d6f0e9a2b13" />
   <Project Path="ZufyUIDesigner\ZufyUIDesigner.vcxproj" Id="d8a4b1c7-91e6-4f67-b2a3-06e4f9d12a71" />
-  <Project Path="ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj" Id="7f3a1b2c-5d4e-4a6b-9c8d-1e2f3a4b5c6d" />
 </Solution>

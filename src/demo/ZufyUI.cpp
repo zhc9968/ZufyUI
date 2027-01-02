@@ -39,7 +39,7 @@ namespace {
         SYSTEMTIME now{};
         GetLocalTime(&now);
         wchar_t name[96]{};
-        swprintf_s(name, L"\\ZufyUI.exe.%lu.%04u%02u%02u-%02u%02u%02u.dmp",
+        swprintf_s(name, L"\\ZufyUIImperativeDemo.exe.%lu.%04u%02u%02u-%02u%02u%02u.dmp",
             GetCurrentProcessId(), now.wYear, now.wMonth, now.wDay,
             now.wHour, now.wMinute, now.wSecond);
         const std::wstring dumpPath = folder + name;
@@ -1873,7 +1873,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         warpButton->SetAutoSizeToText(false);
         warpButton->Clicked.connect([isWarp]() {
             if (!RestartWithRenderDriver(isWarp ? RenderDriver::Hardware : RenderDriver::WARP))
-                ZuiInfo(L"切换渲染设备失败", L"无法启动新的 ZufyUI.exe 进程。");
+                ZuiInfo(L"切换渲染设备失败", L"无法重新启动命令式示例。");
         });
         runtimeRow->AddChild(warpButton);
         runtime->SetLayout(runtimeRow);

@@ -1,8 +1,7 @@
 #pragma once
-// File-backed zufyui.ui.v1 modules: local includes, components/templates,
-// tokens/token themes and external materials/token files. Paths are confined
-// to the entry document directory and symlink/reparse points are rejected.
-
+// Expand a document through the same resource namespace used for images.
+// Keep the read set (including absent candidates) for transactional watching.
+#include "ZufyUI/services/Resources.h"
 #include "ZufyUI/declarative/runtime/Json.h"
 
 #include <filesystem>
@@ -15,15 +14,31 @@
 namespace ZufyUI::decl::runtime_detail {
 
 struct Modules {
-    Path entry;
-    std::map<Path, Str> originals;
-    std::map<Str, Str> refs;
-    std::size_t units = 0;
-    std::size_t expandedUnits = 0;
-    std::map<Path, Json> templates;
-    // Local image files referenced by props.src. Their bytes participate in
-    // the watcher snapshot so replacing an image reloads the document too.
-    std::map<Path, std::string> assets;
+    Path entry, base;
+    Str logical;
+    ResourceManager::Probes probes;
+    std::map<Path, Str> fileDigests;
+    std::map<Str, Str> digests, origins, imageSources;
+    std::map<Str, std::size_t> originals;
+    std::size_t units = 0, expandedUnits = 0;
+    std::map<Str, Json> templates;
+    std::uint64_t generation = 0;
+    bool reload = false;
+
+    ResourceData Open(ResourceManager& manager, const Str& key, ResourceKind kind, const Str& requester) {
+        const auto limit = kind == ResourceKind::Image ? 8u << 20 : 4u << 20;
+        if (kind != ResourceKind::Image && kind != ResourceKind::Entry)
+            Require(key.ends_with(L".json"), L"Invalid module path " + key);
+        auto resource = manager.Open({key, kind, logical, requester, base, reload}, limit, &probes, true);
+        Require(!resource.bytes.empty(), L"Empty UI resource " + key);
+        if (!resource.file.empty() && fileDigests.contains(resource.file)) return resource;
+        const Str hash = Digest(resource.bytes);
+        Require(!hash.empty(), L"Cannot hash " + key);
+        const auto [it, added] = digests.emplace(resource.identity, hash);
+        Require(added || it->second == hash, L"Inconsistent resource " + key);
+        if (!resource.file.empty()) fileDigests[resource.file] = hash;
+        return resource;
+    }
 
     static void Overlay(Json& target, const Json& value) {
         if (value.kind != Json::Object || target.kind != Json::Object) {
@@ -33,35 +48,17 @@ struct Modules {
         for (const auto& [key, child] : value.members) Overlay(target.members[key], child);
     }
 
-    static Path Resolve(const Path& base, const Str& key) {
-        Require(!key.empty() && key.ends_with(L".json") && key.front() != L'/' &&
-            key.find_first_of(L"\\:") == Str::npos, L"Invalid module path " + key);
-        const Path relative(key);
-        for (const auto& part : relative) {
-            Require(part != L"." && part != L"..", L"Expected local module " + key);
-        }
-        Path path = base;
-        for (const auto& part : relative) {
-            path /= part;
-            const auto flags = GetFileAttributesW(path.c_str());
-            Require(flags != INVALID_FILE_ATTRIBUTES && !(flags & FILE_ATTRIBUTE_REPARSE_POINT),
-                L"Missing or linked module " + key);
-        }
-        return path;
-    }
-
-    Json Read(const Path& path) {
-        Require(originals.size() < 128 && !originals.contains(path),
-            L"Repeated or circular include " + path.wstring());
-        auto text = ReadTextFile(path, 4u * 1024u * 1024u);
+    Json Read(const ResourceData& file) {
+        Require(originals.size() < 128, L"Too many modules");
+        Require(!originals.contains(file.identity), L"Repeated or circular include " + file.identity);
+        auto bytes = file.bytes;
+        if (bytes.starts_with("\xef\xbb\xbf")) bytes.remove_prefix(3);
+        const auto text = Utf8ToWide(bytes);
         units += text.size();
-        Require(units <= 1048576u, L"Missing or oversized UI " + path.wstring());
-        originals[path] = text;
-        try {
-            return Reader{ text }.Read();
-        } catch (const RuntimeFailure& error) {
-            throw RuntimeFailure(path.wstring() + L" " + error.detail);
-        }
+        Require(units <= 1048576u, L"Oversized UI " + file.name);
+        originals[file.identity] = text.size();
+        try { return Reader{ text }.Read(); }
+        catch (const RuntimeFailure& error) { throw RuntimeFailure(file.identity + L" " + error.detail); }
     }
 
     static void AssignIds(Json& item, const Str& prefix, bool root, std::map<Str, Json>& patches) {
@@ -94,20 +91,23 @@ struct Modules {
         }
     }
 
-    void Expand(Json& node, int depth = 0) {
+    void Expand(ResourceManager& manager, Json& node, Str origin, int depth = 0) {
         Require(depth < 32, L"Module tree too deep");
         if (node.members.contains(L"include")) {
             node.Keys({ L"include" });
             auto key = node.At(L"include").StringValue();
-            node = Read(Resolve(entry.parent_path(), key));
-            auto id = node.At(L"id").StringValue();
-            Require(refs.emplace(id, key).second, L"Duplicate module ID " + id);
+            auto file = Open(manager, key, ResourceKind::Include, origin);
+            node = Read(file);
+            Expand(manager, node, file.name, depth + 1);
+            return;
         }
         if (node.members.contains(L"component")) {
             node.Keys({ L"component", L"id", L"args", L"overrides" });
-            const auto path = Resolve(entry.parent_path(), node.At(L"component").StringValue());
-            if (!templates.contains(path)) templates.emplace(path, Read(path));
-            expandedUnits += originals.at(path).size();
+            auto file = Open(manager, node.At(L"component").StringValue(), ResourceKind::Component, origin);
+            origin = file.name;
+            const auto& path = file.identity;
+            if (!templates.contains(path)) templates.emplace(path, Read(file));
+            expandedUnits += originals.at(path);
             Require(expandedUnits <= 1048576u, L"Expanded components too large");
             Json base = templates.at(path);
             std::map<Str, Json> patches;
@@ -121,8 +121,9 @@ struct Modules {
             }
             node = std::move(base);
         }
+        if (node.members.contains(L"id")) origins[node.At(L"id").StringValue()] = origin;
         if (node.members.contains(L"children")) {
-            for (auto& child : node.members.at(L"children").items) Expand(child, depth + 1);
+            for (auto& child : node.members.at(L"children").items) Expand(manager, child, origin, depth + 1);
         }
     }
 
@@ -190,74 +191,36 @@ struct Modules {
         }
     };
 
-    Json Load(const Path& path) {
-        // Pin all module and image lookups to the same directory, including
-        // when LoadFile is passed just "main.json" with no directory part.
-        std::error_code error;
-        entry = std::filesystem::absolute(path, error).lexically_normal();
-        Require(!error && !path.empty(), L"Invalid UI entry path " + path.wstring());
-        auto document = Read(entry);
+    Json Load(ResourceManager& manager, const Path& path, bool isReload) {
+        generation = manager.Revision();
+        reload = isReload;
+        Require(!path.empty(), L"Invalid UI entry path");
+        entry = path;
+        if (path.is_absolute()) {
+            base = path.parent_path();
+            logical = path.filename().wstring();
+        } else {
+            base = manager.Root();
+            logical = path.generic_wstring();
+        }
+        auto main = Open(manager, logical, ResourceKind::Entry, {});
+        auto document = Read(main);
         Require(document.members.contains(L"root"), L"Missing window root");
         if (document.members.contains(L"tokens") && document.At(L"tokens").kind == Json::String) {
             const auto& tokenPath = document.At(L"tokens").text;
-            document.members.at(L"tokens") = Read(Resolve(entry.parent_path(), tokenPath));
+            document.members.at(L"tokens") = Read(Open(manager, tokenPath, ResourceKind::Tokens, logical));
         }
         if (document.members.contains(L"materials") && document.At(L"materials").kind == Json::String) {
             const auto& materialPath = document.At(L"materials").text;
-            document.members.at(L"materials") = Read(Resolve(entry.parent_path(), materialPath));
+            document.members.at(L"materials") = Read(Open(manager, materialPath, ResourceKind::Materials, logical));
         }
         Require(!document.members.contains(L"images"),
             L"images require Draw layer support, which is not available in the official companion runtime");
-        Expand(document.members.at(L"root"));
+        Expand(manager, document.members.at(L"root"), logical);
         Tokens{}.Apply(document);
-        CollectAssets(document);
+        templates.clear();
+        originals.clear();
         return document;
-    }
-
-    static std::string ReadBinary(const Path& path, std::size_t limit) {
-        std::ifstream input(path, std::ios::binary | std::ios::ate);
-        if (!input) return {};
-        const auto end = input.tellg();
-        if (end <= 0 || static_cast<std::size_t>(end) > limit) return {};
-        std::string bytes(static_cast<std::size_t>(end), '\0');
-        input.seekg(0);
-        if (!input.read(bytes.data(), static_cast<std::streamsize>(bytes.size()))) return {};
-        return bytes;
-    }
-
-    void CollectAssets(const Json& document) {
-        std::function<void(const Json&)> walk = [&](const Json& value) {
-            if (value.kind == Json::Object) {
-                const auto found = value.members.find(L"src");
-                if (found != value.members.end() && found->second.kind == Json::String) {
-                    const Str& source = found->second.text;
-                    if (!source.empty() && source.size() <= 4096 && !source.starts_with(L"data:image/") &&
-                        source.front() != L'/' && source.find_first_of(L"\\:") == Str::npos) {
-                        const Path relative(source);
-                        bool safe = true;
-                        for (const auto& part : relative) {
-                            if (part == L"." || part == L"..") { safe = false; break; }
-                        }
-                        const Str extension = relative.extension().wstring();
-                        if (safe && (extension == L".png" || extension == L".jpg" || extension == L".jpeg" ||
-                            extension == L".bmp" || extension == L".gif" || extension == L".tif" || extension == L".tiff")) {
-                            const Path resolved = (entry.parent_path() / relative).lexically_normal();
-                            if (!assets.contains(resolved)) {
-                                auto bytes = ReadBinary(resolved, 8u * 1024u * 1024u);
-                                if (!bytes.empty()) assets.emplace(resolved, std::move(bytes));
-                            }
-                        }
-                    }
-                }
-                for (const auto& [key, child] : value.members) {
-                    (void)key;
-                    walk(child);
-                }
-            } else if (value.kind == Json::Array) {
-                for (const auto& child : value.items) walk(child);
-            }
-        };
-        walk(document);
     }
 };
 

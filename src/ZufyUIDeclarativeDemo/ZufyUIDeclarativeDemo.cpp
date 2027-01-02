@@ -97,40 +97,6 @@ std::string WideToUtf8(const std::wstring& value) {
     return out;
 }
 
-fs::path ExecutablePath() {
-    std::wstring buffer(32768, L'\0');
-    const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
-    buffer.resize(length);
-    std::error_code ec;
-    const fs::path absolute = fs::absolute(buffer, ec);
-    return ec ? fs::path(buffer) : absolute;
-}
-
-fs::path ResolveEntryPath(const std::wstring& explicitPath) {
-    std::error_code ec;
-    if (!explicitPath.empty()) return fs::absolute(fs::path(explicitPath), ec).lexically_normal();
-
-    const fs::path exe = ExecutablePath();
-    const fs::path exeDir = exe.parent_path();
-    const fs::path repoEntry = fs::path(L"src") / L"ZufyUIDeclarativeDemo" / L"ui" / L"main.zufyui.json";
-    fs::path cursor = exeDir;
-    for (int depth = 0; depth < 8 && !cursor.empty(); ++depth) {
-        const fs::path candidate = cursor / repoEntry;
-        if (fs::exists(candidate, ec)) return fs::weakly_canonical(candidate, ec);
-        const fs::path parent = cursor.parent_path();
-        if (parent == cursor) break;
-        cursor = parent;
-    }
-
-    const fs::path besideExe = exeDir / L"ui" / L"main.zufyui.json";
-    if (fs::exists(besideExe, ec)) return besideExe;
-    const fs::path fromCwd = fs::current_path(ec) / L"ui" / L"main.zufyui.json";
-    if (fs::exists(fromCwd, ec)) return fromCwd;
-    const fs::path fromRepoRoot = fs::current_path(ec) / repoEntry;
-    if (fs::exists(fromRepoRoot, ec)) return fromRepoRoot;
-    return besideExe;
-}
-
 fs::path DefaultReportPath() {
     wchar_t temp[MAX_PATH + 1]{};
     const DWORD length = GetTempPathW(MAX_PATH, temp);
@@ -288,7 +254,36 @@ public:
             else if (args[i] == L"--gpu" || args[i] == L"--hardware") SetRenderDriver(RenderDriver::Hardware);
             else if (!args[i].empty() && args[i][0] != L'-' && explicitEntry.empty()) explicitEntry = args[i];
         }
-        entryPath_ = ResolveEntryPath(explicitEntry);
+        const bool embedded = explicitEntry.empty();
+        std::error_code entryError;
+        entryPath_ = embedded ? fs::path(L"main.zufyui.json") :
+            fs::absolute(fs::path(explicitEntry), entryError).lexically_normal();
+        if (entryError) {
+            const auto message = L"无效的声明式入口路径：" + explicitEntry;
+            WriteErrorReport(reportPath.empty() ? DefaultReportPath() : reportPath, message);
+            if (!validateOnly) MessageBoxW(nullptr, message.c_str(), L"ZufyUI", MB_OK | MB_ICONERROR);
+            return 2;
+        }
+        auto resources = std::make_shared<ResourceManager>();
+        if (embedded) {
+            resources->SetPolicy(ResourcePolicy::EmbeddedOnly);
+            // The executable owns RCDATA for the lifetime of this process.
+            const auto lifetime = std::shared_ptr<const void>(GetModuleHandleW(nullptr), [](const void*) {});
+            auto bind = [&](int id, std::wstring_view path) {
+                auto item = FindResourceW(nullptr, MAKEINTRESOURCEW(id), RT_RCDATA);
+                if (!item) return;
+                auto data = LoadResource(nullptr, item);
+                const auto* bytes = data ? static_cast<const char*>(LockResource(data)) : nullptr;
+                if (bytes) resources->MountMemory(std::wstring(path.substr(3)), {bytes, SizeofResource(nullptr, item)}, lifetime);
+            };
+// Each manifest path starts with "ui/". Expose its suffix to the document.
+#define GALLERY_FILE(id, file) bind(id, L##file);
+#include "GalleryFiles.inc"
+#undef GALLERY_FILE
+        } else {
+            resources->SetResourceRoot(entryPath_.parent_path());
+            resources->SetPolicy(ResourcePolicy::FileOnly);
+        }
         if (reportPath.empty()) reportPath = DefaultReportPath();
 
         ThemeManager::SetLightAppTheme();
@@ -296,12 +291,16 @@ public:
         window_.SetMinSize(800, 600);
         window_.SetStyleProvider(std::make_shared<gallery::GalleryStyle>());
         {
-            const auto iconPath = entryPath_.parent_path() / L"assets" / L"app-icon.png";
-            if (auto icon = Image::FromFile(iconPath.wstring()); icon && !icon->IsNull()) window_.SetAppIcon(icon);
+            try {
+                auto data = resources->Open(L"assets/app-icon.png");
+                auto icon = Image::FromMemory(data.bytes.data(), data.bytes.size());
+                if (icon && !icon->IsNull()) window_.SetAppIcon(icon);
+            } catch (const ResourceError&) {} // Optional for custom entries.
             window_.SetCustomTitleBar(EnsureCustomTitleBar());
         }
 
         runtime_ = std::make_unique<zd::Runtime>(window_);
+        runtime_->SetResources(resources);
         InitializeModel();
         SubscribeModel();
         RegisterActions();
@@ -315,7 +314,7 @@ public:
         }
 
         std::error_code ec;
-        if (!fs::exists(entryPath_, ec)) {
+        if (!embedded && !fs::exists(entryPath_, ec)) {
             const std::wstring message = L"找不到声明式入口文件：\n" + entryPath_.wstring();
             WriteErrorReport(reportPath, message);
             MessageBoxW(window_.GetHwnd(), message.c_str(), L"ZufyUI 声明式 Demo", MB_OK | MB_ICONERROR);
@@ -323,7 +322,7 @@ public:
         }
 
         reloadedTick_ = runtime_->Reloaded.connect([this]() { OnReloaded(); });
-        if (!runtime_->Watch(entryPath_, 125)) {
+        if (!(embedded ? runtime_->LoadFile(entryPath_) : runtime_->Watch(entryPath_, 125))) {
             const std::wstring message = L"声明式文档加载失败：\n" + runtime_->LastError();
             WriteErrorReport(reportPath, message);
             MessageBoxW(window_.GetHwnd(), message.c_str(), L"ZufyUI 声明式 Demo", MB_OK | MB_ICONERROR);
@@ -336,20 +335,13 @@ public:
         themeTick_ = UIZSignals::ThemeChanged.connect([this](Window* owner) {
             if (runtime_ && (!owner || owner == &window_)) ConfigureVisualDefaults();
         });
-        EnsureNativeViews();
+        if (IsNativePage()) EnsureNativeViews();
         ApplyBackdropChoice(backdropChoice_);
         RefreshStatus();
         statusTimer_ = window_.CreateTimer(500);
         if (statusTimer_) statusTick_ = statusTimer_->Tick.connect([this]() { RefreshStatus(); });
 
         window_.Show();
-        webInitTimer_ = window_.CreateTimer(50);
-        if (webInitTimer_) {
-            webInitTimer_->Tick.connect([this]() {
-                if (webInitTimer_) webInitTimer_->Stop();
-                if (webHost_) webHost_->Initialize(ZufyUIDemo::DefaultWebView2Url);
-            });
-        }
         window_.Run();
         if (statusTimer_) statusTimer_->Stop();
         if (webHost_) webHost_->Close();
@@ -666,6 +658,10 @@ private:
             runtime_->Model().Text(L"recent" + std::to_wstring(i))->Set(kPages[recentPages_[i]].name);
     }
 
+    bool IsNativePage() const {
+        return std::wstring_view(kPages[static_cast<std::size_t>(lastPageIndex_)].command) == L"go_native";
+    }
+
     void OnPageChanged(int rawIndex) {
         if (!runtime_) return;
         const int index = std::clamp(rawIndex, 0, static_cast<int>(kPages.size()) - 1);
@@ -683,6 +679,10 @@ private:
             model.Text(L"recentTitle")->Set(L"最近与推荐");
         }
         lastPageIndex_ = index;
+        if (IsNativePage()) {
+            EnsureNativeViews();
+            ConfigureWebViewHost();
+        }
         model.Text(L"statusPage")->Set(std::wstring(L"页面: ") + kPages[static_cast<std::size_t>(index)].name);
         model.Text(L"statusMessage")->Set(std::wstring(L"就绪 · ") + kPages[static_cast<std::size_t>(index)].description);
         model.Text(L"pageFeedback")->Set(L"");
@@ -780,7 +780,7 @@ private:
             wchar_t exe[32768]{};
             const DWORD length = GetModuleFileNameW(nullptr, exe, static_cast<DWORD>(std::size(exe)));
             std::wstring command = std::wstring(L"\"") + exe + L"\" " + (isWarp ? L"--gpu" : L"--warp");
-            if (!entryPath_.empty()) command += L" \"" + entryPath_.wstring() + L"\"";
+            if (entryPath_.is_absolute()) command += L" \"" + entryPath_.wstring() + L"\"";
             std::vector<wchar_t> buffer(command.begin(), command.end());
             buffer.push_back(0);
             STARTUPINFOW startup{ sizeof(startup) };
@@ -1769,7 +1769,7 @@ private:
         }
         if (auto m = menu(5)) {
             m->items.clear();
-            m->AddItem(L"关于 ZufyUI", [notify]() { notify(L"关于", L"ZufyUI 综合测试程序 v2.5.1"); });
+            m->AddItem(L"关于 ZufyUI", [notify]() { notify(L"关于", L"ZufyUI 声明式展厅 v" ZufyUI_VERSION_STRING); });
             m->AddItem(L"菜单键盘操作", [notify]() { notify(L"帮助", L"Alt / F10 打开菜单，方向键选择，Enter 执行，Esc 关闭。"); });
         }
     }
@@ -1881,7 +1881,7 @@ private:
         ConfigureApplicationMenus();
         ConfigureContextMenus();
         ConfigureExtendedRuntime();
-        EnsureNativeViews();
+        if (IsNativePage()) EnsureNativeViews();
         RefreshStatus();
         SetStatus(L"热重载成功 · 修订 " + std::to_wstring(runtime_->Revision()));
     }
@@ -2064,6 +2064,7 @@ private:
         const auto& status = runtime_->Status();
         std::wstring runtimeText = L"Runtime r" + std::to_wstring(status.revision) + L" · " + std::to_wstring(status.nodes) + L" 节点";
         if (status.watching) runtimeText += L" · 热重载 ON";
+        else if (!entryPath_.is_absolute()) runtimeText += L" · 内嵌资源";
         if (status.degraded) runtimeText += L" · 降级 " + std::to_wstring(status.diagnostics.size());
         if (!status.lastError.empty()) {
             std::wstring error = status.lastError;
@@ -2280,7 +2281,6 @@ private:
     std::vector<Connection> popupConnections_;
     std::shared_ptr<Flyout> teachingTip_;
     std::shared_ptr<ZufyUIDemo::WebView2Host> webHost_;
-    std::shared_ptr<Timer> webInitTimer_;
     std::shared_ptr<WebView> webView_;
     std::shared_ptr<UIElement> webBody_;
     std::shared_ptr<TextBox> webUrlInput_;

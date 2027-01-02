@@ -108,7 +108,7 @@ inline Str ReadTextFile(const Path& path, std::size_t limit) {
     return Utf8ToWide(bytes);
 }
 
-inline Str Digest(const std::string& bytes) {
+inline Str Digest(std::string_view bytes) {
     HCRYPTPROV provider{};
     HCRYPTHASH hash{};
     Str out;

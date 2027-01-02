@@ -58,7 +58,8 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <PropertyGroup Label="BuildOutput">
-    <OutDir>$(RepoRoot)build\demo\$(ArtifactPlatform)\$(Configuration)\</OutDir>
+    <OutDir>$(RepoRoot)build\demo\$(ArtifactPlatform)\$(Configuration)\archive\</OutDir>
+    <TargetName>ZufyUIImperativeDemo</TargetName>
     <IntDir>$(RepoRoot)build\obj\$(MSBuildProjectName)\$(ArtifactPlatform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <ImportGroup Label="ExtensionSettings">

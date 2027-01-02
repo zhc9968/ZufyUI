@@ -1,38 +1,30 @@
-###block_green_start
-**Recommended**
-
-- Give every interactive element an accessible name and stable automation id; actions recheck visibility/enabled/lifetime.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- UIA callbacks may enter from COM/RPC threads; protect provider/context/element caches and detach before window release.
-###block_orange_end
-
 ```cpp
-void SetAccessibleName(const std::wstring&);  std::wstring GetAccessibleName() const;
-void SetAccessibleDescription(const std::wstring&);
-void SetAutomationId(const std::wstring&);     std::wstring GetAutomationIdOrAuto() const;   // auto e{n}
-void SetAccessibleRole(AccessibleRole);  virtual AccessibleRole GetAccessibleRole() const;
-virtual std::wstring DefaultAccessibleName() const;  virtual bool IsAccessibilityIgnored() const;
-std::vector<UIElement*> GetAccessibleChildren() const;
-// Pattern virtuals (dispatched by role)
-virtual void AccessibilityInvoke();
-virtual std::wstring GetAccessibleValue() const;  virtual void SetAccessibleValue(const std::wstring&);
-virtual bool IsAccessibleReadOnly() const;
-virtual int  GetAccessibleToggleState() const;   virtual void AccessibilityToggle();
-virtual int  GetAccessibleExpandState() const;   virtual void AccessibilityExpand/Collapse();
-virtual double GetAccessibleRangeValue() const;  virtual void SetAccessibleRangeValue(double);
-virtual double GetAccessibleRangeMin/Max/Step() const;
-void AccessibilityNotifyFocus/PropertyChanged/StructureChanged();
+virtual UIElement* HitTest(float x, float y);
+virtual void OnMouseEnter/Leave/Move/Down/Up(...);  virtual bool OnContextMenu(float,float);
+virtual bool HoverPaintRequiresProvider() const;
+virtual void OnKeyDown/Up(WPARAM,LPARAM);  virtual void OnChar(wchar_t);
+virtual void OnFocus()/OnBlur();
+virtual void UpdateAnimation(float dt);  virtual bool HasActiveAnimation() const;
+void TickAnimation(float dt);  bool IsAnimationTickEligible() const;
+virtual bool OnMouseWheel(float dx, float dy);
+virtual bool OnMouseWheelAt(float x, float y, float dx, float dy);   // defaults to old virtual
+virtual bool IsTextInput() const;  virtual bool AcceptsTab() const;  virtual bool IsFocusable() const;
+virtual Rect GetImeCandidateRect() const;  virtual void SetCompositionText(...);
+// element signals
+ZSignal<> MouseEnter, MouseLeave, Focused, Blurred;
+ZSignal<float,float> MouseMove, MouseDown, MouseUp;
+ZSignal<WPARAM,LPARAM> KeyDown, KeyUp;   ZSignal<wchar_t> Char;
 ```
+- The window prefers `OnMouseWheelAt`, passing the current DIP position; its default implementation forwards to the legacy `OnMouseWheel`. Scroll containers use it to force the bar's axis and return false at the limit so the wheel bubbles.
+- `Label`, `Layout`, `LayoutHost`, `PageHost` and `ScrollViewer` have no default root-level hover appearance and override `HoverPaintRequiresProvider()`. The base implementation calls `RequestRepaint()` only when an explicit window/application `StyleProvider` may customize root hover. A custom passive subclass whose `Draw()` depends on `DebugHovered()` should override `OnMouseEnter/Leave` and register its real range; controls with intrinsic hover visuals or animations keep their own callbacks.
+- Containers forwarding animation to children must call `TickAnimation(dt)`. The window excludes subtrees clipped by an ancestor or scrolled outside the viewport from both ticking and the active set for that frame. Without a window frame context it is equivalent to `UpdateAnimation(dt)`.
 
 ###block_red_start
 **Pitfall**
 
-- the role decides which UIA Patterns are exposed (Button/MenuItem→Invoke; Edit/Document→Value; Slider/ProgressBar→RangeValue; toggle state ≥0→Toggle; expand state ≥0→ExpandCollapse). Hidden nodes are not exposed by default.
-- UIA actions first verify that the element is still in a window, its whole ancestor chain is visible, and it is effectively enabled. An unavailable element returns `UIA_E_ELEMENTNOTAVAILABLE`, a disabled one returns `UIA_E_ELEMENTNOTENABLED`, and hidden targets, read-only writes, or elements without the corresponding Toggle/Expand/Collapse state return `UIA_E_INVALIDOPERATION`; a request for the already-current expand state succeeds idempotently. RangeValue must be finite and inside the control's range or the call returns `E_INVALIDARG`.
+- animated controls must make `HasActiveAnimation()` correct, or the frame loop stops and the animation freezes.
+- when aggregating children in `HasActiveAnimation()`, check `IsAnimationTickEligible()`; do not let an offscreen child's active state keep a parent container alive.
+- a multi-line editor must return true from `AcceptsTab()` to consume Tab for indent; otherwise Tab moves focus.
 ###block_red_end
 
-- **`Version`**: UIA provider since `v1.17.0`. `v1.26.0` synchronizes the provider cache/context lifetime with COM callback threads, preventing UIA from invoking a released provider.
+- **`Version`**: `AcceptsTab()` = `v1.18.0`; `TickAnimation` / `IsAnimationTickEligible` = `v2.3.2`; `HoverPaintRequiresProvider()` and conditional root-hover repaint for passive transparent surfaces = `v2.5.1`.

@@ -7,6 +7,7 @@
 
 | 级别 | 项目 | 目标与边界 | 落点 |
 |---|---|---|---|
+| 🟡 | **异步加载与自定义等待页** | 移至 [ZufyApp 路线图](app_todo.md)。ZufyUI 提供同步 `LazyPages` 和 JSON 查找接口，应用负责后台调度、进度、取消与错误页。 | ZufyApp |
 | 🔴 | **FileExplorer 独立扩展（参考 ZExplorer）** | 用户明确要求放入待办并亲自规划。做成独立扩展头，不进入官方主库头；吸收 ZExplorer 的目录模型、地址栏/面包屑、异步枚举、导航栈、导航历史、拖放、文件过滤/多选回调、常驻置顶文件选择体验与视觉密度。依赖可注入的数据源/文件系统接口，保持纯指令式，不复制私有组合控件。 | 独立扩展头（名称待用户确定） |
 | 🟡 | **控件内部 Acrylic 合成** | 用户明确说“后面说”的延后项。目标是为控件/模块内部提供真正的 Acrylic 填充能力，可复用窗口现有 Acrylic 配方与合成，并开放给 StyleProvider/元素填充 API。当前过渡方案是大表面半透明（默认 `surfaceOpacity = 0.40`）+ `StyleFill::Bitmap/Custom`；Custom Brush 不能冒充完整内部 Acrylic。 | 主题/绘制模块（待定） |
 | 🟢 | **MarkdownView 行内代码真实嵌入控件** | 当前行内代码仍以样式区分。按用户“太麻烦可延后”的要求保留：评估在 Layout 中嵌入只读单行 TextEdit 或无边框复制控件，保留选择、复制、主题背景，而不是只画强调文字。 | `src/include/ZufyUIProfessional.h` / 文本布局模块 |

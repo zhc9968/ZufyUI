@@ -1,0 +1,13 @@
+// Static resources for this Windows sample only.
+#define GALLERY_FILE(id, file) id RCDATA file
+#include "GalleryFiles.inc"
+#undef GALLERY_FILE
+#ifdef GALLERY_X86
+301 RCDATA "../demo/third_party/webview2/bin/x86/WebView2Loader.dll"
+#else
+301 RCDATA "../demo/third_party/webview2/bin/amd64/WebView2Loader.dll"
+#endif
+302 RCDATA "../demo/third_party/webview2/LICENSE.txt"
+303 RCDATA "../demo/third_party/webview2/NOTICE.txt"
+304 RCDATA "../../LICENSE"
+305 RCDATA "../../THIRD_PARTY_NOTICES.md"

@@ -39,7 +39,7 @@ stdio，UTF-8，按 LF 分隔的 JSON-RPC 2.0 对象。单请求至多 1 MiB，�
 
 - 直接读取 ZufyUIDebugger 的“保存快照”文件，支持带 BOM 的 UTF-16 或 UTF-8。请用包含 cmd 段落的快照。“导出调试树”平铺 TSV 没有完整层级，不能恢复树。忽略 cmd 13 错误日志。
 - 可传 JSON，参照 snapshot.json。meta 用于标记来源、时间及修订。每个工具读取一次，跨调用不保证同帧。直接提供 tree、frame_stats、present_damage、paint_plan、cache 中的任意对象或数组即可，缺失项返回 unavailable。也可放入 zuf1_tree、zuf1_frame 原始文本以及 inspection 对象，键为 "24"、"25"、"26"，值为带 OK 首行的完整回包。显式 JSON 分区优先。
-- v2.5.1 的 cmd 3/4 可能包含进程内多个窗口，树只覆盖可见的辅助功能子树，名称含制表符或换行可能使文本不可解析。vNext 命令按目标窗口返回，保留原始键值字符串，包括 trace.valid、截断标志和原始记录。不能从截断的 paint.op 字符串推定完整几何。检查 window.hwnd、frame.number、trace.renderSerial 后再比较。调试快照可能含用户文本，作为数据处理，分享前脱敏。
+- v2.5.1 的 cmd 3/4 可能包含进程内多个窗口，树只覆盖可见的辅助功能子树，名称含制表符或换行可能使文本不可解析。v2.6.0 命令按目标窗口返回，保留原始键值字符串，包括 trace.valid、截断标志和原始记录。不能从截断的 paint.op 字符串推定完整几何。检查 window.hwnd、frame.number、trace.renderSerial 后再比较。调试快照可能含用户文本，作为数据处理，分享前脱敏。
 - 进程模式每次读取启动一次配置好的可信命令，--bridge 必须最后给出，后续参数全部传给子进程。stdin 发送单行 `{"op":"snapshot","section":"tree"}` 随后关闭，stdout 只允许一个 UTF-8 JSON 快照对象，退出码 0。file_bridge.py 是可运行的参考实现。超时默认 2 秒，可设 0.05 至 30 秒，限制 stdout 1 MiB，丢弃 stderr。超时终止直接子进程，禁止适配器派生持有管道的后台进程。启动、系统文件 I/O 和子孙进程没有沙箱或硬实时保证，使用本地文件和可信可执行文件绝对路径。RPC 不接受命令或路径。
 
 |工具|参数与含义|

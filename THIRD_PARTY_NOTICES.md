@@ -16,7 +16,7 @@ WebView2 HWND；主库头文件、公共 API 与静态/动态库本身不依赖 
 
 ## whrct22（gitee）/ ZufyUI 社区分支
 
-### 开发版 · 声明式伴随层与工具
+### v2.6.0 · 声明式伴随层与工具
 
 感谢 **whrct22（gitee）** 维护并分享 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)。本次对照提交为 `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`，MIT 许可证，沿用 `Copyright (c) 2026 zhc9968`，许可全文见 [LICENSE](LICENSE)。
 

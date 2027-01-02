@@ -52,7 +52,7 @@
 
 ###block_red_end
 
-###chapter: vNext companion layers and extension APIs (optional, zero core dependency)
+###chapter: v2.6.0 companion layers and extension APIs (optional, zero core dependency)
 
 Declarative UI, settings storage, the designer and AI/MCP are optional companion layers. They do not enter `Window / UIElement / Measure / Arrange / Draw` and add no third-party runtime dependency to the core. See `docs/DECLARATIVE.md`, `docs/DESIGNER.md`, `docs/SETTINGS.md` and `src/ai/mcp/README.md` for full usage.
 
@@ -83,6 +83,28 @@ bool watchPanel(zd::Runtime& runtime, const std::filesystem::path& path) {
 - `zd::Runtime` implements the `zufyui.ui.v1` JSON runtime in the independent header-only companion layer: keyed reuse, bindings, commands/events, Responsive layout, module expansion, resources and watched hot reload. `ComponentRegistry::Default()` contains builtins and third-party registrations; `RegisterComponent<T>()` returns a builder. Keep its `Commit()` result, an RAII `RegistrationToken`, alive for the registration lifetime. Scoped overrides apply only to third-party definitions. Create a named variable such as `zd::Var<float> volume("volume", 0.5f)` and keep the returned session alive for the binding.
 - Custom `PropertyAdapter` entries of kind `boolean / number / integer / string` can be used by JSON `bind` (model to control). `Event` / `Bind` route public signals into `EventContext`, `Hydrate` handles composite JSON and `Lifecycle` mount/unmount hooks run only on attach/detach.
 - Hot reload applies only changed `window` fields; `Load` and a cross-entry `LoadFile` stop the old `Watch`. Changed asset bytes are reapplied to reused `Label` / `ImageViewer` controls. Pure builtin trees get a detached shadow preflight; commit-phase exceptions rebuild the last good document and restore bindings.
+
+```cpp
+#include "ZufyUIDeclarative.h"
+
+bool LoadHome(ZufyUI::decl::Runtime& ui, const std::filesystem::path& directory) {
+    using namespace ZufyUI;
+    auto& files = ui.Resources();
+    files.SetResourceRoot(directory);
+    files.SetPolicy(ResourcePolicy::FileFirst);
+    files.PutText(L"main.json", R"({"schema":"zufyui.ui.v1","root":{"id":"root","type":"ColumnBox"}})");
+    files.OnResourceMissing([](const ResourceRequest& req) {
+        if (req.kind == ResourceKind::Include && req.name == L"help.json")
+            return ResolveResult::Bytes(R"({"id":"help","type":"Label"})");
+        return ResolveResult::Pass();
+    });
+    return ui.LoadFile(L"main.json");
+}
+```
+
+- `ZufyUIResources.h` supplies synchronous lookup for JSON and UI images. Use `SetResourceRoot`, `AddSearchPath`, `MountDirectory(L"@theme", dir)` or `SetRelativeToRequester(true)` to control resolution. `PutText/PutBytes` own their data. `MountMemory` needs a shared owner. Keep `ResourceData` alive while using its bytes.
+- `SetPolicy` accepts a global, exact or `folder/**` rule. Options are `FileFirst` (default), `EmbeddedFirst`, `FileOnly`, `EmbeddedOnly` and `MountOrder`. `SetFileResolver` runs first, `OnResourceMissing` only on a miss. Return `Pass/File/Bytes/Fail`. Signal external changes with `NotifyResourceChanged`. Use the manager on its owning thread and avoid reentry.
+- Use `LoadFile/Watch` for multi-file documents including in-memory ones. With `SetWaitForResources(true)`, a successful Watch may still be waiting for the first valid document. Check `Root()` and `LastError()`. `ResourceDigests()` lists committed sources. `decl::LazyPages` loads a complete document per route synchronously on `Navigate`, retaining the current page on failure. Packaging and file extraction belong to the planned ZufyApp project.
 
 ```cpp
 #include "ZufyUISettings.h"

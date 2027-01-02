@@ -1,18 +1,15 @@
 ```cpp
-class Connection {
-    void disconnect();
-    bool isConnected() const;
-    explicit operator bool() const;   // destructor does NOT auto-disconnect
-};
+enum class ConnectionThread { CurrentThread, NewThread, UIThread };
 ```
-- Disconnected by the receiver's `ConnectionGroup` on destruction; **`Connection`'s own destructor does not**.
-- `disconnect()` logically invalidates pending `UIThread` / `NewThread` tasks, but **does not interrupt a slot already running**.
+- `CurrentThread` (default): slot runs synchronously on the firing thread.
+- `NewThread`: **spawns a detached thread per Fire** — do not touch UI inside; a running slot cannot be cancelled midway; **not suitable for high-frequency signals** — use `UIThread` or your own pool instead. C++ exceptions from the slot are caught at the boundary and recorded in the error log instead of terminating the process.
+- `UIThread`: posts the slot to the UI thread (the correct way to update UI from workers); queued tasks check liveness and skip after `disconnect` / receiver destruction. Both same-thread synchronous dispatch and `WM_UI_TASK` delivery have an exception boundary: slot failures are logged under `UIThread` and never cross `WndProc`.
 
 ###block_red_start
 **Pitfall**
 
-- `Connection` is **not an RAII guard**; a temporary handle's destructor does not disconnect. Call `disconnect()` explicitly or rely on the receiver's group.
-- it is safe to ignore the return of `connect`; calling `disconnect` after the signal is destroyed is safe (`alive` is atomic).
+- `Fire` should run on the UI thread by default; firing from a worker with `CurrentThread` slots runs UI slots on that worker — that is a caller contract violation. For cross-thread firing, use `UIThread` slots or guarantee subscriber lifetime yourself.
+- `NewThread` + a raw `this` capture + a receiver that may die early = UAF; use `ConnectWeak` to keep it alive, or `UIThread`.
 ###block_red_end
 
-- **`Version`**: passive-handle semantics since `v1.8.1`; the alive flag became atomic and pending tasks are cancelled since `v1.24.0`.
+- **`Version`**: cross-thread/locking semantics hardened in `v1.15.0`; queued tasks gained liveness checks in `v1.24.0`.

@@ -1,183 +1,329 @@
 <div class="zf-readme-hero" align="center">
-  <h1 align="center">ZufyUI</h1>
-  <p class="zf-readme-lead"><strong>A header-only C++20 UI framework for Windows 10 and 11</strong></p>
-  <p>Direct2D &nbsp; · &nbsp; DirectWrite &nbsp; · &nbsp; DirectComposition</p>
-  <p class="zf-readme-actions"><a href="https://github.com/zhc9968/ZufyUI/releases"><strong>Releases</strong></a> &nbsp; · &nbsp; <a href="https://zhc9968.github.io/ZufyUI/en/">Documentation</a> &nbsp; · &nbsp; <a href="https://zhc9968.github.io/ZufyUI/en/api/">API reference</a> &nbsp; · &nbsp; <a href="README.md">简体中文</a></p>
+  <h1 class="zf-readme-name" align="center">ZufyUI</h1>
+  <p class="zf-readme-lead"><strong>Build Windows desktop interfaces in C++20</strong><br>Header-only · Direct2D + DirectComposition · C++ controls and JSON layouts</p>
+  <p class="zf-readme-badges">
+    <a href="https://github.com/zhc9968/ZufyUI/releases"><img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6" alt="Latest Release"></a>
+    <a href="https://github.com/zhc9968/ZufyUI/stargazers"><img src="https://img.shields.io/github/stars/zhc9968/ZufyUI?style=flat-square&amp;color=1F883D" alt="GitHub Stars"></a>
+    <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square" alt="C++20">
+    <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square" alt="Windows 10/11">
+    <img src="https://img.shields.io/badge/header--only-no%20build-2EA043?style=flat-square" alt="Header-only, no build">
+    <img src="https://img.shields.io/badge/license-MIT-F4B942?style=flat-square" alt="MIT">
+  </p>
+  <p class="zf-readme-actions">
+    <a href="https://github.com/zhc9968/ZufyUI/releases"><strong>Download the runnable Demo</strong></a>
+    · <a href="https://zhc9968.github.io/ZufyUI/">Documentation</a>
+    · <a href="https://zhc9968.github.io/ZufyUI/en/api/">API Reference</a>
+    · <a href="README.md">简体中文</a>
+  </p>
+  <div class="zf-readme-points-wrap" align="left">
+    <ul class="zf-readme-points">
+      <li><img class="zf-readme-point-icon" src="docs/images/icons/header-only.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>Header-only</strong> <span>Add the include path. The core uses the Windows SDK and the C++ standard library.</span></div></li>
+      <li><img class="zf-readme-point-icon" src="docs/images/icons/provider-layers.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>StyleProvider</strong> <span>Customize painting and templates while retaining control behavior and animation.</span></div></li>
+      <li><img class="zf-readme-point-icon" src="docs/images/icons/native-window.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>Native windows</strong> <span>Host WebView2 or another HWND in a layout with scrolling, clipping and visibility changes.</span></div></li>
+    </ul>
+  </div>
+  <blockquote class="zf-readme-claim">
+    <p>Run the standalone gallery, or load a JSON file and edit it while the window stays open.</p>
+  </blockquote>
 </div>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-night.png">
-  <img alt="ZufyUI gallery with shortcuts to a device dashboard, forms, charts and window materials" src="docs/images/showcase-home.png" width="100%">
-</picture>
+## Project scope
 
-You can create controls directly in C++ or load their layout from JSON with the optional declarative runtime. Both paths use the same C++ classes. For example, a `TableView` defined in JSON is available through `runtime.Native<TableView>(id)`, so the host can supply its data source and editors.
+ZufyUI is a **C++20, header-only desktop UI framework for Windows 10 and 11**. Controls and windows are built directly on Direct2D 1.1, DirectWrite and DirectComposition, with no Qt, MFC, WebView or third-party UI library dependency.
 
-Add `src/include` to the include path. The core requires no separate ZufyUI DLL. Integrations such as WebView2 are optional.
+- **Distribution**: add `src/include` to the include path and include the headers. The main library has no `.cpp` to compile, no custom runtime and no third-party dependency. Windows libraries are auto-linked by `#pragma comment(lib, ...)` in the headers.
+- **Programming model**　Create controls directly in C++ or include `ZufyUIDeclarative.h` for JSON layouts, ViewModel bindings, commands and custom components. Both approaches use the same windows, layouts and controls.
+- **Boundary between appearance and behaviour**: Fluent is the default. `StyleProvider` can replace resources, templates, state styles, gradients, bitmaps, custom brushes and three-stage custom painting, while layout, hit-testing, dragging, animation, scrolling and clipping remain owned by the control logic.
+- **Native Windows capabilities**: Acrylic / Mica, Per-Monitor V2 DPI, title bars, menus, tray, taskbar, system dialogs, OLE drag-and-drop, UIA, capture protection and borderless fullscreen are implemented in the library.
 
-## Declarative demo
+### Try the declarative gallery
 
-The screenshot above shows the declarative gallery on `master`. The v2.5.1 release includes the imperative demo. To build the current gallery, install the Visual Studio desktop C++ workload and Windows SDK. Run these commands in an **x64 Developer Command Prompt** at the repository root.
+Download `ZufyUI-v2.6.0-win64.exe` from [Releases](https://github.com/zhc9968/ZufyUI/releases). Open the device workbench, filter devices by status, resize a column and drag a node in the topology view. The executable contains the JSON and images for all 30 pages.
 
-```bat
-msbuild src\ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj /p:Configuration=Release /p:Platform=x64
-build\declarative-demo\x64\Release\ZufyUIDeclarativeDemo.exe
-```
+For live editing, use the file-mode command below. Edit the [home page subtitle](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) and save. If the JSON is invalid, the gallery keeps the last working UI until the file is fixed.
 
-The gallery keeps each of its 30 pages in a separate file under `ui/pages/`. Save a change to the subtitle in [the home page JSON](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) to reload the page. A syntax error leaves the last valid page on screen.
+**ZufyUI and ZufyApp**　ZufyUI remains independent and handles controls, JSON, page images, custom lookup and synchronous lazy pages. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate application framework in planning for project tooling, asset packages, file extraction and asynchronous loading. See the [roadmap](https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md).
 
-| Device dashboard · Light | Line chart · Dark |
+## Core capabilities
+
+> Fluent Design is the default theme. The original screenshots and captions below show the earlier imperative demo. The default declarative gallery has a different page layout.
+
+| Area | Implemented capabilities |
 | --- | --- |
-| ![Filter devices by status and page through latency readings](docs/images/showcase-devices.png) | ![Monthly sessions and response metrics](docs/images/showcase-chart.png) |
-| Filter by connection status and page through latency readings by location. | Hover over the curves to compare two metrics for the same month. |
+| **Rendering and layout** | Direct2D 1.1 + DirectWrite + DirectComposition; Per-Monitor V2 DPI; `ColumnBox` / `RowBox` / `GridLayout`, explicit sizing and Fill, `ScrollViewer` scroll chaining and `PageHost` transitions; **two-level caching across per-element offscreen bitmaps and retained swap-chain/DWM composition**, PaintPlan metadata diffs, clip/transform-aware damage rectangles, unchanged-frame skipping, clip-aware animation, GPU / WARP selection and FrameStats. |
+| **Basic and input controls** | `Label`, `Button` (icons, arbitrary content, drop modes), `TextBox` (selection, clipboard, undo, IME, password, drag-and-drop), `TextEdit` (incremental editing and viewport virtualization), `ComboBox`, `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, `NumberBox`, `ProgressBar` / `ProgressRing`, `ScrollViewer` / `ScrollBar`. |
+| **Containers and overlays** | `Card`, `LayoutHost`, `Page`, `PageHost`, `TabView`, `SplitView`, `Drawer`, `Expander`, `SettingsList`, `Flyout`, `ToolTip` / `RichToolTip`, `Menu`, `MessageBox`, `InfoBar` and `Notification`. |
+| **Images, text and documents** | `Image` / `ImageManager` and WIC device cache; `TextEdit` / `CodeEditor` (incremental editing and viewport virtualization), `MarkdownView`, `JsonViewer`, `ImageViewer` and `DiagramCanvas`. |
+| **Input, accessibility and diagnostics** | Mouse, keyboard, IME and drag-and-drop input; UIA roles and patterns; `AutomationId`; debug channel, element-tree dump, FrameStats and out-of-process `ZufyUIDebugger` with error logs. |
+| **Engineering** | One-way module layers, compatible aggregate headers, CMake `INTERFACE` targets, five-TU cross-module link validation and optional MSVC C++20 named modules; 17 independent test modules, shared PCH, parallel test scripts and a static documentation generator. |
 
-## Controls and windows
+### Rendering architecture: two-level caching × dirty-rect presentation
 
-These four sets of screenshots come from the imperative demo. The declarative gallery uses the same controls with a different page layout.
+ZufyUI does not flatten every control into a stale full-page texture. It reuses work at two complementary granularities:
 
-### Themes and StyleProvider
+<div class="zf-render-flow">
+  <div><strong>Per-element cache</strong><span>Static visuals enter on-demand offscreen bitmaps. A soft budget and offscreen LRU limit VRAM and memory without force-evicting the visible working set.</span></div>
+  <div class="zf-render-arrow" aria-hidden="true">→</div>
+  <div><strong>PaintPlan + DamagePlan</strong><span>A prepass records stable element IDs, revisions, cumulative matrices, clips and paint order. Visual, size, transform and overlap changes produce old ∪ new projected damage rectangles.</span></div>
+  <div class="zf-render-arrow" aria-hidden="true">→</div>
+  <div><strong>Frame-level partial Present</strong><span>The swap chain and DWM composition retain the previous frame. Only real damage is cleared and replayed, then submitted through <code>Present1</code>; unchanged frames are skipped.</span></div>
+</div>
 
-The three screenshots show the same page. Compare the button colors, text box borders and switch fills under the default Fluent provider, a gradient provider and the Gallery provider.
+This path is not limited to static content: caret blinking, IME composition, typed characters, focus changes, list scrolling, matrix transitions and continuous animations all stay inside a provably bounded region when possible. Hit shapes, shadows, animated overlays or theme changes that PaintPlan cannot fully prove still return conservatively to a full frame. `RequestFullRedraw()` remains the explicit full-window escape hatch, and the debug purple overlay truthfully shows the region actually updated by the current frame.
 
-![Buttons, text boxes and switches rendered by the Fluent, vendor gradient and Gallery providers](docs/images/promo-theme.en.png)
+### Theme and StyleProvider
 
-Call `Window::SetStyleProvider` to style a single window. Override a resource or a part’s state for a color change. Implement `PaintOverride` to draw the background, content or overlay yourself. Controls continue to handle layout, hit testing, scrolling and animation timing.
+Light / Dark / HighContrast and default `FluentStyleProvider` are all driven through `StyleProvider`; resources, templates and states can be overridden at app, window, control and part scope, with gradients, bitmaps, custom brushes and three-stage `PaintOverride`. Large surfaces default to `surfaceOpacity = 0.40`. The image shows the same Demo controls page actually rendered under **default Fluent Design, vendor gradient and Gallery Provider**.
 
-### Data views and Flyout editors
+<p class="zf-feature-shot">
+  <img loading="lazy" src="docs/images/promo-theme.en.png" alt="Multiple themes actually rendered in the Gallery through StyleProvider">
+</p>
 
-The screenshot shows a name field being edited in a `TableView`. The editor opens in a separate `Flyout`. If validation or submission fails, the editor stays open with the input and error message in place.
+### Data views and Flyout editing
 
-![TableView with grouped actions and an open Flyout beside the name cell](docs/images/promo-data.en.png)
+`ListView`, `TableView` and `TreeView` support arbitrary `UIElement` content, content-based auto row height/column width, stable fixed sampling, and async loading with error text, placeholders and explicit retry, alongside virtualization, multi-select, filtering, sorting and button mode. User editing always opens a separate Flyout with replaceable content and appearance; validation failures keep it open, and the caller writes back the model. The image shows grouped TableView action cards and a real open Flyout.
 
-- **Editing and persistence** · Use `SetColumnEditorFactory` to supply an editor for a particular column, `SetEditValidator` to check input and `SetEditCommitter` to write changes to the application’s model.
-- **Column sizing** · The last column of a `TableView`, `DataGrid` or multi-column `TreeView` takes up unused viewport width by default. Call `SetStretchLastColumn(false)` to keep the configured widths.
+<p class="zf-feature-shot">
+  <img loading="lazy" src="docs/images/promo-data.en.png" alt="Grouped TableView action cards and a real open Flyout editor">
+</p>
 
-### Native windows and WebView2
+### Windows, native HWND and WebView2
 
-The same WebView2 controller displays all four pages. ZufyUI draws the address bar, load button and navigation status. WebView2 renders the web content.
+`Window` / `Application` provide multi-window and modal windows, custom title bars, menu and status bars; Acrylic / Mica, Per-Monitor V2 DPI, Timer, taskbar, tray, system dialogs, OLE drag-and-drop, capture protection and borderless fullscreen live in the library. `HwndView` makes external HWNDs layout members, and the `WebView` adapter manages a real WebView2 Controller. All four panels retain ZufyUI's HwndView card border, address box, load button and navigation state while showing example.com, Bilibili, YouTube and Google actually opened in the hosted viewport.
 
-![WebView2 in HwndView displaying example.com, Bilibili, YouTube and Google](docs/images/promo-hwnd.en.png)
+<p class="zf-feature-shot">
+  <img loading="lazy" src="docs/images/promo-hwnd.en.png" alt="HwndView and real WebView2 opening Bilibili, YouTube and Google">
+</p>
 
-`HwndView` keeps an existing HWND in sync with layout, visibility and viewport clipping. Child windows have their own stacking rules. Ordinary custom-drawn controls cannot paint over the web content. The example reserves a separate row for the toolbar so that it stays visible. Running it requires the WebView2 Runtime.
+### Charts and visualization
 
-### Charts and data points
+`BarChart`, `LineChart` and `PieChart` share multi-series data, zoom, pan, tooltips, legends and theme colours. LineChart supports Bézier smoothing, dashed lines, markers, area fill and control shadow. The image uses LineChart with smoothing, area fill and shadow enabled.
 
-The circles on this `LineChart` mark the original samples. The curve connects adjacent points and the translucent fill extends to the zero baseline. When comparing several series, you can turn off the fill and keep the markers and hover tooltips.
+<p class="zf-feature-shot">
+  <img loading="lazy" src="docs/images/promo-charts.en.png" alt="LineChart with Bézier smoothing, area fill and shadow enabled">
+</p>
 
-![LineChart showing monthly visits, downloads and registrations](docs/images/promo-charts.en.png)
+### Two design contracts
 
-`SetSmooth`, `SetAreaFill` and `SetShowMarkers` control these options independently. Smoothing only changes the connecting lines. To read a monthly value, hover over the point or enable data labels with `SetShowValues(true)`.
+- **Provider changes how it paints**: it can change colours, borders, corners, gradients, background images, templates and paint passes, but it never takes over layout, hit-testing, dragging, scroll routing, animation clocks, clipping bounds or the control state machine. Re-theming does not silently change interaction semantics.
+- **An external HWND is a layout member**: `HwndView` provides an owned top-level host, `WS_CHILD` re-parenting, viewport region clipping, visibility and destruction synchronization; the `WebView` adapter manages Controller lifetime. Its airspace and cross-process boundaries are documented under Known limitations.
 
-## Rendering and partial updates
+## Size, memory and measured data
 
-A caret can blink on the left while a progress bar advances on the right. The content between them may be unchanged. ZufyUI handles this at both the control and window levels.
+> See the [release measurements](docs/RELEASE_METRICS.en.md) for the Windows 11 / MSVC Release x64 setup. The progress-ring comparison uses the original captures.
 
-1. **Control cache** · A control can reuse its offscreen bitmap while the cache is valid. When the control moves, both its old and new positions need updating.
-2. **Damage calculation** · The window compares content revisions, transforms and clipping in successive `PaintPlan` snapshots. It converts changed bounds to physical pixels, expands them to cover antialiased edges and merges intersecting regions.
-3. **Presentation** · For a partial frame, the window restores each background region, draws the scene once through a geometry mask for multiple regions and submits them in one `Present1` call. The default limit is four rectangles. The window repaints in full if it cannot determine the bounds or the combined area reaches the threshold.
+| Metric | Observed | Measurement scope |
+| --- | --- | --- |
+| **Default gallery** | **5,379.5 KiB (5,508,608 bytes)** | Standalone declarative gallery including JSON, PNGs, the WebView2 loader and licenses. |
+| **Linked probes** | Core 36.5 KiB · Data 1,092.0 KiB · All 694.5 KiB · Companion 3,023.0 KiB | Four CMake samples exercise different features. Linked size varies by application. |
+| **Archived imperative demo** | Working set 155.80–168.60 MiB, mean 167.19 MiB | 175% DPI, 1750×1225, Acrylic, WebView2 closed. Mean private bytes 184.23 MiB across 20 samples. The standalone gallery was not measured. |
+| **Task Manager old/new progress-ring snapshots** | Old `v2.3.8`: DWM GPU **49.9%**, ZufyUI GPU **8.1%**, total GPU **58%**, DWM memory **230.8 MB**, ZufyUI memory **144.1 MB**, CPU **1.1% / 0.8%**; new `v2.4.1`: DWM GPU **12.1%**, ZufyUI GPU **4.9%**, total GPU **17%**, DWM memory **190.2 MB**, ZufyUI memory **135.0 MB**, CPU **1.1% / 0.3%** | Same-level Windows 11 Task Manager process-column captures on the progress-ring page, 1000×700 logical window, DPI 200%, Acrylic: DWM GPU **−75.8%**, total GPU **−70.7%**, DWM memory **−17.6%**; ZufyUI GPU **−39.5%**, memory **−6.3%**, CPU **−62.5%**. An earlier generic performance-counter result that reported DWM GPU as 73%→72% did not match Task Manager’s per-process scope and is withdrawn. |
 
-The default mode is `FullFrame`. To enable partial updates, set the policy after creating the window.
+The progress-ring comparison uses Task Manager readings for v2.3.8 and v2.4.1 on the same machine to illustrate partial presentation.
 
-```cpp
-auto policy = window.GetPresentDamagePolicy();
-policy.mode = ZufyUI::Window::PresentDamageMode::PartialWhenSafe;
-window.SetPresentDamagePolicy(policy);
-```
+Local compile measurements were 2556 ms warm-cache preparation, 17.341 s for one module with PCH, 13.519 s for Core and 18.347 s for Widgets.
 
-Read `window.GetPresentDamageStats()` before and after an interaction. Compare the changes in `framesPartialAccepted`, `framesFull` and `dirtyRectsSubmitted`. See [release measurements](docs/RELEASE_METRICS.en.md) for historical results and test conditions.
+<div class="zf-readme-deep-dives">
+  <p><a href="docs/ENGINEERING.en.md"><strong>Engineering guide</strong><br><span>Folders, script responsibilities, build and test outputs</span></a></p>
+  <p><a href="docs/RELEASE_METRICS.en.md"><strong>Version-sensitive data</strong><br><span>Footprint, memory, compile baselines and release rechecks</span></a></p>
+  <p><a href="CHANGELOG.en.md"><strong>Changelog</strong><br><span>Capabilities, fixes and behaviour changes by version</span></a></p>
+</div>
 
-## Build a counter
+## Quick start
 
-### Create the controls in C++
+### Requirements
 
-Add `src/include` to your include path. Save this as `counter.cpp` in the repository root.
+| Item | Requirement |
+| --- | --- |
+| OS | Windows 10 / 11 |
+| Compiler | Visual Studio, C++20 or newer (x64 / x86) |
+| Windows SDK | 10.0 or newer |
+| Runtime | No custom runtime or third-party runtime in the main library; standard MSVC / Windows libraries apply |
+| Source encoding | `.h/.cpp` use UTF-8 with BOM; use `tools/export_ascii.py` for non-BOM environments |
+| Demo-only dependency | WebView2 sample bundles Microsoft.Web.WebView2 `1.0.3967.48` SDK and `WebView2Loader.dll` |
+
+Windows libraries are auto-linked by the headers, including `d2d1`, `dwrite`, `d3d11`, `dxgi`, `dcomp`, `dwmapi`, `imm32`, `winmm`, `comctl32`, `shell32`, `ole32`, `shlwapi`, `windowscodecs` and `uiautomationcore`.
+
+### Smallest window
 
 ```cpp
 #include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
-    Window window;
-    if (!window.Create(420, 240, L"Counter")) return 1;
+    Window win;
+    if (!win.Create(1000, 700, L"ZufyUI Demo"))
+        return 1;
 
-    auto root = window.GetRootColumnBox();
-    root->SetSpacing(12);
-    auto total = std::make_shared<Label>(L"0");
-    auto add = std::make_shared<Button>(L"+1");
-    add->Connect(add->Clicked, [total, n = 0]() mutable {
-        total->SetText(std::to_wstring(++n));
+    auto root = win.GetRootColumnBox();
+    root->SetSpacing(10);
+
+    auto row = std::make_shared<RowBox>();
+    row->SetSpacing(10);
+
+    auto button = std::make_shared<Button>(L"Click me");
+    button->Connect(button->Clicked, []() {
+        MessageBoxW(nullptr, L"Hello ZufyUI!", L"Info", MB_OK);
     });
-    root->AddChild(total);
-    root->AddChild(add);
-    window.Show();
-    window.Run();
+
+    auto toggle = std::make_shared<ToggleSwitch>(false);
+    auto state = std::make_shared<Label>(L"Switch: off");
+    toggle->Connect(toggle->Toggled, [state](bool on) {
+        state->SetText(on ? L"Switch: on" : L"Switch: off");
+    });
+
+    row->AddChild(button);
+    row->AddChild(toggle);
+    row->AddChild(state);
+    root->AddChild(row);
+
+    win.Run();
     return 0;
 }
 ```
 
-```bat
-cl /std:c++20 /EHsc /bigobj /utf-8 /DUNICODE /D_UNICODE /Isrc\include counter.cpp user32.lib gdi32.lib advapi32.lib comdlg32.lib /link /SUBSYSTEM:WINDOWS
-counter.exe
+- **Ownership**: controls are owned by `std::shared_ptr<T>` and held by their parent container; signal connections disconnect when the receiver is destroyed.
+- **Units**: layout and painting coordinates are DIP; the framework handles DPI snapping.
+- **Threading**: create and modify windows and controls on the same UI thread; use `UIThread` / `QueueToUIThread` from worker threads.
+- **Entry point**: GUI applications use `wWinMain` with `/SUBSYSTEM:WINDOWS`; using `int main()` requires matching subsystem/entry settings.
+
+### Build and run
+
+Open `src/ZufyUI.slnx`, select **Release / x64**, build and run:
+
+```text
+build/demo/x64/Release/ZufyUI.exe
+# Pass an entry file to enable hot reload
+build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json
 ```
 
-### Move the layout to JSON and keep the C++ callback
+Build the gallery, debugger and designer and run the full test suite
 
-Save `counter.json` in the working directory. Replace `counter.cpp` with the second listing below and rebuild once with the same command.
-
-```json
-{
-  "schema": "zufyui.ui.v1",
-  "root": {
-    "type": "ColumnBox", "id": "main", "props": { "spacing": 12 },
-    "children": [
-      { "type": "Label", "id": "total", "props": { "text": "0" } },
-      { "type": "Button", "id": "add", "props": { "text": "+1" },
-        "events": { "clicked": "increment" } }
-    ]
-  }
-}
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
 ```
 
-```cpp
-#include "ZufyUIDeclarative.h"
-using namespace ZufyUI;
+Build the standalone gallery only
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
-    Window window;
-    if (!window.Create(420, 240, L"Counter")) return 1;
-
-    int n = 0;
-    decl::Runtime ui(window);
-    ui.Action(L"increment", [&] {
-        if (auto total = ui.Native<Label>(L"total"))
-            total->SetText(std::to_wstring(++n));
-    });
-    if (!ui.Watch(L"counter.json")) {
-        MessageBoxW(nullptr, ui.LastError().c_str(), L"Counter", MB_ICONERROR);
-        return 2;
-    }
-    window.Show();
-    window.Run();
-    return 0;
-}
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipDesigner -SkipTests
 ```
 
-Click twice to reach **2**. With the window open, change `+1` in the JSON to `Add one`, save and click again. The result is **3**. C++ owns the count while `Watch` reloads the layout.
+The imperative demo is archived. Add `-IncludeImperativeDemo` to build `archive/ZufyUIImperativeDemo.exe`.
 
-Keep window, control and binding operations on the UI thread. The example creates the window before the runtime so the runtime can stop watching the file before the window is destroyed. To expose a custom `UIElement` to JSON, declare its properties and signals with `RegisterComponent<T>` and retain the registration token returned by `Commit()`.
+## Architecture and engineering
 
-## Documentation and tools
+```text
+core
+ ├─ style / platform / drawing
+ ├─ controls
+ ├─ data / charts
+ └─ services / professional
+      └─ dsl (optional construction sugar)
+```
 
-| Goal | Start here |
+- **Public entry points**: `src/include/` keeps aggregate compatibility headers such as `ZufyUI.h`, `ZufyUIWidgets.h`, `ZDataViewer.h`, `ZufyUICharts.h`, `ZufyUIWindowTool.h` and `ZufyUIProfessional.h`; real implementations live under `src/include/ZufyUI/<module>/`.
+- **CMake**: exposes `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All / Resources / Settings / Declarative` interface targets without requiring a prebuilt library.
+- **Optional named modules**: `tools/build_modules.ps1` builds `ZufyUI.Core / Widgets / Data / Professional` header units on MSVC; the default header-only route does not depend on them.
+- **Scripts**　`tools/build.ps1` builds and tests the project. `tools/run_tests.ps1` runs 17 modules in parallel. `tools/check_repo.ps1` checks source and docs. `tools/package_demo.ps1` stages release assets.
+- **Directory guide**: full folder responsibilities, script arguments and build/test/cache layout are in [Engineering, scripts and project layout](docs/ENGINEERING.en.md).
+
+ASCII-only export for non-BOM environments:
+
+```powershell
+python tools/export_ascii.py --force
+```
+
+Output is written to ignored `temp/ascii/`, preserving runtime strings with escapes.
+
+## Quality and verification
+
+v2.6.0 adds coverage for documents, registration, hot reload, resource lookup, settings recovery, the designer and debugger inspection.
+
+| Check | Result |
 | --- | --- |
-| Find a control or window API | [API manual](docs/src/API.en.md) · [Build and CMake](docs/ENGINEERING.en.md) |
-| Use responsive layouts, bindings and custom components | [Runtime](https://github.com/zhc9968/ZufyUI/blob/master/docs/DECLARATIVE.md) · [Gallery guide](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/README.md) |
-| Edit a page or inspect the element tree and frame stats | [Designer](https://github.com/zhc9968/ZufyUI/blob/master/docs/DESIGNER.md) · [Debugger](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDebugger/ZufyUIDebugger.cpp) · [MCP (experimental, read-only by default)](https://github.com/zhc9968/ZufyUI/blob/master/src/ai/mcp/README.md) |
-| Persist settings or check release measurements | [SettingsStore](https://github.com/zhc9968/ZufyUI/blob/master/docs/SETTINGS.md) · [Measurements](docs/RELEASE_METRICS.en.md) · [Changelog](CHANGELOG.en.md) |
+| `Release / x64` | 17 modules, 23,540 checks passed, 0 failed, including 144 resource checks. |
+| Gallery | File-mode validation covered 30 pages and 1,703 nodes with zero diagnostics. All 39 embedded resources were checked byte for byte. |
+| Extended matrix | Release / Debug × x64 / x86, 23,540 checks each, 94,160 passed, 0 failed. |
+| Modules and tools | Four CMake probes, a five-TU link test, x64 Release / Debug named modules and 30 MCP tests passed. |
+| Documentation | 332 HTML pages, no missing internal links, matching bilingual API code blocks. |
 
-## Credits and license
+Windowing, cross-process inspection and native HWND integration prompted wider platform coverage.
 
-Thanks to **whrct22（gitee）** for maintaining the [ZufyUI community fork](https://gitee.com/whrct22/ZufyUI) (MIT). We selectively ported and adapted the JSON runtime, responsive layout, ViewModel and hot reload from `21dfaf83`. The designer, MCP workflows and settings backup and migration model also draw on that work.
+These are automated results for the current repository and toolchain. They are not exhaustive coverage of every GPU, DPI, Windows build, IME, touch/pen device or long-running scenario.
 
-Earlier contributions cover popups, Flyout, hit testing and input layers, data sources, form and professional controls, vector drawing, tray and file integration, drag-and-drop ownership fixes and modularization. The browser demo uses the Microsoft WebView2 SDK. See [Contributors](docs/src/CONTRIBUTORS.en.md) · [Third-party notices](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md).
+## Known limitations and fit
 
-**ZufyUI** (formerly ZUI) · [MIT](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE)
+| Good fit | Less suitable |
+| --- | --- |
+| Native Windows tools that need custom painting, rich data views or charts | Cross-platform applications targeting macOS / Linux |
+| Desktop apps that use shared themes, responsive layout or ViewModel binding | Interfaces that require browser DOM and CSS semantics |
+| Distribution as source with no custom framework runtime or third-party UI dependency | Official builds requiring Windows 7 / 8 fallback rendering |
+| Embedding WebView2, cameras, third-party HWNDs or out-of-process windows in one layout | Arbitrary layering of external HWNDs under in-window overlays, or non-rectangular clipping |
+
+### Boundaries
+
+- **Platform and toolchain**: the official mainline targets Windows 10 / 11 and C++20 MSVC. Windows 7 / 8 compatibility is maintained separately by the community fork and is not part of the official mainline.
+- **Threading**　Operate windows, controls and the declarative Runtime on the owning UI thread. Post worker results through the UI queue.
+- **Provider boundary**: `StyleProvider` owns visual resources, templates, states and paint passes. It cannot replace layout, hit-testing, animation state machines, scrolling or clipping logic.
+- **HwndView / airspace**: `HwndView` uses an owned top-level host, so it sits above ZufyUI content and cannot be covered by in-window dropdowns or tooltips. Clipping uses a window region, not arbitrary alpha or path clipping. Cross-process `SetParent` couples input queues and should be used only when necessary.
+- **WebView2**　The native window page extracts its bundled loader on first use and attempts cleanup on normal exit. This page needs an installed WebView2 Runtime.
+- **Text and rich content**: `TextEdit` targets large plain-text editing and read-only CodeEditor workloads with incremental edits and viewport virtualization; it is not a full rich-text layout engine. Markdown and syntax highlighting are separate controls.
+- **Accessibility and validation scope**: core controls expose UIA patterns, while custom controls and third-party HWNDs own their accessibility semantics. The automated matrix does not cover every hardware or system combination.
+
+## Versions and releases
+
+> Current version: **2.6.0**. The single source of truth is `ZufyUI_VERSION_STRING` in `src/include/ZufyUI/core/Foundation.h`. Full history: [CHANGELOG.en.md](CHANGELOG.en.md).
+
+- **2.6.0**　Declarative gallery, component registration, JSON lookup and hot reload, synchronous lazy pages and settings. The last visible table or tree column fills spare width by default.
+- **2.5.1**: multi-rectangle planning, one geometry-masked replay and multi-RECT `Present1`; tighter whole-request, Overlay unsubscription, swap-chain baseline, cache and statistics recovery; transparent blank hover no longer triggers full frames.
+- **2.5.0**: range-aware `DrawOverlay`, precise Dropdown/Tooltip/composite damage, leaf-only terminal animation frames and single-transaction theme switches; completes real status-bar large-surface opacity and bilingual data-control text; enlarges the README hero brand.
+- **2.4.2**: partial-present correctness closure — application defaults and area threshold take effect, commit failures retain full-frame recovery, uncached shadows and custom paint bounds are covered; status bar restores Fluent surface opacity, edit Flyouts support Chinese, and README artwork uses 2000×1400 originals.
+- **2.4.1**: two-level cache rendering architecture with PaintPlan/DamagePlan, dirty-rect Present, unchanged-frame skipping, caret deadlines and bounded input/IME/focus updates; the Demo adds an opt-in truthful dirty-region purple overlay.
+- **2.3.8**: window-level per-element render-cache budget, offscreen LRU reclamation, live statistics and forced trimming APIs; DWM cloak pauses the frame clock and animations.
+- **2.3.7**: ListView / TableView / TreeView auto row height and column width, stable sampling, arbitrary cell/node content, async failure state and explicit retry; fixes scroll-driven auto-width and row-height jitter.
+- **2.3.6**: README and bilingual documentation entry points, real-render feature images, measured footprint and memory, version-sensitive release recheck checklist and Gallery presentation refresh; no public runtime API change.
+- **2.3.5**: external HWND re-parenting, sizing and lifetime fixes; real WebView2 Demo, `native-hwnd-host` regression and `--webview2-smoke`; automatic Demo zip and SHA256 on GitHub Releases.
+- **2.3.4**: TextEdit viewport virtualization and 100k-line stress test.
+- **2.3.3**: incremental TextEdit editing, local undo records and line-layout reuse.
+- **2.3.2**: offscreen-cache culling, clip-aware animation, UIA thread contract and performance diagnostics.
+- **2.3.1**: StyleProvider cache correctness, frame-rate limiting and unconstrained menu measurement.
+- **2.3.0**: Flyout editing for data controls and arbitrary ListView content; message-loop and cross-thread exception boundaries.
+- **2.2.0**: 43 responsibility headers, CMake targets and optional named modules.
+
+GitHub Release assets:
+
+- `ZufyUI-v<version>-win64.exe` and `.exe.sha256` contain the standalone gallery and its checksum.
+- `ZufyUI-v<version>-win64.zip` contains the gallery, debugger, designer, archived imperative demo and supporting files.
+- `ZufyUI-v<version>-win64.zip.sha256`: SHA256 of the zip.
+
+## Contributing, roadmap and issues
+
+- Issues and requests: [GitHub Issues](https://github.com/zhc9968/ZufyUI/issues) · [Gitee Issues](https://gitee.com/zhc9968/ZufyUI/issues)
+- Deferred items are tracked in [TODO.md](https://github.com/zhc9968/ZufyUI/blob/master/TODO.md), including the standalone `FileExplorer` extension, property editing across all views, control-internal Acrylic composition and real embedded controls for Markdown inline code.
+- Reports about DPI, IME, hardware GPU, WARP and Windows 10 / 11 compatibility are welcome. Include version, OS, DPI, render driver and a minimal reproduction.
+
+## Documentation
+
+- Documentation site: <https://zhc9968.github.io/ZufyUI/>
+- Chinese API reference: <https://zhc9968.github.io/ZufyUI/api/>
+- English API reference: <https://zhc9968.github.io/ZufyUI/en/api/>
+- API sources: [docs/src/API.md](docs/src/API.md) / [docs/src/API.en.md](docs/src/API.en.md)
+- Engineering guide: [docs/ENGINEERING.md](docs/ENGINEERING.md) / [docs/ENGINEERING.en.md](docs/ENGINEERING.en.md)
+- Version-sensitive data and release rechecks: [docs/RELEASE_METRICS.md](docs/RELEASE_METRICS.md) / [docs/RELEASE_METRICS.en.md](docs/RELEASE_METRICS.en.md)
+- Performance and debugging: see the `ZufyUIDebugger`, `FrameStats` and debug-channel chapters in the API reference
+- [Declarative UI](https://github.com/zhc9968/ZufyUI/blob/master/docs/DECLARATIVE.md) · [Settings](https://github.com/zhc9968/ZufyUI/blob/master/docs/SETTINGS.md) · [Designer](https://github.com/zhc9968/ZufyUI/blob/master/docs/DESIGNER.md) · [MCP](https://github.com/zhc9968/ZufyUI/blob/master/src/ai/mcp/README.md)
+
+## Third-party code and acknowledgements
+
+- Thanks to **whrct22（gitee）** for the [ZufyUI community branch](https://gitee.com/whrct22/ZufyUI). The v2.6.0 companion layer adapts JSON documents, responsive layout, hot reload, settings and designer workflows from `21dfaf8`.
+- **Microsoft WebView2 SDK (Demo only)**: the Demo bundles the official `WebView2.h` and x64/x86 `WebView2Loader.dll` from Microsoft.Web.WebView2 `1.0.3967.48` under `src/demo/third_party/webview2/`. The main library headers and user static/dynamic builds do not depend on this SDK. See [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) and the SDK's `LICENSE.txt` / `NOTICE.txt`.
+- **Modularization direction**: the v2.2.0 responsibility split, compatibility aggregates and optional C++20 modules evaluation were informed by the ZufyUI community fork maintained by **whrct22（gitee）** (<https://gitee.com/whrct22/ZufyUI>, MIT). The official edition split and verified its own source and introduced no declarative UI, StyleManager, ViewModel or responsive-layout route. **Thank you, whrct22（gitee）, for the engineering contribution.**
+- **Drag-and-drop boundary fix**: v2.1.1's `IDataObject::SetData` error-path `STGMEDIUM` release was referenced from community commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`, then rewritten as function-scoped RAII with independent regression assertions.
+- **v2.1.0 community capability sync**: the API shapes and interaction design for Flyout / RichToolTip, HitShape / InputLayers, DataGrid / ViewDataSource, form/common/professional controls, DrawSurface / VectorGeometry, SystemTray and PathPicker / FileDropZone were manually adapted from ideas in **whrct22（gitee）**'s community fork. No community code was imported wholesale, and the official mainline retained its imperative structure and Provider architecture.
+
+Full sources, authors, licences and adaptation scope are recorded in [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md).
+
+## License
+
+ZufyUI was originally named `ZUI` and is released under the **MIT License**. See [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE).

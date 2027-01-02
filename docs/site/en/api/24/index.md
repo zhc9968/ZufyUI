@@ -1,33 +1,11 @@
 ```cpp
-struct OverlayDrawScope {
-    void DeclareDamage(const Rect& rect);
-    void DeclareNoDamage();
-    void DeclareFullWindow();
-};
-class OverlaySignal {
-public:
-    template<class Slot> Connection connect(Slot&& slot, ...);
-    size_t size() const;
-    void Fire(Window*, ID2D1RenderTarget*) const;
-};
-namespace UIZSignals {
-    inline OverlaySignal DrawOverlay;
-    inline ZSignal<Window*, float, float> GlobalMouseDown;
-    inline ZSignal<Window*> WindowActivated, WindowDeactivated;
-    inline ZSignal<Window*, UIElement*> ElementCaptureRequest, ElementCaptureRelease, RepaintRequest;
-    inline ZSignal<Window*> LayoutInvalidated;
-    inline ZSignal<> DeviceReset, ReloadAcrylic;
-    inline ZSignal<const std::wstring&> Error;         // v1.16.0
-}
+struct ScrollAxis { float offset, target, viewport, content, maxOffset;
+    void SetMetrics(float viewport, float content);  void ScrollTo(float);  void EnsureVisible(float start, float size);
+    Range VisibleRange(float itemExtent, float overscan = 0, int itemCount = -1) const; };
+template<class T> class RecyclePool { std::shared_ptr<T> Acquire();  void Release(std::shared_ptr<T>);
+    void Trim(size_t maxIdle);  void Clear(); };
+template<class Result> class FetchFlow { void Start(AsyncOwner, Work, Ready, Error = {}, Progress = {}, Canceled = {});
+    void Cancel();  bool Wait();  FetchState GetState() const; };
 ```
-- `RepaintRequest`/`LayoutInvalidated`/capture signals only fall back for **unmounted** elements; mounted ones route directly via `Window`.
-- `DeviceReset`: release all caches keyed to the render target/device (e.g. `ImageDeviceCache`).
-- `DrawOverlay` range-aware callbacks use `(Window*, ID2D1RenderTarget*, OverlayDrawScope&)`. The window first calls with `rt == nullptr` for a DamagePlan-only prepass, then calls with the real render target to draw; every call declares the current coverage. Built-in dropdown overlays use the same interface.
 
-###block_red_start
-**Pitfall**
-
-- `DrawOverlay` carries a `Window*`; subscribers **must** filter by `GetWindow()` and call `DeclareNoDamage()` for unrelated windows. An omitted declaration, a range that does not cover the real drawing, or the legacy two-argument callback conservatively falls back to a full frame.
-###block_red_end
-
-- **`Version`**: `UIZSignals::Error` = `v1.16.0`; range-aware `OverlaySignal / OverlayDrawScope` and legacy two-argument full-frame fallback = `v2.5.0`.
+- ViewCore only abstracts scrolling, element recycling and request lifecycle; it does not define a universal data source. ListView already uses `ScrollAxis` for vertical scroll state.

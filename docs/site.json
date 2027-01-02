@@ -42,7 +42,7 @@
   "home": {
     "eyebrow": "C++20 / WINDOWS / HEADER-ONLY",
     "title": "ZufyUI\n原生自绘 UI 框架",
-    "description": "直接构建在 Direct2D 与 DirectComposition 之上，提供 Fluent 风格的默认外观，也允许通过 StyleProvider 定义完整的窗口主题。",
+    "description": "用 C++20 创建原生控件，或用声明式 JSON 描述页面。两种方式共享原生控件、Direct2D 渲染和 StyleProvider 主题。",
     "primary_label": "阅读 README",
     "primary_href": "readme/",
     "secondary_label": "API 参考",
@@ -66,6 +66,10 @@
       {
         "label": "Gitee",
         "href": "https://gitee.com/zhc9968/ZufyUI"
+      },
+      {
+        "label": "ZufyApp 路线图",
+        "href": "https://github.com/zhc9968/ZufyApp"
       }
     ]
   },
@@ -164,7 +168,7 @@
       "home": {
         "eyebrow": "C++20 / WINDOWS / HEADER-ONLY",
         "title": "ZufyUI\nNative-rendered UI",
-        "description": "Built directly on Direct2D and DirectComposition, with a Fluent default style and StyleProvider-driven customization across every window.",
+        "description": "Create controls in C++20 or describe pages in JSON. Both use the same native controls, Direct2D rendering and StyleProvider themes.",
         "primary_label": "Read the README",
         "primary_href": "readme/",
         "secondary_label": "API reference",
@@ -188,6 +192,10 @@
           {
             "label": "Gitee",
             "href": "https://gitee.com/zhc9968/ZufyUI"
+          },
+          {
+            "label": "ZufyApp roadmap",
+            "href": "https://github.com/zhc9968/ZufyApp"
           }
         ]
       },

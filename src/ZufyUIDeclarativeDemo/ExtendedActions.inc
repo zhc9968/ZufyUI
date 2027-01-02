@@ -1412,7 +1412,7 @@
     }
 
     void ConfigureExtendedRuntime() {
-        ConfigureWebViewHost();
+        if (IsNativePage()) ConfigureWebViewHost();
         ConfigureControlDefaults();
         gallery::Decorate(*runtime_);
         for (const wchar_t* id : { L"p13_stressInfo", L"p25_openNote", L"p03_pageBReadout",
@@ -1576,7 +1576,10 @@
     void ConfigureWebViewHost() {
         auto card = runtime_->Native<Card>(L"p22_webCard");
         if (!card) return;
-        if (webHost_ && webBody_ && card->GetContent() == webBody_) return;
+        if (webHost_ && webBody_ && card->GetContent() == webBody_) {
+            if (!webHost_->IsReady()) webHost_->Initialize(ZufyUIDemo::DefaultWebView2Url);
+            return;
+        }
         if (webHost_) {
             webHost_->Close();
             webHost_.reset();
@@ -1631,8 +1634,9 @@
             webClosedHooked_ = true;
             window_.Closed.connect([this]() { if (webHost_) webHost_->Close(); });
         }
-        detail::QueueToUIThread([this]() {
-            if (webHost_) webHost_->Initialize(ZufyUIDemo::DefaultWebView2Url);
+        std::weak_ptr<ZufyUIDemo::WebView2Host> pending = webHost_;
+        detail::QueueToUIThread([pending]() {
+            if (auto host = pending.lock()) host->Initialize(ZufyUIDemo::DefaultWebView2Url);
         });
     }
 

@@ -1,8 +1,8 @@
-- Every control has `inline static` `Default*` fields (e.g. `Button::DefaultSize`).
-- `static SetDefault*()` affects **only instances created afterwards**; instance setters affect only that instance.
+- Bind with `Connect(signal, slot)`, returns a `Connection`, auto-disconnected when the host element is destroyed.
+- The slot may be any callable (lambda / function pointer / `std::function`).
 
 ###block_red_start
 **Pitfall**
 
-- static defaults are **process-global**; for different looks across windows, set before creating, or use per-instance setters.
+- do not connect a lambda that captures the host's own `shared_ptr` by value to the host's own signal — reference cycle, the whole subtree leaks. See the "Events & Signals" chapter.
 ###block_red_end
