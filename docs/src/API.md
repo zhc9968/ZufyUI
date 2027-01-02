@@ -53,6 +53,56 @@
 
 ###block_red_end
 
+###chapter: vNext 伴随层与扩展 API（可选，零渲染核心依赖）
+
+声明式、设置存储、设计器与 AI/MCP 都属于可选伴随层：不进入 `Window / UIElement / Measure / Arrange / Draw`，不增加核心第三方运行时依赖。完整用法分别见 `docs/DECLARATIVE.md`、`docs/DESIGNER.md`、`docs/SETTINGS.md` 与 `src/ai/mcp/README.md`。
+
+```cpp
+#include "ZufyUIDeclarative.h"
+namespace zd = ZufyUI::decl;
+
+zd::Var<float> volume{0.5f};
+auto panel = zd::Column("root")
+    .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
+zd::Session session = zd::mount(window, panel, zd::ActionMap{});
+
+zd::Runtime runtime(window);
+bool Load(std::wstring_view source);  bool Apply(std::wstring_view source);
+bool LoadFile(const std::filesystem::path& path);  bool Watch(const std::filesystem::path&, int intervalMs = 125);
+ViewModel& Model();  void Action(std::wstring name, std::function<void(const EventContext&)>);
+template<class T> std::shared_ptr<T> Native(const std::wstring& id) const;
+
+template<class T> ComponentBuilder<T> RegisterComponent(std::wstring name, std::function<std::shared_ptr<T>()> factory = {});
+// ComponentBuilder: Group / Root / Children / Property / Event / Bind / Hydrate / Lifecycle / Commit
+```
+
+- 类型化声明层由 `Reactive.h / Node.h / Validation.h / Mount.h / Json.h / Export.h` 组成；`zd::mount` 只通过公开 setter、子节点 API 与信号降为官方控件，`Session` 析构卸载响应式连接但保留窗口中的原生控件。
+- `zd::Runtime` 是 `zufyui.ui.v1` JSON 运行时：键控复用、绑定、命令/事件、Responsive、模块展开、资源与文件热重载都在独立头文件层完成。`ComponentRegistry::Default()` 同时登记内置与第三方组件；`RegisterComponent<T>()` 返回 RAII `RegistrationToken`，`Commit(RegistrationMode::ScopedOverride)` 可做作用域覆盖。
+- 自定义 `PropertyAdapter` 的 `boolean / number / integer / string` 属性可直接用于 JSON `bind`（模型到控件）；`Event`/`Bind` 把公开信号写入 `EventContext`，`Hydrate` 处理复合 JSON，`Lifecycle` 的 `mount/unmount` 只在挂载/脱离时触发。
+- 热重载按 `window` 块字段差异应用；`Load`/跨入口 `LoadFile` 会停止旧 `Watch`。资产内容变化会重新应用到复用的 `Label` / `ImageViewer`。纯内置节点先做影子预验证；提交期异常回滚到最近成功文档并恢复绑定。
+
+```cpp
+#include "ZufyUISettings.h"
+#include "ZufyUI/services/SettingsStore.h"
+
+class SettingsStore {
+public:
+    using Migration = std::function<bool(std::int64_t from, std::int64_t to, SettingsValues&)>;
+    enum class LayoutTheme { System, Light, Dark };
+    struct WindowPlacement { int x, y, width, height; bool maximized; };
+    struct LayoutState { std::optional<WindowPlacement> window; std::optional<LayoutTheme> theme; std::optional<int> selectedPage; };
+    explicit SettingsStore(SettingsBackend&, std::int64_t schemaVersion = 1, Migration = {});
+    bool Load();  bool Save();  std::string ExportJson() const;
+    std::uint64_t Revision() const;  bool WasRecovered() const;  bool WasMigrated() const;
+    bool CaptureLayout(const LayoutState&);  std::optional<LayoutState> RestoreLayout() const;
+};
+// MemorySettingsBackend / FileSettingsBackend 实现 SettingsBackend；后者使用同目录原子替换与 .bak 回退。
+```
+
+- `SettingsStore` 是核心无关的确定性 JSON 设置层：类型化读写、schema 迁移、主/备原子轮换、损坏隔离与回退、可选普通数据布局快照；它不直接操作窗口、主题或文件对话框。
+- 官方设计器源码与构建目标为 `src/ZufyUIDesigner/ZufyUIDesigner.vcxproj`；预览通过 `Runtime(window, LayoutHost&)` 挂入主窗 `LayoutHost`，不创建嵌套 Window 或第二张 DirectComposition 表面。
+- `src/ai/mcp/` 是标准库 Python 的可选只读优先 MCP 实验服务，提供工作区/快照、调试器只读桥接和事务式设计稿编辑；它不是 C++ 主库依赖，不随 `ZufyUI.h` 编译。
+
 ###chapter: 对象模型与生命周期
 
 - 控件一律 `std::shared_ptr<T>` 拥有，用 `std::make_shared<T>()` 创建。
@@ -2206,6 +2256,7 @@ void SetRichTextClip(Label::RichTextClip);
 void SetHeaderLabel(int,const std::wstring&);  void SetColumnWidth(int,float);   // 最小 40
 void SetColumnAlignment(int, TextHAlign);   void SetRowHeight(float);  void SetRowHeightAt(int,float);
 void SetColumnVisible(int,bool);
+void SetStretchLastColumn(bool);  bool GetStretchLastColumn() const;   // 默认 true
 // 虚拟化（v1.15.0，全部按“源行”）：SetItemHidden/SetFilter/SetViewComparator/SortView/VisibleCount/SourceOfVisible/VisibleOfSource
 // 选中 / 勾选 / 元数据
 void SetSelectionMode(SelectionMode);  void SetCurrentCell(int,int);  void SelectRow/Column(int);
@@ -2219,6 +2270,8 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 ```
 
 `HitTestCellAt` 与鼠标路由使用同一套表头、滚动条和行高几何。`SelectRowNoScroll` / `SetCurrentCellNoScroll` 用于程序化恢复选择但不移动视口；`GetScrollOffsetY` / `SetScrollOffsetY` 读写当前滚动位置。
+
+`SetStretchLastColumn(true)`（默认）在可见列总宽小于视口时把剩余宽度补给最后一个可见列；`SetStretchLastColumn(false)` 恢复固定列宽。补宽只影响显示宽度与命中几何：`GetColumnWidth` 仍返回配置/自动测量宽度，滚动范围按未拉伸总宽计算，隐藏最后一列时自动改由前一个可见列补宽。`DataGrid` 继承同一策略。
 
 ###block_red_start
 **易错**
@@ -3171,6 +3224,7 @@ ZSignal<InputLayers::Result> DrawSurface::InputRouted;
 ###block_red_end
 
 - 数据层以 `ViewDataSource` 或显式 provider 提供行；DataGrid 提供列顺序、排序筛选、编辑历史、CSV 导入导出与 Flyout 单元格编辑。
+- `DataGrid` 继承 `TableView` 的 `SetStretchLastColumn(bool)` / `GetStretchLastColumn()`：默认由最后一个可见显示列吸收剩余视口宽度，固定列宽演示可显式关闭。
 
 ```cpp
 struct ViewDataSource {
@@ -3211,6 +3265,7 @@ public:
 ###block_orange_end
 
 - 日期时间、颜色、快捷键、搜索、标签、分页、评分、骨架、步骤、导航与表单辅助控件均使用显式属性 setter 和状态信号；不引入绑定表达式。
+- `SearchBox::SetPlaceholder` / `GetPlaceholder` 转发内部编辑框；复合控件按分配宽度压缩输入区，提交与清除按钮仍保持在自身 bounds 内。
 ###chapter: InfoBar / Notification | 消息提示与关闭交互
 
 ###block_green_start

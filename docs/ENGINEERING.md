@@ -15,10 +15,11 @@
 | `src/include/ZufyUI/modules/` | 可选 C++20 named modules（`ZufyUI.Core/Widgets/Data/Professional.ixx`）与 `ModuleData.h` 头单元聚合器；默认 header-only 构建不依赖它 | 是 |
 | `src/demo/` | Gallery Demo 的 `ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
 | `src/tests/` | 测试公共设施 `test_pch.h/cpp`、`test_harness.h`，以及 CMake/命名模块冒烟源 | 是 |
-| `src/tests/modules/` | 按模块拆分的 9 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、data-editing、professional | 是 |
+| `src/tests/modules/` | 按模块拆分的 16 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、data-editing、professional、debugger-inspection、declarative、declarative-registry、declarative-runtime、designer 与 settings-store 等 | 是 |
 | `src/tests/multi_tu/` | 五个独立编译单元（core/controls/data/professional/main），只包含各自最小模块头后链接，验证 ODR、内联状态与依赖闭合 | 是 |
 | `src/tests/benchmarks/` | 聚焦 Core 与聚合 Widgets 的干净编译探针；仅供 `benchmark_build.ps1` 使用 | 是 |
-| `src/ZufyUIDebugger/` | 进程外调试器（UIA + 调试通道）的工程与源码 | 是 |
+| `src/ZufyUIDebugger/`、`src/ZufyUIDesigner/` | 官方自绘调试器 vNext 与设计器的工程与源码 | 是 |
+| `src/ai/mcp/` | 标准库 Python 的只读优先 MCP 工作流与设计稿事务实验 | 可选开发工具 |
 | `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj` | MSBuild 解决方案与 Demo 工程入口 | 是 |
 | `src/CMakeLists.txt`、`src/CMakePresets.json` | CMake 3.28+ 模块化 INTERFACE 目标、三个 smoke 与可选命名模块构建入口 | 是 |
 | `tools/` | 构建、测试、诊断、文档和发布辅助脚本；脚本统一用 `$PSScriptRoot`/相对路径定位仓库 | 是 |
@@ -30,10 +31,10 @@
 | `docs/dev/` | 历史交接文档与开发经验（`HANDOFF.md`，路径以当前 AGENTS 为准） | 是 |
 | `docs/` 根文件 | `site.json` 站点配置、`README.md` 文档入口、`pitfalls.md` 易错点、`community-feedback.md` 反馈记录、站点图标 | 是 |
 | `build/demo/<平台>/<配置>/` | Demo 构建结果：`ZufyUI.exe`、Debug PDB、`SystemDump/` | 否 |
-| `build/debugger/<平台>/<配置>/` | `ZufyUIDebugger.exe` 及其 Debug PDB | 否 |
+| `build/debugger/<平台>/<配置>/`、`build/designer/<平台>/<配置>/` | Debugger / Designer EXE 及对应 Debug PDB | 否 |
 | `build/obj/<项目>/<平台>/<配置>/` | MSBuild 生成的 `.obj/.tlog/.pch` 等中间文件 | 否 |
 | `build/cmake/` | CMake 配置/构建目录、`bin/<配置>/` smoke 可执行文件、可选 C++20 modules 的 IFC/OBJ 缓存与编译基准 `benchmarks/latest.json` | 否 |
-| `build/tests/bin/<平台>/<配置>/` | 9 个测试模块编译出的独立 EXE（四配置共 36 个） | 否 |
+| `build/tests/bin/<平台>/<配置>/` | 16 个测试模块编译出的独立 EXE（按平台/配置分别输出） | 否 |
 | `build/tests/symbols/<平台>/<配置>/` | 测试模块的 Debug PDB（与 EXE 分开放） | 否 |
 | `build/tests/logs/<平台>/<配置>/<run-id>/` | 每次运行的逐模块 stdout/stderr 与 `compile/` 编译日志 | 否 |
 | `build/tests/results/<平台>/<配置>/` | 每次运行的 `summary.txt`、`latest.txt`、`latest-log.txt` | 否 |
@@ -44,7 +45,7 @@
 | `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板、GitHub Actions CI 与 Release Demo 自动上传 workflow | 是 |
 | 仓库根文件 | `AGENTS.md` 工程/协作硬规则、`TODO.md` 权威待办、`CHANGELOG*.md`、`README*.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` | 是 |
 
-`build/` 只允许出现 `cmake/`、`demo/`、`debugger/`、`obj/`、`tests/` 五个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
+`build/` 只允许出现 `cmake/`、`demo/`、`debugger/`、`designer/`、`obj/`、`tests/` 六个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
 
 ### 模块分层与兼容路线
 
@@ -65,7 +66,7 @@ CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts
 
 | 文件 | 作用 |
 |---|---|
-| `tools/build.ps1` | 一键工程入口：BOM 检查 → 构建 Demo → 构建 ZufyUIDebugger → 调用测试脚本；支持 `-Configuration Release/Debug`、`-Platform x64/x86`、`-SkipDebugger`、`-SkipTests`、`-ForceTestRebuild` |
+| `tools/build.ps1` | 一键工程入口：BOM 检查 → 构建 Demo → Debugger → Designer → 调用测试脚本；支持 `-Configuration Release/Debug`、`-Platform x64/x86`、`-SkipDebugger`、`-SkipDesigner`、`-SkipTests`、`-ForceTestRebuild` |
 | `tools/run_tests.ps1` | 多模块测试构建与运行器：共享 PCH 缓存、按模块增量编译、并行运行、失败隔离、日志/结果保留；支持 `-Suite`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`、`-BuildParallel` |
 | `tools/check_repo.ps1` | 发布/提交前质量门禁：API 中英代码块 parity、BOM、目录布局、`build` 卫生、PowerShell ASCII/语法、Python 语法、diff 空白、`docs/site` 内部链接扫描；可加 `-SkipDocs` 快跑 |
 | `tools/check_modules.py` | 静态校验 45 个模块头/续篇的归属层、引用目标、向上依赖、循环和可选 `.ixx` 接口声明；由 `check_repo.ps1` 调用 |
@@ -97,7 +98,7 @@ powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
 # 打包 GitHub Release 使用的 x64 Demo（需先完成 Release|x64 构建）
 powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
 
-# 列出全部 39 个 suite / 只编译不运行
+# 列出全部 suite / 只编译不运行
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -BuildOnly
 

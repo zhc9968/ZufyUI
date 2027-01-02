@@ -1228,6 +1228,118 @@ static void test_data_view_auto_sizing() {
     }
 }
 
+static void test_view_columns_and_provider_lifetime() {
+    TableView table;
+    table.SetHeaderVisible(false);
+    table.SetRowHeight(30.0f);
+    table.SetColumnCount(3);
+    table.SetRowCount(1);
+    table.SetCheckable(true);
+    table.SetColumnWidth(0, 80.0f);
+    table.SetColumnWidth(1, 64.0f);
+    table.SetColumnWidth(2, 52.0f);
+    table.Arrange(Rect(0, 0, 400, 48));
+    table.RefreshChildren();
+    CHECK(table.GetStretchLastColumn());
+    CHECK(table.HitTestCellAt(399, 12).col == 2);
+    CHECK(Near(table.GetColumnWidth(2), 52));
+    table.SetColumnVisible(2, false);
+    CHECK(table.HitTestCellAt(399, 12).col == 1);
+    table.SetStretchLastColumn(false);
+    CHECK(!table.HitTestCellAt(399, 12));
+    table.SetStretchLastColumn(true);
+    table.SetColumnVisible(1, false);
+    CHECK(table.HitTestCellAt(399, 12).col == 0);
+    table.SetColumnVisible(0, false);
+    CHECK(!table.HitTestCellAt(20, 12));
+    table.SetColumnVisible(1, true);
+    table.SetRowCount(20);
+    CHECK(!table.HitTestCellAt(399, 12));
+    CHECK(table.HitTestCellAt(366, 12).col == 1);
+    table.SetColumnVisible(2, true);
+    table.SetColumnWidth(1, 430);
+    CHECK(table.HitTestCellAt(366, 12).col == 1);
+    table.Arrange(Rect(0, 0, 600, 100));
+    CHECK(table.HitTestCellAt(566, 12).col == 2);
+    CHECK(Near(table.GetColumnWidth(1), 430));
+    table.SetColumnCount(0);
+    CHECK(!table.HitTestCellAt(30, 12));
+
+    TableView cells;
+    cells.SetColumnCount(2);
+    cells.SetRowCount(1);
+    cells.SetItem(0, 0, L"regular");
+    cells.SetItem(0, 1, L"accent");
+    cells.SetCellTextColor(0, 1, Color(0.2f, 0.3f, 0.4f, 1.0f));
+    cells.Arrange(Rect(0, 0, 300, 100));
+    cells.RefreshChildren();
+    cells.SetTextColor(Color(0.9f, 0.8f, 0.7f, 1.0f));
+    cells.RefreshChildren();
+    auto* regular = FindLabelByText(&cells, L"regular");
+    auto* accent = FindLabelByText(&cells, L"accent");
+    CHECK(regular && Near(regular->GetTextColor().ToD2D().r, 0.9f, 0.01f));
+    CHECK(accent && Near(accent->GetTextColor().ToD2D().r, 0.2f, 0.01f));
+    std::weak_ptr<Label> old;
+    auto provider = [&](int, int) {
+        auto label = std::make_shared<Label>(L"old");
+        old = label;
+        return label;
+    };
+    CHECK(cells.SetCellContentProvider(1, 2, provider));
+    cells.RefreshChildren();
+    CHECK(!old.expired() && !cells.GetChildren().empty());
+    CHECK(cells.SetCellContentProvider(1, 2, {}));
+    CHECK(old.expired() && cells.GetChildren().empty());
+    if (cells.GetChildren().empty()) cells.ReleaseDeviceResourcesRecursive();
+    cells.RefreshChildren();
+    CHECK(!cells.GetChildren().empty());
+
+    DataGrid grid;
+    grid.SetHeaderVisible(false);
+    grid.SetRowHeight(30.0f);
+    grid.SetColumnCount(2);
+    grid.SetRowCount(1);
+    grid.SetColumnWidth(0, 80.0f);
+    grid.SetColumnWidth(1, 52.0f);
+    grid.Arrange(Rect(0, 0, 400, 48));
+    grid.RefreshChildren();
+    CHECK(grid.GetStretchLastColumn());
+    CHECK(grid.HitTestCellAt(399, 12).col == 1);
+    CHECK(Near(grid.GetColumnWidth(1), 52));
+    grid.SetStretchLastColumn(false);
+    CHECK(!grid.GetStretchLastColumn() && !grid.HitTestCellAt(399, 12));
+    grid.SetStretchLastColumn(true);
+    CHECK(grid.HitTestCellAt(399, 12).col == 1);
+    grid.SetColumnVisible(1, false);
+    CHECK(grid.HitTestCellAt(399, 12).col == 0);
+
+    TreeView tree;
+    tree.SetColumnCount(2);
+    auto root = tree.AddRoot(std::vector<std::wstring>{ L"src", L"folder" });
+    tree.Arrange(Rect(0, 0, 360, 110));
+    tree.RefreshChildren();
+    auto* folder = FindLabelByText(&tree, L"folder");
+    CHECK(tree.GetStretchLastColumn() && folder);
+    const auto width = folder ? folder->GetArrangedRect().width : 0.0f;
+    tree.SetStretchLastColumn(false);
+    tree.RefreshChildren();
+    folder = FindLabelByText(&tree, L"folder");
+    CHECK(folder && folder->GetArrangedRect().width + 100 < width);
+    tree.SetNodeContentProvider([&](const std::shared_ptr<TreeNode>&, int col) { return provider(0, col); });
+    tree.RefreshChildren();
+    CHECK(!old.expired() && !tree.GetChildren().empty());
+    tree.SetNodeContentProvider({});
+    CHECK(old.expired() && tree.GetChildren().empty());
+    if (tree.GetChildren().empty()) tree.ReleaseDeviceResourcesRecursive();
+    CHECK(tree.SetNodeContent(root, 1, std::make_shared<Label>(L"removed")));
+    tree.RefreshChildren();
+    tree.SetColumnCount(1);
+    CHECK(tree.GetChildren().empty());
+    tree.RefreshChildren();
+    tree.RemoveNode(root);
+    CHECK(tree.GetChildren().empty());
+}
+
 int main(int argc, char** argv) {
     static const ztest::TestSuite suites[] = {
         { "table-flyout-edit", test_table_flyout_edit_validation_and_cancel },
@@ -1236,6 +1348,7 @@ int main(int argc, char** argv) {
         { "list-arbitrary-content", test_list_arbitrary_content_and_button_mode },
         { "table-arbitrary-content", test_table_arbitrary_control_cells },
         { "tree-arbitrary-content", test_tree_arbitrary_control_nodes },
+        { "view-columns-and-provider-lifetime", test_view_columns_and_provider_lifetime },
         { "auto-sizing", test_data_view_auto_sizing },
         { "data-edit-localization", test_data_edit_localization },
     };

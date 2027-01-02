@@ -52,6 +52,56 @@
 
 ###block_red_end
 
+###chapter: vNext companion layers and extension APIs (optional, zero core dependency)
+
+Declarative UI, settings storage, the designer and AI/MCP are optional companion layers. They do not enter `Window / UIElement / Measure / Arrange / Draw` and add no third-party runtime dependency to the core. See `docs/DECLARATIVE.md`, `docs/DESIGNER.md`, `docs/SETTINGS.md` and `src/ai/mcp/README.md` for full usage.
+
+```cpp
+#include "ZufyUIDeclarative.h"
+namespace zd = ZufyUI::decl;
+
+zd::Var<float> volume{0.5f};
+auto panel = zd::Column("root")
+    .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
+zd::Session session = zd::mount(window, panel, zd::ActionMap{});
+
+zd::Runtime runtime(window);
+bool Load(std::wstring_view source);  bool Apply(std::wstring_view source);
+bool LoadFile(const std::filesystem::path& path);  bool Watch(const std::filesystem::path&, int intervalMs = 125);
+ViewModel& Model();  void Action(std::wstring name, std::function<void(const EventContext&)>);
+template<class T> std::shared_ptr<T> Native(const std::wstring& id) const;
+
+template<class T> ComponentBuilder<T> RegisterComponent(std::wstring name, std::function<std::shared_ptr<T>()> factory = {});
+// ComponentBuilder: Group / Root / Children / Property / Event / Bind / Hydrate / Lifecycle / Commit
+```
+
+- The typed layer consists of `Reactive.h / Node.h / Validation.h / Mount.h / Json.h / Export.h`. `zd::mount` lowers to official controls through public setters, child APIs and signals only; destroying `Session` releases reactive connections while leaving the native controls in the window.
+- `zd::Runtime` implements the `zufyui.ui.v1` JSON runtime in the independent header-only companion layer: keyed reuse, bindings, commands/events, Responsive layout, module expansion, resources and watched hot reload. `ComponentRegistry::Default()` contains builtins and third-party registrations; `RegisterComponent<T>()` returns an RAII `RegistrationToken`, and `Commit(RegistrationMode::ScopedOverride)` installs a scoped override.
+- Custom `PropertyAdapter` entries of kind `boolean / number / integer / string` can be used by JSON `bind` (model to control). `Event` / `Bind` route public signals into `EventContext`, `Hydrate` handles composite JSON and `Lifecycle` mount/unmount hooks run only on attach/detach.
+- Hot reload applies only changed `window` fields; `Load` and a cross-entry `LoadFile` stop the old `Watch`. Changed asset bytes are reapplied to reused `Label` / `ImageViewer` controls. Pure builtin trees get a detached shadow preflight; commit-phase exceptions rebuild the last good document and restore bindings.
+
+```cpp
+#include "ZufyUISettings.h"
+#include "ZufyUI/services/SettingsStore.h"
+
+class SettingsStore {
+public:
+    using Migration = std::function<bool(std::int64_t from, std::int64_t to, SettingsValues&)>;
+    enum class LayoutTheme { System, Light, Dark };
+    struct WindowPlacement { int x, y, width, height; bool maximized; };
+    struct LayoutState { std::optional<WindowPlacement> window; std::optional<LayoutTheme> theme; std::optional<int> selectedPage; };
+    explicit SettingsStore(SettingsBackend&, std::int64_t schemaVersion = 1, Migration = {});
+    bool Load();  bool Save();  std::string ExportJson() const;
+    std::uint64_t Revision() const;  bool WasRecovered() const;  bool WasMigrated() const;
+    bool CaptureLayout(const LayoutState&);  std::optional<LayoutState> RestoreLayout() const;
+};
+// MemorySettingsBackend / FileSettingsBackend implement SettingsBackend; the file backend uses same-directory atomic replace and .bak fallback.
+```
+
+- `SettingsStore` is a core-independent deterministic JSON settings layer: typed values, schema migration, atomic primary/backup rotation, corrupt-file quarantine and fallback, plus an optional plain-data layout snapshot. It never manipulates windows, themes or file dialogs directly.
+- The official designer project is `src/ZufyUIDesigner/ZufyUIDesigner.vcxproj`; its preview mounts into the host window's `LayoutHost` through `Runtime(window, LayoutHost&)` and creates no nested Window or second DirectComposition surface.
+- `src/ai/mcp/` is an optional Python standard-library, read-only-first MCP experiment providing workspace/snapshot access, a debugger inspection bridge and transactional design-document editing. It is not a C++ core dependency and is not compiled through `ZufyUI.h`.
+
 ###chapter: Object model & lifetime
 
 - Controls are owned by `std::shared_ptr<T>`, created with `std::make_shared<T>()`.
@@ -2213,6 +2263,7 @@ void SetRichTextClip(Label::RichTextClip);
 void SetHeaderLabel(int,const std::wstring&);  void SetColumnWidth(int,float);   // min 40
 void SetColumnAlignment(int, TextHAlign);   void SetRowHeight(float);  void SetRowHeightAt(int,float);
 void SetColumnVisible(int,bool);
+void SetStretchLastColumn(bool);  bool GetStretchLastColumn() const;   // default true
 // virtualization (v1.15.0; all by source row): SetItemHidden/SetFilter/SetViewComparator/SortView/VisibleCount/SourceOfVisible/VisibleOfSource
 // selection / check / metadata
 void SetSelectionMode(SelectionMode);  void SetCurrentCell(int,int);  void SelectRow/Column(int);
@@ -2226,6 +2277,8 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 ```
 
 `HitTestCellAt` uses the same header, scrollbar and row metrics as mouse routing. `SelectRowNoScroll` / `SetCurrentCellNoScroll` restore a selection identity without moving the viewport; `GetScrollOffsetY` / `SetScrollOffsetY` expose the current scroll position.
+
+`SetStretchLastColumn(true)` (default) gives spare viewport width to the last visible column when the total visible column width is narrower than the viewport; `SetStretchLastColumn(false)` restores fixed widths. The stretch affects display width and hit geometry only: `GetColumnWidth` still returns the configured or auto-measured width, scroll ranges use the unstretched total, and hiding the last column transfers the remaining width to the previous visible column. `DataGrid` inherits the same policy.
 
 ###block_red_start
 **Pitfall**
@@ -3176,6 +3229,7 @@ ZSignal<InputLayers::Result> DrawSurface::InputRouted;
 ###block_red_end
 
 - `ViewDataSource` or an explicit provider supplies rows; DataGrid adds column order, sorting/filtering, edit history, CSV import/export and Flyout cell editing.
+- `DataGrid` inherits `TableView::SetStretchLastColumn(bool)` / `GetStretchLastColumn()`: by default the last visible display column absorbs spare viewport width; fixed-width demos can disable it explicitly.
 
 ```cpp
 struct ViewDataSource {
@@ -3216,6 +3270,7 @@ public:
 ###block_orange_end
 
 - Date/time, colour, shortcut, search, tag, pagination, rating, skeleton, stepper, navigation and form helpers all expose explicit setters and state signals, with no binding expressions.
+- `SearchBox::SetPlaceholder` / `GetPlaceholder` delegate to the inner editor; the composite shrinks its input area to the assigned width while keeping submit and clear buttons inside its own bounds.
 ###chapter: InfoBar / Notification | Messages and close interaction
 
 ###block_green_start

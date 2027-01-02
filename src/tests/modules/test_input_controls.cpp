@@ -453,6 +453,19 @@ static void test_community_modern_controls() {
     autoComplete.SetSuggestions({ L"alpha", L"beta" });
     CHECK(autoComplete.GetEditText() == L"typed");
     SearchBox search;
+    for (float width : { 180.0f, 320.0f }) {
+        search.Measure(Size(width, 36));
+        search.Arrange(Rect(10, 0, width, 36));
+        search.RefreshChildren();
+        CHECK(search.GetChildren().size() == 3);
+        float right = 10.0f;
+        for (auto* child : search.GetChildren()) {
+            const auto& bounds = child->GetArrangedRect();
+            CHECK(bounds.x >= right - 0.01f && bounds.width > 0);
+            right = bounds.x + bounds.width;
+        }
+        CHECK(right <= width + 10.01f);
+    }
     int searches = 0;
     search.Search.connect([&](const std::wstring&) { ++searches; });
     search.SetQuery(L"needle");
