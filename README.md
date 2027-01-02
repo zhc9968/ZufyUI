@@ -1,7 +1,7 @@
 <div class="zf-readme-hero" align="center">
   <h1 align="center">ZufyUI</h1>
-  <p class="zf-readme-lead"><strong>用 C++ 写 Windows 界面，改一行 JSON 就能看到变化。</strong></p>
-  <p>C++20 纯头文件　·　Windows 10 / 11　·　Direct2D + DirectComposition</p>
+  <p class="zf-readme-lead"><strong>面向 Windows 10 / 11 的 C++20 纯头文件 UI 框架</strong></p>
+  <p>Direct2D　·　DirectWrite　·　DirectComposition</p>
   <p class="zf-readme-actions"><a href="https://github.com/zhc9968/ZufyUI/releases"><strong>下载稳定版</strong></a> &nbsp; · &nbsp; <a href="https://zhc9968.github.io/ZufyUI/">在线文档</a> &nbsp; · &nbsp; <a href="https://zhc9968.github.io/ZufyUI/api/">API 参考</a> &nbsp; · &nbsp; <a href="README.en.md">English</a></p>
 </div>
 
@@ -10,27 +10,80 @@
   <img alt="ZufyUI 声明式组件展厅，首页可直接打开设备工作台、表单、图表和窗口材质" src="docs/images/showcase-home.png" width="100%">
 </picture>
 
-**一套原生控件，两种写法。** 可以用 C++ 直接组装窗口，也可以把布局放在 JSON 里，由 C++ 处理事件和数据。两条路径创建的都是同一个 `Button`、`TableView` 或你的自定义控件。核心无需第三方 UI 库，也没有单独的 ZufyUI DLL。
+ZufyUI 的控件可以直接在 C++ 中创建，也可以由可选的声明式运行时从 JSON 加载。两种方式使用相同的控件类。比如 JSON 中的 `TableView`，在 C++ 中可以通过 `runtime.Native<TableView>(id)` 取回实例，设置数据源和编辑器。
 
-> **版本提示**　截图来自 `master` 开发版。要体验声明式展厅、热重载和设计器，请从源码构建。v2.5.1 发布包提供命令式 Demo。
+核心库只需添加 `src/include` 包含目录，无需单独编译或分发 ZufyUI DLL。WebView2 等外部组件按需接入。
 
-## 先逛展厅
+## 声明式 Demo
 
-在仓库根目录打开 Visual Studio 的 **x64 开发者命令提示符**，安装好桌面 C++ 工具和 Windows SDK 后运行以下两行。
+首页截图来自 `master` 分支的声明式组件展厅。v2.5.1 发布包附带的是命令式 Demo。构建当前展厅需要 Visual Studio 的桌面 C++ 工作负载和 Windows SDK。在仓库根目录打开 **x64 开发者命令提示符**，运行以下命令。
 
 ```bat
 msbuild src\ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj /p:Configuration=Release /p:Platform=x64
 build\declarative-demo\x64\Release\ZufyUIDeclarativeDemo.exe
 ```
 
-在 30 个页面里，建议先试这两个。
+展厅的 30 个页面分别保存在 `ui/pages/` 下。修改[首页 JSON](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) 中的副标题并保存，窗口会自动更新。文件有语法错误时，窗口保留上一次成功加载的页面。
 
-| 设备工作台 · 筛选与分页 | 折线图 · 悬停读数 |
+| 设备工作台 · 浅色 | 折线图 · 深色 |
 | --- | --- |
-| ![浅色设备工作台](docs/images/showcase-devices.png) | ![深色服务趋势图](docs/images/showcase-chart.png) |
-| 选“在线”，再翻页。拉宽窗口，观察末列如何填满剩余宽度。 | 沿曲线移动鼠标，比较每月的两组指标。点“刷新数据”再看一次。 |
+| ![按状态筛选设备并分页查看延迟](docs/images/showcase-devices.png) | ![查看各月会话量和响应达标情况](docs/images/showcase-chart.png) |
+| 按连接状态筛选设备，翻页查看各地节点的延迟。 | 沿曲线移动鼠标，查看同一个月的两项指标。 |
 
-打开 [首页 JSON](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json)，改掉“选一个场景，亲手试试它的交互。”并保存。窗口会自动更新。试着少写一个逗号，解析失败时会保留上一次成功加载的页面。
+## 控件与窗口
+
+下面四组图取自命令式 Demo，保留了当时的界面和操作状态。对应的控件也可以在声明式展厅中使用。
+
+### 主题与 StyleProvider
+
+三张截图使用同一棵控件树。切换 Provider 后，按钮从纯色变为渐变，输入框的边框和开关的填充也随之变化。
+
+![同一组按钮、输入框和开关在默认 Fluent、厂商渐变和 Gallery 三种 Provider 下的外观](docs/images/promo-theme.zh.png)
+
+要给一个窗口单独换肤，调用 `Window::SetStyleProvider`。只改配色时可以覆盖资源或部件状态，需要自绘背景、内容或叠加层时可以实现 `PaintOverride`。布局、命中测试、滚动和动画计时仍由控件负责。
+
+### 数据视图与浮窗编辑
+
+图中正在编辑 `TableView` 的“姓名”单元格。编辑器在独立的 `Flyout` 中打开。校验或提交失败时，浮窗会保留输入并显示错误，用户可以直接修正。
+
+![TableView 中的“用户 3”正在编辑，浮窗内有取消和应用按钮](docs/images/promo-data.zh.png)
+
+- **编辑与写回**　用 `SetColumnEditorFactory` 为某一列提供编辑控件，`SetEditValidator` 校验输入，`SetEditCommitter` 负责写回应用的数据模型。
+- **列宽**　`TableView`、`DataGrid` 和多列 `TreeView` 默认把视口剩余宽度分给末列。需要保留设定列宽时，调用 `SetStretchLastColumn(false)`。
+
+### 原生窗口与 WebView2
+
+图中四个页面使用同一个 WebView2 控制器。地址栏、加载按钮和导航状态由 ZufyUI 绘制，网页内容由 WebView2 渲染。
+
+![HwndView 中的 WebView2 分别显示示例站、哔哩哔哩、YouTube 和 Google](docs/images/promo-hwnd.zh.png)
+
+`HwndView` 让已有的 HWND 跟随布局调整位置、大小、可见性和视口裁剪。子窗口有独立的层叠规则，普通自绘控件无法直接覆盖网页。如果工具栏需要始终可见，可以像图中那样给它单独留一行。运行网页示例还需要 WebView2 Runtime。
+
+### 图表与数据点
+
+图中 `LineChart` 的圆点表示原始采样值，曲线连接相邻数据点，半透明区域填充到零基线。比较多条曲线时，可以关闭填充，保留标记和悬停提示。
+
+![LineChart 用三条曲线展示逐月的访问、下载和注册数据](docs/images/promo-charts.zh.png)
+
+`SetSmooth`、`SetAreaFill` 和 `SetShowMarkers` 分别控制平滑、填充和标记。平滑只改变点之间的连线。需要读出某个月的数值时，查看该点的提示或用 `SetShowValues(true)` 显示数值标签。
+
+## 渲染与局部更新
+
+窗口左侧的光标闪烁，右侧的进度条同时前进，中间的内容可能完全没变。ZufyUI 在控件和窗口两个层次处理这类更新。
+
+1. **控件缓存**　未失效的控件可以复用离屏位图。控件移动时，原位置和新位置都需要更新。
+2. **区域计算**　`PaintPlan` 比较前后两帧的内容版本、变换和裁剪。窗口将变化范围换算成物理像素，向外扩展以覆盖抗锯齿边缘，再合并相交区域。
+3. **窗口呈现**　局部更新时，窗口逐块恢复背景，用几何遮罩一次绘制多个区域，最后通过一次 `Present1` 提交。默认最多保留 4 个矩形。无法确定变化范围或总面积达到阈值时，窗口会整帧重绘。
+
+默认模式为 `FullFrame`。要在已有窗口中启用局部更新，可以在创建窗口后设置呈现策略。
+
+```cpp
+auto policy = window.GetPresentDamagePolicy();
+policy.mode = ZufyUI::Window::PresentDamageMode::PartialWhenSafe;
+window.SetPresentDamagePolicy(policy);
+```
+
+可以在操作前后分别读取 `window.GetPresentDamageStats()`，比较 `framesPartialAccepted`、`framesFull` 和 `dirtyRectsSubmitted` 的增量。历史版本的实测数据和测试环境见[版本指标](docs/RELEASE_METRICS.md)。
 
 ## 从一个计数器开始
 
@@ -61,7 +114,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 }
 ```
 
-
 ```bat
 cl /std:c++20 /EHsc /bigobj /utf-8 /DUNICODE /D_UNICODE /Isrc\include counter.cpp user32.lib gdi32.lib advapi32.lib comdlg32.lib /link /SUBSYSTEM:WINDOWS
 counter.exe
@@ -84,7 +136,6 @@ counter.exe
   }
 }
 ```
-
 
 ```cpp
 #include "ZufyUIDeclarative.h"
@@ -112,17 +163,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
 点击两次，数字变成 **2**。保持窗口打开，把 JSON 中的 `+1` 改成“再加一”，保存后再点一次，结果是 **3**。计数由 C++ 持有，`Watch` 负责重新加载界面。
 
-## 桌面应用里的几个细节
+窗口、控件树和绑定都在 UI 线程上操作。示例先创建 `Window`，再创建 `Runtime`，确保 `Runtime` 在窗口对象析构前解除文件监听。自定义 `UIElement` 可以通过 `RegisterComponent<T>` 声明属性和信号，调用 `Commit()` 后保留返回的注册令牌。
 
-**只更新变化的区域。** 例如窗口左侧的光标闪烁，同时右侧的进度条前进。开启 `PartialWhenSafe` 后，渲染器可以保留两处独立脏区，复用控件缓存，重放一次场景，再用一次 `Present1` 提交。默认上限为 4 个矩形，范围不确定时回退整窗。默认呈现模式是 `FullFrame`。
-
-**外观可以换，交互保持一致。** 从默认 Fluent 主题出发，`StyleProvider` 可以只改一个部件的颜色，也能重绘完整控件。键盘导航、滚动、命中测试与 UI 自动化仍由控件处理。
-
-**接入已有业务。** 用 `RegisterComponent<T>` 把自定义 `UIElement` 的属性和信号公开给 JSON。用 `HwndView` 嵌入已有子窗口时，需遵守 HWND 的层叠与遮挡规则。WebView2 示例另需对应运行时，Mica 和 Acrylic 的效果取决于系统支持。
-
-**线程与生命周期。** 在 UI 线程上操作窗口、控件树和绑定。先创建 `Window`，再创建 `Runtime`，让运行时先析构并解除监听。
-
-## 按需深入
+## 文档与工具
 
 | 想做什么 | 从这里开始 |
 | --- | --- |

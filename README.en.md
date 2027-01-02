@@ -1,7 +1,7 @@
 <div class="zf-readme-hero" align="center">
   <h1 align="center">ZufyUI</h1>
-  <p class="zf-readme-lead"><strong>Native Windows UI in C++. Live layout changes with JSON.</strong></p>
-  <p>Header-only C++20 &nbsp; · &nbsp; Windows 10 / 11 &nbsp; · &nbsp; Direct2D + DirectComposition</p>
+  <p class="zf-readme-lead"><strong>A header-only C++20 UI framework for Windows 10 and 11</strong></p>
+  <p>Direct2D &nbsp; · &nbsp; DirectWrite &nbsp; · &nbsp; DirectComposition</p>
   <p class="zf-readme-actions"><a href="https://github.com/zhc9968/ZufyUI/releases"><strong>Releases</strong></a> &nbsp; · &nbsp; <a href="https://zhc9968.github.io/ZufyUI/en/">Documentation</a> &nbsp; · &nbsp; <a href="https://zhc9968.github.io/ZufyUI/en/api/">API reference</a> &nbsp; · &nbsp; <a href="README.md">简体中文</a></p>
 </div>
 
@@ -10,27 +10,80 @@
   <img alt="ZufyUI gallery with shortcuts to a device dashboard, forms, charts and window materials" src="docs/images/showcase-home.png" width="100%">
 </picture>
 
-**One set of native controls, two ways to build.** Assemble a window in C++, or keep the layout in JSON and the behavior in C++. Both paths create the same `Button`, `TableView` and custom controls. The core ships as headers, with no third-party UI dependency or separate ZufyUI DLL.
+You can create controls directly in C++ or load their layout from JSON with the optional declarative runtime. Both paths use the same C++ classes. For example, a `TableView` defined in JSON is available through `runtime.Native<TableView>(id)`, so the host can supply its data source and editors.
 
-> **Version guide** · The screenshots show the development branch. Build `master` for the declarative gallery, hot reload and designer. The v2.5.1 download includes the imperative demo.
+Add `src/include` to the include path. The core requires no separate ZufyUI DLL. Integrations such as WebView2 are optional.
 
-## Explore the gallery
+## Declarative demo
 
-Install the Visual Studio desktop C++ workload and Windows SDK. Open an **x64 Developer Command Prompt** at the repository root.
+The screenshot above shows the declarative gallery on `master`. The v2.5.1 release includes the imperative demo. To build the current gallery, install the Visual Studio desktop C++ workload and Windows SDK. Run these commands in an **x64 Developer Command Prompt** at the repository root.
 
 ```bat
 msbuild src\ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj /p:Configuration=Release /p:Platform=x64
 build\declarative-demo\x64\Release\ZufyUIDeclarativeDemo.exe
 ```
 
-Two places to start in the 30-page gallery.
+The gallery keeps each of its 30 pages in a separate file under `ui/pages/`. Save a change to the subtitle in [the home page JSON](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) to reload the page. A syntax error leaves the last valid page on screen.
 
-| Device dashboard · Filter and page | Line chart · Inspect a data point |
+| Device dashboard · Light | Line chart · Dark |
 | --- | --- |
-| ![Light device dashboard](docs/images/showcase-devices.png) | ![Dark service metrics chart](docs/images/showcase-chart.png) |
-| Select 在线 (online), then change pages. Widen the window to see the last column fill the extra space. | Hover over the lines to compare two monthly metrics. Click 刷新数据 to refresh the series. |
+| ![Filter devices by status and page through latency readings](docs/images/showcase-devices.png) | ![Monthly sessions and response metrics](docs/images/showcase-chart.png) |
+| Filter by connection status and page through latency readings by location. | Hover over the curves to compare two metrics for the same month. |
 
-Edit the subtitle in [the home page JSON](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) and save. The running window updates. Try removing a comma. A parse error leaves the last valid page on screen.
+## Controls and windows
+
+These four sets of screenshots come from the imperative demo. The declarative gallery uses the same controls with a different page layout.
+
+### Themes and StyleProvider
+
+The three screenshots show the same page. Compare the button colors, text box borders and switch fills under the default Fluent provider, a gradient provider and the Gallery provider.
+
+![Buttons, text boxes and switches rendered by the Fluent, vendor gradient and Gallery providers](docs/images/promo-theme.en.png)
+
+Call `Window::SetStyleProvider` to style a single window. Override a resource or a part’s state for a color change. Implement `PaintOverride` to draw the background, content or overlay yourself. Controls continue to handle layout, hit testing, scrolling and animation timing.
+
+### Data views and Flyout editors
+
+The screenshot shows a name field being edited in a `TableView`. The editor opens in a separate `Flyout`. If validation or submission fails, the editor stays open with the input and error message in place.
+
+![TableView with grouped actions and an open Flyout beside the name cell](docs/images/promo-data.en.png)
+
+- **Editing and persistence** · Use `SetColumnEditorFactory` to supply an editor for a particular column, `SetEditValidator` to check input and `SetEditCommitter` to write changes to the application’s model.
+- **Column sizing** · The last column of a `TableView`, `DataGrid` or multi-column `TreeView` takes up unused viewport width by default. Call `SetStretchLastColumn(false)` to keep the configured widths.
+
+### Native windows and WebView2
+
+The same WebView2 controller displays all four pages. ZufyUI draws the address bar, load button and navigation status. WebView2 renders the web content.
+
+![WebView2 in HwndView displaying example.com, Bilibili, YouTube and Google](docs/images/promo-hwnd.en.png)
+
+`HwndView` keeps an existing HWND in sync with layout, visibility and viewport clipping. Child windows have their own stacking rules. Ordinary custom-drawn controls cannot paint over the web content. The example reserves a separate row for the toolbar so that it stays visible. Running it requires the WebView2 Runtime.
+
+### Charts and data points
+
+The circles on this `LineChart` mark the original samples. The curve connects adjacent points and the translucent fill extends to the zero baseline. When comparing several series, you can turn off the fill and keep the markers and hover tooltips.
+
+![LineChart showing monthly visits, downloads and registrations](docs/images/promo-charts.en.png)
+
+`SetSmooth`, `SetAreaFill` and `SetShowMarkers` control these options independently. Smoothing only changes the connecting lines. To read a monthly value, hover over the point or enable data labels with `SetShowValues(true)`.
+
+## Rendering and partial updates
+
+A caret can blink on the left while a progress bar advances on the right. The content between them may be unchanged. ZufyUI handles this at both the control and window levels.
+
+1. **Control cache** · A control can reuse its offscreen bitmap while the cache is valid. When the control moves, both its old and new positions need updating.
+2. **Damage calculation** · The window compares content revisions, transforms and clipping in successive `PaintPlan` snapshots. It converts changed bounds to physical pixels, expands them to cover antialiased edges and merges intersecting regions.
+3. **Presentation** · For a partial frame, the window restores each background region, draws the scene once through a geometry mask for multiple regions and submits them in one `Present1` call. The default limit is four rectangles. The window repaints in full if it cannot determine the bounds or the combined area reaches the threshold.
+
+The default mode is `FullFrame`. To enable partial updates, set the policy after creating the window.
+
+```cpp
+auto policy = window.GetPresentDamagePolicy();
+policy.mode = ZufyUI::Window::PresentDamageMode::PartialWhenSafe;
+window.SetPresentDamagePolicy(policy);
+```
+
+Read `window.GetPresentDamageStats()` before and after an interaction. Compare the changes in `framesPartialAccepted`, `framesFull` and `dirtyRectsSubmitted`. See [release measurements](docs/RELEASE_METRICS.en.md) for historical results and test conditions.
 
 ## Build a counter
 
@@ -61,7 +114,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 }
 ```
 
-
 ```bat
 cl /std:c++20 /EHsc /bigobj /utf-8 /DUNICODE /D_UNICODE /Isrc\include counter.cpp user32.lib gdi32.lib advapi32.lib comdlg32.lib /link /SUBSYSTEM:WINDOWS
 counter.exe
@@ -84,7 +136,6 @@ Save `counter.json` in the working directory. Replace `counter.cpp` with the sec
   }
 }
 ```
-
 
 ```cpp
 #include "ZufyUIDeclarative.h"
@@ -112,17 +163,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
 Click twice to reach **2**. With the window open, change `+1` in the JSON to `Add one`, save and click again. The result is **3**. C++ owns the count while `Watch` reloads the layout.
 
-## How it works on the desktop
+Keep window, control and binding operations on the UI thread. The example creates the window before the runtime so the runtime can stop watching the file before the window is destroyed. To expose a custom `UIElement` to JSON, declare its properties and signals with `RegisterComponent<T>` and retain the registration token returned by `Commit()`.
 
-**Update distant regions together.** A caret can blink on the left while a progress bar advances on the right. Opt into `PartialWhenSafe` to keep separate dirty regions, reuse cached controls and replay the scene once for one `Present1` call. The default limit is four rectangles. Uncertain damage falls back to a full repaint. The initial mode is `FullFrame`.
-
-**Restyle controls without rewriting input.** Start with Fluent and use `StyleProvider` to recolor a single part or replace an entire control’s drawing. The control still handles keyboard navigation, scrolling, hit testing and UI Automation.
-
-**Integrate existing code.** Expose properties and signals from a custom `UIElement` with `RegisterComponent<T>`. Embedded windows in `HwndView` follow HWND airspace and stacking rules. The WebView2 example needs its runtime. Mica and Acrylic depend on system support.
-
-**Threading and lifetime.** Keep windows, control trees and bindings on the UI thread. Construct the window before the runtime so the runtime can disconnect its watcher before the window is destroyed.
-
-## Where to go next
+## Documentation and tools
 
 | Goal | Start here |
 | --- | --- |
