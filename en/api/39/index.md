@@ -1,28 +1,34 @@
 ###block_green_start
 **Recommended**
 
-- Create tracks with `SetColumnCount/SetRowCount` or stretch setters, then place each child in an explicit cell.
+- Use `SetFillWidth(true)` to occupy parent width and explicit sizes for fixed geometry; do not guess from stretch weights.
 ###block_green_end
 
-###block_red_start
-**Error**
+###block_orange_start
+**Warning**
 
-- Do not add Label/ColumnBox spacers to create missing tracks; empty tracks exist and fake spacers break spacing and hit testing.
-###block_red_end
+- `RowBox` measures natural width by default; long text can widen an outer horizontal scroller unless children are constrained first.
+###block_orange_end
 
 ```cpp
-using Alignment = LayoutAlignment;   // Start / Center / End / Stretch
-void AddChild(std::shared_ptr<UIElement>, int row, int col, int rowSpan=1, int colSpan=1,
-              Alignment hAlign=Alignment::Stretch, Alignment vAlign=Alignment::Stretch);
-void SetColumnCount(int);  void SetRowCount(int);
-void SetSpacing(float h, float v);
-void SetColumnStretch(int col, float weight);  void SetRowStretch(int row, float weight);
-void SetHorizontalAlignment(Alignment);        void SetVerticalAlignment(Alignment);
-void SetCellAlignment(int row, int col, Alignment h, Alignment v);
-void ClearChildren();
+enum class LayoutAlignment { Start, Center, End, Stretch };
+enum class Justify { Start, Center, End, SpaceBetween, SpaceAround };
+ColumnBox(); RowBox();
+void AddChild(std::shared_ptr<UIElement>);  void ClearChildren();
+void RemoveChild(std::shared_ptr<UIElement>);  void RemoveChildAt(int);  void InsertChild(int, std::shared_ptr<UIElement>);
+void SetSpacing(float);
+void SetJustify(Justify);              // main axis: Start/Center/End/SpaceBetween/SpaceAround
+void SetCrossAlign(LayoutAlignment);   // cross axis; Stretch is the compatibility default
+void SetFitToAvailable(bool);          // RowBox: proportionally fit a constrained parent; default false
 ```
-- Row/column counts come from `SetColumnCount/SetRowCount` (or `SetColumnStretch/SetRowStretch`); **empty tracks still exist**, so no placeholder children are needed.
-- `SetCellAlignment` controls how a child sits inside its own cell (default `Stretch`); `SetHorizontalAlignment/SetVerticalAlignment` align the whole grid content in the leftover space.
-- A 1×1 grid can also use content alignment; `SetColumnStretch(2, ...)` creates a third column.
-- Without explicit row/col stretch, the cell weight is the **max** of spanned children's weights.
-- **`Version`**: since `v1.26.0`, an explicit `SetWidth/SetHeight` on the Grid is also used as the cell measurement scope; it no longer reports 260 while arranging rows at 274+.
+- `ColumnBox` fills width, no vertical stretch; `RowBox` the opposite.
+- `Justify` distributes leftover only when no child is flex/stretching; `CrossAlign` set to Center/Start/End uses the child's desiredSize instead of forcing a fill.
+- `RowBox::SetFitToAvailable(true)` shrinks children proportionally inside a finite parent, preventing ordinary form rows from widening the page; keep it `false` for rows designed to scroll horizontally.
+
+###block_red_start
+**Pitfall**
+
+- `AddChild` calls `SetParent(this)`; the container owns via `shared_ptr`. A child still owned by another parent or window must be removed first, and cyclic mounts are rejected. If a child sets an explicit `SetHeight`, leftover space is **added on top** by weight.
+###block_red_end
+
+- **`Version`**: leftover distribution by child stretch weight since `v1.17.0`.

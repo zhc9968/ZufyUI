@@ -1,8 +1,8 @@
-- 每个控件有 `inline static` 的 `Default*` 静态字段（如 `Button::DefaultSize`）。
-- `static SetDefault*()` 修改后**只影响之后新建的实例**；实例级 setter 只影响该实例。
+- 用 `Connect(signal, slot)` 绑定，返回 `Connection`，默认随宿主元素析构自动断开。
+- 槽可以是任意可调用对象（lambda / 函数指针 / `std::function`）。
 
 ###block_red_start
 **易错**
 
-- 静态默认字段是**进程全局**的；多窗口若需要不同观感，请在创建前设置或逐实例 setter。
+- 不要用“按值捕获宿主自身 `shared_ptr`”的 lambda 连接宿主自己的信号 → 引用环，整棵子树泄漏。详见「事件与信号」章。
 ###block_red_end

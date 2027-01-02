@@ -1,2 +1,2 @@
-`Application` (process) → `Window` (top-level, optionally owned/modal) → root `Layout` (default `ColumnBox`) → containers (`Card`/`PageHost`/`TabView`/`ScrollViewer`/data views/…) → controls.
-Overlays (menus/dropdowns/tooltips/system dialogs) use separate windows or a global overlay — not the root tree.
+- `Application::Run()` runs the single message loop; **all windows/controls must be created and touched on the same UI thread**.
+- To touch UI from a worker: use a signal's `ConnectionThread::UIThread`, or `detail::PostToUIThread`.

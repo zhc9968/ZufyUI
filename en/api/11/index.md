@@ -1,5 +1,2 @@
-1. This chapter + "Conventions" (DIP / shared_ptr / signals / defaults).
-2. UI: "Layout" + "Element base" + "Basic controls".
-3. Data UI: "Data views".
-4. Charts: "Charts".
-5. Window extras (title bar/tray/dialogs/accessibility/debug): the matching chapter.
+`Application` (process) → `Window` (top-level, optionally owned/modal) → root `Layout` (default `ColumnBox`) → containers (`Card`/`PageHost`/`TabView`/`ScrollViewer`/data views/…) → controls.
+Overlays (menus/dropdowns/tooltips/system dialogs) use separate windows or a global overlay — not the root tree.

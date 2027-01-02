@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Complete API reference for the ZufyUI native-rendered Windows UI framework.">
-    <title>Window partial presentation and dirty rectangles (v2.4.1) · ZufyUI Documentation</title>
+    <title>Window per-element render-cache budget (v2.3.8) · ZufyUI Documentation</title>
     <link rel="icon" href="../../../assets/icon.ico" type="image/x-icon">
 <script>window.ZUFYDOCS_UI={"layout":{"sidebarWidth":268,"sidebarMinWidth":220,"sidebarMaxWidth":360,"topbarHeight":64,"sheetMaxWidth":1480,"docMainMaxWidth":900,"tocWidth":188,"tocCollapsedWidth":38},"spacing":{"mainPaddingX":18,"mainPaddingTop":14,"sheetMinHeightOffset":34,"docPaddingTop":50,"docPaddingBottom":68,"docPaddingInline":64,"docColumnGap":48,"homeHeroPaddingTop":84,"homeHeroPaddingBottom":54,"homePaddingInline":86,"homeSectionPaddingTop":32,"homeSectionPaddingBottom":38}};</script>
     <script>
@@ -33,13 +33,13 @@
 <body class="site-body site-show-reading-aid" data-root="../../../" data-route="en/api/47/">
 <script type="application/json" id="siteSettingsDefaults">{"readingAid":true,"codeWrap":false,"motion":true}</script>
     <div class="site-app">
-<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../engineering/index.html">Engineering</a>    <a class="site-nav-link" href="../../release-metrics/index.html">Version-sensitive data</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Colours and markers</a>      <a class="site-nav-link" href="../2/index.html">Namespaces and headers</a>      <a class="site-nav-link" href="../3/index.html">Units</a>      <a class="site-nav-link" href="../4/index.html">Object model &amp; lifetime</a>      <a class="site-nav-link" href="../5/index.html">Signals &amp; events</a>      <a class="site-nav-link" href="../6/index.html">Defaults</a>      <a class="site-nav-link" href="../7/index.html">Three cross-cutting concepts (all controls)</a>      <a class="site-nav-link" href="../8/index.html">Minimal program</a>      <a class="site-nav-link" href="../9/index.html">Event loop &amp; threading</a>      <a class="site-nav-link" href="../10/index.html">Structure (outer → inner)</a>      <a class="site-nav-link" href="../11/index.html">Suggested reading path</a>      <a class="site-nav-link" href="../12/index.html">Color</a>      <a class="site-nav-link" href="../13/index.html">Rect</a>      <a class="site-nav-link" href="../14/index.html">Thickness</a>      <a class="site-nav-link" href="../15/index.html">Size</a>      <a class="site-nav-link" href="../16/index.html">When to use signals</a>      <a class="site-nav-link" href="../17/index.html">ConnectionThread</a>      <a class="site-nav-link" href="../18/index.html">Connection (Qt-style passive handle)</a>      <a class="site-nav-link" href="../19/index.html">ConnectionGroup</a>      <a class="site-nav-link" href="../20/index.html">ZSignal</a>      <a class="site-nav-link" href="../21/index.html">Receiver context and ConnectWeak</a>      <a class="site-nav-link" href="../22/index.html">Async tasks / RunAsync</a>      <a class="site-nav-link" href="../23/index.html">ViewCore / virtual view scaffolding</a>      <a class="site-nav-link" href="../24/index.html">Global signals UIZSignals</a>      <a class="site-nav-link" href="../25/index.html">FontSpec</a>      <a class="site-nav-link" href="../26/index.html">FontManager (singleton, text-layout cache)</a>      <a class="site-nav-link" href="../27/index.html">Icon (font glyphs)</a>      <a class="site-nav-link" href="../28/index.html">Layout properties</a>      <a class="site-nav-link" href="../29/index.html">Drawing / children / clipping / cache</a>      <a class="site-nav-link" href="../30/index.html">Visibility / enabled / tooltip / cursor</a>      <a class="site-nav-link" href="../31/index.html">Context menu / drag regions / layout participation</a>      <a class="site-nav-link" href="../32/index.html">Event virtuals &amp; element signals</a>      <a class="site-nav-link" href="../33/index.html">Accessibility (UIA) — v1.17.0</a>      <a class="site-nav-link" href="../34/index.html">Fonts (element-level)</a>      <a class="site-nav-link" href="../35/index.html">Shadow</a>      <a class="site-nav-link" href="../36/index.html">Debug counters (per element)</a>      <a class="site-nav-link" href="../37/index.html">Layout (base)</a>      <a class="site-nav-link" href="../38/index.html">ColumnBox (vertical) / RowBox (horizontal)</a>      <a class="site-nav-link" href="../39/index.html">GridLayout</a>      <a class="site-nav-link" href="../40/index.html">LayoutHost / Card / Page</a>      <a class="site-nav-link" href="../41/index.html">PageHost (page host / transitions)</a>      <a class="site-nav-link" href="../42/index.html">TabView</a>      <a class="site-nav-link" href="../43/index.html">Nested public types</a>      <a class="site-nav-link" href="../44/index.html">Static configuration</a>      <a class="site-nav-link" href="../45/index.html">Render driver (v1.27.0)</a>      <a class="site-nav-link" href="../46/index.html">Window per-element render-cache budget (v2.3.8)</a>      <a class="site-nav-link" href="index.html" aria-current="page">Window partial presentation and dirty rectangles (v2.4.1)</a>      <a class="site-nav-link" href="../48/index.html">Creation / lifecycle</a>      <a class="site-nav-link" href="../49/index.html">Window privacy and borderless fullscreen (v2.0.1)</a>      <a class="site-nav-link" href="../50/index.html">Temporary key handlers (v1.25.0)</a>      <a class="site-nav-link" href="../51/index.html">Three ways to create a window (which to pick)</a>      <a class="site-nav-link" href="../52/index.html">Ownership / multi-window / size</a>      <a class="site-nav-link" href="../53/index.html">Root content / capture</a>      <a class="site-nav-link" href="../54/index.html">Appearance / backdrop</a>      <a class="site-nav-link" href="../55/index.html">Custom title bar</a>      <a class="site-nav-link" href="../56/index.html">Taskbar / thumbnails / jump list</a>      <a class="site-nav-link" href="../57/index.html">DPI</a>      <a class="site-nav-link" href="../58/index.html">Accessibility / signals</a>      <a class="site-nav-link" href="../59/index.html">Popup window behavior (v1.27.3)</a>      <a class="site-nav-link" href="../60/index.html">Basic controls</a>      <a class="site-nav-link" href="../61/index.html">Label</a>      <a class="site-nav-link" href="../62/index.html">Button</a>      <a class="site-nav-link" href="../63/index.html">TextBox (single-line)</a>      <a class="site-nav-link" href="../64/index.html">TextEdit (multi-line editor / viewer) — v1.18.0</a>      <a class="site-nav-link" href="../65/index.html">ComboBox</a>      <a class="site-nav-link" href="../66/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../67/index.html">CheckBox</a>      <a class="site-nav-link" href="../68/index.html">RadioButton / RadioGroup</a>      <a class="site-nav-link" href="../69/index.html">ToggleSwitch</a>      <a class="site-nav-link" href="../70/index.html">Slider</a>      <a class="site-nav-link" href="../71/index.html">NumberBox (with internal SpinButton)</a>      <a class="site-nav-link" href="../72/index.html">ProgressBar</a>      <a class="site-nav-link" href="../73/index.html">ProgressRing</a>      <a class="site-nav-link" href="../74/index.html">ScrollViewer</a>      <a class="site-nav-link" href="../75/index.html">ScrollBar (standalone, reusable)</a>      <a class="site-nav-link" href="../76/index.html">SplitView</a>      <a class="site-nav-link" href="../77/index.html">Drawer (v1.25.0)</a>      <a class="site-nav-link" href="../78/index.html">TabView</a>      <a class="site-nav-link" href="../79/index.html">MenuItem</a>      <a class="site-nav-link" href="../80/index.html">Menu</a>      <a class="site-nav-link" href="../81/index.html">MenuWindowBase / MenuWindow</a>      <a class="site-nav-link" href="../82/index.html">MenuBar / StatusBar (v1.19.2)</a>      <a class="site-nav-link" href="../83/index.html">MessageBox / FastButton</a>      <a class="site-nav-link" href="../84/index.html">Data views</a>      <a class="site-nav-link" href="../85/index.html">ListView</a>      <a class="site-nav-link" href="../86/index.html">ListView arbitrary content (v2.3.0)</a>      <a class="site-nav-link" href="../87/index.html">ListView auto row height and async failure (v2.3.7)</a>      <a class="site-nav-link" href="../88/index.html">TableView</a>      <a class="site-nav-link" href="../89/index.html">TableView arbitrary content, auto sizing and async failure (v2.3.7)</a>      <a class="site-nav-link" href="../90/index.html">TreeNode (plain struct)</a>      <a class="site-nav-link" href="../91/index.html">TreeView</a>      <a class="site-nav-link" href="../92/index.html">TreeView arbitrary content, auto sizing and async failure (v2.3.7)</a>      <a class="site-nav-link" href="../93/index.html">Data-control Flyout editing (v2.3.0)</a>      <a class="site-nav-link" href="../94/index.html">Charts</a>      <a class="site-nav-link" href="../95/index.html">ChartBase</a>      <a class="site-nav-link" href="../96/index.html">BarChart</a>      <a class="site-nav-link" href="../97/index.html">LineChart</a>      <a class="site-nav-link" href="../98/index.html">PieChart (standalone UIElement)</a>      <a class="site-nav-link" href="../99/index.html">Image / ImageManager / ImageDeviceCache</a>      <a class="site-nav-link" href="../100/index.html">TrayIcon</a>      <a class="site-nav-link" href="../101/index.html">System dialogs — FileDialog / ColorDialog (v1.16.0)</a>      <a class="site-nav-link" href="../102/index.html">App registration — AppInfo / RegisterApp</a>      <a class="site-nav-link" href="../103/index.html">Native window host — `HwndView` (v1.23.0)</a>      <a class="site-nav-link" href="../104/index.html">External visual attachment — `Window::CreateExternalVisual` (v1.23.0)</a>      <a class="site-nav-link" href="../105/index.html">Drag &amp; Drop</a>      <a class="site-nav-link" href="../106/index.html">Expander</a>      <a class="site-nav-link" href="../107/index.html">SettingsList</a>      <a class="site-nav-link" href="../108/index.html">Theme system</a>      <a class="site-nav-link" href="../109/index.html">Style Provider</a>      <a class="site-nav-link" href="../110/index.html">Flyout / RichToolTip</a>      <a class="site-nav-link" href="../111/index.html">Input hit shapes and layers</a>      <a class="site-nav-link" href="../112/index.html">DataGrid / ViewDataSource</a>      <a class="site-nav-link" href="../113/index.html">Common form and navigation controls</a>      <a class="site-nav-link" href="../114/index.html">InfoBar / Notification</a>      <a class="site-nav-link" href="../115/index.html">Breadcrumb</a>      <a class="site-nav-link" href="../116/index.html">PathPicker</a>      <a class="site-nav-link" href="../117/index.html">DatePicker</a>      <a class="site-nav-link" href="../118/index.html">TimePicker</a>      <a class="site-nav-link" href="../119/index.html">ColorPicker / TagInput</a>      <a class="site-nav-link" href="../120/index.html">TextEdit / CodeEditor</a>      <a class="site-nav-link" href="../121/index.html">Professional data and document controls</a>      <a class="site-nav-link" href="../122/index.html">MarkdownView / DiagramCanvas</a>      <a class="site-nav-link" href="../123/index.html">DrawSurface</a>      <a class="site-nav-link" href="../124/index.html">VectorGeometry</a>      <a class="site-nav-link" href="../125/index.html">DSL</a>      <a class="site-nav-link" href="../126/index.html">Minimal runnable example</a>      <a class="site-nav-link" href="../127/index.html">Variables, handles and `Ref&lt;T&gt;`</a>      <a class="site-nav-link" href="../128/index.html">Event binding</a>      <a class="site-nav-link" href="../129/index.html">Two ways to use `WindowApp`</a>      <a class="site-nav-link" href="../130/index.html">Common mistakes</a>      <a class="site-nav-link" href="../131/index.html">API summary</a>      <a class="site-nav-link" href="../132/index.html">Accessibility (UIA)</a>      <a class="site-nav-link" href="../133/index.html">FrameStats performance snapshot (v2.3.2)</a>      <a class="site-nav-link" href="../134/index.html">Debug / automation channel</a>    </div>    </section>    <section class="site-nav-group"><h2>Appendix</h2>    <a class="site-nav-link" href="../../appendix/index.html">Quick-reference manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../appendix/1/index.html">Version digest</a>      <a class="site-nav-link" href="../../appendix/2/index.html">Pitfall index</a>      <a class="site-nav-link" href="../../appendix/3/index.html">Common defaults</a>      <a class="site-nav-link" href="../../appendix/4/index.html">Signal index</a>    </div>    </section>    <section class="site-nav-group"><h2>Third-party contributions</h2>    <a class="site-nav-link" href="../../contributors/index.html">Community reference and thanks</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../contributors/1/index.html">Contribution overview and audit baseline</a>      <a class="site-nav-link" href="../../contributors/2/index.html">Early contribution: window popup behaviour (v1.27.3)</a>      <a class="site-nav-link" href="../../contributors/3/index.html">The eight-layer adoption plan</a>      <a class="site-nav-link" href="../../contributors/4/index.html">Modular engineering direction (v2.2.0)</a>      <a class="site-nav-link" href="../../contributors/5/index.html">Flyout / RichToolTip: ideas and lifecycle improvements</a>      <a class="site-nav-link" href="../../contributors/6/index.html">HitShape / InputLayers: a more accurate input model</a>      <a class="site-nav-link" href="../../contributors/7/index.html">DataGrid / ViewDataSource: data-layer adoption</a>      <a class="site-nav-link" href="../../contributors/8/index.html">Theme ideas: from StyleManager to official StyleProvider</a>      <a class="site-nav-link" href="../../contributors/9/index.html">Common and form controls: adopt scenarios, rebuild quality</a>      <a class="site-nav-link" href="../../contributors/10/index.html">PathPicker / FileDropZone: real Shell and specific validation</a>      <a class="site-nav-link" href="../../contributors/11/index.html">Breadcrumb: a generic path language from the address-bar idea</a>      <a class="site-nav-link" href="../../contributors/12/index.html">DatePicker / TimePicker: from basic controls to complete interaction</a>      <a class="site-nav-link" href="../../contributors/13/index.html">DrawSurface / VectorGeometry: drawing and vector resources</a>      <a class="site-nav-link" href="../../contributors/14/index.html">Professional controls: keep general capabilities, remove private composites</a>      <a class="site-nav-link" href="../../contributors/15/index.html">Community directions explicitly not adopted</a>      <a class="site-nav-link" href="../../contributors/16/index.html">Quality improvements and giving back</a>      <a class="site-nav-link" href="../../contributors/17/index.html">Sources, licence and acknowledgement</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-meta-row"><div class="site-sidebar-version"><span>Version</span><strong>2.5.1</strong></div><a class="site-source-button site-sidebar-source" href="../../source.md" target="_blank" rel="noreferrer" title="Open the complete Markdown source in a new tab">Source</a></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
+<aside class="site-sidebar" id="siteSidebar">  <a class="site-brand" href="../../index.html"><span class="site-brand-mark">Z</span><span class="site-brand-copy"><strong>ZufyUI Documentation</strong><small>Documentation</small></span></a>  <div class="site-sidebar-scroll"><nav aria-label="Documentation"><div class="site-nav-indicator" id="siteNavIndicator" aria-hidden="true"></div>    <a class="site-nav-home" href="../../index.html"><span>Documentation</span><span>&#8599;</span></a>    <section class="site-nav-group"><h2>Project</h2>    <a class="site-nav-link" href="../../readme/index.html">README</a>    <a class="site-nav-link" href="../../engineering/index.html">Engineering</a>    <a class="site-nav-link" href="../../release-metrics/index.html">Version-sensitive data</a>    <a class="site-nav-link" href="../../changelog/index.html">Changelog</a>    </section>    <section class="site-nav-group"><h2>API Reference</h2>    <a class="site-nav-link" href="../index.html">Complete API manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../1/index.html">Colours and markers</a>      <a class="site-nav-link" href="../2/index.html">Namespaces and headers</a>      <a class="site-nav-link" href="../3/index.html">Units</a>      <a class="site-nav-link" href="../4/index.html">v2.6.0 companion layers and extension APIs (optional, zero core dependency)</a>      <a class="site-nav-link" href="../5/index.html">Object model &amp; lifetime</a>      <a class="site-nav-link" href="../6/index.html">Signals &amp; events</a>      <a class="site-nav-link" href="../7/index.html">Defaults</a>      <a class="site-nav-link" href="../8/index.html">Three cross-cutting concepts (all controls)</a>      <a class="site-nav-link" href="../9/index.html">Minimal program</a>      <a class="site-nav-link" href="../10/index.html">Event loop &amp; threading</a>      <a class="site-nav-link" href="../11/index.html">Structure (outer → inner)</a>      <a class="site-nav-link" href="../12/index.html">Suggested reading path</a>      <a class="site-nav-link" href="../13/index.html">Color</a>      <a class="site-nav-link" href="../14/index.html">Rect</a>      <a class="site-nav-link" href="../15/index.html">Thickness</a>      <a class="site-nav-link" href="../16/index.html">Size</a>      <a class="site-nav-link" href="../17/index.html">When to use signals</a>      <a class="site-nav-link" href="../18/index.html">ConnectionThread</a>      <a class="site-nav-link" href="../19/index.html">Connection (Qt-style passive handle)</a>      <a class="site-nav-link" href="../20/index.html">ConnectionGroup</a>      <a class="site-nav-link" href="../21/index.html">ZSignal</a>      <a class="site-nav-link" href="../22/index.html">Receiver context and ConnectWeak</a>      <a class="site-nav-link" href="../23/index.html">Async tasks / RunAsync</a>      <a class="site-nav-link" href="../24/index.html">ViewCore / virtual view scaffolding</a>      <a class="site-nav-link" href="../25/index.html">Global signals UIZSignals</a>      <a class="site-nav-link" href="../26/index.html">FontSpec</a>      <a class="site-nav-link" href="../27/index.html">FontManager (singleton, text-layout cache)</a>      <a class="site-nav-link" href="../28/index.html">Icon (font glyphs)</a>      <a class="site-nav-link" href="../29/index.html">Layout properties</a>      <a class="site-nav-link" href="../30/index.html">Drawing / children / clipping / cache</a>      <a class="site-nav-link" href="../31/index.html">Visibility / enabled / tooltip / cursor</a>      <a class="site-nav-link" href="../32/index.html">Context menu / drag regions / layout participation</a>      <a class="site-nav-link" href="../33/index.html">Event virtuals &amp; element signals</a>      <a class="site-nav-link" href="../34/index.html">Accessibility (UIA) — v1.17.0</a>      <a class="site-nav-link" href="../35/index.html">Fonts (element-level)</a>      <a class="site-nav-link" href="../36/index.html">Shadow</a>      <a class="site-nav-link" href="../37/index.html">Debug counters (per element)</a>      <a class="site-nav-link" href="../38/index.html">Layout (base)</a>      <a class="site-nav-link" href="../39/index.html">ColumnBox (vertical) / RowBox (horizontal)</a>      <a class="site-nav-link" href="../40/index.html">GridLayout</a>      <a class="site-nav-link" href="../41/index.html">LayoutHost / Card / Page</a>      <a class="site-nav-link" href="../42/index.html">PageHost (page host / transitions)</a>      <a class="site-nav-link" href="../43/index.html">TabView</a>      <a class="site-nav-link" href="../44/index.html">Nested public types</a>      <a class="site-nav-link" href="../45/index.html">Static configuration</a>      <a class="site-nav-link" href="../46/index.html">Render driver (v1.27.0)</a>      <a class="site-nav-link" href="index.html" aria-current="page">Window per-element render-cache budget (v2.3.8)</a>      <a class="site-nav-link" href="../48/index.html">Window partial presentation and dirty rectangles (v2.4.1)</a>      <a class="site-nav-link" href="../49/index.html">Creation / lifecycle</a>      <a class="site-nav-link" href="../50/index.html">Window privacy and borderless fullscreen (v2.0.1)</a>      <a class="site-nav-link" href="../51/index.html">Temporary key handlers (v1.25.0)</a>      <a class="site-nav-link" href="../52/index.html">Three ways to create a window (which to pick)</a>      <a class="site-nav-link" href="../53/index.html">Ownership / multi-window / size</a>      <a class="site-nav-link" href="../54/index.html">Root content / capture</a>      <a class="site-nav-link" href="../55/index.html">Appearance / backdrop</a>      <a class="site-nav-link" href="../56/index.html">Custom title bar</a>      <a class="site-nav-link" href="../57/index.html">Taskbar / thumbnails / jump list</a>      <a class="site-nav-link" href="../58/index.html">DPI</a>      <a class="site-nav-link" href="../59/index.html">Accessibility / signals</a>      <a class="site-nav-link" href="../60/index.html">Popup window behavior (v1.27.3)</a>      <a class="site-nav-link" href="../61/index.html">Basic controls</a>      <a class="site-nav-link" href="../62/index.html">Label</a>      <a class="site-nav-link" href="../63/index.html">Button</a>      <a class="site-nav-link" href="../64/index.html">TextBox (single-line)</a>      <a class="site-nav-link" href="../65/index.html">TextEdit (multi-line editor / viewer) — v1.18.0</a>      <a class="site-nav-link" href="../66/index.html">ComboBox</a>      <a class="site-nav-link" href="../67/index.html">Selection &amp; input</a>      <a class="site-nav-link" href="../68/index.html">CheckBox</a>      <a class="site-nav-link" href="../69/index.html">RadioButton / RadioGroup</a>      <a class="site-nav-link" href="../70/index.html">ToggleSwitch</a>      <a class="site-nav-link" href="../71/index.html">Slider</a>      <a class="site-nav-link" href="../72/index.html">NumberBox (with internal SpinButton)</a>      <a class="site-nav-link" href="../73/index.html">ProgressBar</a>      <a class="site-nav-link" href="../74/index.html">ProgressRing</a>      <a class="site-nav-link" href="../75/index.html">ScrollViewer</a>      <a class="site-nav-link" href="../76/index.html">ScrollBar (standalone, reusable)</a>      <a class="site-nav-link" href="../77/index.html">SplitView</a>      <a class="site-nav-link" href="../78/index.html">Drawer (v1.25.0)</a>      <a class="site-nav-link" href="../79/index.html">TabView</a>      <a class="site-nav-link" href="../80/index.html">MenuItem</a>      <a class="site-nav-link" href="../81/index.html">Menu</a>      <a class="site-nav-link" href="../82/index.html">MenuWindowBase / MenuWindow</a>      <a class="site-nav-link" href="../83/index.html">MenuBar / StatusBar (v1.19.2)</a>      <a class="site-nav-link" href="../84/index.html">MessageBox / FastButton</a>      <a class="site-nav-link" href="../85/index.html">Data views</a>      <a class="site-nav-link" href="../86/index.html">ListView</a>      <a class="site-nav-link" href="../87/index.html">ListView arbitrary content (v2.3.0)</a>      <a class="site-nav-link" href="../88/index.html">ListView auto row height and async failure (v2.3.7)</a>      <a class="site-nav-link" href="../89/index.html">TableView</a>      <a class="site-nav-link" href="../90/index.html">TableView arbitrary content, auto sizing and async failure (v2.3.7)</a>      <a class="site-nav-link" href="../91/index.html">TreeNode (plain struct)</a>      <a class="site-nav-link" href="../92/index.html">TreeView</a>      <a class="site-nav-link" href="../93/index.html">TreeView arbitrary content, auto sizing and async failure (v2.3.7)</a>      <a class="site-nav-link" href="../94/index.html">Data-control Flyout editing (v2.3.0)</a>      <a class="site-nav-link" href="../95/index.html">Charts</a>      <a class="site-nav-link" href="../96/index.html">ChartBase</a>      <a class="site-nav-link" href="../97/index.html">BarChart</a>      <a class="site-nav-link" href="../98/index.html">LineChart</a>      <a class="site-nav-link" href="../99/index.html">PieChart (standalone UIElement)</a>      <a class="site-nav-link" href="../100/index.html">Image / ImageManager / ImageDeviceCache</a>      <a class="site-nav-link" href="../101/index.html">TrayIcon</a>      <a class="site-nav-link" href="../102/index.html">System dialogs — FileDialog / ColorDialog (v1.16.0)</a>      <a class="site-nav-link" href="../103/index.html">App registration — AppInfo / RegisterApp</a>      <a class="site-nav-link" href="../104/index.html">Native window host — `HwndView` (v1.23.0)</a>      <a class="site-nav-link" href="../105/index.html">External visual attachment — `Window::CreateExternalVisual` (v1.23.0)</a>      <a class="site-nav-link" href="../106/index.html">Drag &amp; Drop</a>      <a class="site-nav-link" href="../107/index.html">Expander</a>      <a class="site-nav-link" href="../108/index.html">SettingsList</a>      <a class="site-nav-link" href="../109/index.html">Theme system</a>      <a class="site-nav-link" href="../110/index.html">Style Provider</a>      <a class="site-nav-link" href="../111/index.html">Flyout / RichToolTip</a>      <a class="site-nav-link" href="../112/index.html">Input hit shapes and layers</a>      <a class="site-nav-link" href="../113/index.html">DataGrid / ViewDataSource</a>      <a class="site-nav-link" href="../114/index.html">Common form and navigation controls</a>      <a class="site-nav-link" href="../115/index.html">InfoBar / Notification</a>      <a class="site-nav-link" href="../116/index.html">Breadcrumb</a>      <a class="site-nav-link" href="../117/index.html">PathPicker</a>      <a class="site-nav-link" href="../118/index.html">DatePicker</a>      <a class="site-nav-link" href="../119/index.html">TimePicker</a>      <a class="site-nav-link" href="../120/index.html">ColorPicker / TagInput</a>      <a class="site-nav-link" href="../121/index.html">TextEdit / CodeEditor</a>      <a class="site-nav-link" href="../122/index.html">Professional data and document controls</a>      <a class="site-nav-link" href="../123/index.html">MarkdownView / DiagramCanvas</a>      <a class="site-nav-link" href="../124/index.html">DrawSurface</a>      <a class="site-nav-link" href="../125/index.html">VectorGeometry</a>      <a class="site-nav-link" href="../126/index.html">DSL</a>      <a class="site-nav-link" href="../127/index.html">Minimal runnable example</a>      <a class="site-nav-link" href="../128/index.html">Variables, handles and `Ref&lt;T&gt;`</a>      <a class="site-nav-link" href="../129/index.html">Event binding</a>      <a class="site-nav-link" href="../130/index.html">Two ways to use `WindowApp`</a>      <a class="site-nav-link" href="../131/index.html">Common mistakes</a>      <a class="site-nav-link" href="../132/index.html">API summary</a>      <a class="site-nav-link" href="../133/index.html">Accessibility (UIA)</a>      <a class="site-nav-link" href="../134/index.html">FrameStats performance snapshot (v2.3.2)</a>      <a class="site-nav-link" href="../135/index.html">Debug / automation channel</a>    </div>    </section>    <section class="site-nav-group"><h2>Appendix</h2>    <a class="site-nav-link" href="../../appendix/index.html">Quick-reference manual</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../appendix/1/index.html">Version digest</a>      <a class="site-nav-link" href="../../appendix/2/index.html">Pitfall index</a>      <a class="site-nav-link" href="../../appendix/3/index.html">Common defaults</a>      <a class="site-nav-link" href="../../appendix/4/index.html">Signal index</a>    </div>    </section>    <section class="site-nav-group"><h2>Third-party contributions</h2>    <a class="site-nav-link" href="../../contributors/index.html">Community reference and thanks</a>    <div class="site-nav-children">      <a class="site-nav-link" href="../../contributors/1/index.html">Contribution overview and audit baseline</a>      <a class="site-nav-link" href="../../contributors/2/index.html">Early contribution: window popup behaviour (v1.27.3)</a>      <a class="site-nav-link" href="../../contributors/3/index.html">The eight-layer adoption plan</a>      <a class="site-nav-link" href="../../contributors/4/index.html">Modular engineering direction (v2.2.0)</a>      <a class="site-nav-link" href="../../contributors/5/index.html">Flyout / RichToolTip: ideas and lifecycle improvements</a>      <a class="site-nav-link" href="../../contributors/6/index.html">HitShape / InputLayers: a more accurate input model</a>      <a class="site-nav-link" href="../../contributors/7/index.html">DataGrid / ViewDataSource: data-layer adoption</a>      <a class="site-nav-link" href="../../contributors/8/index.html">Theme ideas: from StyleManager to official StyleProvider</a>      <a class="site-nav-link" href="../../contributors/9/index.html">Common and form controls: adopt scenarios, rebuild quality</a>      <a class="site-nav-link" href="../../contributors/10/index.html">PathPicker / FileDropZone: real Shell and specific validation</a>      <a class="site-nav-link" href="../../contributors/11/index.html">Breadcrumb: a generic path language from the address-bar idea</a>      <a class="site-nav-link" href="../../contributors/12/index.html">DatePicker / TimePicker: from basic controls to complete interaction</a>      <a class="site-nav-link" href="../../contributors/13/index.html">DrawSurface / VectorGeometry: drawing and vector resources</a>      <a class="site-nav-link" href="../../contributors/14/index.html">Professional controls: keep general capabilities, remove private composites</a>      <a class="site-nav-link" href="../../contributors/15/index.html">Declarative companion and tools (v2.6.0)</a>      <a class="site-nav-link" href="../../contributors/16/index.html">Core and tooling boundaries</a>      <a class="site-nav-link" href="../../contributors/17/index.html">Quality improvements and giving back</a>      <a class="site-nav-link" href="../../contributors/18/index.html">Sources, licence and acknowledgement</a>    </div>    </section>  </nav></div>  <div class="site-sidebar-footer"><div class="site-sidebar-meta-row"><div class="site-sidebar-version"><span>Version</span><strong>2.6.0</strong></div><a class="site-source-button site-sidebar-source" href="../../source.md" target="_blank" rel="noreferrer" title="Open the complete Markdown source in a new tab">Source</a></div><a class="site-repo-link" href="https://github.com/zhc9968/ZufyUI" target="_blank" rel="noreferrer"><span>GitHub repository</span><span>&#8599;</span></a></div>  <div class="site-resize-handle" id="siteResizeHandle" role="separator" tabindex="0" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="360" aria-valuenow="268"></div></aside>
         <div class="site-mobile-overlay" id="siteMobileOverlay"></div>
         <div class="site-workspace">
             <header class="site-topbar">
                 <button class="site-icon-button" id="siteNavToggle" type="button" aria-controls="siteSidebar" aria-expanded="true" aria-label="Collapse sidebar">&#9776;</button>
                 <div class="site-breadcrumb">
-<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Window partial presentation and dirty rectangles (v2.4.1)</span>
+<a href="../../index.html">ZufyUI Documentation</a><span class="site-sep">&#8250;</span><span>API Reference</span><span class="site-sep">&#8250;</span><span class="site-current">Window per-element render-cache budget (v2.3.8)</span>
                 </div>
                 <div class="site-search" id="siteSearch">
                     <div class="site-search-input-wrap">
@@ -54,218 +54,131 @@
 <div class="site-settings" id="siteSettings"><button class="site-icon-button" id="siteSettingsToggle" type="button" aria-controls="siteSettingsPanel" aria-expanded="false" title="Site settings" aria-label="Open site settings">&#9881;</button><div class="site-settings-panel" id="siteSettingsPanel" hidden><div class="site-settings-head"><strong>Site settings</strong><button class="site-settings-close" id="siteSettingsClose" type="button" aria-label="Close site settings">&#10005;</button></div><label class="site-setting-row"><span class="site-setting-copy"><strong>Show reading aid</strong><small>Adds the raw Markdown reading entry to each page</small></span><input type="checkbox" data-site-setting="readingAid" checked></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Wrap code lines</strong><small>Wrap long code lines instead of scrolling horizontally</small></span><input type="checkbox" data-site-setting="codeWrap"></label><label class="site-setting-row"><span class="site-setting-copy"><strong>Enable interface motion</strong><small>Turns off sidebar, card, and smooth-scroll transitions</small></span><input type="checkbox" data-site-setting="motion" checked></label><div class="site-settings-foot"><span class="site-settings-note">Settings are saved in this browser</span><button class="site-settings-reset" id="siteSettingsReset" type="button">Restore defaults</button></div></div></div>
             </header>
             <main class="site-main">
-<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Window partial presentation and dirty rectangles (v2.4.1)</h1><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>Before every presentation Window walks the complete PaintPlan and compares stable element IDs, revisions, cumulative matrices, clips and paint order with the previous frame. Changes in content, size, transforms, insertion/removal or overlap order produce multiple old-union-new damage candidates, planned together with independent ranges from external requests, focus, Tooltips and Overlays. Partial mode normalizes at most `maxDirtyRects` pairwise-disjoint physical-pixel rectangles, restores the background for each, replays the scene once, and submits the complete list through one `Present1` call. Frames with no visible change can skip Present.
+<article class="site-sheet"><div class="site-doc-layout no-toc"><div class="site-doc-main"><header class="site-doc-header"><div class="site-doc-kicker"><span class="dot"></span>API Reference</div><h1>Window per-element render-cache budget (v2.3.8)</h1><div class="site-page-actions"><button class="site-action" type="button" data-copy-source="#siteRawSource">Copy Markdown</button><a class="site-action" href="index.md" download>Download Markdown</a></div></header><div class="reading-aid"><button class="reading-aid-toggle" id="readingAidToggle"><span class="ra-icon">&#9656;</span> Reading aid · View raw Markdown</button><div class="reading-aid-body"><pre>Window keeps a soft budget and offscreen reclamation policy for per-element bitmap caches. Caches used by the current visible frame are never evicted; Card's default cache-off policy, shadow quality and every Provider's paint semantics stay unchanged.
 
 ```cpp
-enum class PresentDamageMode : uint8_t {
-    FullFrame = 0,
-    TrackOnly,
-    SkipUnchanged,
-    PartialWhenSafe
+struct RenderCachePolicy {
+    bool enabled = true;
+    uint64_t byteBudget = 64ull * 1024ull * 1024ull;
+    uint32_t offscreenGraceMs = 1200;
 };
-struct PresentDamagePolicy {
-    PresentDamageMode mode = PresentDamageMode::FullFrame;
-    uint32_t maxDirtyRects = 4;
-    float fullRepaintAreaRatio = 0.60f;
-    bool allowAcrylicContentPartial = false;
+struct RenderCacheStats {
+    uint64_t bytes = 0;
+    uint64_t visibleBytes = 0;
+    uint64_t offscreenBytes = 0;
+    uint64_t peakBytes = 0;
+    uint64_t evictedBytes = 0;
+    size_t entries = 0;
+    size_t visibleEntries = 0;
+    size_t offscreenEntries = 0;
+    size_t evictions = 0;
+    size_t bypasses = 0;
 };
-struct PresentDamageStats {
-    uint64_t framesScheduled = 0;
-    uint64_t framesSkippedNoDamage = 0;
-    uint64_t framesFull = 0;
-    uint64_t framesPartialAccepted = 0;
-    uint64_t fullFallbacks = 0;
-    uint64_t dirtyRectsPredicted = 0;
-    uint64_t dirtyRectsSubmitted = 0;
-    uint64_t pixelsComposed = 0;
-    uint64_t pixelsDeclaredDirty = 0;
-    uint64_t presentRetries = 0;
-    uint64_t fallbackLayout = 0;
-    uint64_t fallbackTheme = 0;
-    uint64_t fallbackAnimation = 0;
-    uint64_t fallbackFullRequest = 0;
-    uint64_t fallbackRetry = 0;
-    uint64_t fallbackFocus = 0;
-    uint64_t fallbackMode = 0;
-    uint64_t fallbackAreaRatio = 0;
-    uint64_t fallbackCustomRender = 0;
-    uint64_t fallbackNoDamage = 0;
-    uint64_t fallbackOverlay = 0;
-};
-static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy&amp; policy);
-static PresentDamagePolicy GetDefaultPresentDamagePolicy();
-void SetPresentDamagePolicy(const PresentDamagePolicy&amp; policy);
-void ResetPresentDamagePolicy();
-bool IsPresentDamagePolicyOverridden() const;
-PresentDamagePolicy GetPresentDamagePolicy() const;
-PresentDamageStats GetPresentDamageStats() const;
-void ResetPresentDamageStats();
-void RequestFullRedraw();
-void RequestPresentDamage(const Rect&amp; rect);
-
-#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-void SetPresentDamageDebugOverlay(bool enabled);
-bool GetPresentDamageDebugOverlay() const;
-void SetPresentDamageDebugOverlayColor(Color color);
-Color GetPresentDamageDebugOverlayColor() const;
-#endif
+static void SetDefaultRenderCachePolicy(const RenderCachePolicy&amp; policy);
+static RenderCachePolicy GetDefaultRenderCachePolicy();
+void SetRenderCachePolicy(const RenderCachePolicy&amp; policy);
+void ResetRenderCachePolicy();
+bool IsRenderCachePolicyOverridden() const;
+RenderCachePolicy GetRenderCachePolicy() const;
+RenderCacheStats GetRenderCacheStats() const;
+uint64_t TrimRenderCache();
 ```
 
 ###block_green_start
 **Recommended**
 
-- Start with `FullFrame`; after verifying range-aware global overlays, normal Tooltip geometry and no non-blocking Present dependency, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; without a window override it directly drives the presentation path, while `SetPresentDamagePolicy` overrides it for one window and `ResetPresentDamagePolicy` restores inheritance.
-- Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets `allowAcrylicContentPartial = true`. Call `RequestFullRedraw()` whenever a full-window frame must be forced.
-- A normal element's `bleed + shadow extent` enters PaintPlan whether or not offscreen caching is enabled. If `RenderContent()` bypasses the base element tree, it is forced to full frames after the first frame and counted in `fallbackCustomRender`. If the override still calls the base but adds direct drawing, report the old-union-new client-area DIP region through `RequestPresentDamage(Rect)` for every visual change; use `RequestFullRedraw()` when the region is unbounded or completeness cannot be proved.
-- Self-painted composite controls may call `RequestRepaint(Rect)` for local changes in `GetArrangedRect()` coordinates; the window maps ancestor transforms/clips and keeps distinct local ranges on the same element. Ordinary controls keep using the argument-less `RequestRepaint()`. A whole-element request already pending in that frame cannot be narrowed by a later local hint. Repeated `RequestPresentDamage(Rect)` calls likewise keep their independent ranges.
-- Inspect `GetPresentDamageStats()` for `framesFull`, `framesPartialAccepted`, `framesSkippedNoDamage`, `dirtyRectsPredicted`, `dirtyRectsSubmitted`, `pixelsComposed`, `pixelsDeclaredDirty` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; it marks each region actually updated by the frame.
+- Configure the application default once with static `SetDefaultRenderCachePolicy`; every window without an override inherits it. A window needing its own tuning calls `SetRenderCachePolicy`; `ResetRenderCachePolicy` clears the override and resumes inheriting the application default.
+- Set `byteBudget` when limiting GPU/Private peaks on long pages; under pressure only the oldest offscreen entries are evicted, and a visible working set above budget may temporarily exceed it instead of rebuilding every frame.
+- `offscreenGraceMs` controls how long an offscreen cache may remain before reclamation; `TrimRenderCache()` immediately force-evicts all offscreen caches and returns released bytes. Stats count actual bitmap pixels `width × height × 4`, including bleed/shadow expansion.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- `maxDirtyRects` values below 1 are treated as 1. Each candidate becomes physical pixels with a 1px guard for anti-aliased edges. Overlapping ranges are coalesced; when candidates still exceed the budget, pairs are combined by final added area including any further intersections absorbed by the expanded box. When the final rectangles' total area reaches `fullRepaintAreaRatio` of the client area, presentation falls back to a full frame. Values `&lt;= 0` or non-finite disable the threshold, values greater than `1` are treated as `1`, and hits increment `fallbackAreaRatio`. A frame with more than 64 independent candidates uses one conservative bounding rectangle instead of large combinatorial searches on the UI thread, so it may trigger the area fallback more readily.
-- `dirtyRectsPredicted` accumulates the final planned rectangle count and `dirtyRectsSubmitted` the count actually presented successfully. `pixelsDeclaredDirty` and `pixelsComposed` accumulate declared/composed areas after a successful commit. `framesFull` and `framesPartialAccepted` count successfully presented frames only.
-- First paint or an unconfirmed baseline after swap-chain recreation, the single full-frame transaction of a theme switch, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, an unbounded `DrawOverlay` and debug highlighting still submit a full frame. Unsubscribing or bounding an unknown overlay first erases its unknown pixels with a full frame. After the theme transaction, later updates return to partial presentation. Range-aware `DrawOverlay` and active Tooltips use their declared and previous ranges for partial presentation. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
-- `RequestPresentDamage(Rect)` records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within each range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change. Multiple local rectangles replay through one geometry mask, so `RenderContent()` and `DrawOverlay` are still each called once per frame. Custom painting that calls `Clear`, reads prior destination pixels, or uses destination-dependent blending on the partial path should request full frames instead.
-- `SkipUnchanged` is available only with `Backdrop::None`; `PartialWhenSafe` on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.
+- This is a soft budget and cache-lifetime mechanism. It does not change `SetUseCache(false)`, Card's default cache-off choice or shadow quality; do not interpret it as visible-content degradation.
+- The application default applies only to windows without an override; changing it never replaces an explicit window override. `IsRenderCachePolicyOverridden()` reports whether the current window has one.
+- An evicted element rebuilds its cache in the same frame when it scrolls back into view. `peakBytes`, `evictedBytes` and `evictions` are monotonic until the Window is recreated.
+- Hidden, minimized or DWM-cloaked windows (for example another virtual desktop) pause the frame clock and animation advancement, then resume when visible again; do not replace visibility with foreground-focus checks.
 ###block_orange_end
 
-- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`; `v2.5.0` adds range-aware Overlay, old-union-new Tooltip/Combo damage, `RequestRepaint(Rect)`, leaf-only terminal animation frames and single-transaction theme switching; `v2.5.1` activates four multi-rectangle slots by default, one masked replay, multi-RECT `Present1`, final planned-area fallback and success-only statistics, and tightens swap-chain baselines, cache failure and transparent passive hover.</pre></div></div><div class="site-prose"><p>Before every presentation Window walks the complete PaintPlan and compares stable element IDs, revisions, cumulative matrices, clips and paint order with the previous frame. Changes in content, size, transforms, insertion/removal or overlap order produce multiple old-union-new damage candidates, planned together with independent ranges from external requests, focus, Tooltips and Overlays. Partial mode normalizes at most <code>maxDirtyRects</code> pairwise-disjoint physical-pixel rectangles, restores the background for each, replays the scene once, and submits the complete list through one <code>Present1</code> call. Frames with no visible change can skip Present.</p>
+- **`Version`**: `v2.3.8` adds window-level cache policy, statistics, forced trimming and DWM cloak awareness.</pre></div></div><div class="site-prose"><p>Window keeps a soft budget and offscreen reclamation policy for per-element bitmap caches. Caches used by the current visible frame are never evicted; Card's default cache-off policy, shadow quality and every Provider's paint semantics stay unchanged.</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-a2ddd683', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-93673efb', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
-<div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">PresentDamageMode</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">FullFrame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">    </span><span class="n">TrackOnly</span><span class="p">,</span>
-<span class="w">    </span><span class="n">SkipUnchanged</span><span class="p">,</span>
-<span class="w">    </span><span class="n">PartialWhenSafe</span>
+<div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">RenderCachePolicy</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">byteBudget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64ull</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024ull</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024ull</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">offscreenGraceMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1200</span><span class="p">;</span>
 <span class="p">};</span>
-<span class="k">struct</span><span class="w"> </span><span class="nc">PresentDamagePolicy</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">PresentDamageMode</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PresentDamageMode</span><span class="o">::</span><span class="n">FullFrame</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">maxDirtyRects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">fullRepaintAreaRatio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.60f</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">allowAcrylicContentPartial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">RenderCacheStats</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">visibleBytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">offscreenBytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">peakBytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">evictedBytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">entries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">visibleEntries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">offscreenEntries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">evictions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">bypasses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">};</span>
-<span class="k">struct</span><span class="w"> </span><span class="nc">PresentDamageStats</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">framesScheduled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">framesSkippedNoDamage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">framesFull</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">framesPartialAccepted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fullFallbacks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">dirtyRectsPredicted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">dirtyRectsSubmitted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">pixelsComposed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">pixelsDeclaredDirty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">presentRetries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackLayout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackTheme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackAnimation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackFullRequest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackRetry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackFocus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackMode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackAreaRatio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackCustomRender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackNoDamage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">fallbackOverlay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="p">};</span>
-<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDefaultPresentDamagePolicy</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">PresentDamagePolicy</span><span class="o">&amp;</span><span class="w"> </span><span class="n">policy</span><span class="p">);</span>
-<span class="k">static</span><span class="w"> </span><span class="n">PresentDamagePolicy</span><span class="w"> </span><span class="nf">GetDefaultPresentDamagePolicy</span><span class="p">();</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">SetPresentDamagePolicy</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">PresentDamagePolicy</span><span class="o">&amp;</span><span class="w"> </span><span class="n">policy</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">ResetPresentDamagePolicy</span><span class="p">();</span>
-<span class="kt">bool</span><span class="w"> </span><span class="nf">IsPresentDamagePolicyOverridden</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="n">PresentDamagePolicy</span><span class="w"> </span><span class="nf">GetPresentDamagePolicy</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="n">PresentDamageStats</span><span class="w"> </span><span class="nf">GetPresentDamageStats</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">ResetPresentDamageStats</span><span class="p">();</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">RequestFullRedraw</span><span class="p">();</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">RequestPresentDamage</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Rect</span><span class="o">&amp;</span><span class="w"> </span><span class="n">rect</span><span class="p">);</span>
-
-<span class="cp">#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">SetPresentDamageDebugOverlay</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">enabled</span><span class="p">);</span>
-<span class="kt">bool</span><span class="w"> </span><span class="nf">GetPresentDamageDebugOverlay</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">SetPresentDamageDebugOverlayColor</span><span class="p">(</span><span class="n">Color</span><span class="w"> </span><span class="n">color</span><span class="p">);</span>
-<span class="n">Color</span><span class="w"> </span><span class="nf">GetPresentDamageDebugOverlayColor</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
-<span class="cp">#endif</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">SetDefaultRenderCachePolicy</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">RenderCachePolicy</span><span class="o">&amp;</span><span class="w"> </span><span class="n">policy</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="n">RenderCachePolicy</span><span class="w"> </span><span class="nf">GetDefaultRenderCachePolicy</span><span class="p">();</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">SetRenderCachePolicy</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">RenderCachePolicy</span><span class="o">&amp;</span><span class="w"> </span><span class="n">policy</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">ResetRenderCachePolicy</span><span class="p">();</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">IsRenderCachePolicyOverridden</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">RenderCachePolicy</span><span class="w"> </span><span class="nf">GetRenderCachePolicy</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">RenderCacheStats</span><span class="w"> </span><span class="nf">GetRenderCacheStats</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">uint64_t</span><span class="w"> </span><span class="nf">TrimRenderCache</span><span class="p">();</span>
 </pre></div>
-<pre id="code-a2ddd683" style="display: none;">enum class PresentDamageMode : uint8_t {
-    FullFrame = 0,
-    TrackOnly,
-    SkipUnchanged,
-    PartialWhenSafe
+<pre id="code-93673efb" style="display: none;">struct RenderCachePolicy {
+    bool enabled = true;
+    uint64_t byteBudget = 64ull * 1024ull * 1024ull;
+    uint32_t offscreenGraceMs = 1200;
 };
-struct PresentDamagePolicy {
-    PresentDamageMode mode = PresentDamageMode::FullFrame;
-    uint32_t maxDirtyRects = 4;
-    float fullRepaintAreaRatio = 0.60f;
-    bool allowAcrylicContentPartial = false;
+struct RenderCacheStats {
+    uint64_t bytes = 0;
+    uint64_t visibleBytes = 0;
+    uint64_t offscreenBytes = 0;
+    uint64_t peakBytes = 0;
+    uint64_t evictedBytes = 0;
+    size_t entries = 0;
+    size_t visibleEntries = 0;
+    size_t offscreenEntries = 0;
+    size_t evictions = 0;
+    size_t bypasses = 0;
 };
-struct PresentDamageStats {
-    uint64_t framesScheduled = 0;
-    uint64_t framesSkippedNoDamage = 0;
-    uint64_t framesFull = 0;
-    uint64_t framesPartialAccepted = 0;
-    uint64_t fullFallbacks = 0;
-    uint64_t dirtyRectsPredicted = 0;
-    uint64_t dirtyRectsSubmitted = 0;
-    uint64_t pixelsComposed = 0;
-    uint64_t pixelsDeclaredDirty = 0;
-    uint64_t presentRetries = 0;
-    uint64_t fallbackLayout = 0;
-    uint64_t fallbackTheme = 0;
-    uint64_t fallbackAnimation = 0;
-    uint64_t fallbackFullRequest = 0;
-    uint64_t fallbackRetry = 0;
-    uint64_t fallbackFocus = 0;
-    uint64_t fallbackMode = 0;
-    uint64_t fallbackAreaRatio = 0;
-    uint64_t fallbackCustomRender = 0;
-    uint64_t fallbackNoDamage = 0;
-    uint64_t fallbackOverlay = 0;
-};
-static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy&amp; policy);
-static PresentDamagePolicy GetDefaultPresentDamagePolicy();
-void SetPresentDamagePolicy(const PresentDamagePolicy&amp; policy);
-void ResetPresentDamagePolicy();
-bool IsPresentDamagePolicyOverridden() const;
-PresentDamagePolicy GetPresentDamagePolicy() const;
-PresentDamageStats GetPresentDamageStats() const;
-void ResetPresentDamageStats();
-void RequestFullRedraw();
-void RequestPresentDamage(const Rect&amp; rect);
-
-#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-void SetPresentDamageDebugOverlay(bool enabled);
-bool GetPresentDamageDebugOverlay() const;
-void SetPresentDamageDebugOverlayColor(Color color);
-Color GetPresentDamageDebugOverlayColor() const;
-#endif</pre>
+static void SetDefaultRenderCachePolicy(const RenderCachePolicy&amp; policy);
+static RenderCachePolicy GetDefaultRenderCachePolicy();
+void SetRenderCachePolicy(const RenderCachePolicy&amp; policy);
+void ResetRenderCachePolicy();
+bool IsRenderCachePolicyOverridden() const;
+RenderCachePolicy GetRenderCachePolicy() const;
+RenderCacheStats GetRenderCacheStats() const;
+uint64_t TrimRenderCache();</pre>
 </div>
 <div class="green">
 <p><strong>Recommended</strong></p>
 <ul>
-<li>Start with <code>FullFrame</code>; after verifying range-aware global overlays, normal Tooltip geometry and no non-blocking Present dependency, set the window to <code>PartialWhenSafe</code>. Configure the application default with static <code>SetDefaultPresentDamagePolicy</code>; without a window override it directly drives the presentation path, while <code>SetPresentDamagePolicy</code> overrides it for one window and <code>ResetPresentDamagePolicy</code> restores inheritance.</li>
-<li>Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets <code>allowAcrylicContentPartial = true</code>. Call <code>RequestFullRedraw()</code> whenever a full-window frame must be forced.</li>
-<li>A normal element's <code>bleed + shadow extent</code> enters PaintPlan whether or not offscreen caching is enabled. If <code>RenderContent()</code> bypasses the base element tree, it is forced to full frames after the first frame and counted in <code>fallbackCustomRender</code>. If the override still calls the base but adds direct drawing, report the old-union-new client-area DIP region through <code>RequestPresentDamage(Rect)</code> for every visual change; use <code>RequestFullRedraw()</code> when the region is unbounded or completeness cannot be proved.</li>
-<li>Self-painted composite controls may call <code>RequestRepaint(Rect)</code> for local changes in <code>GetArrangedRect()</code> coordinates; the window maps ancestor transforms/clips and keeps distinct local ranges on the same element. Ordinary controls keep using the argument-less <code>RequestRepaint()</code>. A whole-element request already pending in that frame cannot be narrowed by a later local hint. Repeated <code>RequestPresentDamage(Rect)</code> calls likewise keep their independent ranges.</li>
-<li>Inspect <code>GetPresentDamageStats()</code> for <code>framesFull</code>, <code>framesPartialAccepted</code>, <code>framesSkippedNoDamage</code>, <code>dirtyRectsPredicted</code>, <code>dirtyRectsSubmitted</code>, <code>pixelsComposed</code>, <code>pixelsDeclaredDirty</code> and each <code>fallback*</code> reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; it marks each region actually updated by the frame.</li>
+<li>Configure the application default once with static <code>SetDefaultRenderCachePolicy</code>; every window without an override inherits it. A window needing its own tuning calls <code>SetRenderCachePolicy</code>; <code>ResetRenderCachePolicy</code> clears the override and resumes inheriting the application default.</li>
+<li>Set <code>byteBudget</code> when limiting GPU/Private peaks on long pages; under pressure only the oldest offscreen entries are evicted, and a visible working set above budget may temporarily exceed it instead of rebuilding every frame.</li>
+<li><code>offscreenGraceMs</code> controls how long an offscreen cache may remain before reclamation; <code>TrimRenderCache()</code> immediately force-evicts all offscreen caches and returns released bytes. Stats count actual bitmap pixels <code>width × height × 4</code>, including bleed/shadow expansion.</li>
 </ul>
 </div>
 <div class="orange">
 <p><strong>Warning</strong></p>
 <ul>
-<li><code>maxDirtyRects</code> values below 1 are treated as 1. Each candidate becomes physical pixels with a 1px guard for anti-aliased edges. Overlapping ranges are coalesced; when candidates still exceed the budget, pairs are combined by final added area including any further intersections absorbed by the expanded box. When the final rectangles' total area reaches <code>fullRepaintAreaRatio</code> of the client area, presentation falls back to a full frame. Values <code>&lt;= 0</code> or non-finite disable the threshold, values greater than <code>1</code> are treated as <code>1</code>, and hits increment <code>fallbackAreaRatio</code>. A frame with more than 64 independent candidates uses one conservative bounding rectangle instead of large combinatorial searches on the UI thread, so it may trigger the area fallback more readily.</li>
-<li><code>dirtyRectsPredicted</code> accumulates the final planned rectangle count and <code>dirtyRectsSubmitted</code> the count actually presented successfully. <code>pixelsDeclaredDirty</code> and <code>pixelsComposed</code> accumulate declared/composed areas after a successful commit. <code>framesFull</code> and <code>framesPartialAccepted</code> count successfully presented frames only.</li>
-<li>First paint or an unconfirmed baseline after swap-chain recreation, the single full-frame transaction of a theme switch, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, an unbounded <code>DrawOverlay</code> and debug highlighting still submit a full frame. Unsubscribing or bounding an unknown overlay first erases its unknown pixels with a full frame. After the theme transaction, later updates return to partial presentation. Range-aware <code>DrawOverlay</code> and active Tooltips use their declared and previous ranges for partial presentation. Failure of <code>EnsureSwapBackBuffer</code>, <code>EndDraw</code> or <code>Present1</code> keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.</li>
-<li><code>RequestPresentDamage(Rect)</code> records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within each range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change. Multiple local rectangles replay through one geometry mask, so <code>RenderContent()</code> and <code>DrawOverlay</code> are still each called once per frame. Custom painting that calls <code>Clear</code>, reads prior destination pixels, or uses destination-dependent blending on the partial path should request full frames instead.</li>
-<li><code>SkipUnchanged</code> is available only with <code>Backdrop::None</code>; <code>PartialWhenSafe</code> on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.</li>
+<li>This is a soft budget and cache-lifetime mechanism. It does not change <code>SetUseCache(false)</code>, Card's default cache-off choice or shadow quality; do not interpret it as visible-content degradation.</li>
+<li>The application default applies only to windows without an override; changing it never replaces an explicit window override. <code>IsRenderCachePolicyOverridden()</code> reports whether the current window has one.</li>
+<li>An evicted element rebuilds its cache in the same frame when it scrolls back into view. <code>peakBytes</code>, <code>evictedBytes</code> and <code>evictions</code> are monotonic until the Window is recreated.</li>
+<li>Hidden, minimized or DWM-cloaked windows (for example another virtual desktop) pause the frame clock and animation advancement, then resume when visible again; do not replace visibility with foreground-focus checks.</li>
 </ul>
 </div>
 <ul>
-<li><strong><code>Version</code></strong>: <code>v2.4.1</code> adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; <code>v2.4.2</code> makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds <code>RequestPresentDamage()</code>; <code>v2.5.0</code> adds range-aware Overlay, old-union-new Tooltip/Combo damage, <code>RequestRepaint(Rect)</code>, leaf-only terminal animation frames and single-transaction theme switching; <code>v2.5.1</code> activates four multi-rectangle slots by default, one masked replay, multi-RECT <code>Present1</code>, final planned-area fallback and success-only statistics, and tightens swap-chain baselines, cache failure and transparent passive hover.</li>
-</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../46/index.html"><small>&#8592; Previous</small><strong>Window per-element render-cache budget (v2.3.8)</strong></a><a class="next" href="../48/index.html"><small>Next &#8594;</small><strong>Creation / lifecycle</strong></a></nav></div></div></article>
+<li><strong><code>Version</code></strong>: <code>v2.3.8</code> adds window-level cache policy, statistics, forced trimming and DWM cloak awareness.</li>
+</ul></div><nav class="site-page-nav" aria-label="Document navigation"><a class="prev" href="../46/index.html"><small>&#8592; Previous</small><strong>Render driver (v1.27.0)</strong></a><a class="next" href="../48/index.html"><small>Next &#8594;</small><strong>Window partial presentation and dirty rectangles (v2.4.1)</strong></a></nav></div></div></article>
             </main>
             <footer class="site-footer">
                 <span>ZufyUI Documentation</span>
@@ -274,85 +187,55 @@ Color GetPresentDamageDebugOverlayColor() const;
         </div>
     </div>
     <button class="site-back-top" id="siteBackTop" type="button" title="Back to top" aria-label="Back to top">&#8593;</button>
-<pre class="site-raw-source" id="siteRawSource">Before every presentation Window walks the complete PaintPlan and compares stable element IDs, revisions, cumulative matrices, clips and paint order with the previous frame. Changes in content, size, transforms, insertion/removal or overlap order produce multiple old-union-new damage candidates, planned together with independent ranges from external requests, focus, Tooltips and Overlays. Partial mode normalizes at most `maxDirtyRects` pairwise-disjoint physical-pixel rectangles, restores the background for each, replays the scene once, and submits the complete list through one `Present1` call. Frames with no visible change can skip Present.
+<pre class="site-raw-source" id="siteRawSource">Window keeps a soft budget and offscreen reclamation policy for per-element bitmap caches. Caches used by the current visible frame are never evicted; Card's default cache-off policy, shadow quality and every Provider's paint semantics stay unchanged.
 
 ```cpp
-enum class PresentDamageMode : uint8_t {
-    FullFrame = 0,
-    TrackOnly,
-    SkipUnchanged,
-    PartialWhenSafe
+struct RenderCachePolicy {
+    bool enabled = true;
+    uint64_t byteBudget = 64ull * 1024ull * 1024ull;
+    uint32_t offscreenGraceMs = 1200;
 };
-struct PresentDamagePolicy {
-    PresentDamageMode mode = PresentDamageMode::FullFrame;
-    uint32_t maxDirtyRects = 4;
-    float fullRepaintAreaRatio = 0.60f;
-    bool allowAcrylicContentPartial = false;
+struct RenderCacheStats {
+    uint64_t bytes = 0;
+    uint64_t visibleBytes = 0;
+    uint64_t offscreenBytes = 0;
+    uint64_t peakBytes = 0;
+    uint64_t evictedBytes = 0;
+    size_t entries = 0;
+    size_t visibleEntries = 0;
+    size_t offscreenEntries = 0;
+    size_t evictions = 0;
+    size_t bypasses = 0;
 };
-struct PresentDamageStats {
-    uint64_t framesScheduled = 0;
-    uint64_t framesSkippedNoDamage = 0;
-    uint64_t framesFull = 0;
-    uint64_t framesPartialAccepted = 0;
-    uint64_t fullFallbacks = 0;
-    uint64_t dirtyRectsPredicted = 0;
-    uint64_t dirtyRectsSubmitted = 0;
-    uint64_t pixelsComposed = 0;
-    uint64_t pixelsDeclaredDirty = 0;
-    uint64_t presentRetries = 0;
-    uint64_t fallbackLayout = 0;
-    uint64_t fallbackTheme = 0;
-    uint64_t fallbackAnimation = 0;
-    uint64_t fallbackFullRequest = 0;
-    uint64_t fallbackRetry = 0;
-    uint64_t fallbackFocus = 0;
-    uint64_t fallbackMode = 0;
-    uint64_t fallbackAreaRatio = 0;
-    uint64_t fallbackCustomRender = 0;
-    uint64_t fallbackNoDamage = 0;
-    uint64_t fallbackOverlay = 0;
-};
-static void SetDefaultPresentDamagePolicy(const PresentDamagePolicy&amp; policy);
-static PresentDamagePolicy GetDefaultPresentDamagePolicy();
-void SetPresentDamagePolicy(const PresentDamagePolicy&amp; policy);
-void ResetPresentDamagePolicy();
-bool IsPresentDamagePolicyOverridden() const;
-PresentDamagePolicy GetPresentDamagePolicy() const;
-PresentDamageStats GetPresentDamageStats() const;
-void ResetPresentDamageStats();
-void RequestFullRedraw();
-void RequestPresentDamage(const Rect&amp; rect);
-
-#ifdef ZUFYUI_EXPERIMENTAL_DIRTY_RECT_OVERLAY
-void SetPresentDamageDebugOverlay(bool enabled);
-bool GetPresentDamageDebugOverlay() const;
-void SetPresentDamageDebugOverlayColor(Color color);
-Color GetPresentDamageDebugOverlayColor() const;
-#endif
+static void SetDefaultRenderCachePolicy(const RenderCachePolicy&amp; policy);
+static RenderCachePolicy GetDefaultRenderCachePolicy();
+void SetRenderCachePolicy(const RenderCachePolicy&amp; policy);
+void ResetRenderCachePolicy();
+bool IsRenderCachePolicyOverridden() const;
+RenderCachePolicy GetRenderCachePolicy() const;
+RenderCacheStats GetRenderCacheStats() const;
+uint64_t TrimRenderCache();
 ```
 
 ###block_green_start
 **Recommended**
 
-- Start with `FullFrame`; after verifying range-aware global overlays, normal Tooltip geometry and no non-blocking Present dependency, set the window to `PartialWhenSafe`. Configure the application default with static `SetDefaultPresentDamagePolicy`; without a window override it directly drives the presentation path, while `SetPresentDamagePolicy` overrides it for one window and `ResetPresentDamagePolicy` restores inheritance.
-- Acrylic blur is an independent surface; foreground content may use partial presentation only when the window explicitly sets `allowAcrylicContentPartial = true`. Call `RequestFullRedraw()` whenever a full-window frame must be forced.
-- A normal element's `bleed + shadow extent` enters PaintPlan whether or not offscreen caching is enabled. If `RenderContent()` bypasses the base element tree, it is forced to full frames after the first frame and counted in `fallbackCustomRender`. If the override still calls the base but adds direct drawing, report the old-union-new client-area DIP region through `RequestPresentDamage(Rect)` for every visual change; use `RequestFullRedraw()` when the region is unbounded or completeness cannot be proved.
-- Self-painted composite controls may call `RequestRepaint(Rect)` for local changes in `GetArrangedRect()` coordinates; the window maps ancestor transforms/clips and keeps distinct local ranges on the same element. Ordinary controls keep using the argument-less `RequestRepaint()`. A whole-element request already pending in that frame cannot be narrowed by a later local hint. Repeated `RequestPresentDamage(Rect)` calls likewise keep their independent ranges.
-- Inspect `GetPresentDamageStats()` for `framesFull`, `framesPartialAccepted`, `framesSkippedNoDamage`, `dirtyRectsPredicted`, `dirtyRectsSubmitted`, `pixelsComposed`, `pixelsDeclaredDirty` and each `fallback*` reason. In the Demo, “Window properties → Rendering and transitions” switches policies and the experimental purple overlay; it marks each region actually updated by the frame.
+- Configure the application default once with static `SetDefaultRenderCachePolicy`; every window without an override inherits it. A window needing its own tuning calls `SetRenderCachePolicy`; `ResetRenderCachePolicy` clears the override and resumes inheriting the application default.
+- Set `byteBudget` when limiting GPU/Private peaks on long pages; under pressure only the oldest offscreen entries are evicted, and a visible working set above budget may temporarily exceed it instead of rebuilding every frame.
+- `offscreenGraceMs` controls how long an offscreen cache may remain before reclamation; `TrimRenderCache()` immediately force-evicts all offscreen caches and returns released bytes. Stats count actual bitmap pixels `width × height × 4`, including bleed/shadow expansion.
 ###block_green_end
 
 ###block_orange_start
 **Warning**
 
-- `maxDirtyRects` values below 1 are treated as 1. Each candidate becomes physical pixels with a 1px guard for anti-aliased edges. Overlapping ranges are coalesced; when candidates still exceed the budget, pairs are combined by final added area including any further intersections absorbed by the expanded box. When the final rectangles' total area reaches `fullRepaintAreaRatio` of the client area, presentation falls back to a full frame. Values `&lt;= 0` or non-finite disable the threshold, values greater than `1` are treated as `1`, and hits increment `fallbackAreaRatio`. A frame with more than 64 independent candidates uses one conservative bounding rectangle instead of large combinatorial searches on the UI thread, so it may trigger the area fallback more readily.
-- `dirtyRectsPredicted` accumulates the final planned rectangle count and `dirtyRectsSubmitted` the count actually presented successfully. `pixelsDeclaredDirty` and `pixelsComposed` accumulate declared/composed areas after a successful commit. `framesFull` and `framesPartialAccepted` count successfully presented frames only.
-- First paint or an unconfirmed baseline after swap-chain recreation, the single full-frame transaction of a theme switch, an explicit full-redraw request, Present retries/device recovery, non-blocking Present, window move/size, an unbounded `DrawOverlay` and debug highlighting still submit a full frame. Unsubscribing or bounding an unknown overlay first erases its unknown pixels with a full frame. After the theme transaction, later updates return to partial presentation. Range-aware `DrawOverlay` and active Tooltips use their declared and previous ranges for partial presentation. Failure of `EnsureSwapBackBuffer`, `EndDraw` or `Present1` keeps a sticky full-frame requirement until a successful commit; retries, occlusion and device recreation must not clear it.
-- `RequestPresentDamage(Rect)` records client-area DIP bounds; it does not redraw the scene for you. Direct drawing must honor the active clip and repaint complete content within each range. It affects only subsequent visual changes and cannot retroactively clear pixels already in the swap chain, so report old union new before committing a change. Multiple local rectangles replay through one geometry mask, so `RenderContent()` and `DrawOverlay` are still each called once per frame. Custom painting that calls `Clear`, reads prior destination pixels, or uses destination-dependent blending on the partial path should request full frames instead.
-- `SkipUnchanged` is available only with `Backdrop::None`; `PartialWhenSafe` on Acrylic requires explicit opt-in. Turning the experimental overlay off triggers one full redraw to erase purple pixels already written into the swap chain.
+- This is a soft budget and cache-lifetime mechanism. It does not change `SetUseCache(false)`, Card's default cache-off choice or shadow quality; do not interpret it as visible-content degradation.
+- The application default applies only to windows without an override; changing it never replaces an explicit window override. `IsRenderCachePolicyOverridden()` reports whether the current window has one.
+- An evicted element rebuilds its cache in the same frame when it scrolls back into view. `peakBytes`, `evictedBytes` and `evictions` are monotonic until the Window is recreated.
+- Hidden, minimized or DWM-cloaked windows (for example another virtual desktop) pause the frame clock and animation advancement, then resume when visible again; do not replace visibility with foreground-focus checks.
 ###block_orange_end
 
-- **`Version`**: `v2.4.1` adds PaintPlan/DamagePlan partial Present, unchanged-frame skipping, policy/statistics APIs, forced full redraw and the experimental dirty-region overlay; `v2.4.2` makes application defaults and the area threshold effective, covers uncached shadow/custom-paint bounds, completes Present failure recovery and adds `RequestPresentDamage()`; `v2.5.0` adds range-aware Overlay, old-union-new Tooltip/Combo damage, `RequestRepaint(Rect)`, leaf-only terminal animation frames and single-transaction theme switching; `v2.5.1` activates four multi-rectangle slots by default, one masked replay, multi-RECT `Present1`, final planned-area fallback and success-only statistics, and tightens swap-chain baselines, cache failure and transparent passive hover.</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-846738b856.js";</script>
+- **`Version`**: `v2.3.8` adds window-level cache policy, statistics, forced trimming and DWM cloak awareness.</pre>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../../search/meta-6391bc3b46.js";</script>
     <script src="../../../assets/zufydocs/runtime-9d2f083823.js"></script>
 </body>
 </html>

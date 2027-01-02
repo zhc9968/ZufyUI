@@ -1,22 +1,38 @@
-- `auto nameBox = ZTxt();` returns `Ref<TextBox>` holding a real `std::shared_ptr<TextBox>`; `auto` hides the type, and normal use never needs to spell `Ref`.
-- `Ref<T>()` is an **empty handle**, not a factory: it creates no control, `ZRow` / `ZCol` ignore it, and dereferencing it gives a null pointer. Normal UI code does not need it.
-- Only use a default-constructed `Ref` for a class member assigned later or for an explicitly nullable reference; even then `std::shared_ptr<T>` with a member initializer is usually clearer.
-- If you do not want the `Ref` fluent sugar, DSL containers also accept `shared_ptr`; use the core `Connect` for events:
-
 ```cpp
-auto nameBox = std::make_shared<TextBox>();
-nameBox->SetPlaceholder(L"Type here...");
+#include "ZufyUI.h"
+#include "ZufyUIWidgets.h"
+#include "ZufyUIDsl.h"
 
-auto root = ZCol(
-    ZRow(ZLbl(L"Your name:"), nameBox).spacing(12)
-);
+using namespace ZufyUI;
+using namespace ZufyUI::dsl;
 
-nameBox->Connect(nameBox->TextChanged, [](const std::wstring&) {});
+int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
+    auto nameBox = ZTxt().placeholder(L"Type here...");
+    auto greeting = ZLbl(L"Hello, waiting...");
+    auto greetBtn = ZBtn(L"Greet");
+
+    auto root = ZCol(
+        ZRow(ZLbl(L"Your name:"), nameBox).spacing(12),
+        greeting.vWeight(1),
+        ZRow(greetBtn).spacing(12)
+    ).spacing(10).margin(Thickness(20));
+
+    greetBtn.on<&Button::Clicked>([nameBox, greeting] {
+        auto name = nameBox->GetText();
+        greeting->SetText(name.empty() ? L"Hello, stranger." : L"Hello, " + name + L"!");
+    });
+
+    return ZApp().title(L"ZufyUI DSL example").size(760, 520).root(root).run();
+}
 ```
 
-- Class-member example (do not treat an empty Ref as ordinary construction):
+- `ZTxt()` / `ZLbl()` / `ZBtn()` return **handles to already-created controls**; `nameBox` is not an empty shell.
+- You do not need to write `Ref<TextBox>()` first and wait for it to become a control.
+- `ZApp().run()` already does `Create → apply options → Show → Run`; do not call `win->Show()` again.
+- If the project uses a precompiled header, put `#include "pch.h"` first; that is project configuration, not a ZufyUI API.
 
-```cpp
-dsl::Ref<Label> status_;          // empty handle; wait for assignment
-status_ = dsl::ZLbl(L"Ready");    // now points at a real control
-```
+###block_green_start
+**Recommended**
+
+Inline when possible: `ZRow(ZLbl(L"Name"), ZTxt().placeholder(L"..."))`. Keep `auto nameBox = ZTxt()` only when you need to read or modify that control later; do not use an empty `Ref<T>()` as a placeholder.
+###block_green_end

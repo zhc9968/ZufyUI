@@ -1,23 +1,13 @@
 ###block_green_start
 **推荐**
 
-- MarkdownView 用标准 setter 更新文本；节点图通过 padding/alignment API 调文字而不改绘制内部。
+- 从 `ZufyUIProfessional.h` 按需选 LogViewer、CodeEditor、Hex/JsonViewer、Markdown、ImageViewer、Dock、Ribbon 或 Diagram。
 ###block_green_end
 
-###block_orange_start
-**警告**
+###block_red_start
+**错误**
 
-- 行内代码目前是语义分色；真实嵌入只读控件仍是延后项，不要宣称支持复制框。
-###block_orange_end
+- PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 已移出官方 API；FileExplorer 只作为独立扩展规划。
+###block_red_end
 
-- `MarkdownView` 解析常见行内/块级语法与围栏代码；`DiagramCanvas` 开放节点文字边距和对齐 API。
-
-```cpp
-class DiagramCanvas : public UIElement {
-public:
-    void SetNodeTextPadding(float padding); float GetNodeTextPadding() const;
-    void SetNodeTextAlignment(Label::HAlign); Label::HAlign GetNodeTextAlignment() const;
-    int AddNode(std::wstring title, float x, float y);
-    bool Link(int from, int to); bool Selected(int index) const;
-};
-```
+- `ZufyUIProfessional.h` 提供日志、代码、终端、十六进制、JSON、Markdown、图像、停靠、Ribbon、节点图和 WebView2 宿主适配；私有组合控件不进入主库。

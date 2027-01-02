@@ -1,19 +1,31 @@
+###block_green_start
+**推荐**
+
+- 内容交给 `SetScrollableContent`；优先让 ScrollViewer 管理视口、滚动条、裁剪和滚轮冒泡。
+###block_green_end
+
+###block_orange_start
+**警告**
+
+- 布局会按视口宽测内容，并在竖向滚动条出现后处理变窄宽度；子项不要用无限宽自然尺寸撑破它。
+###block_orange_end
+
 ```cpp
-std::function<void(float value, bool animate)> ValueChanged;
-explicit ScrollBar(bool vertical);
-void SetRange(float value, float maxValue, float viewportSize);   // 宿主每帧推入
-void SetBarWidth(float);  void SetMinLength(float);  void SetHitExtra(float);
-void SetColors(D2D1_COLOR_F thumb, D2D1_COLOR_F hoverThumb, D2D1_COLOR_F track);
-void SetIdleDelay(float);  void SetAutoShrink(bool);  void MarkActive();
-inline static float ShrunkWidthRatio;   // 默认 0.30
+enum class ScrollBarVisibility { Auto, Always, Hidden };
+ZSignal<float,float> ScrollChanged;   // (offsetX, offsetY)，动画中也发
+void SetContent(std::shared_ptr<UIElement>);
+void SetVertical/HorizontalScrollEnabled(bool);
+void SetVertical/HorizontalScrollBarVisibility(ScrollBarVisibility);
+void SetScrollBarWidth(float);  void SetScrollWheelStep(float);  void SetAnimationSpeed(float);
+void ScrollTo(float x,float y,bool animated=true);  void ScrollBy(...);
+float GetScrollOffsetX/Y() const;
 ```
-- 拖动 → `animate=false`（跟手）；点轨道 → `animate=true`。悬停扩张 + 空闲缩小；宿主用 `ShrunkWidthRatio` 预留槽位。
 
 ###block_red_start
 **易错**
 
-- `ValueChanged` 是 `std::function`（不是 `ZSignal`），签名 `(float, bool)`。
-- `ShrinkTarget` 的“空闲等待缩小”倒计时**不再**算作活跃动画——否则会把整窗顶进动画模式导致数据重绘不落屏。代价：空闲缩小变**惰性**（到点后由下一帧触发）。
+- `Hidden` 仍允许程序化/滚轮滚动（只是不显示条）。
+- 默认滚轮步长 42 DIP、`animationSpeed = 14`，使用逐帧指数平滑；`SetScrollWheelStep` 调步长，`SetAnimationSpeed` 调逼近速度。高频滚轮/触控板不会反复重置动画起点。
 ###block_red_end
 
-- **`版本`**：`v1.11.0` 起独立复用；`ShrunkWidthRatio` `v1.13.0`。
+- **`版本`**：`v1.18.0` 起 `ScrollViewer::UseCache()==false`（内容常变/可滚动，缓存无益且占大位图）。

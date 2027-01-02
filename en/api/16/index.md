@@ -1,2 +1,3 @@
-- Built-in `ZSignal` for control notifications (click, selection, value change).
-- Custom controls: declare your own `ZSignal<...>` members and `Fire` them.
+```cpp
+struct Size { float width, height; Size(float w=0, float h=0); };
+```

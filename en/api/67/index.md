@@ -1,20 +1,3 @@
-###block_green_start
-**Recommended**
+> Several of these emit a "live" signal during the drag and a separate "commit" signal. The static `DrawBox` is shared with data views, so changing its look changes list/table/tree check rows too.
 
-- Drive business state through `SetChecked/IsChecked` and signals, not by guessing from colours.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- Signals are synchronous; after a slot destroys the control, caller-owned raw pointers are invalid.
-###block_orange_end
-
-```cpp
-enum class State { Unchecked, PartiallyChecked, Checked };
-ZSignal<bool> Toggled;   ZSignal<State> StateChanged;
-void SetChecked(bool);  void SetState(State);  void Toggle();  void SetTriState(bool);
-void SetSize(float);  float GetBoxSize() const;  Rect GetBoxRect() const;
-static void DrawBox(...);
-```
-- `SetSize()` sizes only the checkbox mark. With a label, the natural control width is mark + 6 px + text; use `SetWidth / SetHeight` to constrain the whole outer bounds.
+- State/value signals on `CheckBox`, `RadioButton`, `ToggleSwitch`, `Slider`, and `ProgressBar` are synchronous. Their state setters and mouse-down/drag/mouse-up paths check whether a callback destroyed the control and stop further access if so; callers must not assume the control still exists after a synchronous callback.

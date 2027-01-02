@@ -1,18 +1,24 @@
 ```cpp
-using KeyHandler = std::function<bool(int)>;
-int  AddKeyHandler(KeyHandler handler);
-void RemoveKeyHandler(int id);
+enum class DisplayAffinity { Allow, ExcludeFromCapture, MonitorOnly };
+inline static DisplayAffinity DefaultDisplayAffinity = DisplayAffinity::Allow;
+bool Window::SetDisplayAffinity(DisplayAffinity);
+Window::DisplayAffinity Window::GetDisplayAffinity() const;
+bool Window::IsDisplayAffinityApplied() const;
+bool Window::SetApplicationDisplayAffinity(DisplayAffinity);
+bool Window::SetFullscreen(bool);   bool Window::EnterFullscreen();   bool Window::ExitFullscreen();
+bool Window::ToggleFullscreen();    bool Window::IsFullscreen() const;
+ZSignal<DisplayAffinity, bool> Window::DisplayAffinityChanged;
+ZSignal<bool> Window::FullscreenChanged;
 ```
-- 在 `OnWindowKeyDown` 之后、焦点元素之前调用；返回 true 表示已处理。
-- 按注册顺序调用；`AddKeyHandler` 返回 id，`RemoveKeyHandler(id)` 注销。
-- 供抽屉/浮层临时拦截 Esc；组件关闭/detach/析构时必须移除。
-- **`版本`**：`v1.25.0`。
+- `ExcludeFromCapture` 对应 `WDA_EXCLUDEFROMCAPTURE`，要求 Windows 10 2004+；`MonitorOnly` 对应兼容的 `WDA_MONITOR` 受保护内容语义。`Allow` 恢复捕获。
+- 单窗口设置立即应用到已有 HWND；创建前设置会缓存，并在 `Create` / 首次显示时应用。`SetApplicationDisplayAffinity` 会同时覆盖所有当前窗口，并成为后续窗口默认值。
+- `SetDisplayAffinity` 的返回值表示系统是否接受策略；失败不会关闭窗口，可通过 `IsDisplayAffinityApplied()` 与 `DisplayAffinityChanged` 查询实际状态。
+- 全屏是当前显示器上的无边框覆盖，不修改显示分辨率、不独占显示设备。进入时保存窗口样式、位置和标题栏状态，退出时恢复；DPI/显示器变化时自动重新贴合。
+- 全屏默认隐藏自定义标题栏，不隐藏菜单栏、状态栏或页面内容；这些仍由应用自行控制。
 
 ###block_red_start
 **易错**
 
-- 每次按键会先复制一份 handler 快照；在回调里 `RemoveKeyHandler` 不会取消当前这一轮，已经被移除的 handler 仍可能再执行一次。
-- 返回 true 会吞掉按键，焦点元素和后续 handler 都收不到；不要无条件拦截 Tab/Enter/Esc。
-- handler 通常捕获裸 `this`；宿主必须在销毁前移除，否则窗口还活着时会回调悬空对象（`Drawer` 已自动处理）。
-- 键处理器在 UI 线程调用；不要在 handler 里长时间阻塞，也不要在其他线程增删。
+- 截屏保护是 Win32 `SetWindowDisplayAffinity`，不是 DWM 圆角/材质属性；不同 Windows 版本与图形捕获后端支持程度不同，必须检查返回值。
+- 全屏 API 需要已创建的 HWND。不要在 `FullscreenChanged` 回调里重复调用同一个方向并假设不会重入；先查询 `IsFullscreen()`。
 ###block_red_end

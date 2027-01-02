@@ -1,21 +1,18 @@
-###block_green_start
-**推荐**
-
-- 始终调用真实 Windows Shell 文件/颜色对话框，并把 owner、过滤器、文件夹、多选策略交给调用方。
-###block_green_end
-
-###block_orange_start
-**警告**
-
-- 取消返回空 optional，不代表错误；调用方要区分取消、无选择和路径校验失败。
-###block_orange_end
-
 ```cpp
-struct FileFilter { std::wstring label; std::vector<std::wstring> patterns; };
-struct FileDialogOptions {
-    std::wstring title, initialDir, defaultFileName, defaultExtension;
-    std::vector<FileFilter> filters; int filterIndex = 1;
-    bool addAllFiles = true, pickFolders = false, multiSelect = false, save = false, forceFilesystem = true;
-};
+bool Add(HICON icon, const std::wstring& tooltip, UINT id=1);
+void SetIcon(HICON);  void SetToolTip(const std::wstring&);  void SetMenu(std::shared_ptr<Menu>);
+void SetClickImmediate(bool);   bool IsClickImmediate() const;
+void SetBadge(Color = ...);   void ClearBadge();
+enum class BalloonIcon : DWORD { None, Info, Warning, Error, Custom };
+void ShowBalloon(const std::wstring& title, const std::wstring& text, BalloonIcon = BalloonIcon::Custom, HICON = nullptr, ...);
+ZSignal<> Clicked, DoubleClicked, RightClicked, HoverEnter, HoverLeave, BalloonClicked, ...;
 ```
-- 基于 `IFileDialog`/`ChooseColor`；`forceFilesystem=true` 强制文件系统路径（否则可能返回虚拟项）。
+- 相同 `id` 再次 `Add` 变 `NIM_MODIFY`；Explorer 重启后自动重加。
+
+###block_red_start
+**易错**
+
+- NOTIFYICON_VERSION_4 下右键以 `WM_CONTEXTMENU` 在回调里到达，**双击需手动计时**（没有 `WM_LBUTTONDBLCLK`）。自定义回调消息 `WM_APP+0x400`。
+###block_red_end
+
+- **`版本`**：`v1.16.0` 修回调消息撞号。

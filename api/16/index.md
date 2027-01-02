@@ -1,2 +1,3 @@
-- 控件对外通知（点击、选中、值变化）用内置 `ZSignal`。
-- 自定义控件对外事件：自己声明 `ZSignal<...>` 成员并 `Fire`。
+```cpp
+struct Size { float width, height; Size(float w=0, float h=0); };
+```

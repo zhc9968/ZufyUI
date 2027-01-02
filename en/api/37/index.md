@@ -1,16 +1,1 @@
-###block_green_start
-**Recommended**
-
-- Subclasses implement only `MeasureOverride` / `ArrangeOverride`; use DIP sizes and honour the parent's measure contract.
-###block_green_end
-
-###block_orange_start
-**Warning**
-
-- Never measure children again from `ArrangeOverride`; leave compressed remeasure to the base `Arrange` wrapper.
-###block_orange_end
-
-```cpp
-class Layout : public UIElement { bool UseCache() const override { return false; } };
-```
-- Layout containers **never cache**.
+`DebugMeasureCount/ArrangeCount/RepaintCount/DrawCount/CacheValid/CacheBytes/MeasureMs/ArrangeMs/DrawMs/AnimationProgress/ResetCounters`, etc. — **`Version`**: `v1.17.0`, used by the debug channel Top-N.

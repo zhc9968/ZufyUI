@@ -1,22 +1,27 @@
-- `elem->Connect(sig, slot)`、`Connect(elem, sig, slot)`、`sig.connect(elem, slot)` 都把连接登记到 `elem` 的 `ConnectionGroup`，`elem` 析构时自动断开；`Window` 同样支持。
-- `ConnectWeak(self, sig, slot)` 用弱引用；槽第一个参数为 `T*` 或 `T&`，执行期间 `self` 保活；对象已销毁则不调用。
-- 成员函数指针只走自由 `Connect` / `ConnectWeak`（有编译期类型检查）；`elem->Connect(sig, &Class::Method)` 不再支持。
-
 ```cpp
-auto panel = std::make_shared<Panel>();
-
-panel->Connect(btn->Clicked, [this] { Refresh(); });
-Connect(panel, btn->Clicked, &Panel::OnClick);
-btn->Clicked.connect(panel, [this] { Refresh(); });
-
-ConnectWeak(panel, btn->Clicked, [](Panel* self) { self->Refresh(); });
-ConnectWeak(panel, btn->Clicked, &Panel::OnClick);
+template<typename... TArgs> class ZSignal {
+    using SlotType = std::function<void(TArgs...)>;
+    Connection connect(SlotType slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread,
+                       std::shared_ptr<ConnectionGroup> group = nullptr);
+    template<class Receiver, class Slot>
+    Connection connect(Receiver* receiver, Slot&& slot,
+                       ConnectionThread thread = ConnectionThread::CurrentThread);
+    void Fire(TArgs... targs) const;    // 触发
+    void operator()(TArgs... targs) const;
+};
 ```
-
-###block_orange_start
+- 触发用 `Fire`（**没有 `emit` 宏**）。
+- `ZSignal` **不可拷贝、不可移动**；信号是控件/窗口的成员，不要放进可移动容器。
+- 信号参数按**左值**传给槽；槽不要写 `T&&` 形参，大对象建议 `const T&`。
 
 ###block_red_start
 **易错**
 
-- `ConnectWeak` 的槽里不要再按值捕获 `self` 的 `shared_ptr`，否则会形成“信号→槽→self→信号”的强引用环。
+- `Fire` 基于**快照**遍历，槽内可以安全 `disconnect`；槽内再次 `Fire` 同一信号会走“重入”分支（局部拷贝），**不要**在重入里做递归深链。
+- `Fire` 与 `ZSignal` 析构并发是 UB；信号必须在同一线程完成触发/析构。
+- `CurrentThread` 槽仍在调用方线程同步执行，抛异常会直接穿出 `Fire`，后续槽不再执行；不要依赖它在 UI 事件循环外终止进程。
+- `NewThread` / `UIThread` 属于跨线程边界：C++ 异常被捕获并调用 `RecordError()`（调试通道 cmd 13 可查），不会终止进程；这不等价于捕获 access violation 等结构化异常。
 ###block_red_end
+
+- **`版本`**：`v1.18.0` 加 RAII 守卫：槽抛异常也会正确还原重入深度并释放快照；`v1.24.0` 禁止移动。

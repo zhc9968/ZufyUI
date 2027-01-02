@@ -1,22 +1,3 @@
-```cpp
-#include "ZufyUI.h"
-#include "ZufyUIWidgets.h"
-using namespace ZufyUI;
-
-int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {   // Windows subsystem (/SUBSYSTEM:WINDOWS)
-    Application app = Application::Instance();
-    auto win = app.CreateWindow(900, 600, L"Hello ZufyUI");
-    auto root = win->GetRootColumnBox();          // default root: ColumnBox, margin(20), spacing 10
-    auto btn  = std::make_shared<Button>(L"Click me");
-    btn->Connect(btn->Clicked, [] { /* ... */ });
-    root->AddChild(btn);
-    win->Show();                                  // Create does NOT auto-Show (since v1.8.0)
-    return app.Run();
-}
-```
-
-###block_red_start
-**Pitfall**
-
-- GUI apps use `wWinMain` + `/SUBSYSTEM:WINDOWS`. If you insist on `int main()`, set `/SUBSYSTEM:CONSOLE`, or add `#pragma comment(linker, "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")` — otherwise the linker won't find an entry point.
-###block_red_end
+- **Enabled/disabled**: `UIElement::SetEnabled(false)` makes the element and subtree non-interactive (mouse/keyboard blocked); controls decide graying via `IsEffectivelyEnabled()`. **Disabled does not change layout** (still occupies space). `SetEnabled(false)` ≠ `SetVisible(false)`.
+- **Focus**: an element can take keyboard focus only when it is mounted, its whole ancestor chain is visible, `IsEffectivelyEnabled()` is true, and `IsFocusable()` is true. Tab traversal moves focus; the focus ring shows only when focus comes from Tab, not mouse. Hiding or disabling a subtree immediately releases focus inside it, and focus requests for unavailable elements are rejected.
+- **Offscreen cache**: see the "Element base" chapter. On by default; turn it off with `SetUseCache(false)` for frequently-animating / many-instance controls to save VRAM.

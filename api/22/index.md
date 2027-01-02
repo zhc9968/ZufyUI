@@ -1,12 +1,22 @@
+- `elem->Connect(sig, slot)`、`Connect(elem, sig, slot)`、`sig.connect(elem, slot)` 都把连接登记到 `elem` 的 `ConnectionGroup`，`elem` 析构时自动断开；`Window` 同样支持。
+- `ConnectWeak(self, sig, slot)` 用弱引用；槽第一个参数为 `T*` 或 `T&`，执行期间 `self` 保活；对象已销毁则不调用。
+- 成员函数指针只走自由 `Connect` / `ConnectWeak`（有编译期类型检查）；`elem->Connect(sig, &Class::Method)` 不再支持。
+
 ```cpp
-enum class AsyncTaskStatus { Pending, Running, Completed, Canceled, Failed };
-class AsyncOwner { /* weak owner: callbacks are dropped after it dies */ };
-class AsyncCancelToken { bool IsCancellationRequested() const; void ThrowIfCancellationRequested() const; };
-class AsyncProgress { void Report(float value, const std::wstring& message = {}); };
-template<class T> class AsyncTask { bool Cancel(); bool Wait(); AsyncTaskStatus GetStatus() const; AsyncCancelToken GetCancelToken() const; };
-template<class T, class Work> std::shared_ptr<AsyncTask<T>> RunAsync(AsyncOwner, Work&&,
-    std::function<void(T)> onCompleted, std::function<void(std::exception_ptr)> onFailed = {},
-    std::function<void(float, const std::wstring&)> onProgress = {}, std::function<void()> onCanceled = {});
+auto panel = std::make_shared<Panel>();
+
+panel->Connect(btn->Clicked, [this] { Refresh(); });
+Connect(panel, btn->Clicked, &Panel::OnClick);
+btn->Clicked.connect(panel, [this] { Refresh(); });
+
+ConnectWeak(panel, btn->Clicked, [](Panel* self) { self->Refresh(); });
+ConnectWeak(panel, btn->Clicked, &Panel::OnClick);
 ```
 
-- **v1.27.2 异步：** `RunAsync<T>` 在后台执行，`AsyncCancelToken` 取消，`AsyncProgress::Report` 合并到 UI 线程；完成/失败/取消回调都在 UI 线程发送，`AsyncOwner` 弱引用失效后丢弃回调。
+###block_orange_start
+
+###block_red_start
+**易错**
+
+- `ConnectWeak` 的槽里不要再按值捕获 `self` 的 `shared_ptr`，否则会形成“信号→槽→self→信号”的强引用环。
+###block_red_end

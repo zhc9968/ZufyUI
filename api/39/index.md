@@ -1,28 +1,34 @@
 ###block_green_start
 **推荐**
 
-- 先 `SetColumnCount/SetRowCount` 或 `SetColumnStretch/SetRowStretch` 建轨道，再把子项放到明确 cell。
+- 需要占满父宽用 `SetFillWidth(true)`；需要固定尺寸就显式设置，不要用拉伸权值猜结果。
 ###block_green_end
 
-###block_red_start
-**错误**
+###block_orange_start
+**警告**
 
-- 不要靠 Label/ColumnBox 占位来补行列；空轨道本身会保留，错误占位会破坏间距和命中。
-###block_red_end
+- `RowBox` 默认按自然宽测量，长文本可能把父级横向滚动区撑开；外层有限宽时先约束子项宽度。
+###block_orange_end
 
 ```cpp
-using Alignment = LayoutAlignment;   // Start / Center / End / Stretch
-void AddChild(std::shared_ptr<UIElement>, int row, int col, int rowSpan=1, int colSpan=1,
-              Alignment hAlign=Alignment::Stretch, Alignment vAlign=Alignment::Stretch);
-void SetColumnCount(int);  void SetRowCount(int);
-void SetSpacing(float h, float v);
-void SetColumnStretch(int col, float weight);  void SetRowStretch(int row, float weight);
-void SetHorizontalAlignment(Alignment);        void SetVerticalAlignment(Alignment);
-void SetCellAlignment(int row, int col, Alignment h, Alignment v);
-void ClearChildren();
+enum class LayoutAlignment { Start, Center, End, Stretch };
+enum class Justify { Start, Center, End, SpaceBetween, SpaceAround };
+ColumnBox(); RowBox();
+void AddChild(std::shared_ptr<UIElement>);  void ClearChildren();
+void RemoveChild(std::shared_ptr<UIElement>);  void RemoveChildAt(int);  void InsertChild(int, std::shared_ptr<UIElement>);
+void SetSpacing(float);
+void SetJustify(Justify);              // 主轴：Start/Center/End/SpaceBetween/SpaceAround
+void SetCrossAlign(LayoutAlignment);   // 交叉轴，默认 Stretch（兼容旧行为）
+void SetFitToAvailable(bool);          // RowBox：空间不足时按比例压缩，默认 false
 ```
-- 行/列数由 `SetColumnCount/SetRowCount`（或 `SetColumnStretch/SetRowStretch`）定义；**空轨道仍然存在**，不需要占位元素。
-- `SetCellAlignment` 控制子元素在自己的 cell 内如何摆放，默认 `Stretch`；`SetHorizontalAlignment/SetVerticalAlignment` 控制整个 Grid 内容在剩余空间中的位置。
-- 1×1 Grid 也可以使用内容对齐；`SetColumnStretch(2, ...)` 会建立第 3 列。
-- 未显式设行/列拉伸时，单元格轨道权重取**所跨子元素权值的最大者**。
-- **`版本`**：`v1.26.0` 起，Grid 自身的显式 `SetWidth/SetHeight` 同时作为 cell 测量范围；不会再出现“对外返回 260、内部按 274+ 排列”的溢出。
+- `ColumnBox` 默认水平填满、垂直不拉伸；`RowBox` 相反。
+- `Justify` 只在没有 flex/拉伸子元素时分配剩余空间；`CrossAlign` 设为 Center/Start/End 时按子元素 desiredSize 摆放，不再强制拉满。
+- `RowBox::SetFitToAvailable(true)` 会在有限父宽度内压缩子元素，避免普通单行表单把页面横向撑开；需要保留横向滚动的行应保持 `false`。
+
+###block_red_start
+**易错**
+
+- `AddChild` 会 `SetParent(this)`；容器用 `shared_ptr` 拥有子元素。一个仍属于其它父级或窗口的子元素必须先移除再添加，循环挂载会被拒绝。子元素设了显式 `SetHeight` 时，剩余空间按权值**叠加**到该高度上。
+###block_red_end
+
+- **`版本`**：`v1.17.0` 起按子元素拉伸权值分配剩余空间。

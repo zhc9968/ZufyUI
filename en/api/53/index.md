@@ -1,16 +1,15 @@
 ```cpp
-void SetRootLayout(std::shared_ptr<Layout>);
-std::shared_ptr<ColumnBox> GetRootColumnBox() const;   // default root: ColumnBox margin(20) spacing 10
-void SetContextMenu(std::shared_ptr<Menu>);  void CloseContextMenu();
-UIElement* HitTestElement(float x, float y);
-void CollectDragRegions();  bool PointInDragRegion(float,float) const;
-void MarkRepaint(UIElement*);   // marks only; does NOT schedule a frame
-float GetDpiScale() const;  float GetClientWidthDip/HeightDip() const;
+void SetOwner(Window*);  Window* GetOwner() const;
+std::vector<Window*> GetOwnedWindows() const;
+void HideOwnedWindows(); void ShowOwnedWindows();
+void SetPosition(int x, int y);  void SetSize(int w, int h);   // DIP
+void SetMinSize(int w, int h);
+void SetOwnedMinimizePolicy(OwnedMinimizePolicy);
 ```
 
 ###block_red_start
 **Pitfall**
 
-- `MarkRepaint` takes a **non-owning** element pointer; do not keep it as a long-lived external pointer.
-- `RequestRepaint()` → `MarkRepaint` does **not** schedule a frame. Frames come from the 16 ms `WM_TIMER` (when busy) or animation continuation. Historical note: forcing a frame here once caused a continuous re-render loop (severe stutter) — **reverted**.
+- set `SetOwner` **before** `Create`, or the window gets its own taskbar button and does not minimize with the owner.
+- `SetMinSize` **overrides** the content-based minimum. Without it, the minimum can be blown up by long text/charts (internally `rootElement->Measure(Size(0,0))`; with width 0 a wrapping Label reports its full single-line width). **Chart-bearing debugger windows set `SetMinSize` explicitly.**
 ###block_red_end

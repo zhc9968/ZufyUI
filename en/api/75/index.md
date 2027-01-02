@@ -1,19 +1,31 @@
+###block_green_start
+**Recommended**
+
+- Hand content to `SetScrollableContent` so the viewer owns viewport, scrollbars, clipping and wheel bubbling.
+###block_green_end
+
+###block_orange_start
+**Warning**
+
+- Content is measured against viewport width (twice when a vertical bar appears); avoid unbounded natural widths.
+###block_orange_end
+
 ```cpp
-std::function<void(float value, bool animate)> ValueChanged;
-explicit ScrollBar(bool vertical);
-void SetRange(float value, float maxValue, float viewportSize);   // host pushes each frame
-void SetBarWidth(float);  void SetMinLength(float);  void SetHitExtra(float);
-void SetColors(D2D1_COLOR_F thumb, D2D1_COLOR_F hoverThumb, D2D1_COLOR_F track);
-void SetIdleDelay(float);  void SetAutoShrink(bool);  void MarkActive();
-inline static float ShrunkWidthRatio;   // default 0.30
+enum class ScrollBarVisibility { Auto, Always, Hidden };
+ZSignal<float,float> ScrollChanged;
+void SetContent(std::shared_ptr<UIElement>);
+void SetVertical/HorizontalScrollEnabled(bool);
+void SetVertical/HorizontalScrollBarVisibility(ScrollBarVisibility);
+void SetScrollBarWidth(float);  void SetScrollWheelStep(float);  void SetAnimationSpeed(float);
+void ScrollTo(float x,float y,bool animated=true);  void ScrollBy(...);
+float GetScrollOffsetX/Y() const;
 ```
-- Drag → `animate=false`; track click → `animate=true`. Hover expands, idle shrinks; hosts reserve gutter space via `ShrunkWidthRatio`.
 
 ###block_red_start
 **Pitfall**
 
-- `ValueChanged` is a `std::function` (not `ZSignal`), signature `(float, bool)`.
-- the idle-shrink countdown is **not** counted as an active animation — otherwise it put the whole window into animation mode and stopped data repaints from landing. Cost: idle shrink is **lazy** (triggered by the next frame).
+- `Hidden` still allows programmatic/wheel scrolling.
+- Default wheel step is 42 DIP with `animationSpeed = 14` and frame-wise exponential smoothing; `SetScrollWheelStep` changes distance and `SetAnimationSpeed` changes convergence speed. High-frequency wheel/trackpad events no longer restart the animation origin.
 ###block_red_end
 
-- **`Version`**: reusable since `v1.11.0`; `ShrunkWidthRatio` `v1.13.0`.
+- **`Version`**: `v1.18.0` — `ScrollViewer::UseCache()==false`.

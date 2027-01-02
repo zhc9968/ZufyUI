@@ -8,7 +8,7 @@
 
 <div class="zf-readme-hero" align="center">
   <h1 class="zf-readme-name" align="center">ZufyUI</h1>
-  <p class="zf-readme-lead"><strong>把别人不敢想的，做成几个头文件。</strong><br>纯头文件 · 零自有运行时 · 原生 Direct2D + DirectComposition · 双级缓存与脏矩形局部呈现</p>
+  <p class="zf-readme-lead"><strong>用 C++20 构建 Windows 桌面界面</strong><br>纯头文件 · Direct2D + DirectComposition · 命令式 C++ 与声明式 JSON</p>
   <p class="zf-readme-badges">
     <a href="https://github.com/zhc9968/ZufyUI/releases"><img src="https://img.shields.io/github/v/release/zhc9968/ZufyUI?style=flat-square&amp;label=release&amp;color=0078D6" alt="Latest Release"></a>
     <a href="https://github.com/zhc9968/ZufyUI/stargazers"><img src="https://img.shields.io/github/stars/zhc9968/ZufyUI?style=flat-square&amp;color=1F883D" alt="GitHub Stars"></a>
@@ -25,13 +25,13 @@
   </p>
   <div class="zf-readme-points-wrap" align="left">
     <ul class="zf-readme-points">
-      <li><img class="zf-readme-point-icon" src="docs/images/icons/header-only.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>几个头文件，直接开画：</strong><span>没有库 <code>.cpp</code>、没有自有运行时、没有第三方 UI 依赖。</span></div></li>
-      <li><img class="zf-readme-point-icon" src="docs/images/icons/provider-layers.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>你的品牌，不必长成别人的样子：</strong><span>圆角、边框、渐变、背景、整块绘制都能重写；交互动画一件不少。</span></div></li>
-      <li><img class="zf-readme-point-icon" src="docs/images/icons/native-window.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>让网页、摄像头与外部程序，坐进同一张桌面：</strong><span>WebView2、第三方控件、进程外窗口，全部成为布局的一部分。</span></div></li>
+      <li><img class="zf-readme-point-icon" src="docs/images/icons/header-only.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>按需包含</strong> <span>只需添加包含路径。核心没有额外的运行时或第三方 UI 依赖。</span></div></li>
+      <li><img class="zf-readme-point-icon" src="docs/images/icons/provider-layers.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>主题与交互</strong> <span>通过 StyleProvider 改变颜色、模板和绘制，复用现有控件的交互与动画。</span></div></li>
+      <li><img class="zf-readme-point-icon" src="docs/images/icons/native-window.svg" alt="" width="40" height="40"><div class="zf-readme-point-copy"><strong>原生窗口</strong> <span>HwndView 把 WebView2 和第三方 HWND 接入布局，处理滚动、裁剪和显隐。</span></div></li>
     </ul>
   </div>
   <blockquote class="zf-readme-claim">
-    <p><strong>不是“像 WinUI”，是把 Windows 原生能力拿来即用。</strong></p>
+    <p>下载单文件展厅，或在源码目录中修改 JSON，保存后查看页面变化。</p>
   </blockquote>
 </div>
 
@@ -40,13 +40,21 @@
 ZufyUI 是面向 **Windows 10 / 11** 的 **C++20 纯头文件桌面 UI 框架**。控件与窗口直接构建在 Direct2D 1.1、DirectWrite 与 DirectComposition 之上，不依赖 Qt、MFC、WebView 或第三方 UI 库。
 
 - **分发形态**：把 `src/include` 加入包含路径即可使用；主库没有需要编译的 `.cpp`，也没有自有运行时或第三方依赖。系统库由头文件内的 `#pragma comment(lib, ...)` 自动链接。
-- **编程模型**：纯指令式 C++ API。控件由 `std::shared_ptr<T>` 持有，用 `AddChild` 进入布局，用信号槽连接事件；所有窗口、布局、绘制与输入都遵循单一 UI 线程契约。可选 DSL 只是构造语法糖，不引入绑定、ViewModel 或声明式节点树。
+- **编程模型**　直接用 C++ 创建控件，或通过可选的 `ZufyUIDeclarative.h` 加载 JSON、绑定 ViewModel、注册事件与自定义组件。两种入口使用相同的窗口、布局和原生控件。
 - **视觉与逻辑的边界**：默认主题是 Fluent；`StyleProvider` 可以替换资源、模板、状态样式、渐变、位图、自定义 Brush 与三个阶段的自定义绘制，但布局、命中、拖拽、动画、滚动和裁剪始终由控件逻辑负责。
 - **原生 Windows 能力**：Acrylic / Mica、Per-Monitor V2 DPI、标题栏、菜单、托盘、任务栏、系统对话框、OLE 拖放、UIA、截屏保护与无边框全屏均在库内提供。
 
+### 先试试声明式展厅
+
+从 [Release](https://github.com/zhc9968/ZufyUI/releases) 下载单个 `ZufyUI-v2.6.0-win64.exe`。从首页进入设备工作台，按状态筛选设备，拖动表格列宽，再切到拓扑页移动节点。30 个页面的 JSON 和图片都在 EXE 里。
+
+想改一处看看效果，可以按下面的构建命令启动文件模式。试着修改 [首页副标题](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) 并保存。文件有语法错误时，展厅会保留上一版可用界面。修好再保存即可恢复。
+
+**ZufyUI 与 ZufyApp**　ZufyUI 继续独立提供控件、声明式 JSON、页面图片、查找回调和同步懒加载。[ZufyApp](https://github.com/zhc9968/ZufyApp) 是独立规划的应用框架，负责工程、通用资源包、文件释放和异步加载。[查看路线图](https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md)。
+
 ## 核心能力
 
-> ZufyUI 的默认主题是 **Fluent Design**；**Gallery** 是仓库演示程序的名称，不是主题名称。以下功能图来自 Demo 的真实运行截图，仅添加说明排版、边框与必要缩放，不重绘控件内容；部分截图关闭背景层以隔离桌面壁纸，Demo 默认启动仍启用亚克力背景。
+> 默认主题为 Fluent Design。以下图片保留了早期命令式 Demo 的实机截图与功能解说。当前默认展厅采用声明式布局，页面组织已有变化。
 
 | 领域 | 已实现能力 |
 | --- | --- |
@@ -55,7 +63,7 @@ ZufyUI 是面向 **Windows 10 / 11** 的 **C++20 纯头文件桌面 UI 框架**�
 | **容器与浮层** | `Card`、`LayoutHost`、`Page`、`PageHost`、`TabView`、`SplitView`、`Drawer`、`Expander`、`SettingsList`、`Flyout`、`ToolTip` / `RichToolTip`、`Menu`、`MessageBox`、`InfoBar`、`Notification`。 |
 | **图像、文本与文档** | `Image` / `ImageManager` 与 WIC 设备缓存；`TextEdit` / `CodeEditor`（增量编辑与视口虚拟化）、`MarkdownView`、`JsonViewer`、`ImageViewer`、`DiagramCanvas`。 |
 | **输入、无障碍与调试** | 鼠标 / 键盘 / IME / 拖放输入；UIA 角色与 Pattern；`AutomationId`；调试通道、元素树导出、FrameStats、进程外 `ZufyUIDebugger` 与错误日志。 |
-| **工程化** | 单向模块分层、兼容聚合头、CMake `INTERFACE` 目标、5-TU 跨模块链接验证、可选 MSVC C++20 named modules；10 个独立测试模块、共享 PCH、并行测试脚本与文档站生成器。 |
+| **工程化** | 单向模块分层、兼容聚合头、CMake `INTERFACE` 目标、5-TU 跨模块链接验证、可选 MSVC C++20 named modules；17 个独立测试模块、共享 PCH、并行测试脚本与文档站生成器。 |
 
 ### 渲染架构：双级缓存 × 脏矩形呈现
 
@@ -110,18 +118,18 @@ Light / Dark / HighContrast 与默认 `FluentStyleProvider` 均可通过 `StyleP
 
 ## 体积、内存与实测数据
 
-> 以下为当前 `v2.5.1` 在 Windows 11 与本地 MSVC Release 工具链上的观测快照。二进制大小、内存、测试项数、编译耗时与文档页数都会随版本变化；每次发版逐项复测并更新[版本敏感数据与发布复测清单](docs/RELEASE_METRICS.md)。任务管理器对照图仍来自 `v2.4.1` 局部呈现架构落地时的同口径实拍；`v2.5.1` 延续该主路径，把多脏矩形规划、几何遮罩重放和透明容器悬停边界补齐。
+> [发布复测清单](docs/RELEASE_METRICS.md) 记录本机 Windows 11、MSVC Release x64 的数据。进度环对照图沿用当时的截图。
 
 | 指标 | 当前观测 | 测量口径 |
 | --- | --- | --- |
-| **Demo Release 二进制** | **4,091.0 KiB**（4,189,184 bytes，约 3.995 MiB） | `Release / x64` 的 `ZufyUI.exe`；Demo 基本覆盖全部公开控件与主要功能路径，可作为当前版本接近完整链接的最大体积样本。 |
-| **按需链接范围** | Core smoke **36.5 KiB**；All smoke **643.5 KiB** | 同一 `Release / x64` 工具链的 CMake 链接探针。ZufyUI 是纯头文件库，没有固定的 `ZufyUI.dll` 或 `.lib` 体积；最终 EXE 取决于实际使用的模块与 CRT / 系统导入，包含系统符号与少量程序入口。 |
-| **Demo 平均内存** | **147.76–152.43 MB Working Set**（20 次采样均值 **151.73 MB**） | `ZufyUI.exe` 主进程，默认 1000×700 逻辑窗口在 **DPI 200%** 下对应 **2000×1400** 像素，启用 Acrylic，未打开 WebView2。Private Bytes 同期均值 178.70 MB；WebView2 等外部进程内存另计。DPI 200% 会使同逻辑尺寸对应的光栅像素数达到 100% 时的 4 倍，并增加 Direct2D / DirectComposition 表面与离屏缓存占用；该区间不是最低内存保证。 |
+| **默认展厅** | **5,379.5 KiB (5,508,608 bytes)** | 单文件声明式展厅，内含 JSON、PNG、WebView2 Loader 和许可文本。 |
+| **按需链接** | Core 36.5 KiB · Data 1,092.0 KiB · All 694.5 KiB · Companion 3,023.0 KiB | 四个 CMake 示例分别引用不同功能。纯头文件库没有固定的链接体积。 |
+| **归档命令式示例内存** | 工作集 155.80–168.60 MiB，均值 167.19 MiB | 175% DPI，1750×1225，Acrylic，未打开 WebView2。20 次采样，Private Bytes 均值 184.23 MiB。单文件展厅未测。 |
 | **任务管理器旧/新进度环快照** | 旧 `v2.3.8`：DWM GPU **49.9%**、ZufyUI GPU **8.1%**、总 GPU **58%**、DWM 内存 **230.8 MB**、ZufyUI 内存 **144.1 MB**、CPU **1.1% / 0.8%**；新 `v2.4.1`：DWM GPU **12.1%**、ZufyUI GPU **4.9%**、总 GPU **17%**、DWM 内存 **190.2 MB**、ZufyUI 内存 **135.0 MB**、CPU **1.1% / 0.3%** | Windows 11 任务管理器同级进程列稳态实拍：DWM GPU **−75.8%**、总 GPU **−70.7%**、DWM 内存 **−17.6%**；ZufyUI GPU **−39.5%**、内存 **−6.3%**、CPU **−62.5%**。两图均为 1000×700 逻辑窗口、DPI 200%、Acrylic 的进度环页。此前用通用性能计数器把 DWM GPU 采成 73%→72% 与任务管理器进程列口径不一致，该错误结论已撤回。 |
 
-任务管理器直接按进程 GPU 列展示合成器与应用的最终占用，是本次渲染优化最直观的验收口径：新版的局部脏矩形 Present 同时显著降低了应用自身渲染与 DWM 合成压力。表中为同机、同页面、同窗口规格、同背景与相近桌面负载下的稳态截图读数，不是跨硬件的最低占用保证。
+进度环对照记录的是 v2.3.8 和 v2.4.1 在同一台机器上的任务管理器读数，供了解局部呈现的效果。
 
-本版本同工具链编译基准：热测试缓存准备 671 ms、共享 PCH 下单模块编译 11.550 s、干净 Core 探针 13.502 s、聚合 Widgets 探针 19.191 s（Core 聚焦包含耗时降低 29.6%）。上述数字均为版本间回归基线，不是跨硬件普遍保证。
+本机编译基准为 热缓存准备 2556 ms，PCH 单模块 17.341 s，Core 探针 13.519 s，Widgets 聚合探针 18.347 s。
 
 <div class="zf-readme-deep-dives">
   <p><a href="docs/ENGINEERING.md"><strong>工程说明</strong><br><span>目录结构、脚本职责、构建与测试产物</span></a></p>
@@ -193,19 +201,23 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
 ```text
 build/demo/x64/Release/ZufyUI.exe
+# 显式指定入口，开启文件热重载
+build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json
 ```
 
-命令行一键构建 Demo、Debugger 与测试：
+构建默认展厅、调试器、设计器并运行完整自测
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
 ```
 
-只构建 Demo：
+仅构建单文件展厅
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipTests
+powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipDesigner -SkipTests
 ```
+
+命令式 Demo 已归档。构建时追加 `-IncludeImperativeDemo` 可获得 `archive/ZufyUIImperativeDemo.exe`。
 
 ## 架构与工程化
 
@@ -219,9 +231,9 @@ core
 ```
 
 - **公共入口**：`src/include/` 保留 `ZufyUI.h`、`ZufyUIWidgets.h`、`ZDataViewer.h`、`ZufyUICharts.h`、`ZufyUIWindowTool.h`、`ZufyUIProfessional.h` 等兼容聚合头；真实实现位于 `src/include/ZufyUI/<模块>/`。
-- **CMake**：提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All` 接口目标；无需先构建库文件。
+- **CMake**：提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All / Resources / Settings / Declarative` 接口目标；无需先构建库文件。
 - **可选 named modules**：MSVC 下可通过 `tools/build_modules.ps1` 构建 `ZufyUI.Core / Widgets / Data / Professional` 头单元；默认 header-only 构建不依赖该路线。
-- **工程脚本**：`tools/build.ps1` 负责 BOM、Demo、Debugger 与自测；`tools/run_tests.ps1` 并行构建并运行 10 个测试模块；`tools/check_repo.ps1` 汇总静态门禁；`tools/package_demo.ps1` 生成 GitHub Release Demo 包。
+- **工程脚本**　`tools/build.ps1` 负责构建和自测，`tools/run_tests.ps1` 并行运行 17 个模块，`tools/check_repo.ps1` 检查源码和文档，`tools/package_demo.ps1` 整理发布资产。
 - **目录说明**：完整目录职责、每个脚本参数、构建/测试产物与缓存布局见 [工程、脚本与项目结构](docs/ENGINEERING.md)。
 
 需要无 BOM / 纯 ASCII 源文件时：
@@ -234,17 +246,17 @@ python tools/export_ascii.py --force
 
 ## 质量与验证
 
-`v2.5.1` 让多脏矩形真正进入局部呈现路径：默认最多规划 4 个互不重叠的物理矩形，单次几何遮罩重放后由一次 `Present1` 提交。完整请求、未知 Overlay 退订、交换链基线与缓存失败恢复也同步收紧；透明 `Label / Layout / PageHost / ScrollViewer` 不再因空白边距 hover 整块标脏，修复窗口属性页导航与内容之间触发面积回退的问题。
+v2.6.0 增加了声明式文档、注册表、热重载、资源来源、设置恢复、设计器和调试检查等回归用例。
 
 | 验证项 | 结果 |
 | --- | --- |
-| `Release / x64` | Demo + `ZufyUIDebugger` 构建通过；10 个模块 **17,685 项 / 0 失败**（`test_async` 7,127、`test_controls` 898、`test_data_editing` 284、`test_style_safety` 8,379） |
-| Demo 页面验收 | `--verify-lazy-pages` 30/30 页通过 |
-| 扩展矩阵 | `Release/Debug × x64/x86` 四配置均构建并运行完整测试并通过 **17,685 项 / 0 失败**，合计 **70,740 项** |
-| 模块与系统专项 | 因多 RECT `Present1`、Direct2D 几何遮罩、交换链 Resize 与 hover 路由涉及系统和公共头边界，执行完整四配置矩阵；CMake Core/Data/All smoke、5-TU multi-TU 与 x64 Release C++20 named modules 均通过 |
-| 文档门禁 | 328 个 HTML 页面、0 个失效内部链接；API 双语代码块 parity、BOM、目录依赖图与脚本语法检查通过 |
+| `Release / x64` | 17 个模块，23,540 项通过，0 失败。其中资源专项 144 项。 |
+| 展厅 | 文件模式校验通过 30 页、1,703 个节点，零诊断。单文件版静态核对 39 项内嵌资源。 |
+| 扩展矩阵 | Release / Debug × x64 / x86，每配置 23,540 项，合计 94,160 项通过，0 失败。 |
+| 模块与工具 | 四个 CMake 示例、5 个翻译单元链接、x64 Release / Debug 命名模块及 30 项 MCP 测试均通过。 |
+| 文档 | 332 个 HTML 页面，内部链接无缺失，双语 API 代码块一致。 |
 
-本版本 x64 Release 编译基准：热测试缓存准备 671 ms、共享 PCH 下单模块 11.550 s、干净 Core 探针 13.502 s、聚合 Widgets 探针 19.191 s（Core 聚焦包含耗时降低 29.6%）。
+窗口、跨进程检查和原生 HWND 交互涉及系统接口，因此本次扩展了验证范围。
 
 以上为当前仓库和本机工具链的自动化结果，不等同于所有 GPU、DPI、Windows 版本、输入法、触摸/笔设备和长期运行场景的穷尽验证。
 
@@ -253,24 +265,25 @@ python tools/export_ascii.py --force
 | 更适合 | 不太适合 |
 | --- | --- |
 | 需要原生 Windows 外观、自绘控件、复杂数据视图或图表的桌面工具 | 需要同时支持 macOS / Linux 的跨平台应用 |
-| 希望统一主题并允许厂商/产品线重画外观，同时保持交互逻辑一致 | 需要声明式 MVVM、响应式布局或 Web DOM/CSS 语义的应用 |
+| 需要统一主题、响应式布局或 ViewModel 绑定的桌面工具 | 依赖浏览器 DOM 和 CSS 语义的界面 |
 | 希望无框架运行时、无第三方 UI 依赖、直接随源码分发 | 必须依赖旧版 Windows 7 / 8 回退渲染的官方构建 |
 | 需要在同一界面嵌入 WebView2、摄像头、第三方 HWND 或进程外窗口 | 需要让外部 HWND 被窗口内任意弹层遮挡，或任意非矩形裁剪 |
 
 ### 已知边界
 
 - **平台与工具链**：官方主线面向 Windows 10 / 11 与 C++20 MSVC；Windows 7 / 8 兼容由社区分支单独维护，不属于当前官方主线。
-- **线程模型**：ZufyUI 是单 UI 线程指令式框架。后台线程只能通过信号或 UI 队列提交更新，不支持从任意线程直接修改窗口树。
+- **线程模型**　窗口、控件与声明式 Runtime 在所属 UI 线程操作。后台任务通过消息队列提交结果。
 - **Provider 边界**：`StyleProvider` 负责视觉资源、模板、状态与绘制；它不能替换控件布局、命中、动画状态机、滚动或裁剪逻辑。
 - **HwndView / Airspace**：`HwndView` 是 owned 顶层宿主，天然位于 ZufyUI 内容之上，不能被子窗口内的下拉或 Tooltip 覆盖；裁剪使用窗口区域，不是任意 alpha / 路径裁剪。跨进程 `SetParent` 会耦合输入队列，只在确有需要时使用。
-- **WebView2 示例依赖**：WebView2 集成示例需要系统已安装 WebView2 Runtime，并在 Demo / Release 包内携带 `WebView2Loader.dll`；运行时缺失或创建失败时 Demo 显示自绘回退信息。主库本身不链接 WebView2。
+- **WebView2**　首次进入原生窗口页才按需释放内嵌 Loader，正常退出时尝试清理。该页面仍需系统安装 WebView2 Runtime。
 - **文本与富内容**：`TextEdit` 面向大文本编辑与只读 CodeEditor 场景，提供增量编辑和视口虚拟化，但不是完整富文本排版引擎；Markdown 与代码高亮由独立控件承担。
 - **无障碍与验证范围**：核心控件暴露 UIA Pattern，自定义控件或第三方 HWND 仍由对应实现维护自己的无障碍语义；当前自动化矩阵不代表所有硬件与系统组合。
 
 ## 版本与发布
 
-> 当前版本：**2.5.1**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本：**2.6.0**，唯一版本来源为 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2.6.0**　声明式展厅、组件注册、JSON 查找与热重载、同步懒加载和设置存储。表格和树的最末可见列默认填充剩余空间。
 - **2.5.1**：多脏矩形规划、单次几何遮罩重放与多 RECT `Present1`；完整请求、Overlay 退订、交换链基线、缓存与统计恢复收紧；透明容器空白 hover 不再触发整窗。
 - **2.5.0**：范围式 `DrawOverlay`、DropDown/Tooltip/复合控件局部 DamagePlan、动画末帧与主题单事务收尾；补齐状态栏真实大表面透明度和数据控件中英文切换；README 首屏改为大号品牌标题。
 - **2.4.2**：局部呈现正确性收尾——应用默认策略与面积阈值生效、Present 事务失败后持久整窗恢复、未缓存阴影与自定义自绘边界补齐；状态栏恢复 Fluent 表面透明度，编辑 Flyout 支持中文，README 图片改用 2000×1400 原图。
@@ -288,7 +301,8 @@ python tools/export_ascii.py --force
 
 GitHub Release 资产包含：
 
-- `ZufyUI-v<version>-win64.zip`：`ZufyUI.exe`、`WebView2Loader.dll`、README、`LICENSE`、`THIRD_PARTY_NOTICES.md`、WebView2 `LICENSE` / `NOTICE`。
+- `ZufyUI-v<version>-win64.exe` 和 `.exe.sha256`，单文件声明式展厅与校验值。
+- `ZufyUI-v<version>-win64.zip`，展厅、调试器、设计器、归档命令式示例和配套文件。
 - `ZufyUI-v<version>-win64.zip.sha256`：压缩包 SHA256。
 
 ## 参与、待办与路线图
@@ -306,9 +320,11 @@ GitHub Release 资产包含：
 - 工程说明：[docs/ENGINEERING.md](docs/ENGINEERING.md) / [docs/ENGINEERING.en.md](docs/ENGINEERING.en.md)
 - 版本敏感数据与发布复测：[docs/RELEASE_METRICS.md](docs/RELEASE_METRICS.md) / [docs/RELEASE_METRICS.en.md](docs/RELEASE_METRICS.en.md)
 - 性能与调试：`ZufyUIDebugger`、`FrameStats`、调试通道 API 见 API 文档相关章节
+- [声明式开发](https://github.com/zhc9968/ZufyUI/blob/master/docs/DECLARATIVE.md) · [设置存储](https://github.com/zhc9968/ZufyUI/blob/master/docs/SETTINGS.md) · [设计器](https://github.com/zhc9968/ZufyUI/blob/master/docs/DESIGNER.md) · [MCP](https://github.com/zhc9968/ZufyUI/blob/master/src/ai/mcp/README.md)
 
 ## 第三方代码与致谢
 
+- 感谢 **whrct22（gitee）** 维护的 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)。v2.6.0 参考了 `21dfaf8` 的 JSON 文档、响应式布局、热重载、设置与设计器工具，适配为独立伴随层。
 - **Microsoft WebView2 SDK（仅 Demo）**：Demo 在 `src/demo/third_party/webview2/` 内附带 Microsoft.Web.WebView2 `1.0.3967.48` 的官方 `WebView2.h` 与 x64/x86 `WebView2Loader.dll`；主库头文件、静态/动态用户构建均不依赖该 SDK。来源、版权与许可证见 [THIRD_PARTY_NOTICES.md](https://github.com/zhc9968/ZufyUI/blob/master/THIRD_PARTY_NOTICES.md) 及该目录的 `LICENSE.txt` / `NOTICE.txt`。
 - **模块化方向**：v2.2.0 的职责拆分、兼容聚合入口与可选 C++20 modules 评估参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支（<https://gitee.com/whrct22/ZufyUI>，MIT）。官方版按自身源码手工拆分并重新验证，未引入声明式 UI、StyleManager、ViewModel 或响应式路线；**感谢 whrct22（gitee）的工程分享与贡献。**
 - **拖放边界修复**：v2.1.1 的 `IDataObject::SetData` 错误路径 `STGMEDIUM` 释放参考社区 commit `dbd351c35d84a58dc1c258f6e98131c95d9818cd`，并整理为函数作用域 RAII 与独立回归断言。
@@ -330,21 +346,24 @@ ZufyUI 原名 `ZUI`，采用 **MIT** 许可证，详见 [LICENSE](https://github
 
 | 路径 | 作用 | 是否提交 |
 |---|---|---|
-| `src/include/` | 公共兼容聚合头（`ZufyUI.h`、`ZufyUIWidgets.h`、`ZDataViewer.h`、`ZufyUIWindowTool.h`、`ZufyUIProfessional.h`、`ZufyUIDsl.h` 等）；使用库时把此目录加入包含路径 | 是 |
+| `src/include/` | 公共兼容聚合头（`ZufyUI.h`、`ZufyUIWidgets.h`、`ZDataViewer.h`、`ZufyUIWindowTool.h`、`ZufyUIProfessional.h`、`ZufyUIDsl.h` 等）与可选伴随入口 `ZufyUIDeclarative.h`、`ZufyUISettings.h`、`ZufyUIResources.h`；使用库时把此目录加入包含路径 | 是 |
 | `src/include/ZufyUI/core/` | 基础类型、信号、样式桥、UIElement、布局、PageHost、菜单、Window、Application；`WindowAccessibility.inl` 是 `Window.h` 自带的 UIA/调试实现续篇 | 是 |
 | `src/include/ZufyUI/style/`、`platform/`、`drawing/` | Style；拖放/输入/原生 HWND 宿主；图片、矢量与 DrawSurface（`Drawing` 目标只含低层图片/矢量，`Draw.h` 归 `Controls` 目标） | 是 |
 | `src/include/ZufyUI/controls/` | 按控件族拆分的 12 个头：WidgetBase、基础控件、组合开关、输入滚动、导航分栏、抽屉文本设置、菜单面板、Flyout、反馈、日期时间、扩展表单、Icons | 是 |
 | `src/include/ZufyUI/data/`、`charts/` | DataEditing、ViewCore、ListView、TableView、TreeView、DataGrid 与 Charts | 是 |
-| `src/include/ZufyUI/services/`、`professional/`、`dsl/` | 窗口工具/标题栏/对话框、专业控件与指令式 DSL | 是 |
+| `src/include/ZufyUI/services/`、`professional/`、`dsl/` | 窗口工具/标题栏/对话框、`SettingsStore.h`、`Resources.h`、专业控件与指令式 DSL | 是 |
 | `src/include/ZufyUI/modules/` | 可选 C++20 named modules（`ZufyUI.Core/Widgets/Data/Professional.ixx`）与 `ModuleData.h` 头单元聚合器；默认 header-only 构建不依赖它 | 是 |
-| `src/demo/` | Gallery Demo 的 `ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
+| `src/include/ZufyUI/declarative/` | 可选的类型化节点、`Var/Derived`/校验/导出，以及 `runtime/` 下的 `zufyui.ui.v1` 运行时、公开组件注册、Responsive、`ResourceManager` 接入与 `LazyPages` | 是 |
+| `src/ZufyUIDeclarativeDemo/` | 默认单文件声明式主展厅：解决方案第一项工程 `ZufyUIDeclarativeDemo.vcxproj`、C++ 宿主、`Gallery.rc`/`GalleryFiles.inc` RCDATA、`ui/main.zufyui.json`、30 个页面模块、令牌与图片资源 | 是 |
+| `src/demo/`、`src/ZufyUI.vcxproj` | 已归档的命令式 Demo（仅维护）：`ZufyUI.vcxproj`、`ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
 | `src/tests/` | 测试公共设施 `test_pch.h/cpp`、`test_harness.h`，以及 CMake/命名模块冒烟源 | 是 |
-| `src/tests/modules/` | 按模块拆分的 9 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、data-editing、professional | 是 |
+| `src/tests/modules/` | 按模块拆分的 17 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、data-editing、professional、debugger-inspection、declarative、declarative-registry、declarative-runtime、designer、settings-store、resources 与 uia-threading | 是 |
 | `src/tests/multi_tu/` | 五个独立编译单元（core/controls/data/professional/main），只包含各自最小模块头后链接，验证 ODR、内联状态与依赖闭合 | 是 |
 | `src/tests/benchmarks/` | 聚焦 Core 与聚合 Widgets 的干净编译探针；仅供 `benchmark_build.ps1` 使用 | 是 |
-| `src/ZufyUIDebugger/` | 进程外调试器（UIA + 调试通道）的工程与源码 | 是 |
-| `src/ZufyUI.slnx`、`src/ZufyUI.vcxproj` | MSBuild 解决方案与 Demo 工程入口 | 是 |
-| `src/CMakeLists.txt`、`src/CMakePresets.json` | CMake 3.28+ 模块化 INTERFACE 目标、三个 smoke 与可选命名模块构建入口 | 是 |
+| `src/ZufyUIDebugger/`、`src/ZufyUIDesigner/` | 官方自绘调试器（UIA + 调试检查通道）与设计器（完整 `zufyui.ui.v1` 工作台、同窗预览）工程与源码 | 是 |
+| `src/ai/mcp/` | 标准库 Python 的只读优先 MCP 工作流与设计稿事务实验 | 可选开发工具 |
+| `src/ZufyUI.slnx`、`src/ZufyUIDeclarativeDemo/ZufyUIDeclarativeDemo.vcxproj` | MSBuild 解决方案与默认声明式主展厅工程入口（主展厅为解决方案第一项） | 是 |
+| `src/CMakeLists.txt`、`src/CMakePresets.json` | CMake 3.28+ 模块化 INTERFACE 目标、四个 smoke（包含 `ZufyUI::Resources`、`ZufyUI::Declarative` 与 `ZufyUI::Settings`） 与可选命名模块构建入口 | 是 |
 | `tools/` | 构建、测试、诊断、文档和发布辅助脚本；脚本统一用 `$PSScriptRoot`/相对路径定位仓库 | 是 |
 | `docs/src/` | API、附加信息、第三方贡献的 Markdown 源：`API*.md`、`APPENDIX*.md`、`CONTRIBUTORS*.md` | 是 |
 | `docs/site/` | 由 `tools/build_docs.py` 生成的正式静态文档站，发布时整体同步到 gh-pages | 是 |
@@ -352,12 +371,14 @@ ZufyUI 原名 `ZUI`，采用 **MIT** 许可证，详见 [LICENSE](https://github
 | `docs/images/` | README/文档使用的截图素材 | 是 |
 | `docs/diagrams/` | 图表/截图源程序与说明 | 是 |
 | `docs/dev/` | 历史交接文档与开发经验（`HANDOFF.md`，路径以当前 AGENTS 为准） | 是 |
-| `docs/` 根文件 | `site.json` 站点配置、`README.md` 文档入口、`pitfalls.md` 易错点、`community-feedback.md` 反馈记录、站点图标 | 是 |
-| `build/demo/<平台>/<配置>/` | Demo 构建结果：`ZufyUI.exe`、Debug PDB、`SystemDump/` | 否 |
-| `build/debugger/<平台>/<配置>/` | `ZufyUIDebugger.exe` 及其 Debug PDB | 否 |
+| `docs/` 根文件 | `site.json` 站点配置、`README.md` 文档入口、`DECLARATIVE.md`、`DESIGNER.md`、`SETTINGS.md`、`pitfalls.md`、`community-feedback.md` 与站点图标 | 是 |
+| `build/demo/<平台>/<配置>/` | 默认声明式主展厅产物：`ZufyUI.exe` 单文件；Release 使用静态 CRT，32 个 JSON 与 2 张 PNG 以及按架构选择的 WebView2 Loader 均嵌入 RCDATA，无外置 `ui/` 或主展厅 DLL；Debug 可附 PDB | 否 |
+| `build/demo/<平台>/<配置>/archive/` | 仅显式构建的命令式归档产物：`ZufyUIImperativeDemo.exe`、同目录 `WebView2Loader.dll` 及可选 Debug PDB/`SystemDump/` | 否 |
+| `build/declarative-demo/<平台>/<配置>/` | 仅为兼容历史本地产物保留，不是当前默认主展厅输出路径 | 否 |
+| `build/debugger/<平台>/<配置>/`、`build/designer/<平台>/<配置>/` | Debugger / Designer EXE 及对应 Debug PDB | 否 |
 | `build/obj/<项目>/<平台>/<配置>/` | MSBuild 生成的 `.obj/.tlog/.pch` 等中间文件 | 否 |
 | `build/cmake/` | CMake 配置/构建目录、`bin/<配置>/` smoke 可执行文件、可选 C++20 modules 的 IFC/OBJ 缓存与编译基准 `benchmarks/latest.json` | 否 |
-| `build/tests/bin/<平台>/<配置>/` | 9 个测试模块编译出的独立 EXE（四配置共 36 个） | 否 |
+| `build/tests/bin/<平台>/<配置>/` | 17 个测试模块编译出的独立 EXE（按平台/配置分别输出） | 否 |
 | `build/tests/symbols/<平台>/<配置>/` | 测试模块的 Debug PDB（与 EXE 分开放） | 否 |
 | `build/tests/logs/<平台>/<配置>/<run-id>/` | 每次运行的逐模块 stdout/stderr 与 `compile/` 编译日志 | 否 |
 | `build/tests/results/<平台>/<配置>/` | 每次运行的 `summary.txt`、`latest.txt`、`latest-log.txt` | 否 |
@@ -368,7 +389,7 @@ ZufyUI 原名 `ZUI`，采用 **MIT** 许可证，详见 [LICENSE](https://github
 | `.github/`、`.gitee/` | GitHub/Gitee 的 Issue/PR 模板、GitHub Actions CI 与 Release Demo 自动上传 workflow | 是 |
 | 仓库根文件 | `AGENTS.md` 工程/协作硬规则、`TODO.md` 权威待办、`CHANGELOG*.md`、`README*.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` | 是 |
 
-`build/` 只允许出现 `cmake/`、`demo/`、`debugger/`、`obj/`、`tests/` 五个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
+`build/` 只允许出现 `cmake/`、`declarative-demo/`、`demo/`、`debugger/`、`designer/`、`obj/`、`tests/` 七个顶层分类；缓存只放 `temp/`。旧实验目录、`final*`、`provider-test*`、源码和散落日志不进入 `build/`，`tools/check_repo.ps1` 会拦截违规顶层条目。
 
 ### 模块分层与兼容路线
 
@@ -383,13 +404,13 @@ ZufyUI 原名 `ZUI`，采用 **MIT** 许可证，详见 [LICENSE](https://github
 | L4 | `services/`、`professional/` | 依赖 L0-L3 |
 | L5 | `dsl/` | 只提供指令式语法糖，依赖 L0-L4 |
 
-CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`。可选 C++20 路线由 `src/include/ZufyUI/modules/*.ixx` 导出 `ZufyUI.Core / Widgets / Data / Professional`；Windows SDK 的 WRL inline static 由独立 bridge TU 补齐，`d2d1helper.h` 的内部链接常量由导入方普通包含处理，不强迫默认用户切换构建方式。
+CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`，以及独立的伴随目标 `ZufyUI::Settings`、`ZufyUI::Resources`、`ZufyUI::Declarative`。`ZufyUI::All` 仍是指令式聚合，不强制链接可选伴随层；`Declarative` 公开依赖 `All` 与 `Resources`，`Settings` 与核心互不反向依赖。CMake 同时生成四个 smoke：Core、Data、All 与 Companion（Companion 同时链接 Declarative 与 Settings）。可选 C++20 路线由 `src/include/ZufyUI/modules/*.ixx` 导出 `ZufyUI.Core / Widgets / Data / Professional`；Windows SDK 的 WRL inline static 由独立 bridge TU 补齐，`d2d1helper.h` 的内部链接常量由导入方普通包含处理，不强迫默认用户切换构建方式。
 
 ### 所有脚本与工具
 
 | 文件 | 作用 |
 |---|---|
-| `tools/build.ps1` | 一键工程入口：BOM 检查 → 构建 Demo → 构建 ZufyUIDebugger → 调用测试脚本；支持 `-Configuration Release/Debug`、`-Platform x64/x86`、`-SkipDebugger`、`-SkipTests`、`-ForceTestRebuild` |
+| `tools/build.ps1` | 一键工程入口：默认构建声明式主展厅 → Debugger → Designer → 调用测试脚本；加 `-IncludeImperativeDemo` 才额外构建命令式归档，`-SkipDeclarativeDemo` 可跳过主展厅。另支持 `-Configuration Release/Debug`、`-Platform x64/x86`、`-SkipDebugger`、`-SkipDesigner`、`-SkipTests`、`-ForceTestRebuild`；仅按调用者显式指定的 `-KillProcesses` 列表停止进程，不默认结束任何同名进程 |
 | `tools/run_tests.ps1` | 多模块测试构建与运行器：共享 PCH 缓存、按模块增量编译、并行运行、失败隔离、日志/结果保留；支持 `-Suite`、`-ListSuites`、`-BuildOnly`、`-ForceRebuild`、`-MaxParallel`、`-BuildParallel` |
 | `tools/check_repo.ps1` | 发布/提交前质量门禁：API 中英代码块 parity、BOM、目录布局、`build` 卫生、PowerShell ASCII/语法、Python 语法、diff 空白、`docs/site` 内部链接扫描；可加 `-SkipDocs` 快跑 |
 | `tools/check_modules.py` | 静态校验 45 个模块头/续篇的归属层、引用目标、向上依赖、循环和可选 `.ixx` 接口声明；由 `check_repo.ps1` 调用 |
@@ -401,7 +422,9 @@ CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts
 | `tools/build_modules.ps1` | 可选 MSVC C++20 named modules：编译/缓存 header units 与四个模块 IFC，编译 WRL bridge，构建并运行 `module_smoke.exe`；支持 `-ForceRebuild` 与 x64/x86、Release/Debug |
 | `tools/benchmark_build.ps1` | 记录热缓存测试准备、PCH 下单模块编译、干净 Core 探针与聚合 Widgets 探针耗时，输出 `build/cmake/benchmarks/latest.json` |
 | `tools/build_docs.py` | 文档站包装器：读取 `src/include/ZufyUI/core/Foundation.h` 版本、选 `docs/site.json`、调用通用 md2html，并固定输出到 `docs/site/`；支持 `--lang zh/en/both` |
-| `tools/package_demo.ps1` | 把已构建的 `Release | x64` Demo、`WebView2Loader.dll`、README、LICENSE、第三方声明与 WebView2 许可证打包到 `temp/release-demo/`，输出 zip 与 SHA256 路径；由 GitHub Release workflow 调用 |
+| `tools/package_demo.ps1` | 整理 `Release | x64` 发布物并生成 SHA256：直接发布单个主展厅 `ZufyUI.exe` 与校验文件，另生成工具合集 ZIP 与校验文件。ZIP 根目录含同一单文件 `ZufyUI.exe`（无外置 `ui/`，主展厅不再需要外置 Loader）、`ZufyUIDebugger.exe`、`ZufyUIDesigner.exe`、兼容用 `ZufyUIImperativeDemo.exe` 及其同目录 `WebView2Loader.dll`，以及 README、LICENSE、第三方声明与 WebView2 许可证；由 GitHub Release workflow 调用 |
+| `tools/build_readme_media.py` | 从真实 ZufyUI 截图合成中英文 README 功能图（外部背景、技术排版、说明、圆角框与阴影），要求 Python 3.10+、Pillow 与系统字体；不重画控件或伪造界面状态 |
+| `tools/capture_native_window.ps1` | 按进程名捕获真实顶层窗口到图片，供 README/文档截图使用；支持指定输出路径与目标进程 |
 | `tools/check_api_parity.py` | 校验 `docs/src/API.md` 与 `API.en.md` 各章节代码块的方法集合与行数一致 |
 | `tools/export_ascii.py` | 生成纯 ASCII、无 BOM 的临时源码/文档导出（默认 `temp/ascii/`）；保留字符串转义并输出 `EXPORT_REPORT.txt` |
 | `tools/make_icon.py` | 生成 `docs/icon.{png,ico,svg}` 与 `src/demo/{ZufyUI.ico,small.ico}` 草稿图标 |
@@ -412,16 +435,27 @@ CMake 对应提供 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts
 ### 常用工程命令
 
 ```powershell
-# 构建 + Debugger + 完整测试（Release x64）
+# 默认构建：声明式主展厅 + Debugger + Designer + 完整测试（Release x64）
 powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64
 
-# 只跑某个 suite；脚本只启动匹配模块
-powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite flyout
+# 额外构建命令式归档 Demo（输出到 build/demo/<平台>/<配置>/archive/）
+powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -IncludeImperativeDemo
 
-# 打包 GitHub Release 使用的 x64 Demo（需先完成 Release|x64 构建）
-powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.3.5
+# 校验默认主展厅，不显示主窗口。示例使用绝对路径，方便定位报告
+.\build\demo\x64\Release\ZufyUI.exe --validate --report C:\project\ZufyUI\build\declarative-validate.txt
 
-# 列出全部 39 个 suite / 只编译不运行
+# 显式入口：仅此模式从磁盘读取模块并启用 Watch；默认不带路径时读取内嵌 RCDATA
+.\build\demo\x64\Release\ZufyUI.exe C:\project\ZufyUI\src\ZufyUIDeclarativeDemo\ui\main.zufyui.json
+
+# 只跑某个 suite；脚本只启动匹配模块（资源、设计器、设置示例）
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite resources
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite designer
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Suite settings
+
+# 生成 x64 发布附件（先按上面的 -IncludeImperativeDemo 命令构建）
+powershell -ExecutionPolicy Bypass -File tools/package_demo.ps1 -Tag v2.6.0
+
+# 列出全部 suite / 只编译不运行
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -ListSuites
 powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -BuildOnly
 
@@ -435,6 +469,7 @@ cmake --build build/cmake/local-x64 --config Release --parallel
 .\build\cmake\bin\Release\zufyui_cmake_core_smoke.exe
 .\build\cmake\bin\Release\zufyui_cmake_data_smoke.exe
 .\build\cmake\bin\Release\zufyui_cmake_smoke.exe
+.\build\cmake\bin\Release\zufyui_cmake_companion_smoke.exe
 
 # 多 TU 边界验证 / 可选 C++20 named modules / 编译基准
 powershell -ExecutionPolicy Bypass -File tools/run_multi_tu_test.ps1 -Platform x64 -Configuration Release
@@ -451,23 +486,23 @@ python tools/build_docs.py --out-dir docs/site --md2html ..\md2html\zufydocs.py
 
 > 本文记录会随实现、优化、工具链和文档规模变化的数据。它不是“永远不变的规格”，而是每次版本更新必须重新测量的发布基线。README 中可以引用这些数字，但发布前必须以本版本的实测结果为准，同时更新中英文版本。
 
-## 当前基线：v2.5.1
+## 当前基线：v2.6.0
 
-> `v2.5.1` 真正启用多脏矩形局部呈现：默认最多 4 个互不重叠的物理矩形，经 1px 抗锯齿保护、重叠/超限合并后，以单次几何遮罩重放和一次多 RECT `Present1` 提交；同时收紧完整重绘优先级、未知 Overlay 退订、交换链基线和缓存失败恢复。透明 `Label / Layout / LayoutHost / PageHost / ScrollViewer` 的空白 hover 改为仅在显式 StyleProvider 下重绘，修复窗口属性页导航与内容之间约 60% 面积回退。由于改动触及 Direct2D 几何遮罩、DXGI 多 RECT Present、交换链 Resize 和系统鼠标消息，本版执行 Release/Debug × x64/x86 完整测试与相关模块专项。
+> v2.6.0 默认展厅改用声明式 JSON。构建环境为 Windows 11 26300、Visual Studio 18、MSVC、Windows SDK 10.0.26100.0。新增跨进程检查、原生 HWND 和 WebView2 加载路径，覆盖 x64 / x86 和 Release / Debug。
 
 | 项目 | 当前记录 | 口径与说明 | 主要位置 |
 | --- | --- | --- | --- |
-| 当前版本号 | **2.5.1** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
-| Demo Release 二进制 | **4,091.0 KiB**（4,189,184 bytes） | Windows 11、MSVC `Release / x64` 的当前 Demo `ZufyUI.exe`。Demo 基本覆盖全部公开控件与主要功能路径，作为当前版本接近完整链接的上界样本；正式资产由 GitHub Release 工作流从标签重新构建。 | README 的“体积、内存与实测数据” |
-| 按需链接探针 | Core smoke **36.5 KiB**（37,376 bytes）；Data smoke **1,042.5 KiB**（1,067,520 bytes）；All smoke **643.5 KiB**（658,944 bytes） | 最终 v2.5.1 公共头由同一 MSVC `Release / x64` 工具链重新编译并运行 CMake smoke；三个目标均通过。 | README、本文、CMake smoke |
-| Demo 可选外部依赖 | `WebView2Loader.dll` **159,112 bytes**（约 155.4 KiB） | 仅 Demo / Release 包需要，不计入主库或 4,091.0 KiB 的 `ZufyUI.exe`。SDK 与许可证见 `THIRD_PARTY_NOTICES.md`。 | Release 包、README、第三方声明 |
-| Demo 平均内存 | **147.76–152.43 MB Working Set，均值 151.73 MB；Private Bytes 均值 178.70 MB** | Windows 11、`Release / x64` 主进程，默认 1000×700 逻辑窗口在 DPI 200% 下为 **2000×1400** 像素，启用 Acrylic，WebView2 未打开；启动 8 s 后每 0.75 s 采样一次，共 20 次。外部进程另计；单机单次样本不是最低内存保证。 | README、本文 |
+| 当前版本号 | **2.6.0** | 唯一来源是 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING`。 | 中英文 README、CHANGELOG、文档站 |
+| 声明式展厅 | 5,379.5 KiB (5,508,608 bytes) | 本机 Release x64 单文件，静态 CRT。GitHub 在 Windows runner 重新编译，字节数以对应的发布附件为准。 | ZufyUI.exe |
+| 按需链接探针 | Core 36.5 KiB · Data 1,092.0 KiB · All 694.5 KiB · Companion 3,023.0 KiB | 四个 CMake 目标已分别编译并运行。 | CMake |
+| WebView2Loader.dll | 159,112 bytes | 已计入单文件展厅。工具合集保留副本供归档示例使用，WebView2 Runtime 由系统提供。 | WebView2 SDK |
+| 归档示例内存 | 工作集 155.80–168.60 MiB，均值 167.19 MiB。Private Bytes 均值 184.23 MiB。 | 命令式示例，Release x64，1000×700 DIP，175% DPI，1750×1225 像素，Acrylic，未打开 WebView2。启动 8 秒后每 0.75 秒采主进程，共 20 次。单文件版交由用户验收，未测内存。 | README |
 | 任务管理器旧/新进度环实拍 | 旧 v2.3.8：DWM GPU **49.9%**、ZufyUI GPU **8.1%**、总 GPU **58%**、DWM 内存 **230.8 MB**、ZufyUI 内存 **144.1 MB**；新 v2.4.1：DWM GPU **12.1%**、ZufyUI GPU **4.9%**、总 GPU **17%**、DWM 内存 **190.2 MB**、ZufyUI 内存 **135.0 MB** | v2.4.1 建立当前局部呈现主路径时的 Windows 11 任务管理器同级进程列稳态实拍，同一进度环页、1000×700@200% Acrylic：DWM GPU **−75.8%**、总 GPU **−70.7%**、DWM 内存 **−17.6%**；ZufyUI GPU **−39.5%**、内存 **−6.3%**、CPU **0.8%→0.3%**。v2.5.1 延续该主路径并补齐多矩形/悬停范围，不重复宣称新的 GPU 降幅。 | README、本文、发布报告、用户现场截图 |
-| 完整自测规模 | **17,685 项 / 0 失败（每配置；四配置合计 70,740 项）** | 本版最终功能代码的 10 个测试模块，在 Windows 11 上执行 Release/Debug × x64/x86；`test_async` 7,127、`test_controls` 898、`test_core_layout` 266、`test_data_editing` 284、`test_flyout` 114、`test_input_controls` 279、`test_professional` 251、`test_signals` 55、`test_style_safety` 8,379、`test_uia_threading` 32。 | README“质量与验证”、四配置测试结果 |
-| 专项回归 | `test_controls` 898（含新增多矩形与 hover 边界）；`test_style_safety` 8,379；CMake Core/Data/All smoke、5-TU、x64 Release named modules | 新增：两远距离控件同帧两 RECT、同元素多局部 hint、完整请求压制后续局部 hint、外部 damage 与多范围 Overlay 单次回调、未知 Overlay 退订整窗清理、最终吸收代价 743 px 反例、最终面积比值、成功呈现累计统计、Resize 完整帧基线、空白 ScrollViewer 与小按钮之间的双向 hover。 | README、测试结果 |
-| 编译性能 | 热测试缓存准备 **671 ms**；PCH 单模块 **11.550 s**；Core 探针 **13.502 s**；Widgets 聚合探针 **19.191 s**（Core 聚焦包含耗时降低 29.6%） | 本版最终 v2.5.1 源码在当前机器与 MSVC `Release / x64` 工具链上的热缓存实测。 | README、`build/cmake/benchmarks/latest.json` |
-| 文档站规模 | **328 个 HTML 页面 / 0 个内部链接缺失** | `tools/build_docs.py` 以 v2.5.1 为唯一版本注入并重建，再由 `tools/check_repo.ps1` 扫描。 | README、发布报告 |
-| 功能截图与 Demo 描述 | 功能图沿用 v2.4.2 实拍素材；README 首屏沿用 v2.5.0 大号品牌标题 | Theme / Data / Charts 三张中英文功能图未改内容，原图保存在 `docs/images/originals/`，顶部 68 px 无损裁切源为 2000×1332 `docs/images/gallery-*.png`，成品为 1920×1080 `docs/images/promo-*.png`。v2.5.1 只更新渲染诊断文本，不改公开控件覆盖、功能图或已知限制。 | `docs/images/`、`docs/readme-hero.css`、中英文 README |
+| 完整自测 | Release / Debug × x64 / x86，每配置 23,540 项，合计 94,160 项通过，0 失败。 | 每配置 17 个测试模块，资源专项 144 项。 | `build/tests/results/` |
+| 专项验证 | 文件模式 30 页、1,703 节点、零诊断。单文件版静态核对 39 项 RCDATA。 | 五个翻译单元链接（x64 Release / Debug，x86 Release），x64 Release / Debug 命名模块，MCP 30 项通过。 | MSVC / Python |
+| 编译基准 | 热缓存准备 2556 ms，PCH 单模块 17.341 s，Core 探针 13.519 s，Widgets 聚合探针 18.347 s | 2027-01-02 22:19 本地时间，MSVC x64 Release，与其他架构构建并行。仅供本机参考。 | `build/cmake/benchmarks/latest.json` |
+| 文档站 | 332 个 HTML 页面 | 内部链接无缺失，双语 API 代码块一致。 | `tools/check_repo.ps1` |
+| 功能截图 | 保留命令式展厅原图和解说。 | 截图用于说明主题、数据、窗口与图表。v2.6.0 的默认声明式页面布局有变化。 | `docs/images/` |
 | 平台、依赖与边界 | Windows 10 / 11、C++20 MSVC；WebView2 仅 Demo | 新增平台回退、改变依赖、取消或增加重要限制时必须同步修改。 | README、API、已知限制 |
 
 ## 每次版本更新必须复测的项目
@@ -516,7 +551,23 @@ Screenshots and README claims refreshed: yes/no + note
 
 > 完整历史与逐项说明。README 只保留简略版本历史。
 
-> 当前版本：**2.5.1**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+> 当前版本：**2.6.0**（以 `src/include/ZufyUI/core/Foundation.h` 的 `ZufyUI_VERSION_STRING` 为准；本日志与 API 文档顶部版本号均以该宏为单一来源）。
+
+### 2027-01-02 — 声明式伴随层、官方声明式工具与工程链扩展（v2.6.0）
+- **声明式伴随层正式落地**：新增可选、纯头文件、C++20 的 `ZufyUIDeclarative.h`（命名空间 `ZufyUI::decl`），包含类型化 `Node` / `Value` / `Props` / `Var` / `Derived` / `mount` / 校验与确定性导出，以及直接加载 `zufyui.ui.v1` 的 `Runtime`。声明层不进入 `ZufyUI.h`、`Window`、`UIElement`、样式 Provider、测量、布局、绘制或命中路径；节点只通过公开 setter、子节点 API 与信号降为官方控件。
+- **公开组件注册与 JSON 运行时**：`ComponentRegistry` 统一登记 86 个官方内置组件与第三方组件；`RegisterComponent<T>()` 支持属性适配器、事件、子节点策略、复合水合、挂载/卸载生命周期与 RAII 作用域覆盖。Runtime 支持键控复用、`ViewModel` 单/双向绑定、命令与结构化 `EventContext`、覆盖布局/输入/数据/图表/日期/窗口等公开属性面、Responsive 断点/flex/grid/锚点/相对定位、模块 `include`、组件模板、令牌主题与外部文件。
+- **热重载、Watch 所有权与失败回滚**：`Watch` 覆盖入口、include/component、tokens/materials、图片与缺失覆盖探针，采用稳定快照确认、时间戳/大小快速路径、周期内容复核与资源版本；内置控件先做脱离窗口的影子验证，第三方 setter/reset/attach 在提交阶段失败时回滚到最近成功文档并恢复绑定。窗口块按字段差异重载，资产变化刷新复用的 `Label` / `ImageViewer`，`Load` 或跨入口 `LoadFile` 会释放旧 Watch；Tab/Nav 结构编辑保留无显式覆盖时的选择，迟到注册命令会刷新 `D_UNBOUND_COMMAND`。
+- **JSON 查找器、文件/内存混合来源与同步懒加载**：新增可单独包含的 `ZufyUIResources.h` / `ResourceManager`，统一目录根、搜索路径、`@alias` 挂载、嵌入表、内存 `PutText/PutBytes/MountMemory`、`SetFileResolver` 与 `OnResourceMissing` 回调；全局及按名称/`**` 的 `FileOnly / EmbeddedOnly / FileFirst / EmbeddedFirst / MountOrder` 策略控制覆盖优先级，并提供版本、缓存预算、命中/读取/失败统计、预加载与回收。`Runtime::Resources()` / `SetResources()` 用于多文档共享来源，`ResourceDigests()` 暴露已提交依赖摘要。`LazyPages` 为每个路由创建独立 Runtime、ID 与 ViewModel，支持同步 `Navigate`、最近使用缓存上限、`Cache / ReleaseOnLeave` 与活动页 Watch；打包、落盘、DLL 分发与自定义异步加载页不在 UI 库内。
+- **SettingsStore**：新增 header-only、核心无关的 `ZufyUISettings.h` / `Services/SettingsStore.h`。提供严格类型化标量、确定性 UTF-8 JSON、可注入 `SettingsBackend`、`MemorySettingsBackend` 与原子 `FileSettingsBackend`、主/备轮换、损坏隔离与 `.bak` 回退、schema 迁移回滚及不触碰窗口/主题的普通数据布局快照；失败加载不修改内存或 revision。
+- **声明式组件展厅升级为默认单文件 Demo**：`src/ZufyUIDeclarativeDemo/ZufyUIDeclarativeDemo.vcxproj` 成为解决方案第一项，默认输出 `build/demo/<平台>/<配置>/ZufyUI.exe`。Release 链接静态 CRT，`Gallery.rc` / `GalleryFiles.inc` 以 RCDATA 内嵌 32 个 JSON、2 张 PNG 和按目标架构选择的 `WebView2Loader.dll`；默认无参启动直接从内嵌资源加载，不写盘释放页面资源，不自动探测源码路径，也不启用文件 Watch。只有显式传入入口文件路径时才按文件来源读取并以 `Watch` 热重载。入口与 30 个页面含侧栏搜索/分组导航、页面转场、自定义标题栏、主题 Provider、官方 FileDialog / 拖放 / Flyout / 日期时间 / 图表 / 数据视图 / 原生 HWND 与 WebView2；首次进入“原生窗口”页才创建 WebView2 宿主，按架构将内嵌 Loader 写入本用户 `LocalAppData` 下的 GUID 独占子目录，逐字节校验后加载，正常退出时尝试清理，WebView2 Runtime 仍须系统安装。其余宿主能力、WARP/GPU 重启切换与跨进程 `--outproc` HwndView 保持可用；宿主边界与 30 页结构均有文档说明。`tools/build.ps1` 默认构建主展厅、Debugger、Designer 与测试，`-SkipDeclarativeDemo` 可跳过主展厅；无窗口校验使用 `ZufyUI.exe --validate --report <绝对路径>`。
+- **命令式 Demo 归档与发布布局**：原 `src/ZufyUI.vcxproj` / `src/demo/` 作为归档保留，只有 `tools/build.ps1 -IncludeImperativeDemo` 才额外生成 `build/demo/<平台>/<配置>/archive/ZufyUIImperativeDemo.exe` 与同目录 `WebView2Loader.dll`；`build/declarative-demo/` 仅兼容历史本地产物。发布直接附单文件主展厅 `ZufyUI.exe` 与 SHA256，另附工具合集 ZIP 与 SHA256：ZIP 根目录包含同一单文件 `ZufyUI.exe`（无外置 `ui/`，主展厅无需外置 Loader）、`ZufyUIDebugger.exe`、`ZufyUIDesigner.exe`、兼容用 `ZufyUIImperativeDemo.exe` 及其 `WebView2Loader.dll` 等原有文件，不再把旧命令式程序作为默认 `ZufyUI.exe`。`tools/build.ps1` 只按调用者显式指定的 `-KillProcesses` 停止进程。单文件内嵌与按需 Loader 是 Demo 私有示例，没有通用打包器或 DLL 分发接口进入 UI 核心。
+- **官方设计器重建**：新增 `src/ZufyUIDesigner/`（`build/designer/x64/Release/ZufyUIDesigner.exe`），以完整 `zufyui.ui.v1` JSON 为唯一文档模型，组件库直接消费运行时清单，支持层级/属性/原始 JSON 检查、类型化约束、合并撤销、原子保存、外部 Hot reload 与 Runtime C++ 导出。预览由 `Runtime(window, LayoutHost&)` 直接挂入主窗 `PreviewDock`，在 390×720 / 720×700 / 960×680 视口真实响应式重排，不创建嵌套预览 Window 或第二张 DirectComposition 表面。
+- **调试器只读检查**：`Window::QueryInspection` 新增按目标窗口返回的只读命令 24–29；官方调试器增加总览、最后帧损伤/PaintPlan、缓存、主题、Overlay/Tooltip/Focus 与进程窗口清单页面，并扩展快照格式、回复魔数/长度校验、超时与错误区分、排除自身进程；持久化/视觉项不可用或规范不允许时仍由 Runtime 诊断明确降级或拒绝。
+- **MCP 实验服务**：新增 `src/ai/mcp/` 标准库 Python 本地 stdio JSON-RPC 2.0 实验服务，默认只读，支持调试器快照/工作区输入、可信进程快照桥接，以及设计稿读取、校验、SVG 预览、JSON/C++ 导出、候选预检、显式确认提交与按收据撤销；不联网、不自动发现进程、不是 C++ 主库依赖。
+- **数据与表单修正**：`TableView`、仅继承 `TableView` 的 `DataGrid` 与独立的 `TreeView` 统一 `SetStretchLastColumn / GetStretchLastColumn`；补宽只影响显示宽度与命中，`GetColumnWidth` 保留配置/自动测量值，滚动范围按未拉伸宽度计算，隐藏末列自动改由前一个可见列吸收剩余宽度，列拖拽边界只遍历可见列。同步修复 Provider 内容释放/父级回收、富单元格替换、纯文本覆盖、文本色缓存、行高/列宽有效宽度与隐藏表头滚动几何；`SearchBox` 在有限宽度下压缩输入区以保持提交/清除按钮在 bounds 内，并补充 `SetPlaceholder / GetPlaceholder`。
+- **ZufyApp 独立路线**：应用框架 [ZufyApp](https://github.com/zhc9968/ZufyApp) 是独立规划仓库，负责建立工程到发布应用的流程、通用资源/虚拟文件系统、打包器、外部文件落盘、DLL 管理及自定义异步加载；这些职责不进入 ZufyUI 的 UI 核心或声明式层。ZufyUI 保留 JSON、页面图片、可选文件/内存同步读取、查找回调与 `LazyPages`，只取头文件或只使用伴随层的用户不受影响；详见 `app_todo.md`。
+- **社区参考与致谢**：感谢 **whrct22（gitee）** 维护的 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)（MIT，本次对照提交 `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`）。官方版参考并手工适配了社区 `zufyui.ui.v1` 文档与模块、响应式布局、ViewModel 绑定、命令与热重载，以及设计器编辑预览、检查工具、MCP 工作流和 Settings 可注入后端/备份迁移/布局快照的设计；适配范围限于可选伴随层与独立工具，未整包引入社区工程，控件实例、布局挂载、绘制与事件始终使用官方 C++ API。
+- **发布验证**　x64 / x86 × Release / Debug 四个配置各执行 17 个模块，合计 94,160 项通过，零失败。每个配置包含 144 项资源检查。四个 CMake 示例、多文件链接、命名模块和 30 项 MCP 测试通过。展厅验证覆盖文件模式，单文件版逐字节核对了 39 项内嵌资源。
 
 ### 2027-01-01 — 多脏矩形局部呈现落地与透明容器 hover 整窗回归修复（v2.5.1）
 - **多脏矩形真正进入呈现路径**：`PresentDamagePolicy::maxDirtyRects` 默认提升为 `4` 并实际生效。PaintPlan diff、`RequestRepaint(Rect)`、`RequestPresentDamage(Rect)`、焦点、Tooltip 与 `DrawOverlay` 的多范围声明保留为独立候选；候选转物理像素并外扩 1px 抗锯齿保护，重叠范围合并，超限时按包含后续相交吸收的最终增面积合并，最多 64 个候选执行详细搜索，更大集合保守折叠为包围矩形。
@@ -900,7 +951,7 @@ Screenshots and README claims refreshed: yes/no + note
 - **v1.19.3**：**主题系统**（`Theme`/`ThemeRole`/`ThemeManager`；浅/深/高对比度；跟随系统深浅色与强调色；实例显式设色优先）；`UIZSignals::ThemeChanged`/`ThemeReapply`。
 - **v1.19.4**：**链式构造 DSL**（`ZufyUIDsl.h`）；修复 `CheckBox` 带标签被裁；`ListView/TableView` 缓存判据收敛为单一签名 `ChildrenSig()`；`ChartBase` fill 回退。
 - **v1.19.5**：DSL 增强——`dsl::App()` 窗口构建器 + SFINAE 控件糖 + 图表组合。
-- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.5.1`）+ 文档清理。
+- **v1.19.6**：修复 `ListView` 按钮模式勾选框命中偏 4px、`Label` 换行漏算子控件宽度；版本号单一来源（生成器注入 `2.6.0`）+ 文档清理。
 - **v1.19.7**：审计修复一批（图表滚动条占位、NumberBox 滚轮、动画集合悬垂、`Menu::ShowAt` 异常、布局 spacing、数据视图释放子 Label、IME 关联等）；新增 `TODO.md` 合并原计划文件。
 
 ### 2026-10-06 — 文档与配图更新（v1.18.1）
@@ -1353,7 +1404,7 @@ Screenshots and README claims refreshed: yes/no + note
 
 > **两个贯穿全文的标记**：
 > - **`易错`**：真实踩过的坑 / 反直觉行为，优先看这些。
-> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.5.1**。
+> - **`版本`**：该 API 或语义发生显著变化的版本（`新增`/`变更`/`废弃`）。当前发布为 **v2.6.0**。
 
 ---
 
@@ -1389,7 +1440,7 @@ Screenshots and README claims refreshed: yes/no + note
   - `ZufyUIDsl.h`：可选**链式构造 DSL**（纯附加，不修改任何现有控件）。
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
 - CMake 目标为 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`；`Drawing` 只含低层图片/矢量，`Draw.h` 随依赖放入 `Controls`。可选 C++20 named modules 导出 `ZufyUI.Core / Widgets / Data / Professional`，用 `tools/build_modules.ps1` 启用，不改变默认 header-only 构建。
-- **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交；详见 README「纯 ASCII 导出」）。
+- **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交）。
 
 ---
 
@@ -1403,6 +1454,84 @@ Screenshots and README claims refreshed: yes/no + note
 **易错**
 
 ###block_red_end
+
+---
+
+# v2.6.0 伴随层与扩展 API（可选，零渲染核心依赖）
+
+声明式、设置存储、设计器与 AI/MCP 都属于可选伴随层：不进入 `Window / UIElement / Measure / Arrange / Draw`，不增加核心第三方运行时依赖。完整用法分别见 `docs/DECLARATIVE.md`、`docs/DESIGNER.md`、`docs/SETTINGS.md` 与 `src/ai/mcp/README.md`。
+
+```cpp
+#include "ZufyUIDeclarative.h"
+namespace zd = ZufyUI::decl;
+
+zd::Session attachVolume(ZufyUI::Window& window, zd::Var<float> volume) {
+    auto panel = zd::Column("root")
+        .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
+    return zd::mount(window, panel);
+}
+
+zd::RegistrationToken registerCaption() {
+    return zd::RegisterComponent<ZufyUI::Label>(L"AppCaption")
+        .Group(L"app").Commit();
+}
+
+bool watchPanel(zd::Runtime& runtime, const std::filesystem::path& path) {
+    runtime.Action(L"save", [](const zd::EventContext& e) {
+        OutputDebugStringW(e.id.c_str());
+    });
+    return runtime.Watch(path, 125);
+}
+```
+
+- 类型化声明层由 `Reactive.h / Node.h / Validation.h / Mount.h / Json.h / Export.h` 组成；`zd::mount` 只通过公开 setter、子节点 API 与信号降为官方控件，`Session` 析构卸载响应式连接但保留窗口中的原生控件。
+- `zd::Runtime` 是 `zufyui.ui.v1` JSON 运行时：键控复用、绑定、命令/事件、Responsive、模块展开、资源与文件热重载都在独立头文件层完成。`ComponentRegistry::Default()` 同时登记内置与第三方组件；`RegisterComponent<T>()` 返回构建器，调用 `Commit()` 才会注册。持有返回的 RAII `RegistrationToken` 可维持注册，作用域覆盖仅适用于第三方定义。上例可传入具名变量 `zd::Var<float> volume("volume", 0.5f)`，并保留返回的 Session 以维持绑定。
+- 自定义 `PropertyAdapter` 的 `boolean / number / integer / string` 属性可直接用于 JSON `bind`（模型到控件）；`Event`/`Bind` 把公开信号写入 `EventContext`，`Hydrate` 处理复合 JSON，`Lifecycle` 的 `mount/unmount` 只在挂载/脱离时触发。
+- 热重载按 `window` 块字段差异应用；`Load`/跨入口 `LoadFile` 会停止旧 `Watch`。资产内容变化会重新应用到复用的 `Label` / `ImageViewer`。纯内置节点先做影子预验证；提交期异常回滚到最近成功文档并恢复绑定。
+
+```cpp
+#include "ZufyUIDeclarative.h"
+
+bool LoadHome(ZufyUI::decl::Runtime& ui, const std::filesystem::path& directory) {
+    using namespace ZufyUI;
+    auto& files = ui.Resources();
+    files.SetResourceRoot(directory);
+    files.SetPolicy(ResourcePolicy::FileFirst);
+    files.PutText(L"main.json", R"({"schema":"zufyui.ui.v1","root":{"id":"root","type":"ColumnBox"}})");
+    files.OnResourceMissing([](const ResourceRequest& req) {
+        if (req.kind == ResourceKind::Include && req.name == L"help.json")
+            return ResolveResult::Bytes(R"({"id":"help","type":"Label"})");
+        return ResolveResult::Pass();
+    });
+    return ui.LoadFile(L"main.json");
+}
+```
+
+- `ZufyUIResources.h` 提供 JSON 与页面图片的同步查找。用 `SetResourceRoot`、`AddSearchPath`、`MountDirectory(L"@theme", dir)` 或 `SetRelativeToRequester(true)` 配置路径。`PutText/PutBytes` 持有数据，`MountMemory` 需要共享 owner，使用字节视图时应保留 `ResourceData`。
+- `SetPolicy` 支持全局、精确路径及 `目录/**`，可选 `FileFirst`（默认）、`EmbeddedFirst`、`FileOnly`、`EmbeddedOnly`、`MountOrder`。`SetFileResolver` 先执行，`OnResourceMissing` 只在未命中时执行，返回 `Pass/File/Bytes/Fail`。外部内容更新用 `NotifyResourceChanged` 通知。管理器仅在所属线程使用，回调避免重入。
+- 多文件文档（包括全内存来源）使用 `LoadFile/Watch`。启用 `SetWaitForResources(true)` 后 Watch 启动时首屏可能尚未就绪，检查 `Root()` 与 `LastError()`。`ResourceDigests()` 返回已提交来源。`decl::LazyPages` 在 `Navigate` 时同步加载完整页面文档，失败保留当前页。打包和文件释放归入 ZufyApp 规划。
+
+```cpp
+#include "ZufyUISettings.h"
+#include "ZufyUI/services/SettingsStore.h"
+
+class SettingsStore {
+public:
+    using Migration = std::function<bool(std::int64_t from, std::int64_t to, SettingsValues&)>;
+    enum class LayoutTheme { System, Light, Dark };
+    struct WindowPlacement { int x, y, width, height; bool maximized; };
+    struct LayoutState { std::optional<WindowPlacement> window; std::optional<LayoutTheme> theme; std::optional<int> selectedPage; };
+    explicit SettingsStore(SettingsBackend&, std::int64_t schemaVersion = 1, Migration = {});
+    bool Load();  bool Save();  std::string ExportJson() const;
+    std::uint64_t Revision() const;  bool WasRecovered() const;  bool WasMigrated() const;
+    bool CaptureLayout(const LayoutState&);  std::optional<LayoutState> RestoreLayout() const;
+};
+// MemorySettingsBackend / FileSettingsBackend 实现 SettingsBackend；后者使用同目录原子替换与 .bak 回退。
+```
+
+- `SettingsStore` 是核心无关的确定性 JSON 设置层：类型化读写、schema 迁移、主/备原子轮换、损坏隔离与回退、可选普通数据布局快照；它不直接操作窗口、主题或文件对话框。
+- 官方设计器源码与构建目标为 `src/ZufyUIDesigner/ZufyUIDesigner.vcxproj`；预览通过 `Runtime(window, LayoutHost&)` 挂入主窗 `LayoutHost`，不创建嵌套 Window 或第二张 DirectComposition 表面。
+- `src/ai/mcp/` 是标准库 Python 的可选只读优先 MCP 实验服务，提供工作区/快照、调试器只读桥接和事务式设计稿编辑；它不是 C++ 主库依赖，不随 `ZufyUI.h` 编译。
 
 ---
 
@@ -3699,6 +3828,7 @@ void SetRichTextClip(Label::RichTextClip);
 void SetHeaderLabel(int,const std::wstring&);  void SetColumnWidth(int,float);   // 最小 40
 void SetColumnAlignment(int, TextHAlign);   void SetRowHeight(float);  void SetRowHeightAt(int,float);
 void SetColumnVisible(int,bool);
+void SetStretchLastColumn(bool);  bool GetStretchLastColumn() const;   // 默认 true
 // 虚拟化（v1.15.0，全部按“源行”）：SetItemHidden/SetFilter/SetViewComparator/SortView/VisibleCount/SourceOfVisible/VisibleOfSource
 // 选中 / 勾选 / 元数据
 void SetSelectionMode(SelectionMode);  void SetCurrentCell(int,int);  void SelectRow/Column(int);
@@ -3712,6 +3842,8 @@ void SetColumnComparator(int, std::function<bool(const std::wstring&,const std::
 ```
 
 `HitTestCellAt` 与鼠标路由使用同一套表头、滚动条和行高几何。`SelectRowNoScroll` / `SetCurrentCellNoScroll` 用于程序化恢复选择但不移动视口；`GetScrollOffsetY` / `SetScrollOffsetY` 读写当前滚动位置。
+
+`SetStretchLastColumn(true)`（默认）在可见列总宽小于视口时把剩余宽度补给最后一个可见列；`SetStretchLastColumn(false)` 恢复固定列宽。补宽只影响显示宽度与命中几何：`GetColumnWidth` 仍返回配置/自动测量宽度，滚动范围按未拉伸总宽计算，隐藏最后一列时自动改由前一个可见列补宽。`DataGrid` 继承同一策略。
 
 ###block_red_start
 **易错**
@@ -4699,6 +4831,7 @@ ZSignal<InputLayers::Result> DrawSurface::InputRouted;
 ###block_red_end
 
 - 数据层以 `ViewDataSource` 或显式 provider 提供行；DataGrid 提供列顺序、排序筛选、编辑历史、CSV 导入导出与 Flyout 单元格编辑。
+- `DataGrid` 继承 `TableView` 的 `SetStretchLastColumn(bool)` / `GetStretchLastColumn()`：默认由最后一个可见显示列吸收剩余视口宽度，固定列宽演示可显式关闭。
 
 ```cpp
 struct ViewDataSource {
@@ -4741,6 +4874,7 @@ public:
 ###block_orange_end
 
 - 日期时间、颜色、快捷键、搜索、标签、分页、评分、骨架、步骤、导航与表单辅助控件均使用显式属性 setter 和状态信号；不引入绑定表达式。
+- `SearchBox::SetPlaceholder` / `GetPlaceholder` 转发内部编辑框；复合控件按分配宽度压缩输入区，提交与清除按钮仍保持在自身 bounds 内。
 
 ---
 
@@ -5436,7 +5570,7 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 - **v1.19.6**：
   - 修复：`ListView` 按钮模式下勾选框**命中位置少偏移 4px**（与绘制/子元素左边界对齐）。
   - 修复：`Label::MeasureOverride` 的 Wrap 分支**漏算内联子控件宽度**（带 `AddChild` 的换行 Label 文本会挤压/溢出）。
-  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.5.1`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
+  - 文档：版本号改为**单一来源**（`API.md`/`README.md` 顶部引用 `ZufyUI.h` 宏，生成器 `mdapi2html.py` 注入 `2.6.0`）；清理过时项（`ImageView` 默认值行、`Sort`→`SortItems`、`Menu::onClosed`、图表 fill 说明、README 菜单 `+90MB` 历史条目）；`mdapi2html.py` 修正 `--theme auto` 语义与 `c++` 类语言名正则。
 - **v1.19.7**：
   - 修复：`ChartBase` 横/纵滚动条占位写反（`viewW` 用竖条、`viewH` 用横条）→ 最右/最底滚不到；`NumberBox` 滚轮焦点判断（焦点在内部 `TextBox`）；`lastActiveAnimElements_` 悬垂（析构时从动画集合擦除，防随机崩溃）；`Menu::ShowAt` 非 `shared_ptr` 时抛 `bad_weak_ptr`；`ChildrenSig` 缺 `EnsureView`；`TreeView::SetDefaultExpandDepth` 对 `AddRoot`/`AddChild` 不生效。
   - 修复：`ColumnBox`/`RowBox` spacing 按“参与布局的子元素数”算；`GridLayout` 行列数过滤不可见元素；`Label` 换行漏算子控件宽度 / 多算一个间距；`ListView`/`TableView` 释放 Label 前清 `childrenView_`、补释放池化/富项/单元格 Label；`Window::defaultIMC_` 改 `ImmAssociateContext`；`DragData::GetFiles` 缓冲 `len+1`；`TextEdit` 清选区补发 `SelectionChanged`；`MessageBox` 默认标题本地化。
@@ -5738,13 +5872,16 @@ inline void SetDebugEnabled(bool);   inline bool IsDebugEnabled();
 
 ---
 
-# 官方版明确没有吸收的社区方向
+# 声明式伴随层与工具（v2.6.0）
 
-这些方向不是“忘了抄”，而是与官方项目约束冲突或维护成本过高，明确不合并：
+感谢 **whrct22（gitee）** 维护的 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)（MIT）。此次参考提交为 `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`。上文记录各历史版本当时的取舍。
 
-- **声明式 JSON UI、文件监听热更新、设计器**：官方坚持纯指令式 C++；Provider 只改视觉，不解析 UI 树。
-- **ViewModel、Observable、属性绑定表达式**：信号槽已经覆盖需求，不引入 MVVM 抽象税。
-- **响应式布局整族**：本轮明确暂缓，避免在主线加入另一套布局范式。
+v2.6.0 移植并手工适配了 `zufyui.ui.v1`、模块与令牌、响应式布局、ViewModel 绑定、命令和热重载。设计器的编辑预览、MCP 检查流程和设置存储的备份迁移设计也参考了社区工作。官方版通过可选头文件和独立工具提供这些功能，没有整包引入社区工程。使用命令式核心的应用仍可只包含控件头文件。
+
+---
+
+# 核心与工具的边界
+
 - **Win7/Win8/Win11 多渲染后端回退**：本轮明确暂缓；不把普通 Direct2D、软件 DC、GDI/DIB 三条路线混入当前现代合成主线。
 - **社区 `StyleManager` / Design scope**：官方保留唯一三层 `StyleProvider`，不并行维护两套样式系统。
 - **完整 IDE/MCP/代码生成工具链**：不作为运行库 API 合入。

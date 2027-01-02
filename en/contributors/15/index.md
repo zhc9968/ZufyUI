@@ -1,8 +1,3 @@
-These were not forgotten; they conflict with official constraints or carry too much maintenance cost:
+Thank you to **whrct22（gitee）** for the [ZufyUI community fork](https://gitee.com/whrct22/ZufyUI) (MIT). The reference revision was `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`. Earlier chapters describe the choices made for each historical release.
 
-- **Declarative JSON UI, watched hot reload and a designer**: the official library remains imperative C++; providers change visuals and never parse a UI tree.
-- **ViewModel, Observable and binding expressions**: signals already cover the use cases; the MVVM abstraction tax is rejected.
-- **The whole responsive-layout family**: explicitly deferred for this round so the mainline does not grow a second layout paradigm.
-- **Windows 7/8/11 multi-backend fallback**: explicitly deferred; ordinary Direct2D, software DC and GDI/DIB routes are not mixed into the current modern composition mainline.
-- **Community StyleManager / Design scopes**: the official edition keeps one three-layer StyleProvider rather than maintaining two style systems.
-- **The full IDE/MCP/code-generation toolchain**: not merged as runtime library API.
+We ported and adapted the `zufyui.ui.v1` format, modules, tokens, responsive layout, ViewModel bindings, commands and hot reload. Community work also informed the editor, live preview, MCP inspection and the backup and migration model for settings. We integrated selected work through optional headers and separate tools, keeping the imperative widgets independently usable.

@@ -1,14 +1,10 @@
 ```cpp
-enum class RenderDriver { Auto, Hardware, WARP, Unknown };
-void SetRenderDriver(RenderDriver);
-RenderDriver GetRequestedRenderDriver();
-RenderDriver GetActiveRenderDriver();
-bool IsRenderDriverReady();
-std::wstring GetRenderDeviceName();
+inline static Backdrop DefaultBackdrop = Backdrop::None;
+inline static DWORD     DefaultBackdropColor = 0xFFFFFFFF;   // pure white default, v1.17.0
+static void SetDefaultBackdrop(Backdrop, DWORD tint = 0);
+static void SetBackgroundParams(Backdrop which, const BackgroundParams&);
+static void SetBackgroundParams(Backdrop which, AcrylicPreset);
+static void SetDefaultFrameRateLimit(int fps);   // v1.14.2
+static void SetDefaultAppIcon(HICON big, HICON small = nullptr);
+static void SetProcessAppUserModelID(const std::wstring& id);
 ```
-- **Call before the first `Window::Create` / D3D device creation**; calling after the device exists only records an error and does not switch.
-- `Auto`: hardware first, fall back to WARP on failure; `Hardware`: force hardware; `WARP`: force software rasterization.
-- `GetActiveRenderDriver()` returns the driver that actually succeeded; `GetRenderDeviceName()` returns the DXGI adapter name.
-- **`Note`**: WARP only changes ZufyUI's own D3D11/D2D content rendering. WinRT Compositor, DWM composition and the Acrylic effect chain may still use the GPU. GPU usage approaches zero on a GPU-less Windows 10 VM because DWM itself is software in that environment.
-- The demo accepts `--warp` / `--gpu`; the home page also has a restart-based switcher.
-- **`Version`**: `v1.27.0`.

@@ -1,26 +1,22 @@
 ###block_green_start
 **Recommended**
 
-- Set min/max/value first, then step; let parent layout or FillWidth provide width instead of pinning it narrow.
+- Use `SetOn/IsOn` and the toggle signal for binary state; the control owns drag gestures.
 ###block_green_end
 
-###block_orange_start
-**Warning**
-
-- Value signals fire continuously while dragging; throttle or defer expensive work to release.
-###block_orange_end
-
-```cpp
-ZSignal<float> ValueChanged;   ZSignal<> SliderReleased;
-void SetRange(float min,float max);  void SetValue(float);  void SetStep(float);  void SetSnapToStep(bool);
-float GetDisplayValue() const;   // animated display value (thumb position); useful for debug/tests
-```
-
 ###block_red_start
-**Pitfall**
+**Error**
 
-- `ValueChanged` fires **continuously** during a drag; commit with `SliderReleased`.
-- Normal dragging is **immediate** (the thumb follows the pointer); only clicking the track or using `SetSnapToStep` eases the display value to the target/snap point.
+- The pill track and round thumb have their own geometry and must not be squared off by the generic corner setting.
 ###block_red_end
 
-- **`Version`**: `v1.18.0` fixes the zero-width NaN path; `v1.26.0` distinguishes drag/click/snap easing and adds `GetDisplayValue()`.
+```cpp
+ZSignal<bool> Toggled;   void SetOn(bool);  bool IsOn() const;
+void SetIndeterminate(bool);   // half-selected appearance
+void SetSize(float w, float h);  void SetTrackSize(float w, float h);  Rect GetTrackRect() const;
+inline static float DefaultAnimationDuration;   // full animation duration (s), default 0.18
+```
+- Default 50×24.
+- `SetSize / SetWidth / SetHeight` define the whole control bounds; the track keeps its independent 50×24 size by default, adjustable with `SetTrackSize()`. A label uses the remaining width to the right of the track.
+- Click toggles on **mouse up**; press and drag left/right makes the knob follow the pointer, and release commits based on drag progress >= 0.5. The track colour follows the drag progress.
+- **`Version`**: since `v1.21.0` the knob/track/hover animation is **duration-driven ease-in-out**; `v1.26.0` adds WinUI3-style press-drag and changes the default duration to 0.18 s. `SetAnimationSpeed` still means "larger = faster" (converted to a duration multiplier).
