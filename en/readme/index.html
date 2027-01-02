@@ -98,7 +98,7 @@ Download `ZufyUI-v2.6.0-win64.exe` from [Releases](https://github.com/zhc9968/Zu
 
 For live editing, use the file-mode command below. Edit the [home page subtitle](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) and save. If the JSON is invalid, the gallery keeps the last working UI until the file is fixed.
 
-**ZufyUI and ZufyApp**　ZufyUI remains independent and handles controls, JSON, page images, custom lookup and synchronous lazy pages. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate application framework in planning for project tooling, asset packages, file extraction and asynchronous loading. See the [roadmap](https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md).
+**ZufyUI and ZufyApp**　ZufyUI v2.6.0 supports JSON, page images, custom resource lookup and synchronous lazy loading. The [v2.6.1 plan](https://github.com/zhc9968/ZufyUI/blob/master/TODO.md) adds custom loading views, progress, cancellation and retry to ZufyUI. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate project for application lifecycle, resource packaging and file extraction.
 
 ## Core capabilities
 
@@ -421,7 +421,7 @@ ZufyUI was originally named `ZUI` and is released under the **MIT License**. See
 <h3 id="try-the-declarative-gallery">Try the declarative gallery</h3>
 <p>Download <code>ZufyUI-v2.6.0-win64.exe</code> from <a href="https://github.com/zhc9968/ZufyUI/releases">Releases</a>. Open the device workbench, filter devices by status, resize a column and drag a node in the topology view. The executable contains the JSON and images for all 30 pages.</p>
 <p>For live editing, use the file-mode command below. Edit the <a href="https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json">home page subtitle</a> and save. If the JSON is invalid, the gallery keeps the last working UI until the file is fixed.</p>
-<p><strong>ZufyUI and ZufyApp</strong>　ZufyUI remains independent and handles controls, JSON, page images, custom lookup and synchronous lazy pages. <a href="https://github.com/zhc9968/ZufyApp">ZufyApp</a> is a separate application framework in planning for project tooling, asset packages, file extraction and asynchronous loading. See the <a href="https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md">roadmap</a>.</p>
+<p><strong>ZufyUI and ZufyApp</strong>　ZufyUI v2.6.0 supports JSON, page images, custom resource lookup and synchronous lazy loading. The <a href="https://github.com/zhc9968/ZufyUI/blob/master/TODO.md">v2.6.1 plan</a> adds custom loading views, progress, cancellation and retry to ZufyUI. <a href="https://github.com/zhc9968/ZufyApp">ZufyApp</a> is a separate project for application lifecycle, resource packaging and file extraction.</p>
 <h2 id="core-capabilities">Core capabilities</h2>
 <blockquote>
 <p>Fluent Design is the default theme. The original screenshots and captions below show the earlier imperative demo. The default declarative gallery has a different page layout.</p>
@@ -578,7 +578,7 @@ ZufyUI was originally named `ZUI` and is released under the **MIT License**. See
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-0e41bc62', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-7a69e037', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIWidgets.h"</span>
 <span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="p">;</span>
@@ -614,7 +614,7 @@ ZufyUI was originally named `ZUI` and is released under the **MIT License**. See
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-0e41bc62" style="display: none;">#include "ZufyUIWidgets.h"
+<pre id="code-7a69e037" style="display: none;">#include "ZufyUIWidgets.h"
 using namespace ZufyUI;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -659,13 +659,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-64412a8f', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-0faaf7b7', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>build/demo/x64/Release/ZufyUI.exe
 # Pass an entry file to enable hot reload
 build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json
 </pre></div>
-<pre id="code-64412a8f" style="display: none;">build/demo/x64/Release/ZufyUI.exe
+<pre id="code-0faaf7b7" style="display: none;">build/demo/x64/Release/ZufyUI.exe
 # Pass an entry file to enable hot reload
 build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json</pre>
 </div>
@@ -673,28 +673,28 @@ build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json<
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-39404a31', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-6a5b8c8c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">tools</span><span class="p">/</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Configuration</span> <span class="n">Release</span> <span class="n">-Platform</span> <span class="n">x64</span>
 </pre></div>
-<pre id="code-39404a31" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64</pre>
+<pre id="code-6a5b8c8c" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64</pre>
 </div>
 <p>Build the standalone gallery only</p>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-3c8296a5', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-ec789207', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">tools</span><span class="p">/</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Configuration</span> <span class="n">Release</span> <span class="n">-Platform</span> <span class="n">x64</span> <span class="n">-SkipDebugger</span> <span class="n">-SkipDesigner</span> <span class="n">-SkipTests</span>
 </pre></div>
-<pre id="code-3c8296a5" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipDesigner -SkipTests</pre>
+<pre id="code-ec789207" style="display: none;">powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Configuration Release -Platform x64 -SkipDebugger -SkipDesigner -SkipTests</pre>
 </div>
 <p>The imperative demo is archived. Add <code>-IncludeImperativeDemo</code> to build <code>archive/ZufyUIImperativeDemo.exe</code>.</p>
 <h2 id="architecture-and-engineering">Architecture and engineering</h2>
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">text</span>
-<button class="copy-btn" onclick="copyCode('code-f768c58d', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-c16abc60', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span>core
  ├─ style / platform / drawing
@@ -703,7 +703,7 @@ build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json<
  └─ services / professional
       └─ dsl (optional construction sugar)
 </pre></div>
-<pre id="code-f768c58d" style="display: none;">core
+<pre id="code-c16abc60" style="display: none;">core
  ├─ style / platform / drawing
  ├─ controls
  ├─ data / charts
@@ -721,11 +721,11 @@ build/demo/x64/Release/ZufyUI.exe src/ZufyUIDeclarativeDemo/ui/main.zufyui.json<
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">powershell</span>
-<button class="copy-btn" onclick="copyCode('code-ee1b6fb2', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
+<button class="copy-btn" onclick="copyCode('code-57303969', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">Copy</button>
 </div>
 <div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">tools</span><span class="p">/</span><span class="n">export_ascii</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-force</span>
 </pre></div>
-<pre id="code-ee1b6fb2" style="display: none;">python tools/export_ascii.py --force</pre>
+<pre id="code-57303969" style="display: none;">python tools/export_ascii.py --force</pre>
 </div>
 <p>Output is written to ignored <code>temp/ascii/</code>, preserving runtime strings with escapes.</p>
 <h2 id="quality-and-verification">Quality and verification</h2>
@@ -906,7 +906,7 @@ Download `ZufyUI-v2.6.0-win64.exe` from [Releases](https://github.com/zhc9968/Zu
 
 For live editing, use the file-mode command below. Edit the [home page subtitle](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) and save. If the JSON is invalid, the gallery keeps the last working UI until the file is fixed.
 
-**ZufyUI and ZufyApp**　ZufyUI remains independent and handles controls, JSON, page images, custom lookup and synchronous lazy pages. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate application framework in planning for project tooling, asset packages, file extraction and asynchronous loading. See the [roadmap](https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md).
+**ZufyUI and ZufyApp**　ZufyUI v2.6.0 supports JSON, page images, custom resource lookup and synchronous lazy loading. The [v2.6.1 plan](https://github.com/zhc9968/ZufyUI/blob/master/TODO.md) adds custom loading views, progress, cancellation and retry to ZufyUI. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate project for application lifecycle, resource packaging and file extraction.
 
 ## Core capabilities
 
@@ -1192,7 +1192,7 @@ Full sources, authors, licences and adaptation scope are recorded in [THIRD_PART
 
 ZufyUI was originally named `ZUI` and is released under the **MIT License**. See [LICENSE](https://github.com/zhc9968/ZufyUI/blob/master/LICENSE).
 </pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6391bc3b46.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-1f32398bfa.js";</script>
     <script src="../../assets/zufydocs/runtime-9d2f083823.js"></script>
 </body>
 </html>

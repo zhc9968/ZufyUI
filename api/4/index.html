@@ -130,7 +130,7 @@ public:
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-9868c93c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-cfb82c8c', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIDeclarative.h"</span>
 <span class="k">namespace</span><span class="w"> </span><span class="nn">zd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">ZufyUI</span><span class="o">::</span><span class="nn">decl</span><span class="p">;</span>
@@ -153,7 +153,7 @@ public:
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">runtime</span><span class="p">.</span><span class="n">Watch</span><span class="p">(</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="mi">125</span><span class="p">);</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-9868c93c" style="display: none;">#include "ZufyUIDeclarative.h"
+<pre id="code-cfb82c8c" style="display: none;">#include "ZufyUIDeclarative.h"
 namespace zd = ZufyUI::decl;
 
 zd::Session attachVolume(ZufyUI::Window&amp; window, zd::Var&lt;float&gt; volume) {
@@ -183,7 +183,7 @@ bool watchPanel(zd::Runtime&amp; runtime, const std::filesystem::path&amp; path)
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-131f356a', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-0cbe7c94', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUIDeclarative.h"</span>
 
@@ -201,7 +201,7 @@ bool watchPanel(zd::Runtime&amp; runtime, const std::filesystem::path&amp; path)
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ui</span><span class="p">.</span><span class="n">LoadFile</span><span class="p">(</span><span class="sa">L</span><span class="s">"main.json"</span><span class="p">);</span>
 <span class="p">}</span>
 </pre></div>
-<pre id="code-131f356a" style="display: none;">#include "ZufyUIDeclarative.h"
+<pre id="code-0cbe7c94" style="display: none;">#include "ZufyUIDeclarative.h"
 
 bool LoadHome(ZufyUI::decl::Runtime&amp; ui, const std::filesystem::path&amp; directory) {
     using namespace ZufyUI;
@@ -225,7 +225,7 @@ bool LoadHome(ZufyUI::decl::Runtime&amp; ui, const std::filesystem::path&amp; di
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-128e5b35', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-1bb28f13', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUISettings.h"</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">"ZufyUI/services/SettingsStore.h"</span>
@@ -243,7 +243,7 @@ bool LoadHome(ZufyUI::decl::Runtime&amp; ui, const std::filesystem::path&amp; di
 <span class="p">};</span>
 <span class="c1">// MemorySettingsBackend / FileSettingsBackend 实现 SettingsBackend；后者使用同目录原子替换与 .bak 回退。</span>
 </pre></div>
-<pre id="code-128e5b35" style="display: none;">#include "ZufyUISettings.h"
+<pre id="code-1bb28f13" style="display: none;">#include "ZufyUISettings.h"
 #include "ZufyUI/services/SettingsStore.h"
 
 class SettingsStore {
@@ -345,7 +345,7 @@ public:
 - `SettingsStore` 是核心无关的确定性 JSON 设置层：类型化读写、schema 迁移、主/备原子轮换、损坏隔离与回退、可选普通数据布局快照；它不直接操作窗口、主题或文件对话框。
 - 官方设计器源码与构建目标为 `src/ZufyUIDesigner/ZufyUIDesigner.vcxproj`；预览通过 `Runtime(window, LayoutHost&amp;)` 挂入主窗 `LayoutHost`，不创建嵌套 Window 或第二张 DirectComposition 表面。
 - `src/ai/mcp/` 是标准库 Python 的可选只读优先 MCP 实验服务，提供工作区/快照、调试器只读桥接和事务式设计稿编辑；它不是 C++ 主库依赖，不随 `ZufyUI.h` 编译。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6391bc3b46.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-1f32398bfa.js";</script>
     <script src="../../assets/zufydocs/runtime-e96a541dba.js"></script>
 </body>
 </html>

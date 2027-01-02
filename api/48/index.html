@@ -135,7 +135,7 @@ Color GetPresentDamageDebugOverlayColor() const;
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-6eddecb9', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-5bbd1714', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">PresentDamageMode</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">FullFrame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
@@ -190,7 +190,7 @@ Color GetPresentDamageDebugOverlayColor() const;
 <span class="n">Color</span><span class="w"> </span><span class="nf">GetPresentDamageDebugOverlayColor</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 <span class="cp">#endif</span>
 </pre></div>
-<pre id="code-6eddecb9" style="display: none;">enum class PresentDamageMode : uint8_t {
+<pre id="code-5bbd1714" style="display: none;">enum class PresentDamageMode : uint8_t {
     FullFrame = 0,
     TrackOnly,
     SkipUnchanged,
@@ -352,7 +352,7 @@ Color GetPresentDamageDebugOverlayColor() const;
 ###block_orange_end
 
 - **`版本`**：`v2.4.1` 新增 PaintPlan/DamagePlan 局部 Present、无变化跳过、统计策略、强制整窗与实验脏区叠层 API；`v2.4.2` 补齐应用默认策略生效、面积阈值回退、未缓存阴影/自绘边界、Present 事务失败恢复与 `RequestPresentDamage()`；`v2.5.0` 新增范围式 Overlay、Tooltip/Combo 旧∪新范围、`RequestRepaint(Rect)`、只登记叶子动画末帧与主题单次整窗事务；`v2.5.1` 启用默认 4 个多脏矩形、几何遮罩单次重放、多 RECT `Present1`、最终规划面积阈值与成功提交统计，并补齐交换链基线、缓存失败和透明被动 hover 边界。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6391bc3b46.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-1f32398bfa.js";</script>
     <script src="../../assets/zufydocs/runtime-e96a541dba.js"></script>
 </body>
 </html>

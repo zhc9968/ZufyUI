@@ -42,7 +42,7 @@ Download `ZufyUI-v2.6.0-win64.exe` from [Releases](https://github.com/zhc9968/Zu
 
 For live editing, use the file-mode command below. Edit the [home page subtitle](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) and save. If the JSON is invalid, the gallery keeps the last working UI until the file is fixed.
 
-**ZufyUI and ZufyApp**　ZufyUI remains independent and handles controls, JSON, page images, custom lookup and synchronous lazy pages. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate application framework in planning for project tooling, asset packages, file extraction and asynchronous loading. See the [roadmap](https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md).
+**ZufyUI and ZufyApp**　ZufyUI v2.6.0 supports JSON, page images, custom resource lookup and synchronous lazy loading. The [v2.6.1 plan](https://github.com/zhc9968/ZufyUI/blob/master/TODO.md) adds custom loading views, progress, cancellation and retry to ZufyUI. [ZufyApp](https://github.com/zhc9968/ZufyApp) is a separate project for application lifecycle, resource packaging and file extraction.
 
 ## Core capabilities
 
