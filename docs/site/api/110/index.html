@@ -190,7 +190,7 @@ void UIElement::SetHitTestVisible(bool);
 <div class="code-container">
 <div class="code-header">
 <span class="code-language">cpp</span>
-<button class="copy-btn" onclick="copyCode('code-0f87063b', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
+<button class="copy-btn" onclick="copyCode('code-d738a23e', this)" onmouseenter="animateButton(this)" onmouseleave="resetButton(this)">复制</button>
 </div>
 <div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StyleState</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">Normal</span><span class="p">,</span><span class="w"> </span><span class="n">Hover</span><span class="p">,</span><span class="w"> </span><span class="n">Pressed</span><span class="p">,</span><span class="w"> </span><span class="n">Selected</span><span class="p">,</span><span class="w"> </span><span class="n">Checked</span><span class="p">,</span><span class="w"> </span><span class="n">Focused</span><span class="p">,</span><span class="w"> </span><span class="n">Disabled</span><span class="p">,</span>
@@ -265,7 +265,7 @@ void UIElement::SetHitTestVisible(bool);
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitShape</span><span class="p">(</span><span class="n">HitShape</span><span class="o">::</span><span class="n">Test</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">UIElement::SetHitTestVisible</span><span class="p">(</span><span class="kt">bool</span><span class="p">);</span>
 </pre></div>
-<pre id="code-0f87063b" style="display: none;">enum class StyleState : uint32_t {
+<pre id="code-d738a23e" style="display: none;">enum class StyleState : uint32_t {
     Normal, Hover, Pressed, Selected, Checked, Focused, Disabled,
     Expanded, Dragging, Indeterminate, Invalid
 };
@@ -481,7 +481,7 @@ void UIElement::SetHitTestVisible(bool);
 - 模板的 `measure / arrange / paint` 回调进入实际布局/绘制路径；`StyleSnapshot` 与元素分别记录 `Default / Provider / Element / Part` 来源。解析缓存按 Provider revision、元素稳定身份与样式 revision、class、part、state、item 和默认值指纹失效。
 - `DrawSurface` 是独立于 Provider 的纯 C++ 图层表面：矩形、圆角矩形、椭圆、线、折线、多边形、路径、文本、图片和自定义回调共用 state 过渡与命中模型；它不是 JSON 或声明式节点。
 - **`版本`**：`v2.0.0` 引入三层 Provider；`v2.1.0` 增加径向/位图/自定义 Brush、三阶段 `PaintOverride`、模板回调、来源追踪与缓存。控件内部 Acrylic 合成可通过 `StyleFill::Bitmap/Custom` 接管，Provider 不修改控件裁剪边界。</pre>
-    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-6391bc3b46.js";</script>
+    <script>window.ZUFYDOCS_SEARCH_META_URL="../../search/meta-1f32398bfa.js";</script>
     <script src="../../assets/zufydocs/runtime-e96a541dba.js"></script>
 </body>
 </html>

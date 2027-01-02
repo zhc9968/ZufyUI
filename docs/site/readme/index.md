@@ -42,7 +42,7 @@ ZufyUI 是面向 **Windows 10 / 11** 的 **C++20 纯头文件桌面 UI 框架**�
 
 想改一处看看效果，可以按下面的构建命令启动文件模式。试着修改 [首页副标题](https://github.com/zhc9968/ZufyUI/blob/master/src/ZufyUIDeclarativeDemo/ui/pages/01_home.json) 并保存。文件有语法错误时，展厅会保留上一版可用界面。修好再保存即可恢复。
 
-**ZufyUI 与 ZufyApp**　ZufyUI 继续独立提供控件、声明式 JSON、页面图片、查找回调和同步懒加载。[ZufyApp](https://github.com/zhc9968/ZufyApp) 是独立规划的应用框架，负责工程、通用资源包、文件释放和异步加载。[查看路线图](https://github.com/zhc9968/ZufyUI/blob/master/app_todo.md)。
+**ZufyUI 与 ZufyApp**　ZufyUI v2.6.0 支持声明式 JSON、页面图片、查找回调和同步懒加载。[下一修复版 v2.6.1](https://github.com/zhc9968/ZufyUI/blob/master/TODO.md) 计划在 ZufyUI 中加入自定义等待页、进度、取消和重试。[ZufyApp](https://github.com/zhc9968/ZufyApp) 独立负责应用生命周期、通用资源打包与文件释放。
 
 ## 核心能力
 
