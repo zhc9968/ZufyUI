@@ -1,0 +1,400 @@
+{
+  "id": "p14_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p14_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p14_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner14",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p14_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p14_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p14_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "CHARTS    /    14",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p14_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "条形图",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p14_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "比较桌面端与移动端，切换分组或百分比堆叠。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art14",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p14_plot",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p14_plotBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p14_plotHead",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p14_unit",
+                          "type": "Label",
+                          "props": {
+                            "text": "终端活跃度  /  上半年",
+                            "fontSize": 16,
+                            "fontWeight": 600,
+                            "fillWidth": true,
+                            "weightX": 1
+                          }
+                        },
+                        {
+                          "id": "p14_refresh",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "fillWidth": false,
+                            "text": "刷新数据",
+                            "width": 114
+                          },
+                          "command": "refreshBar"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "barChart",
+                      "type": "BarChart",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 286,
+                        "animate": true,
+                        "showLegend": true,
+                        "showValues": false,
+                        "showGrid": true,
+                        "categories": [
+                          "1月",
+                          "2月",
+                          "3月",
+                          "4月",
+                          "5月",
+                          "6月"
+                        ],
+                        "series": [
+                          {
+                            "name": "桌面端",
+                            "values": [
+                              42,
+                              58,
+                              64,
+                              71,
+                              78,
+                              84
+                            ],
+                            "color": {
+                              "$token": "accent"
+                            }
+                          },
+                          {
+                            "name": "移动端",
+                            "values": [
+                              28,
+                              36,
+                              45,
+                              49,
+                              57,
+                              63
+                            ],
+                            "color": {
+                              "$token": "teal"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "p14_info",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "barInfo"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p14_options",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p14_optionsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p14_optionsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "排列方式",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p14_bars",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p14_grouped",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "分组",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "barGrouped"
+                        },
+                        {
+                          "id": "p14_stacked",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "堆叠",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "barStacked"
+                        },
+                        {
+                          "id": "p14_percent",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "百分比堆叠",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "barPercent"
+                        },
+                        {
+                          "id": "p14_overlap",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "重叠",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "barOverlap"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p14_display",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 2,
+                        "columns": 3,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p14_values",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "数值",
+                            "fontSize": 14
+                          },
+                          "command": "barValuesToggle"
+                        },
+                        {
+                          "id": "p14_grid",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "网格",
+                            "fontSize": 14
+                          },
+                          "command": "barGridToggle"
+                        },
+                        {
+                          "id": "p14_outline",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "柱体描边",
+                            "fontSize": 14
+                          },
+                          "command": "barOutline"
+                        },
+                        {
+                          "id": "p14_hRef",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "水平参考线",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fontSize": 14
+                          },
+                          "command": "barHRef"
+                        },
+                        {
+                          "id": "p14_vRef",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "垂直参考线",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fontSize": 14
+                          },
+                          "command": "barVRef"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

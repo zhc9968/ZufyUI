@@ -1,0 +1,536 @@
+{
+  "id": "p27_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p27_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p27_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner27",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p27_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p27_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p27_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "INPUT    /    27",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p27_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "日期与时间",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p27_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "选择日期区间，再试试不同精度和范围的输入。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art27",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p27_period",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p27_periodBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p27_periodHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "安排日程",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p27_when",
+                      "type": "Label",
+                      "props": {
+                        "text": "开始时间",
+                        "fontSize": 13,
+                        "fontWeight": 400
+                      }
+                    },
+                    {
+                      "id": "p28_comp1Ctrl",
+                      "type": "DateTimePicker",
+                      "props": {
+                        "dateTime": "2027-01-02T09:30:00"
+                      },
+                      "events": {
+                        "valueChanged": "dateEvent"
+                      }
+                    },
+                    {
+                      "id": "p27_periodLabel",
+                      "type": "Label",
+                      "props": {
+                        "text": "日期区间",
+                        "fontSize": 13,
+                        "fontWeight": 400
+                      }
+                    },
+                    {
+                      "id": "p28_comp2Ctrl",
+                      "type": "DateRangePicker",
+                      "props": {
+                        "startDate": "2027-01-02",
+                        "endDate": "2027-01-09"
+                      },
+                      "events": {
+                        "rangeChanged": "dateEvent"
+                      }
+                    },
+                    {
+                      "id": "p27_feedback",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 12,
+                        "fontWeight": 600
+                      },
+                      "bind": {
+                        "text": "dateFeedback"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p27_dates",
+              "type": "Label",
+              "props": {
+                "text": "日期精度"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p27_dateGrid",
+              "type": "GridLayout",
+              "props": {
+                "fillWidth": true,
+                "rows": 1,
+                "columns": 3,
+                "spacing": 6
+              },
+              "children": [
+                {
+                  "id": "p27_dateDayCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 0,
+                    "fillWidth": true,
+                    "padding": 5,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p27_dateDayCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p27_dateDayName",
+                          "type": "Label",
+                          "props": {
+                            "text": "年月日",
+                            "fontSize": 14,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p27_dateDay",
+                          "type": "DatePicker",
+                          "props": {
+                            "date": "2025-06-18",
+                            "minDate": "2024-03-15",
+                            "maxDate": "2026-11-20",
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "dateChanged": "dateEvent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p27_dateMonthCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 1,
+                    "fillWidth": true,
+                    "padding": 5,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p27_dateMonthCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p27_dateMonthName",
+                          "type": "Label",
+                          "props": {
+                            "text": "年月",
+                            "fontSize": 14,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p27_dateMonth",
+                          "type": "DatePicker",
+                          "props": {
+                            "date": "2025-08-01",
+                            "precision": "month",
+                            "minDate": "2024-01-01",
+                            "maxDate": "2026-12-31",
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "dateChanged": "dateEvent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p27_dateYearCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 2,
+                    "fillWidth": true,
+                    "padding": 5,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p27_dateYearCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p27_dateYearName",
+                          "type": "Label",
+                          "props": {
+                            "text": "年份",
+                            "fontSize": 14,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p27_dateYear",
+                          "type": "DatePicker",
+                          "props": {
+                            "date": "2026-01-01",
+                            "precision": "year",
+                            "minDate": "2020-01-01",
+                            "maxDate": "2035-12-31",
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "dateChanged": "dateEvent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p27_limits",
+              "type": "Label",
+              "props": {
+                "text": "完整日期限 2024 年 3 月 15 日至 2026 年 11 月 20 日。",
+                "fontSize": 13,
+                "fontWeight": 400
+              }
+            },
+            {
+              "id": "p27_times",
+              "type": "Label",
+              "props": {
+                "text": "时间精度"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p27_timeGrid",
+              "type": "GridLayout",
+              "props": {
+                "fillWidth": true,
+                "rows": 1,
+                "columns": 3,
+                "spacing": 6
+              },
+              "children": [
+                {
+                  "id": "p27_timeSecCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 0,
+                    "fillWidth": true,
+                    "padding": 5,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p27_timeSecCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p27_timeSecName",
+                          "type": "Label",
+                          "props": {
+                            "text": "时分秒",
+                            "fontSize": 14,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p27_timeSec",
+                          "type": "TimePicker",
+                          "props": {
+                            "time": "10:20:30",
+                            "minTime": "08:30:15",
+                            "maxTime": "18:45:30",
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "timeChanged": "dateEvent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p27_timeMinCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 1,
+                    "fillWidth": true,
+                    "padding": 5,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p27_timeMinCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p27_timeMinName",
+                          "type": "Label",
+                          "props": {
+                            "text": "时分",
+                            "fontSize": 14,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p27_timeMin",
+                          "type": "TimePicker",
+                          "props": {
+                            "time": "11:25:00",
+                            "precision": "minute",
+                            "minTime": "09:15:00",
+                            "maxTime": "17:40:59",
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "timeChanged": "dateEvent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p27_timeHourCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 2,
+                    "fillWidth": true,
+                    "padding": 5,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p27_timeHourCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p27_timeHourName",
+                          "type": "Label",
+                          "props": {
+                            "text": "小时",
+                            "fontSize": 14,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p27_timeHour",
+                          "type": "TimePicker",
+                          "props": {
+                            "time": "12:00:00",
+                            "precision": "hour",
+                            "minTime": "07:00:00",
+                            "maxTime": "21:59:59",
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "timeChanged": "dateEvent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p27_clock",
+              "type": "Label",
+              "props": {
+                "text": "含秒的时间限 08:30:15 至 18:45:30。",
+                "fontSize": 13,
+                "fontWeight": 400
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

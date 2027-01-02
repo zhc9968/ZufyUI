@@ -1,0 +1,787 @@
+{
+  "id": "p05_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p05_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p05_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner5",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p05_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p05_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p05_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COLLECTION    /    05",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p05_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "表格视图",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p05_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "拖动列分隔线，再隐藏备注列，观察城市列如何补齐空白。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art5",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p05_records",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p05_recordsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p05_recordsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "项目成员",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p05_select",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p05_rowSel",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "行选择",
+                            "weightX": 1
+                          },
+                          "command": "tableRowSelect"
+                        },
+                        {
+                          "id": "p05_colSel",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "列选择",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableColumnSelect"
+                        },
+                        {
+                          "id": "p05_cellSel",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "单元格选择",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableCellSelect"
+                        },
+                        {
+                          "id": "p05_hideCol",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "隐藏备注列",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableHideNote"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "demoTable",
+                      "type": "TableView",
+                      "props": {
+                        "height": 236,
+                        "itemHeight": 26,
+                        "indicatorWidth": 4,
+                        "gridVisible": false,
+                        "headerVisible": true,
+                        "checkable": true,
+                        "headers": [
+                          "成员",
+                          "年龄",
+                          "城市",
+                          "备注"
+                        ],
+                        "rows": [
+                          [
+                            "何川  01",
+                            20,
+                            "北京",
+                            "整理需求清单"
+                          ],
+                          [
+                            "林夏  02",
+                            21,
+                            "上海",
+                            "校对交互稿"
+                          ],
+                          [
+                            "苏澄  03",
+                            22,
+                            "广州",
+                            "更新图标库"
+                          ],
+                          [
+                            "顾明  04",
+                            23,
+                            "北京",
+                            "联调搜索入口"
+                          ],
+                          [
+                            "余舟  05",
+                            24,
+                            "上海",
+                            "跟进试用反馈"
+                          ],
+                          [
+                            "齐月  06",
+                            25,
+                            "广州",
+                            "已完成交接"
+                          ],
+                          [
+                            "蒋云  07",
+                            26,
+                            "北京",
+                            "验证高对比度"
+                          ],
+                          [
+                            "王嘉  08",
+                            27,
+                            "上海",
+                            "复核导出格式"
+                          ],
+                          [
+                            "程雨  09",
+                            28,
+                            "广州",
+                            "设计首页动效"
+                          ],
+                          [
+                            "陶然  10",
+                            29,
+                            "北京",
+                            "记录测试结果"
+                          ],
+                          [
+                            "李思  11",
+                            30,
+                            "上海",
+                            "确认配色方案"
+                          ],
+                          [
+                            "夏意  12",
+                            31,
+                            "广州",
+                            "整理快捷键"
+                          ],
+                          [
+                            "陈星  13",
+                            32,
+                            "北京",
+                            "更新翻译"
+                          ],
+                          [
+                            "许扬  14",
+                            33,
+                            "上海",
+                            "复核交付包"
+                          ],
+                          [
+                            "陆安  15",
+                            34,
+                            "广州",
+                            "完成原型"
+                          ],
+                          [
+                            "温和  16",
+                            35,
+                            "北京",
+                            "检查缩放适配"
+                          ],
+                          [
+                            "宋辰  17",
+                            36,
+                            "上海",
+                            "补充空状态"
+                          ],
+                          [
+                            "周枫  18",
+                            37,
+                            "广州",
+                            "更新文案"
+                          ],
+                          [
+                            "张蓝  19",
+                            38,
+                            "北京",
+                            "核对数据"
+                          ],
+                          [
+                            "赵文  20",
+                            39,
+                            "上海",
+                            "完成验收"
+                          ]
+                        ],
+                        "fillWidth": true,
+                        "stretchLastColumn": true
+                      },
+                      "events": {
+                        "selectionChanged": "tableSelectionChanged",
+                        "cellClicked": "tableSelectionChanged"
+                      }
+                    },
+                    {
+                      "id": "p05_info",
+                      "type": "Label",
+                      "bind": {
+                        "text": "tableReadout"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p05_tools",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p05_toolsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p05_toolsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "排序与筛选",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p05_filters",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p05_sortAge",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "按年龄排序",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableSortAge"
+                        },
+                        {
+                          "id": "p05_hideRows",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "隐藏偶数行",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableHideEven"
+                        },
+                        {
+                          "id": "p05_filter1",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "成员含 1",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableFilter1"
+                        },
+                        {
+                          "id": "p05_resetView",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "重置视图",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableResetView"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p05_heavy",
+                      "type": "Label",
+                      "props": {
+                        "text": "虚拟单元格",
+                        "fontSize": 15,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p05_virtualData",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p05_big",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "载入 1 万行",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableBig10k"
+                        },
+                        {
+                          "id": "p05_rich",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "虚拟富单元",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableRichCells"
+                        },
+                        {
+                          "id": "p05_async",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "异步富单元",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableAsyncCells"
+                        },
+                        {
+                          "id": "p05_clip",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "fillWidth": true,
+                            "text": "裁剪：Clip",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "tableClipCycle"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p05_feedback",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "pageFeedback"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p05_mapping",
+              "type": "Label",
+              "props": {
+                "text": "异步加载与行映射"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p05_mapCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p05_mapCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p05_mapStatus",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "tableMapStatus"
+                      }
+                    },
+                    {
+                      "id": "p05_mapTable",
+                      "type": "TableView",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 158,
+                        "itemHeight": 30,
+                        "gridVisible": true,
+                        "headerVisible": false
+                      }
+                    },
+                    {
+                      "id": "p05_maps",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 2,
+                        "columns": 3,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p05_mapReverse",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "倒序源行",
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "tableMapReverse"
+                        },
+                        {
+                          "id": "p05_mapRandom",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "随机源行",
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "tableMapRandom"
+                        },
+                        {
+                          "id": "p05_mapEven",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "仅偶数行",
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "tableMapEven"
+                        },
+                        {
+                          "id": "p05_mapFail",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "触发加载失败",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "tableMapFail"
+                        },
+                        {
+                          "id": "p05_mapRetry",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重试单元格",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "tableMapRetry"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p05_measure",
+              "type": "Label",
+              "props": {
+                "text": "自定义单元格"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p05_cellsCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p05_cellsCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p05_cellsHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "tableCellStatus"
+                      }
+                    },
+                    {
+                      "id": "p05_controlCells",
+                      "type": "TableView",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 214,
+                        "itemHeight": 34,
+                        "gridVisible": true,
+                        "headerVisible": false
+                      }
+                    },
+                    {
+                      "id": "p05_cellSizing",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p05_cellFixed",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "固定尺寸",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "tableCellFixed"
+                        },
+                        {
+                          "id": "p05_cellAuto",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "自动尺寸",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "tableCellAuto"
+                        },
+                        {
+                          "id": "p05_cellRecalc",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重新测量",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "tableCellRecalc"
+                        },
+                        {
+                          "id": "p05_cellOverride",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "手动覆盖",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "tableCellOverride"
+                        },
+                        {
+                          "id": "p05_cellPadding",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换留白",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "tableCellPadding"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

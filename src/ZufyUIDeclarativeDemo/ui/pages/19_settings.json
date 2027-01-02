@@ -1,0 +1,272 @@
+{
+  "id": "p18_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p18_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p18_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner18",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p18_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p18_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p18_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "PREFERENCES    /    18",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p18_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "设置卡片",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p18_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "展开设置组，比较标准设置行与自定义内容。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art18",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p18_recommend",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "常用设置",
+                "subtitle": "显示、电源与应用",
+                "expanded": true
+              },
+              "children": [
+                {
+                  "id": "p18_list1",
+                  "type": "SettingsList",
+                  "props": {
+                    "fillWidth": true,
+                    "height": 168,
+                    "items": [
+                      "屏幕",
+                      "电源和电池",
+                      "安装的应用"
+                    ],
+                    "subtitles": [
+                      "亮度、颜色、夜间模式",
+                      "睡眠、节电模式、电池使用情况",
+                      "卸载、默认应用、可选功能"
+                    ]
+                  },
+                  "events": {
+                    "rowClicked": "settingsEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p18_system",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "系统偏好",
+                "subtitle": "显示、声音、通知、电源",
+                "expanded": true
+              },
+              "children": [
+                {
+                  "id": "p18_list2",
+                  "type": "SettingsList",
+                  "props": {
+                    "fillWidth": true,
+                    "height": 168,
+                    "items": [
+                      "显示",
+                      "声音",
+                      "通知"
+                    ],
+                    "subtitles": [
+                      "监视器、亮度、缩放",
+                      "音量、输出、输入",
+                      "来自应用和系统的通知"
+                    ]
+                  },
+                  "events": {
+                    "rowClicked": "settingsEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p18_any",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "自定义操作",
+                "subtitle": "按钮与通知开关"
+              },
+              "children": [
+                {
+                  "id": "p18_anyCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8,
+                    "margin": [
+                      4,
+                      8,
+                      4,
+                      4
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p18_custom",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p18_anyA",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "操作 A",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "nestedAnyA"
+                        },
+                        {
+                          "id": "p18_anyB",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "操作 B",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "nestedAnyB"
+                        },
+                        {
+                          "id": "p18_anyToggle",
+                          "type": "ToggleSwitch",
+                          "bind": {
+                            "checked": "settingsNotificationsOn"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p18_result",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "actionNote"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p18_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

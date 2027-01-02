@@ -1,0 +1,568 @@
+{
+  "id": "p20_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p20_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p20_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner20",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p20_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p20_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p20_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COMPOSE    /    20",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p20_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "组合与绑定",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p20_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "用多个动作更新同一个值，再试试双向绑定。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art20",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p20_signal",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p20_signalBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p20_signalHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "多按钮共享计数",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p20_chainRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p20_counter",
+                          "type": "Label",
+                          "props": {
+                            "fontWeight": 600,
+                            "fontSize": 20
+                          },
+                          "bind": {
+                            "text": "dslCounter"
+                          }
+                        },
+                        {
+                          "id": "p20_plus1",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "+1",
+                            "width": 72,
+                            "fontSize": 14
+                          },
+                          "command": "dslPlus1"
+                        },
+                        {
+                          "id": "p20_plus10",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "+10",
+                            "width": 72,
+                            "fontSize": 14
+                          },
+                          "command": "dslPlus10"
+                        },
+                        {
+                          "id": "p20_minus1",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "-1",
+                            "width": 72,
+                            "fontSize": 14
+                          },
+                          "command": "dslMinus1"
+                        },
+                        {
+                          "id": "p20_check",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "复选"
+                          },
+                          "bind": {
+                            "checked": "dslCheckA"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p20_feedback",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "pageFeedback"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p20_echo",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p20_echoBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p20_echoHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "输入与回显",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p20_inputRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p20_inputEcho",
+                          "type": "Label",
+                          "bind": {
+                            "text": "dslInputEcho"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        },
+                        {
+                          "id": "p20_input",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "placeholder": "在此输入",
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "text": "dslInput"
+                          }
+                        },
+                        {
+                          "id": "p20_progress",
+                          "type": "ProgressBar",
+                          "props": {
+                            "showText": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "progressValue"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p20_expander",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "DSL 折叠卡片",
+                "subtitle": "内容也是 DSL 构建"
+              },
+              "children": [
+                {
+                  "id": "p20_expCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8,
+                    "margin": [
+                      4,
+                      8,
+                      4,
+                      4
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p20_expText",
+                      "type": "Label",
+                      "props": {
+                        "text": "展开内容 1"
+                      }
+                    },
+                    {
+                      "id": "p20_expBtn",
+                      "type": "Button",
+                      "style": "button",
+                      "props": {
+                        "text": "卡片内按钮",
+                        "width": 110,
+                        "fontSize": 14
+                      },
+                      "command": "dslCardButton"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p20_objects",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p20_objectsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p20_objectsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "列表与网格",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p20_itemsRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p20_list",
+                          "type": "ListView",
+                          "props": {
+                            "height": 118,
+                            "itemHeight": 28,
+                            "items": [
+                              "DSL 列表项 1",
+                              "DSL 列表项 2",
+                              "DSL 列表项 3",
+                              "DSL 列表项 4"
+                            ],
+                            "checkable": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          }
+                        },
+                        {
+                          "id": "p20_colorGrid",
+                          "type": "GridLayout",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "rows": 1,
+                            "columns": 3,
+                            "spacing": 8
+                          },
+                          "children": [
+                            {
+                              "id": "p20_colorAccent",
+                              "type": "Label",
+                              "props": {
+                                "gridRow": 0,
+                                "gridColumn": 0,
+                                "width": 65,
+                                "height": 40,
+                                "text": "强调色",
+                                "fontSize": 12,
+                                "background": {
+                                  "$token": "accent"
+                                },
+                                "foreground": "#FFFFFFFF",
+                                "radius": 6
+                              }
+                            },
+                            {
+                              "id": "p20_colorSuccess",
+                              "type": "Label",
+                              "props": {
+                                "gridRow": 0,
+                                "gridColumn": 1,
+                                "width": 65,
+                                "height": 40,
+                                "text": "成功色",
+                                "fontSize": 12,
+                                "background": {
+                                  "$token": "success"
+                                },
+                                "foreground": "#FFFFFFFF",
+                                "radius": 6
+                              }
+                            },
+                            {
+                              "id": "p20_colorDanger",
+                              "type": "Label",
+                              "props": {
+                                "gridRow": 0,
+                                "gridColumn": 2,
+                                "width": 65,
+                                "height": 40,
+                                "text": "危险色",
+                                "fontSize": 12,
+                                "background": {
+                                  "$token": "danger"
+                                },
+                                "foreground": "#FFFFFFFF",
+                                "radius": 6
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p20_plots",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p20_plotsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p20_plotsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "组合图表",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p20_chartsRow",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 14,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p20_pie",
+                          "type": "PieChart",
+                          "props": {
+                            "weightX": 0,
+                            "height": 190,
+                            "animate": true,
+                            "showLegend": true,
+                            "labels": [
+                              "A",
+                              "B",
+                              "C"
+                            ],
+                            "values": [
+                              30,
+                              50,
+                              20
+                            ],
+                            "fillWidth": false,
+                            "width": 200
+                          }
+                        },
+                        {
+                          "id": "p20_bar",
+                          "type": "BarChart",
+                          "props": {
+                            "weightX": 0,
+                            "height": 190,
+                            "animate": true,
+                            "showLegend": true,
+                            "showGrid": true,
+                            "categories": [
+                              "一",
+                              "二",
+                              "三"
+                            ],
+                            "series": [
+                              {
+                                "name": "甲",
+                                "values": [
+                                  20,
+                                  45,
+                                  60
+                                ]
+                              },
+                              {
+                                "name": "乙",
+                                "values": [
+                                  35,
+                                  25,
+                                  50
+                                ]
+                              }
+                            ],
+                            "fillWidth": false,
+                            "width": 246
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

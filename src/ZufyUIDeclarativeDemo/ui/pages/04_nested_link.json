@@ -1,0 +1,1039 @@
+{
+  "id": "p03_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p03_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p03_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner3",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p03_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p03_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p03_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "INPUT    /    03",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p03_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "嵌套与联动",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p03_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "在三个子页间切换，观察选项与进度如何同步。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art3",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p03_switch",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p03_switchBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p03_switchHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "切换子页",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p03_navRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p03_navA",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "A · 滑块联动",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "nestedA"
+                        },
+                        {
+                          "id": "p03_navB",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "B · 下拉联动",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "nestedB"
+                        },
+                        {
+                          "id": "p03_navC",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "C · 组合输入",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "nestedC"
+                        },
+                        {
+                          "id": "p03_navCombo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 154,
+                            "items": [
+                              "A · 滑块联动",
+                              "B · 下拉联动",
+                              "C · 组合输入"
+                            ]
+                          },
+                          "bind": {
+                            "selectedIndex": "nestedIndex"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p03_nestedHost",
+                      "type": "PageHost",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 252,
+                        "transitionSeconds": 0.2
+                      },
+                      "bind": {
+                        "selectedIndex": "nestedIndex"
+                      },
+                      "children": [
+                        {
+                          "id": "p03_pageA",
+                          "type": "Page",
+                          "props": {
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "padding": 12
+                          },
+                          "children": [
+                            {
+                              "id": "p03_pageACol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 10
+                              },
+                              "children": [
+                                {
+                                  "id": "p03_pageATitle",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "调节预览进度",
+                                    "fontSize": 17,
+                                    "fontWeight": 600
+                                  }
+                                },
+                                {
+                                  "id": "p03_pageANote",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "拖动滑块会同时更新右侧百分比。"
+                                  }
+                                },
+                                {
+                                  "id": "p03_pageARow",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 10,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_pageASlider",
+                                      "type": "Slider",
+                                      "range": [
+                                        0,
+                                        100
+                                      ],
+                                      "props": {
+                                        "step": 1,
+                                        "snap": true,
+                                        "fillWidth": true,
+                                        "weightX": 1
+                                      },
+                                      "bind": {
+                                        "value": "nestedProgressPercent"
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_pageAProgress",
+                                      "type": "ProgressBar",
+                                      "props": {
+                                        "showText": true,
+                                        "fillWidth": true,
+                                        "weightX": 1
+                                      },
+                                      "bind": {
+                                        "value": "nestedProgress"
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_pageAReset",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "重置为 50%",
+                                        "width": 101,
+                                        "fontSize": 14
+                                      },
+                                      "command": "resetNestedSlider"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "p03_pageAColors",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_pageARed",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "红色",
+                                        "width": 72,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedColorRed"
+                                    },
+                                    {
+                                      "id": "p03_pageAGreen",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "绿色",
+                                        "width": 72,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedColorGreen"
+                                    },
+                                    {
+                                      "id": "p03_pageABlue",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "蓝色",
+                                        "width": 72,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedColorBlue"
+                                    },
+                                    {
+                                      "id": "p03_pageAColor",
+                                      "type": "Label",
+                                      "props": {
+                                        "fontSize": 13
+                                      },
+                                      "bind": {
+                                        "text": "nestedColorReadout"
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p03_pageB",
+                          "type": "Page",
+                          "props": {
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "padding": 12
+                          },
+                          "children": [
+                            {
+                              "id": "p03_pageBCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 10
+                              },
+                              "children": [
+                                {
+                                  "id": "p03_pageBTitle",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "选择一个选项",
+                                    "fontSize": 17,
+                                    "fontWeight": 600
+                                  }
+                                },
+                                {
+                                  "id": "p03_pageBNote",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "下拉选择会同步更新文字。"
+                                  }
+                                },
+                                {
+                                  "id": "p03_pageBRow",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 10,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_pageBCombo",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 220,
+                                        "items": [
+                                          "选项 1-A",
+                                          "选项 1-B",
+                                          "选项 1-C"
+                                        ]
+                                      },
+                                      "bind": {
+                                        "selectedIndex": "nestedChoice"
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_pageBReadout",
+                                      "type": "Label",
+                                      "bind": {
+                                        "text": "nestedChoiceReadout"
+                                      },
+                                      "props": {
+                                        "fontSize": 13
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_pageBReset",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "重置选择",
+                                        "width": 104,
+                                        "fontSize": 14
+                                      },
+                                      "command": "resetNestedChoice"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "p03_pageBButtons",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_pageBBtnA",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "选项 A",
+                                        "width": 88,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedPageBA"
+                                    },
+                                    {
+                                      "id": "p03_pageBBtnB",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "选项 B",
+                                        "width": 88,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedPageBB"
+                                    },
+                                    {
+                                      "id": "p03_pageBBtnC",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "选项 C",
+                                        "width": 88,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedPageBC"
+                                    },
+                                    {
+                                      "id": "p03_pageBBtnD",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "选项 D",
+                                        "width": 88,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedPageBD"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p03_pageC",
+                          "type": "Page",
+                          "props": {
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "padding": 12
+                          },
+                          "children": [
+                            {
+                              "id": "p03_pageCCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 8
+                              },
+                              "children": [
+                                {
+                                  "id": "p03_pageCTitle",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "组合输入",
+                                    "fontSize": 17,
+                                    "fontWeight": 600
+                                  }
+                                },
+                                {
+                                  "id": "p03_pageCNote",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "在多个选择框之间切换，观察当前焦点和操作记录。"
+                                  }
+                                },
+                                {
+                                  "id": "p03_dense1",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_denseCombo1",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 114,
+                                        "items": [
+                                          "选项1-A",
+                                          "选项1-B",
+                                          "选项1-C"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_denseCombo2",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 114,
+                                        "items": [
+                                          "选项2-A",
+                                          "选项2-B",
+                                          "选项2-C"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_denseBtnA",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "操作 A",
+                                        "width": 76,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedDenseA"
+                                    },
+                                    {
+                                      "id": "p03_denseStatus",
+                                      "type": "Label",
+                                      "props": {
+                                        "fillWidth": true,
+                                        "weightX": 1,
+                                        "fontSize": 13
+                                      },
+                                      "bind": {
+                                        "text": "nestedDenseStatus"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "p03_dense2",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_denseCombo3",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 114,
+                                        "items": [
+                                          "选项3-A",
+                                          "选项3-B",
+                                          "选项3-C"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_denseBtnB",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "操作 B",
+                                        "width": 76,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedDenseB"
+                                    },
+                                    {
+                                      "id": "p03_denseCombo4",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 114,
+                                        "items": [
+                                          "选项4-A",
+                                          "选项4-B",
+                                          "选项4-C"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_denseCombo5",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 114,
+                                        "items": [
+                                          "选项5-A",
+                                          "选项5-B",
+                                          "选项5-C"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_denseToggle",
+                                      "type": "ToggleSwitch",
+                                      "props": {
+                                        "label": "开关"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "p03_dense3",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p03_denseCombo6",
+                                      "type": "ComboBox",
+                                      "props": {
+                                        "width": 114,
+                                        "items": [
+                                          "选项6-A",
+                                          "选项6-B",
+                                          "选项6-C",
+                                          "选项6-D"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "p03_denseBtnC",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "操作 C",
+                                        "width": 76,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedDenseC"
+                                    },
+                                    {
+                                      "id": "p03_denseBtnD",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "操作 D",
+                                        "width": 76,
+                                        "fontSize": 14
+                                      },
+                                      "command": "nestedDenseD"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p03_current",
+                      "type": "Label",
+                      "props": {
+                        "fontWeight": 600,
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "nestedPageReadout"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p03_nestedNav",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p03_nestedNavBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p03_nestedNavHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "分层导航",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_navView",
+                      "type": "NavigationView",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 194,
+                        "items": [
+                          "概览",
+                          "设置",
+                          "子页面"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p28_navViewOverview",
+                          "type": "ColumnBox",
+                          "props": {
+                            "tabTitle": "概览",
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "spacing": 6
+                          },
+                          "children": [
+                            {
+                              "id": "p28_navViewOverviewText",
+                              "type": "Label",
+                              "props": {
+                                "text": "概览  /  切换左侧页面。",
+                                "margin": [
+                                  12,
+                                  12,
+                                  12,
+                                  12
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p28_navViewSettings",
+                          "type": "ColumnBox",
+                          "props": {
+                            "tabTitle": "设置",
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "spacing": 6
+                          },
+                          "children": [
+                            {
+                              "id": "p28_navViewSettingsText",
+                              "type": "Label",
+                              "props": {
+                                "text": "设置  /  当前为第二页。",
+                                "margin": [
+                                  12,
+                                  12,
+                                  12,
+                                  12
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p28_navViewChild",
+                          "type": "ColumnBox",
+                          "props": {
+                            "tabTitle": "子页面",
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "spacing": 6
+                          },
+                          "children": [
+                            {
+                              "id": "p28_navViewChildText",
+                              "type": "Label",
+                              "props": {
+                                "text": "已进入下一层。",
+                                "margin": [
+                                  12,
+                                  12,
+                                  12,
+                                  12
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "events": {
+                        "pageChanged": "extendedNavChanged"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p03_formTitle",
+              "type": "Label",
+              "props": {
+                "text": "预览表单与进度"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p00_playground",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 22,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p00_playgroundRow",
+                  "type": "GridLayout",
+                  "props": {
+                    "fillWidth": true,
+                    "rows": 1,
+                    "columns": 2,
+                    "columnGap": 16,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "id": "p00_form",
+                      "type": "ColumnBox",
+                      "props": {
+                        "gridRow": 0,
+                        "gridColumn": 0,
+                        "fillWidth": true,
+                        "spacing": 9
+                      },
+                      "children": [
+                        {
+                          "id": "p00_playTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "立即体验",
+                            "fontSize": 20,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_projectLabel",
+                          "type": "Label",
+                          "props": {
+                            "text": "项目名称",
+                            "fontSize": 13
+                          }
+                        },
+                        {
+                          "id": "p00_projectName",
+                          "type": "TextBox",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 36,
+                            "placeholder": "给你的应用起个名字"
+                          },
+                          "bind": {
+                            "text": "projectName"
+                          }
+                        },
+                        {
+                          "id": "p00_previewButtons",
+                          "type": "RowBox",
+                          "props": {
+                            "spacing": 8,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p00_applyPreview",
+                              "type": "Button",
+                              "style": "button",
+                              "props": {
+                                "text": "应用预览",
+                                "width": 104,
+                                "fontSize": 14
+                              },
+                              "bind": {
+                                "enabled": "previewEnabled"
+                              },
+                              "command": "applyPreview"
+                            },
+                            {
+                              "id": "p00_resetPreview",
+                              "type": "Button",
+                              "style": "button",
+                              "props": {
+                                "text": "重置",
+                                "width": 72,
+                                "fontSize": 14
+                              },
+                              "command": "resetPreview"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_previewFeedback",
+                          "type": "Label",
+                          "style": "caption",
+                          "bind": {
+                            "text": "previewFeedback"
+                          },
+                          "props": {
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p00_preview",
+                      "type": "ColumnBox",
+                      "props": {
+                        "gridRow": 0,
+                        "gridColumn": 1,
+                        "fillWidth": true,
+                        "spacing": 9
+                      },
+                      "children": [
+                        {
+                          "id": "p00_statusTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "实时状态",
+                            "fontSize": 15,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_enabledRow",
+                          "type": "RowBox",
+                          "props": {
+                            "spacing": 10,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p00_enabled",
+                              "type": "ToggleSwitch",
+                              "bind": {
+                                "checked": "previewEnabled"
+                              }
+                            },
+                            {
+                              "id": "p00_enabledLabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "允许应用预览"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_progressLabel",
+                          "type": "Label",
+                          "style": "caption",
+                          "bind": {
+                            "text": "previewLabel"
+                          },
+                          "props": {
+                            "fontSize": 13
+                          }
+                        },
+                        {
+                          "id": "p00_slider",
+                          "type": "Slider",
+                          "range": [
+                            0,
+                            100
+                          ],
+                          "props": {
+                            "fillWidth": true,
+                            "step": 1,
+                            "snap": true
+                          },
+                          "bind": {
+                            "value": "previewPercent"
+                          }
+                        },
+                        {
+                          "id": "p00_progress",
+                          "type": "ProgressBar",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 7,
+                            "showText": false
+                          },
+                          "bind": {
+                            "value": "previewFraction"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

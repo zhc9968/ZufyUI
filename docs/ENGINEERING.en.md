@@ -13,11 +13,15 @@
 | `src/include/ZufyUI/data/`, `charts/` | DataEditing, ViewCore, ListView, TableView, TreeView, DataGrid and Charts. | Yes |
 | `src/include/ZufyUI/services/`, `professional/`, `dsl/` | Window tools/title bars/dialogs, professional controls and the imperative DSL. | Yes |
 | `src/include/ZufyUI/modules/` | Optional C++20 named-module interfaces (`ZufyUI.Core/Widgets/Data/Professional.ixx`) and the `ModuleData.h` header-unit umbrella; the default header-only build does not depend on it. | Yes |
-| `src/demo/` | Gallery demo `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
+| `src/include/ZufyUI/declarative/` | Optional typed nodes, JSON runtime, component registry and bindings. | Yes |
+| `src/ZufyUIDeclarativeDemo/` | Main gallery host, JSON pages and assets. | Yes |
+| `src/demo/` | Archived imperative demo (maintenance only), `ZufyUI.cpp`, `pch.h/cpp`, `resource.h`, `ZufyUI.rc`, `ZufyUI.ico`, `small.ico`. | Yes |
 | `src/tests/` | Shared test infrastructure (`test_pch.h/cpp`, `test_harness.h`) plus CMake and named-module smoke sources. | Yes |
 | `src/tests/modules/` | Sixteen full self-test sources: core-layout, async, controls, style-safety, signals, flyout, input-controls, data-editing, professional, debugger-inspection, declarative, declarative-registry, declarative-runtime, designer and settings-store, among others. | Yes |
 | `src/tests/multi_tu/` | Five independent TUs (core/controls/data/professional/main) that include only focused module headers before linking, proving ODR, inline state and dependency closure. | Yes |
 | `src/tests/benchmarks/` | Clean-compile probes for focused Core versus aggregate Widgets; used only by `benchmark_build.ps1`. | Yes |
+| `src/ZufyUIDesigner/` | Designer workbench and in-window preview. | Yes |
+| `src/ai/mcp/` | Python standard-library MCP experiments, read-only by default. | Optional |
 | `src/ZufyUIDebugger/` | Out-of-process debugger project and source (UIA + debug channel). | Yes |
 | `src/ZufyUI.slnx`, `src/ZufyUI.vcxproj` | MSBuild solution and demo project entry points. | Yes |
 | `src/CMakeLists.txt`, `src/CMakePresets.json` | CMake 3.28+ modular INTERFACE targets, three smokes and optional named-module build entry points. | Yes |

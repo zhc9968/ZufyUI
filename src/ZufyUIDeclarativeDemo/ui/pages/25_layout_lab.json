@@ -1,0 +1,1150 @@
+{
+  "id": "p24_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p24_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p24_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner24",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p24_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p24_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p24_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "LAYOUT    /    24",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p24_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "布局实验室",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p24_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "调整窗口宽度，比较对齐、跨格和嵌套布局。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art24",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p24_tabs",
+              "type": "TabView",
+              "props": {
+                "fillWidth": true,
+                "height": 465
+              },
+              "children": [
+                {
+                  "id": "p24_tabAlign",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "对齐组合",
+                    "fillWidth": true,
+                    "spacing": 12,
+                    "margin": [
+                      10,
+                      8,
+                      10,
+                      10
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p24_alignDesc",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "居中表单、右侧工具栏、垂直居中、首尾对齐、环绕分布、嵌套 Page 居中。"
+                      }
+                    },
+                    {
+                      "id": "p24_alignCard1",
+                      "type": "Card",
+                      "style": "card",
+                      "props": {
+                        "fillWidth": true,
+                        "padding": 10,
+                        "radius": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p24_alignCenterRow",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 8,
+                            "justify": 1,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p24_loginCard",
+                              "type": "Card",
+                              "style": "card",
+                              "props": {
+                                "width": 340,
+                                "padding": 12,
+                                "radius": 10
+                              },
+                              "children": [
+                                {
+                                  "id": "p24_loginCol",
+                                  "type": "ColumnBox",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "spacing": 6
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p24_loginTitle",
+                                      "type": "Label",
+                                      "props": {
+                                        "text": "居中登录表单",
+                                        "fontWeight": 600
+                                      }
+                                    },
+                                    {
+                                      "id": "p24_loginUser",
+                                      "type": "TextBox",
+                                      "props": {
+                                        "fillWidth": true,
+                                        "height": 34,
+                                        "placeholder": "用户名"
+                                      }
+                                    },
+                                    {
+                                      "id": "p24_loginPass",
+                                      "type": "TextBox",
+                                      "props": {
+                                        "fillWidth": true,
+                                        "height": 34,
+                                        "placeholder": "密码",
+                                        "password": true
+                                      }
+                                    },
+                                    {
+                                      "id": "p24_loginBtn",
+                                      "type": "Button",
+                                      "style": "button",
+                                      "props": {
+                                        "text": "登录",
+                                        "width": 92,
+                                        "fontSize": 14
+                                      },
+                                      "command": "layoutLogin"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_alignCard2",
+                      "type": "Card",
+                      "style": "card",
+                      "props": {
+                        "fillWidth": true,
+                        "padding": 10,
+                        "radius": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p24_toolbar",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 8,
+                            "crossAlign": 1,
+                            "justify": 2
+                          },
+                          "children": [
+                            {
+                              "id": "p24_toolSearch",
+                              "type": "TextBox",
+                              "props": {
+                                "width": 190,
+                                "height": 34,
+                                "placeholder": "搜索名称"
+                              }
+                            },
+                            {
+                              "id": "p24_toolCombo",
+                              "type": "ComboBox",
+                              "props": {
+                                "width": 100,
+                                "items": [
+                                  "全部",
+                                  "设备",
+                                  "告警"
+                                ]
+                              }
+                            },
+                            {
+                              "id": "p24_toolQuery",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "查询",
+                                "width": 72,
+                                "fontSize": 14
+                              },
+                              "command": "layoutQuery"
+                            },
+                            {
+                              "id": "p24_toolReset",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "重置",
+                                "width": 72,
+                                "fontSize": 14
+                              },
+                              "command": "layoutReset"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_alignCard3",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p24_verticalCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "height": 112,
+                            "padding": 10,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p24_verticalCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "fillHeight": true,
+                                "justify": 1,
+                                "crossAlign": 1,
+                                "spacing": 4
+                              },
+                              "children": [
+                                {
+                                  "id": "p24_verticalTitle",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "垂直居中"
+                                  }
+                                },
+                                {
+                                  "id": "p24_verticalProgress",
+                                  "type": "ProgressBar",
+                                  "props": {
+                                    "width": 160,
+                                    "showText": true
+                                  },
+                                  "bind": {
+                                    "value": "progressValue"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p24_spaceCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "height": 112,
+                            "padding": 10,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p24_spaceCol",
+                              "type": "RowBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6,
+                                "justify": 3,
+                                "crossAlign": 1
+                              },
+                              "children": [
+                                {
+                                  "id": "p24_spaceLeft",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "左侧"
+                                  }
+                                },
+                                {
+                                  "id": "p24_spaceMid",
+                                  "type": "TextBox",
+                                  "props": {
+                                    "width": 92,
+                                    "height": 32,
+                                    "placeholder": "中间输入"
+                                  }
+                                },
+                                {
+                                  "id": "p24_spaceRight",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "text": "提交",
+                                    "width": 68,
+                                    "fontSize": 14
+                                  },
+                                  "command": "layoutSpaceButton"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p24_tabGrid",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "Grid 轨道",
+                    "fillWidth": true,
+                    "spacing": 12,
+                    "margin": [
+                      10,
+                      8,
+                      10,
+                      10
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p24_gridDesc",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "显式 3×3/4×3/4×4、空轨道、cell 对齐、嵌套、跨格和 cell 宽度换行。"
+                      }
+                    },
+                    {
+                      "id": "p24_grid3",
+                      "type": "GridLayout",
+                      "props": {
+                        "fillWidth": true,
+                        "rows": 3,
+                        "columns": 3,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p24_grid3c",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "width": 96,
+                            "height": 42,
+                            "text": "3×3 中间",
+                            "background": {
+                              "$token": "accentSoft"
+                            },
+                            "foreground": {
+                              "$token": "accent"
+                            },
+                            "radius": 6
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_grid3Hint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "3×3 仅放置 (1,1)：空轨道仍保留，中间卡片居中"
+                      }
+                    },
+                    {
+                      "id": "p24_grid4",
+                      "type": "GridLayout",
+                      "props": {
+                        "fillWidth": true,
+                        "rows": 3,
+                        "columns": 4,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p24_grid4a",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "width": 64,
+                            "height": 36,
+                            "text": "左上",
+                            "background": {
+                              "$token": "accentSoft"
+                            },
+                            "foreground": {
+                              "$token": "accent"
+                            },
+                            "radius": 6
+                          }
+                        },
+                        {
+                          "id": "p24_grid4b",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "width": 64,
+                            "height": 36,
+                            "text": "中右",
+                            "background": {
+                              "$token": "accentSoft"
+                            },
+                            "foreground": {
+                              "$token": "accent"
+                            },
+                            "radius": 6
+                          }
+                        },
+                        {
+                          "id": "p24_grid4c",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 2,
+                            "gridColumn": 3,
+                            "width": 64,
+                            "height": 36,
+                            "text": "右下",
+                            "background": {
+                              "$token": "accentSoft"
+                            },
+                            "foreground": {
+                              "$token": "accent"
+                            },
+                            "radius": 6
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_grid4Hint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "4×3 空轨道：三个控件分散放置，空列/空行不显示占位"
+                      }
+                    },
+                    {
+                      "id": "p24_gridNested",
+                      "type": "GridLayout",
+                      "props": {
+                        "fillWidth": true,
+                        "rows": 2,
+                        "columns": 2,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p24_gridSpan",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "gridColumnSpan": 2,
+                            "fillWidth": true,
+                            "text": "跨两列",
+                            "fontSize": 14
+                          },
+                          "command": "layoutGridSpan"
+                        },
+                        {
+                          "id": "p24_gridLeft",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "text": "左"
+                          }
+                        },
+                        {
+                          "id": "p24_gridRight",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "跨格按钮",
+                            "fontSize": 14
+                          },
+                          "command": "layoutGridRight"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p24_tabData",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "表单与数据",
+                    "fillWidth": true,
+                    "spacing": 12,
+                    "margin": [
+                      10,
+                      8,
+                      10,
+                      10
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p24_dataDesc",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "表单 Grid、SettingsList、Expander + ListView、SplitView、Tree + 工具栏、图表混排。"
+                      }
+                    },
+                    {
+                      "id": "p24_formGrid",
+                      "type": "GridLayout",
+                      "props": {
+                        "fillWidth": true,
+                        "rows": 2,
+                        "columns": 2,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p24_fgL1",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "text": "名称"
+                          }
+                        },
+                        {
+                          "id": "p24_fgI1",
+                          "type": "TextBox",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "height": 34,
+                            "placeholder": "项目名称"
+                          }
+                        },
+                        {
+                          "id": "p24_fgL2",
+                          "type": "Label",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "text": "状态"
+                          }
+                        },
+                        {
+                          "id": "p24_fgC2",
+                          "type": "ComboBox",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "items": [
+                              "在线",
+                              "离线"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_dataRow",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p24_settings",
+                          "type": "SettingsList",
+                          "props": {
+                            "weightX": 1,
+                            "height": 130,
+                            "items": [
+                              "外观",
+                              "通知",
+                              "语言"
+                            ],
+                            "subtitles": [
+                              "深浅色与材质",
+                              "Toast 与通知",
+                              "语言与区域"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p24_expander",
+                          "type": "Expander",
+                          "props": {
+                            "weightX": 1,
+                            "title": "Expander + ListView",
+                            "expanded": true
+                          },
+                          "children": [
+                            {
+                              "id": "p24_expList",
+                              "type": "ListView",
+                              "props": {
+                                "fillWidth": true,
+                                "height": 128,
+                                "items": [
+                                  "列表项 1",
+                                  "列表项 2",
+                                  "列表项 3"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_dataSplit",
+                      "type": "SplitView",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 126,
+                        "orientation": 1,
+                        "splitRatio": 0.5
+                      },
+                      "children": [
+                        {
+                          "id": "p24_splitTree",
+                          "type": "TreeView",
+                          "props": {
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "nodes": [
+                              {
+                                "text": "根节点",
+                                "expanded": true,
+                                "children": [
+                                  "子节点 1",
+                                  "子节点 2"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p24_splitChart",
+                          "type": "BarChart",
+                          "props": {
+                            "fillWidth": true,
+                            "fillHeight": true,
+                            "animate": true,
+                            "categories": [
+                              "一",
+                              "二",
+                              "三"
+                            ],
+                            "series": [
+                              {
+                                "name": "访问",
+                                "values": [
+                                  3,
+                                  6,
+                                  4
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p24_tabShell",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "应用壳",
+                    "fillWidth": true,
+                    "spacing": 12,
+                    "margin": [
+                      10,
+                      8,
+                      10,
+                      10
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p24_shellDesc",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "输入「离线」查找节点。复制表格后，可直接粘贴到电子表格。"
+                      }
+                    },
+                    {
+                      "id": "p24_shellToolbar",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p24_shellSearch",
+                          "type": "SearchBox",
+                          "props": {
+                            "width": 284,
+                            "placeholder": "名称、状态或数值"
+                          },
+                          "events": {
+                            "search": "layoutShellFilter",
+                            "cleared": "layoutShellFilter"
+                          }
+                        },
+                        {
+                          "id": "p24_shellRefresh",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重置",
+                            "width": 76,
+                            "fontSize": 14
+                          },
+                          "command": "layoutShellRefresh"
+                        },
+                        {
+                          "id": "p24_shellSave",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "复制表格",
+                            "width": 94,
+                            "fontSize": 14
+                          },
+                          "command": "layoutShellCopy"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_shellRow",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p24_shellSide",
+                          "type": "ListView",
+                          "props": {
+                            "width": 116,
+                            "height": 184,
+                            "buttonMode": true,
+                            "items": [
+                              "全部节点",
+                              "在线",
+                              "离线"
+                            ]
+                          },
+                          "events": {
+                            "selectionChanged": "layoutShellFilter"
+                          }
+                        },
+                        {
+                          "id": "p24_shellTable",
+                          "type": "TableView",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "height": 184,
+                            "gridVisible": true,
+                            "headerVisible": true,
+                            "headers": [
+                              "名称",
+                              "状态",
+                              "数值"
+                            ],
+                            "rows": [
+                              [
+                                "节点 1",
+                                "在线",
+                                17
+                              ],
+                              [
+                                "节点 2",
+                                "在线",
+                                34
+                              ],
+                              [
+                                "节点 3",
+                                "离线",
+                                51
+                              ],
+                              [
+                                "节点 4",
+                                "在线",
+                                68
+                              ]
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_shellTabs",
+                      "type": "TabView",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 138
+                      },
+                      "children": [
+                        {
+                          "id": "p24_shellT1",
+                          "type": "ColumnBox",
+                          "props": {
+                            "tabTitle": "筛选统计",
+                            "fillWidth": true,
+                            "spacing": 4,
+                            "margin": [
+                              10,
+                              8,
+                              10,
+                              8
+                            ]
+                          },
+                          "children": [
+                            {
+                              "id": "p24_st1",
+                              "type": "Label",
+                              "props": {
+                                "text": "共 4 个节点    ·    在线 3    ·    离线 1"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p24_shellT2",
+                          "type": "ColumnBox",
+                          "props": {
+                            "tabTitle": "复制说明",
+                            "fillWidth": true,
+                            "spacing": 4,
+                            "margin": [
+                              10,
+                              8,
+                              10,
+                              8
+                            ]
+                          },
+                          "children": [
+                            {
+                              "id": "p24_st2",
+                              "type": "Label",
+                              "props": {
+                                "text": "只复制当前筛选结果，保留列名和显示顺序。"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p24_tabComplex",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "复杂组合",
+                    "fillWidth": true,
+                    "spacing": 12,
+                    "margin": [
+                      10,
+                      8,
+                      10,
+                      10
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p24_complexDesc",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "密集跨格、三层嵌套、Expander + SplitView、居中 Page、滚动对齐与操作栏收尾。"
+                      }
+                    },
+                    {
+                      "id": "p24_complexGrid",
+                      "type": "GridLayout",
+                      "props": {
+                        "fillWidth": true,
+                        "rows": 2,
+                        "columns": 3,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p24_cgList",
+                          "type": "ListView",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "gridColumnSpan": 2,
+                            "fillWidth": true,
+                            "height": 92,
+                            "items": [
+                              "跨格列表 1",
+                              "跨格列表 2",
+                              "跨格列表 3"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p24_cgChart",
+                          "type": "PieChart",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "gridRowSpan": 2,
+                            "width": 150,
+                            "height": 190,
+                            "animate": true,
+                            "labels": [
+                              "A",
+                              "B"
+                            ],
+                            "values": [
+                              60,
+                              40
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p24_cgExpander",
+                          "type": "Expander",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "gridColumnSpan": 2,
+                            "fillWidth": true,
+                            "title": "Expander + SplitView",
+                            "expanded": true
+                          },
+                          "children": [
+                            {
+                              "id": "p24_cgSplit",
+                              "type": "SplitView",
+                              "props": {
+                                "fillWidth": true,
+                                "height": 92,
+                                "orientation": 1,
+                                "splitRatio": 0.5
+                              },
+                              "children": [
+                                {
+                                  "id": "p24_cgLeft",
+                                  "type": "ListView",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "fillHeight": true,
+                                    "items": [
+                                      "嵌套甲",
+                                      "嵌套乙"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "id": "p24_cgRight",
+                                  "type": "Label",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "fillHeight": true,
+                                    "text": "右侧内容"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p24_finalRow",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 1,
+                        "justify": 2
+                      },
+                      "children": [
+                        {
+                          "id": "p24_finalInput",
+                          "type": "TextBox",
+                          "props": {
+                            "width": 220,
+                            "height": 34,
+                            "placeholder": "最后一行"
+                          }
+                        },
+                        {
+                          "id": "p24_finalCancel",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "取消",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "layoutFinalCancel"
+                        },
+                        {
+                          "id": "p24_finalSave",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "保存",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "layoutFinalSave"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p24_status",
+              "type": "Label",
+              "props": {
+                "fontSize": 12
+              },
+              "bind": {
+                "text": "actionNote"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

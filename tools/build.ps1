@@ -11,6 +11,8 @@
 #   ... -Platform x86               build x86 (default x64)
 #   ... -VsRoot "C:\path\to\VS"     override Visual Studio auto-detection
 #   ... -SkipDebugger               do not build the in-repo ZufyUIDebugger
+#   ... -SkipDesigner               do not build the in-repo ZufyUIDesigner
+#   ... -SkipDeclarativeDemo        do not build ZufyUIDeclarativeDemo
 #   ... -SkipTests                  do not run the ZufyUI self-test
 #   ... -ForceTestRebuild           ignore the self-test executable cache
 #   ... -SkipBomFix                 skip the BOM step
@@ -39,11 +41,13 @@ param(
     [switch]$SkipBomFix,
     [switch]$CheckBomOnly,
     [switch]$SkipDebugger,
+    [switch]$SkipDesigner,
+    [switch]$SkipDeclarativeDemo,
     [switch]$SkipTests,
     [switch]$ForceTestRebuild,
 
     # Processes killed before building (open file handles break the link step)
-    [string[]]$KillProcesses = @('ZufyUI', 'ZufyUIDebugger')
+    [string[]]$KillProcesses = @('ZufyUI', 'ZufyUIDebugger', 'ZufyUIDesigner', 'ZufyUIDeclarativeDemo')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,6 +66,10 @@ $msbuildPlatform = if ($Platform -eq 'x86' -or $Platform -eq 'Win32') { 'Win32' 
 $artifactPlatform = if ($Platform -eq 'Win32') { 'x86' } else { $Platform }
 $demoDir = Join-Path $root "build\demo\$artifactPlatform\$Configuration"
 $debuggerDir = Join-Path $root "build\debugger\$artifactPlatform\$Configuration"
+$designerProject = Join-Path $sourceRoot 'ZufyUIDesigner\ZufyUIDesigner.vcxproj'
+$designerDir = Join-Path $root "build\designer\$artifactPlatform\$Configuration"
+$declarativeDemoProject = Join-Path $sourceRoot 'ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj'
+$declarativeDemoDir = Join-Path $root "build\declarative-demo\$artifactPlatform\$Configuration"
 
 . (Join-Path $PSScriptRoot 'vs_tools.ps1')
 try { $msbuild = Resolve-MSBuild $VsRoot }
@@ -121,6 +129,30 @@ if (-not $SkipDebugger) {
     }
     else {
         Write-Host "  skipped: $DebuggerProject not found" -ForegroundColor Yellow
+    }
+}
+
+if (-not $SkipDesigner) {
+    if (Test-Path -LiteralPath $designerProject) {
+        Step "3c/4 build ZufyUIDesigner ($Configuration|$Platform)"
+        & $msbuild $designerProject @msbArgs
+        if ($LASTEXITCODE -ne 0) { Bad "ZufyUIDesigner build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
+        Ok "  -> $(Join-Path $designerDir 'ZufyUIDesigner.exe')"
+    }
+    else {
+        Write-Host "  skipped: $designerProject not found" -ForegroundColor Yellow
+    }
+}
+
+if (-not $SkipDeclarativeDemo) {
+    if (Test-Path -LiteralPath $declarativeDemoProject) {
+        Step "3d/4 build ZufyUIDeclarativeDemo ($Configuration|$Platform)"
+        & $msbuild $declarativeDemoProject @msbArgs
+        if ($LASTEXITCODE -ne 0) { Bad "ZufyUIDeclarativeDemo build failed (exit $LASTEXITCODE)."; exit $LASTEXITCODE }
+        Ok "  -> $(Join-Path $declarativeDemoDir 'ZufyUIDeclarativeDemo.exe')"
+    }
+    else {
+        Write-Host "  skipped: $declarativeDemoProject not found" -ForegroundColor Yellow
     }
 }
 

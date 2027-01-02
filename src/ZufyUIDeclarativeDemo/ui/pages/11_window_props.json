@@ -1,0 +1,908 @@
+{
+  "id": "p10_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p10_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p10_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner10",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p10_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p10_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p10_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "DESKTOP    /    10",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p10_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "窗口与材质",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p10_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "切换材质，拖动滑块调整亚克力的质感。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art10",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p10_windowBackground",
+              "type": "Label",
+              "props": {
+                "text": "背景与叠加色"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p10_bgCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p10_bgCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p10_bgRow1",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 16
+                      },
+                      "children": [
+                        {
+                          "id": "p10_materialChoiceStack",
+                          "type": "ColumnBox",
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "spacing": 6
+                          },
+                          "children": [
+                            {
+                              "id": "p10_materialChoiceLabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "背景层",
+                                "fontWeight": 600,
+                                "fontSize": 14
+                              }
+                            },
+                            {
+                              "id": "p10_materialChoice",
+                              "type": "ComboBox",
+                              "props": {
+                                "fillWidth": true,
+                                "items": [
+                                  "无材质",
+                                  "亚克力  ·  Acrylic",
+                                  "云母  ·  Mica"
+                                ],
+                                "selectedIndex": 1
+                              },
+                              "events": {
+                                "selectionChanged": "materialChanged"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p10_overlayChoiceStack",
+                          "type": "ColumnBox",
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "spacing": 6
+                          },
+                          "children": [
+                            {
+                              "id": "p10_overlayChoiceLabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "叠加色",
+                                "fontWeight": 600,
+                                "fontSize": 14
+                              }
+                            },
+                            {
+                              "id": "p10_overlayChoice",
+                              "type": "ComboBox",
+                              "props": {
+                                "fillWidth": true,
+                                "items": [
+                                  "跟随主题",
+                                  "全透明  ·  0%",
+                                  "纯白  ·  100%",
+                                  "白色  ·  50%",
+                                  "红色  ·  50%",
+                                  "深灰  ·  100%"
+                                ],
+                                "selectedIndex": 0
+                              },
+                              "events": {
+                                "selectionChanged": "overlayChanged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_tintHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "降低叠加色的不透明度，可以看到下方材质。切换主题时，手动选定的颜色会保留。",
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p10_mix",
+              "type": "Label",
+              "props": {
+                "text": "亚克力参数"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p10_matCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p10_matCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p10_blurSetting",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_blurLabel",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "模糊量",
+                            "width": 96
+                          }
+                        },
+                        {
+                          "id": "p10_blurSlider",
+                          "type": "Slider",
+                          "range": [
+                            0,
+                            200
+                          ],
+                          "props": {
+                            "step": 1,
+                            "snap": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "acrylicBlur"
+                          },
+                          "events": {
+                            "valueChanged": "acrylicBlurChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_satSetting",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_satLabel",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "饱和度",
+                            "width": 96
+                          }
+                        },
+                        {
+                          "id": "p10_satSlider",
+                          "type": "Slider",
+                          "range": [
+                            0,
+                            3
+                          ],
+                          "props": {
+                            "step": 0.05,
+                            "snap": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "acrylicSaturation"
+                          },
+                          "events": {
+                            "valueChanged": "acrylicSaturationChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_tintSetting",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_tintLabel",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "色调透明度",
+                            "width": 96
+                          }
+                        },
+                        {
+                          "id": "p10_tintSlider",
+                          "type": "Slider",
+                          "range": [
+                            0,
+                            1
+                          ],
+                          "props": {
+                            "step": 0.05,
+                            "snap": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "acrylicTintAlpha"
+                          },
+                          "events": {
+                            "valueChanged": "acrylicTintAlphaChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_noiseSetting",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_noiseLabel",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "噪点",
+                            "width": 96
+                          }
+                        },
+                        {
+                          "id": "p10_noiseSlider",
+                          "type": "Slider",
+                          "range": [
+                            0,
+                            0.1
+                          ],
+                          "props": {
+                            "step": 0.005,
+                            "snap": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "acrylicNoise"
+                          },
+                          "events": {
+                            "valueChanged": "acrylicNoiseChanged"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p10_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            },
+            {
+              "id": "p10_windowFrame",
+              "type": "Label",
+              "props": {
+                "text": "标题栏与边框"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p10_frameCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p10_frameCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p10_frameRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 16,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_frameTitle",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "使用自定义标题栏"
+                          },
+                          "bind": {
+                            "checked": "frameCustomTitle"
+                          },
+                          "events": {
+                            "toggled": "frameCustomTitleChanged"
+                          }
+                        },
+                        {
+                          "id": "p10_frameVisible",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "显示标题栏"
+                          },
+                          "bind": {
+                            "checked": "frameTitleVisible"
+                          },
+                          "events": {
+                            "toggled": "frameTitleVisibleChanged"
+                          }
+                        },
+                        {
+                          "id": "p10_frameResize",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "允许缩放"
+                          },
+                          "bind": {
+                            "checked": "frameResizable"
+                          },
+                          "events": {
+                            "toggled": "frameResizableChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_frameHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "显示、隐藏或切换标题栏，观察客户区的变化。"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p10_p29_chromeCardFold",
+              "type": "Expander",
+              "props": {
+                "title": "标题栏、菜单栏与状态栏",
+                "expanded": false,
+                "fillWidth": true
+              },
+              "children": [
+                {
+                  "id": "p29_chromeCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p29_chromeCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p29_titleBar",
+                          "type": "TitleBar",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 32,
+                            "title": "窗口示例"
+                          }
+                        },
+                        {
+                          "id": "p29_captionRow",
+                          "type": "RowBox",
+                          "props": {
+                            "spacing": 8,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p29_capMin",
+                              "type": "CaptionButton",
+                              "props": {
+                                "kind": 0
+                              }
+                            },
+                            {
+                              "id": "p29_capMax",
+                              "type": "CaptionButton",
+                              "props": {
+                                "kind": 1
+                              }
+                            },
+                            {
+                              "id": "p29_capClose",
+                              "type": "CaptionButton",
+                              "props": {
+                                "kind": 2
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p29_menuBar",
+                          "type": "MenuBar",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 30,
+                            "items": [
+                              "文件",
+                              "编辑",
+                              "视图"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p29_statusBar",
+                          "type": "StatusBar",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 28,
+                            "items": [
+                              "就绪",
+                              "2.5.1"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p10_repaint",
+              "type": "Label",
+              "props": {
+                "text": "呈现与转场"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p10_renderCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p10_renderCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p10_render",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_presentAsync",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "非阻塞 Present"
+                          },
+                          "bind": {
+                            "checked": "presentAsync"
+                          },
+                          "events": {
+                            "toggled": "presentAsyncChanged"
+                          }
+                        },
+                        {
+                          "id": "p10_presentPaced",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "高刷新帧节拍（需上方开启）"
+                          },
+                          "bind": {
+                            "checked": "presentPaced"
+                          },
+                          "events": {
+                            "toggled": "presentPacedChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_policies",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_policyFull",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "整帧重绘",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "damageFull"
+                        },
+                        {
+                          "id": "p10_policyTrack",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "仅统计",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "damageTrack"
+                        },
+                        {
+                          "id": "p10_policySkip",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "跳过不变帧",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "damageSkip"
+                        },
+                        {
+                          "id": "p10_policyPartial",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "安全局部重绘",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "damagePartial"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p10_renderStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "damageStatus"
+                      }
+                    },
+                    {
+                      "id": "p10_easing",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p10_easeLinear",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "匀速",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "easingLinear"
+                        },
+                        {
+                          "id": "p10_easeInOut",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "平滑",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "easingEaseInOut"
+                        },
+                        {
+                          "id": "p10_easeOut",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "缓出",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "easingEaseOut"
+                        },
+                        {
+                          "id": "p10_pulse",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "局部更新",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86,
+                            "tooltip": "触发一次局部重绘"
+                          },
+                          "command": "damagePulse"
+                        },
+                        {
+                          "id": "p10_forceFull",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "整窗重绘",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "damageForceFull"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p00_runtimeCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p00_runtimeRow",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 16,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p00_runtimeText",
+                      "type": "ColumnBox",
+                      "props": {
+                        "weightX": 1,
+                        "fillWidth": true,
+                        "spacing": 4
+                      },
+                      "children": [
+                        {
+                          "id": "p00_runtimeTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "渲染设备",
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_runtimeCurrent",
+                          "type": "Label",
+                          "props": {
+                            "text": "GPU（硬件渲染） — ZufyUI D2D / DComp"
+                          }
+                        },
+                        {
+                          "id": "p00_runtimeNote",
+                          "type": "Label",
+                          "props": {
+                            "text": "切换渲染设备会重启当前进程。"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p00_runtimeButton",
+                      "type": "Button",
+                      "style": "button",
+                      "props": {
+                        "text": "使用 WARP",
+                        "width": 112,
+                        "fontSize": 14
+                      },
+                      "command": "runtimeInfo"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

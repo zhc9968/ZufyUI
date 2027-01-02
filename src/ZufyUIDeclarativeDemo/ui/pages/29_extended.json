@@ -1,0 +1,416 @@
+{
+  "id": "p28_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p28_outerScroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p28_outer",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner28",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p28_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p28_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p28_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "FEEDBACK    /    28",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p28_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "消息与引导",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p28_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "发送通知，试试步骤引导、空状态和悬停提示。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art28",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p28_queue",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p28_queueBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p28_queueHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "消息队列",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_fb1Row",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p28_sendNotify",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "发送通知",
+                            "width": 96
+                          },
+                          "command": "notifyInfo"
+                        },
+                        {
+                          "id": "p28_showInfo",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "显示 InfoBar",
+                            "width": 108,
+                            "fontSize": 14
+                          },
+                          "command": "extendedShowInfo"
+                        },
+                        {
+                          "id": "p28_toggleClosable",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换关闭能力",
+                            "width": 120,
+                            "fontSize": 14
+                          },
+                          "command": "extendedToggleClosable"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p28_notification",
+                      "type": "Notification",
+                      "props": {
+                        "message": "同步完成",
+                        "level": 1,
+                        "durationMs": 3000
+                      }
+                    },
+                    {
+                      "id": "p28_infoBar",
+                      "type": "InfoBar",
+                      "props": {
+                        "message": "连接不稳定，请检查网络。",
+                        "level": 2,
+                        "closable": true
+                      }
+                    },
+                    {
+                      "id": "p28_feedback",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "pageFeedback"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p28_onboard",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p28_onboardBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p28_onboardHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "分步引导",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_stepper",
+                      "type": "Stepper"
+                    },
+                    {
+                      "id": "p28_teaching",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p28_tipBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "查看操作提示",
+                            "width": 124,
+                            "fontSize": 14
+                          },
+                          "command": "extendedTeachingTip"
+                        },
+                        {
+                          "id": "p28_nav3Status",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          },
+                          "bind": {
+                            "text": "extendedStepStatus"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p28_targets",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p28_targetsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p28_targetsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "悬停与点击",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_tips",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p28_tipTarget",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "悬停查看详情",
+                            "width": 180,
+                            "tooltip": "支持标题、说明、快捷键与图片",
+                            "fontSize": 14
+                          },
+                          "command": "extendedTooltipClick"
+                        },
+                        {
+                          "id": "p28_hitBtn",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "width": 180,
+                            "fontSize": 14
+                          },
+                          "command": "extendedHit",
+                          "bind": {
+                            "text": "hitText"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p28_explain",
+                      "type": "Label",
+                      "props": {
+                        "text": "将指针移到按钮上查看富提示，试试圆角边缘的命中范围。",
+                        "fontSize": 13,
+                        "fontWeight": 400
+                      }
+                    },
+                    {
+                      "id": "p28_inputLayers",
+                      "type": "Button",
+                      "style": "compactButton",
+                      "props": {
+                        "text": "InputLayers 说明",
+                        "width": 140,
+                        "fontSize": 14
+                      },
+                      "command": "extendedInputLayers"
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p28_retry",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p28_retryBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p28_retryHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "没有结果时",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_empty",
+                      "type": "EmptyState",
+                      "props": {
+                        "title": "没有匹配结果",
+                        "message": "试试清除搜索条件，再重新加载。",
+                        "action": "重试"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

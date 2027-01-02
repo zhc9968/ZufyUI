@@ -1,0 +1,329 @@
+{
+  "id": "p16_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p16_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p16_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner16",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p16_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p16_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p16_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "CHARTS    /    16",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p16_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "饼图",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p16_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "切换环形、标签与扇区间隙，查看四类组件占比。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art16",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p16_plot",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p16_plotBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p16_plotHead",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p16_unit",
+                          "type": "Label",
+                          "props": {
+                            "text": "组件使用分布",
+                            "fontSize": 16,
+                            "fontWeight": 600,
+                            "fillWidth": true,
+                            "weightX": 1
+                          }
+                        },
+                        {
+                          "id": "p16_refresh",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "刷新占比",
+                            "width": 96
+                          },
+                          "command": "refreshPie"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "pieChart",
+                      "type": "PieChart",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 300,
+                        "donut": 0,
+                        "zoom": 1,
+                        "showLegend": true,
+                        "animate": true,
+                        "labels": [
+                          "核心布局",
+                          "输入控件",
+                          "数据视图",
+                          "图表与扩展"
+                        ],
+                        "values": [
+                          34,
+                          26,
+                          22,
+                          18
+                        ]
+                      }
+                    },
+                    {
+                      "id": "p16_info",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "pieInfo"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p16_options",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p16_optionsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p16_optionsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "外观与缩放",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p16_pieStyle",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p16_donut",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "环形开关",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "pieDonutToggle"
+                        },
+                        {
+                          "id": "p16_labelMode",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "标签模式",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "pieLabelModeCycle"
+                        },
+                        {
+                          "id": "p16_direction",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "方向",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "pieDirectionToggle"
+                        },
+                        {
+                          "id": "p16_gap",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "扇隙",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "pieGapToggle"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p16_zoom",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p16_zoomIn",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "放大 1.6×",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "pieZoomIn"
+                        },
+                        {
+                          "id": "p16_zoomReset",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "重置缩放",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "pieZoomReset"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

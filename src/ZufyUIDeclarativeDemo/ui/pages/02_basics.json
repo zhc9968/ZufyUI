@@ -1,0 +1,783 @@
+{
+  "id": "p01_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p01_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p01_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner1",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p01_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p01_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p01_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "INPUT    /    01",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p01_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "按钮与选择",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p01_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "试试点击按钮和切换开关，再比较下拉按钮的行为。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art1",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p01_commandLab",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p01_commandLabBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p01_commandLabHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "按钮状态",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p01_buttons",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_btnLong",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "保存模板",
+                            "tooltip": "重复点击可查看累计次数",
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "command": "basicsLongButton"
+                        },
+                        {
+                          "id": "p01_btnColor",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "切换颜色",
+                            "background": "#FFB43C3C",
+                            "hoverBackground": "#FFC85050",
+                            "pressedBackground": "#FFA02828",
+                            "foreground": "#FFFFFFFF",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "basicsColorButton"
+                        },
+                        {
+                          "id": "p01_btnToggle",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "固定选项",
+                            "tooltip": "可切换按钮：点击切换选中状态",
+                            "checkable": true,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "basicsToggleButton"
+                        },
+                        {
+                          "id": "p01_btnDisabled",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "不可用",
+                            "enabled": false,
+                            "tooltip": "该按钮已被禁用",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_special",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_richPreview",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "富文本与徽标",
+                            "width": 158,
+                            "fontSize": 14
+                          },
+                          "command": "basicsRichButton"
+                        },
+                        {
+                          "id": "p01_split",
+                          "type": "SplitButton",
+                          "style": "button",
+                          "props": {
+                            "text": "保存",
+                            "width": 104,
+                            "dropItems": [
+                              "保存",
+                              "另存为",
+                              "导出 JSON"
+                            ]
+                          },
+                          "events": {
+                            "clicked": "splitClick",
+                            "dropSelected": "splitSelected",
+                            "dropMenuOpened": "splitMenuOpened"
+                          }
+                        },
+                        {
+                          "id": "p01_splitStatus",
+                          "type": "Label",
+                          "bind": {
+                            "text": "splitStatus"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_feedback",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "pageFeedback"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p01_values",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p01_valuesBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p01_valuesHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "选择与数值",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p01_toggleRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_toggle",
+                          "type": "ToggleSwitch",
+                          "bind": {
+                            "checked": "toggleDemo"
+                          }
+                        },
+                        {
+                          "id": "p01_toggleState",
+                          "type": "Label",
+                          "bind": {
+                            "text": "toggleState"
+                          },
+                          "props": {
+                            "fontSize": 13
+                          }
+                        },
+                        {
+                          "id": "p01_checkA",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "保存草稿"
+                          },
+                          "bind": {
+                            "checked": "checkA"
+                          }
+                        },
+                        {
+                          "id": "p01_checkB",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "发送通知"
+                          },
+                          "bind": {
+                            "checked": "checkB"
+                          }
+                        },
+                        {
+                          "id": "p01_checkState",
+                          "type": "Label",
+                          "bind": {
+                            "text": "checkState"
+                          },
+                          "props": {
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_sliderRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 12,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_slider",
+                          "type": "Slider",
+                          "range": [
+                            0,
+                            1
+                          ],
+                          "props": {
+                            "step": 0.1,
+                            "snap": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "unitSlider"
+                          }
+                        },
+                        {
+                          "id": "p01_progress",
+                          "type": "ProgressBar",
+                          "props": {
+                            "showText": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "value": "unitSlider"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_rangeRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_range",
+                          "type": "RangeSlider",
+                          "range": [
+                            0,
+                            100
+                          ],
+                          "props": {
+                            "fillWidth": true,
+                            "step": 1,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "low": "rangeLow",
+                            "high": "rangeHigh"
+                          }
+                        },
+                        {
+                          "id": "p01_rangeLabel",
+                          "type": "Label",
+                          "bind": {
+                            "text": "rangeReadout"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p01_menuLab",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p01_menuLabBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p01_menuLabHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "下拉按钮",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p01_menuHint",
+                      "type": "Label",
+                      "props": {
+                        "text": "比较点击主按钮和右侧箭头的区别，再选择格式，观察按钮标题。",
+                        "fontSize": 13,
+                        "fontWeight": 400
+                      }
+                    },
+                    {
+                      "id": "p01_dropGrid",
+                      "type": "GridLayout",
+                      "props": {
+                        "fillWidth": true,
+                        "rows": 2,
+                        "columns": 2,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p01_drop1",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "主按钮打开 · 更新标题",
+                            "dropItems": [
+                              "导出为 PNG",
+                              "导出为 SVG",
+                              "复制到剪贴板"
+                            ],
+                            "dropWriteBack": true,
+                            "dropOpenOnClick": true,
+                            "fontSize": 14
+                          },
+                          "events": {
+                            "clicked": "drop1Click",
+                            "dropSelected": "drop1Selected",
+                            "dropMenuOpened": "dropMenuOpened"
+                          }
+                        },
+                        {
+                          "id": "p01_drop2",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "主按钮打开 · 保留标题",
+                            "dropItems": [
+                              "导出为 PNG",
+                              "导出为 SVG",
+                              "复制到剪贴板"
+                            ],
+                            "dropWriteBack": false,
+                            "dropOpenOnClick": true,
+                            "fontSize": 14
+                          },
+                          "events": {
+                            "clicked": "drop2Click",
+                            "dropSelected": "drop2Selected",
+                            "dropMenuOpened": "dropMenuOpened"
+                          }
+                        },
+                        {
+                          "id": "p01_drop3",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "仅箭头打开 · 更新标题",
+                            "dropItems": [
+                              "导出为 PNG",
+                              "导出为 SVG",
+                              "复制到剪贴板"
+                            ],
+                            "dropWriteBack": true,
+                            "dropOpenOnClick": false,
+                            "fontSize": 14
+                          },
+                          "events": {
+                            "clicked": "drop3Click",
+                            "dropSelected": "drop3Selected",
+                            "dropMenuOpened": "dropMenuOpened"
+                          }
+                        },
+                        {
+                          "id": "p01_drop4",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "仅箭头打开 · 保留标题",
+                            "dropItems": [
+                              "导出为 PNG",
+                              "导出为 SVG",
+                              "复制到剪贴板"
+                            ],
+                            "dropWriteBack": false,
+                            "dropOpenOnClick": false,
+                            "fontSize": 14
+                          },
+                          "events": {
+                            "clicked": "drop4Click",
+                            "dropSelected": "drop4Selected",
+                            "dropMenuOpened": "dropMenuOpened"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_dropStatus",
+                      "type": "Label",
+                      "bind": {
+                        "text": "dropStatus"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p01_choices",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p01_choicesBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p01_choicesHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "选择、搜索与预览",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p01_comboRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_combo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 200,
+                            "placeholder": "请选择",
+                            "maxVisibleItems": 5,
+                            "items": [
+                              "选项 A",
+                              "选项 B",
+                              "选项 C"
+                            ]
+                          },
+                          "bind": {
+                            "selectedIndex": "comboChoice"
+                          }
+                        },
+                        {
+                          "id": "p01_comboLabel",
+                          "type": "Label",
+                          "bind": {
+                            "text": "comboReadout"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_filterRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_filterLabel",
+                          "type": "Label",
+                          "props": {
+                            "text": "输入关键词筛选"
+                          }
+                        },
+                        {
+                          "id": "p01_filterCombo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 220,
+                            "editable": true,
+                            "filterEnabled": true,
+                            "placeholder": "输入过滤...",
+                            "items": [
+                              "Apple",
+                              "Banana",
+                              "Cherry",
+                              "Avocado",
+                              "Blueberry"
+                            ]
+                          },
+                          "events": {
+                            "selectionChanged": "filterComboSelected"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p01_previewComboRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p01_previewCombo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 150,
+                            "items": [
+                              "键盘预览 A",
+                              "键盘预览 B",
+                              "键盘预览 C"
+                            ]
+                          },
+                          "events": {
+                            "dropDownOpened": "previewComboOpened",
+                            "selectionChanged": "previewComboSelected"
+                          }
+                        },
+                        {
+                          "id": "p01_previewComboStatus",
+                          "type": "Label",
+                          "bind": {
+                            "text": "previewComboStatus"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p01_depth",
+              "type": "Label",
+              "props": {
+                "text": "卡片阴影"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p01_cardRow",
+              "type": "RowBox",
+              "props": {
+                "spacing": 8
+              },
+              "children": [
+                {
+                  "id": "p01_shadowCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "width": 220,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p01_shadowLabel",
+                      "type": "Label",
+                      "props": {
+                        "text": "带阴影的卡片"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,376 @@
+{
+  "id": "p15_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p15_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p15_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner15",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p15_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p15_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p15_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "CHARTS    /    15",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p15_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "折线图",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p15_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "沿曲线移动鼠标，查看每月的会话与达标情况。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art15",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p15_plot",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p15_plotBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p15_plotHead",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p15_unit",
+                          "type": "Label",
+                          "props": {
+                            "text": "服务表现  /  全年",
+                            "fontSize": 16,
+                            "fontWeight": 600,
+                            "fillWidth": true,
+                            "weightX": 1
+                          }
+                        },
+                        {
+                          "id": "p15_again",
+                          "type": "Button",
+                          "props": {
+                            "text": "刷新数据",
+                            "width": 114
+                          },
+                          "style": "primaryButton",
+                          "command": "refreshLine"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lineChart",
+                      "type": "LineChart",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 298,
+                        "animate": true,
+                        "smooth": true,
+                        "dashed": false,
+                        "showMarkers": true,
+                        "areaFill": true,
+                        "lineWidth": 2.4,
+                        "showLegend": true,
+                        "showValues": false,
+                        "showGrid": true,
+                        "categories": [
+                          "1月",
+                          "2月",
+                          "3月",
+                          "4月",
+                          "5月",
+                          "6月",
+                          "7月",
+                          "8月",
+                          "9月",
+                          "10月",
+                          "11月",
+                          "12月"
+                        ],
+                        "series": [
+                          {
+                            "name": "活跃会话",
+                            "values": [
+                              48,
+                              52,
+                              55,
+                              61,
+                              66,
+                              62,
+                              69,
+                              74,
+                              71,
+                              78,
+                              82,
+                              86
+                            ],
+                            "color": {
+                              "$token": "accent"
+                            }
+                          },
+                          {
+                            "name": "响应达标",
+                            "values": [
+                              38,
+                              41,
+                              44,
+                              47,
+                              50,
+                              53,
+                              56,
+                              59,
+                              60,
+                              63,
+                              65,
+                              68
+                            ],
+                            "color": {
+                              "$token": "teal"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "p15_info",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "lineInfo"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p15_options",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p15_optionsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p15_optionsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "线条与读数",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p15_lines",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 2,
+                        "columns": 3,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p15_smooth",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "平滑曲线",
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "lineSmoothToggle"
+                        },
+                        {
+                          "id": "p15_area",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "面积填充",
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "lineAreaToggle"
+                        },
+                        {
+                          "id": "p15_dash",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "虚线",
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "lineDashToggle"
+                        },
+                        {
+                          "id": "p15_markers",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "标记点",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "lineMarkersToggle"
+                        },
+                        {
+                          "id": "p15_values",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "数值",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "lineValuesToggle"
+                        },
+                        {
+                          "id": "p15_shadow",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "阴影",
+                            "gridRow": 1,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "lineShadowToggle"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

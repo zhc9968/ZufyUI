@@ -40,7 +40,7 @@
   - `ZufyUIDsl.h`：可选**链式构造 DSL**（纯附加，不修改任何现有控件）。
 - 全部是**纯头文件**；`#pragma comment(lib, ...)` 会自动链接 `d2d1 / dwrite / dwmapi / imm32 / winmm`。
 - CMake 目标为 `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`；`Drawing` 只含低层图片/矢量，`Draw.h` 随依赖放入 `Controls`。可选 C++20 named modules 导出 `ZufyUI.Core / Widgets / Data / Professional`，用 `tools/build_modules.ps1` 启用，不改变默认 header-only 构建。
-- **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交；详见 README「纯 ASCII 导出」）。
+- **源码编码**：含中文的 `.h` / `.cpp` 必须存为 **UTF-8 带 BOM**（否则 MSVC 按本地代码页解析，报 `C2143/C2259/C2888/C4819`）；`.md` / `.tex` 存为 **UTF-8 无 BOM**。需要无 BOM / 纯 ASCII 副本时，用 `tools/export_ascii.py` 生成 `temp/ascii`（不提交）。
 
 ###chapter: 单位
 
@@ -61,23 +61,27 @@
 #include "ZufyUIDeclarative.h"
 namespace zd = ZufyUI::decl;
 
-zd::Var<float> volume{0.5f};
-auto panel = zd::Column("root")
-    .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
-zd::Session session = zd::mount(window, panel, zd::ActionMap{});
+zd::Session attachVolume(ZufyUI::Window& window, zd::Var<float> volume) {
+    auto panel = zd::Column("root")
+        .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
+    return zd::mount(window, panel);
+}
 
-zd::Runtime runtime(window);
-bool Load(std::wstring_view source);  bool Apply(std::wstring_view source);
-bool LoadFile(const std::filesystem::path& path);  bool Watch(const std::filesystem::path&, int intervalMs = 125);
-ViewModel& Model();  void Action(std::wstring name, std::function<void(const EventContext&)>);
-template<class T> std::shared_ptr<T> Native(const std::wstring& id) const;
+zd::RegistrationToken registerCaption() {
+    return zd::RegisterComponent<ZufyUI::Label>(L"AppCaption")
+        .Group(L"app").Commit();
+}
 
-template<class T> ComponentBuilder<T> RegisterComponent(std::wstring name, std::function<std::shared_ptr<T>()> factory = {});
-// ComponentBuilder: Group / Root / Children / Property / Event / Bind / Hydrate / Lifecycle / Commit
+bool watchPanel(zd::Runtime& runtime, const std::filesystem::path& path) {
+    runtime.Action(L"save", [](const zd::EventContext& e) {
+        OutputDebugStringW(e.id.c_str());
+    });
+    return runtime.Watch(path, 125);
+}
 ```
 
 - 类型化声明层由 `Reactive.h / Node.h / Validation.h / Mount.h / Json.h / Export.h` 组成；`zd::mount` 只通过公开 setter、子节点 API 与信号降为官方控件，`Session` 析构卸载响应式连接但保留窗口中的原生控件。
-- `zd::Runtime` 是 `zufyui.ui.v1` JSON 运行时：键控复用、绑定、命令/事件、Responsive、模块展开、资源与文件热重载都在独立头文件层完成。`ComponentRegistry::Default()` 同时登记内置与第三方组件；`RegisterComponent<T>()` 返回 RAII `RegistrationToken`，`Commit(RegistrationMode::ScopedOverride)` 可做作用域覆盖。
+- `zd::Runtime` 是 `zufyui.ui.v1` JSON 运行时：键控复用、绑定、命令/事件、Responsive、模块展开、资源与文件热重载都在独立头文件层完成。`ComponentRegistry::Default()` 同时登记内置与第三方组件；`RegisterComponent<T>()` 返回构建器，调用 `Commit()` 才会注册。持有返回的 RAII `RegistrationToken` 可维持注册，作用域覆盖仅适用于第三方定义。上例可传入具名变量 `zd::Var<float> volume("volume", 0.5f)`，并保留返回的 Session 以维持绑定。
 - 自定义 `PropertyAdapter` 的 `boolean / number / integer / string` 属性可直接用于 JSON `bind`（模型到控件）；`Event`/`Bind` 把公开信号写入 `EventContext`，`Hydrate` 处理复合 JSON，`Lifecycle` 的 `mount/unmount` 只在挂载/脱离时触发。
 - 热重载按 `window` 块字段差异应用；`Load`/跨入口 `LoadFile` 会停止旧 `Watch`。资产内容变化会重新应用到复用的 `Label` / `ImageViewer`。纯内置节点先做影子预验证；提交期异常回滚到最近成功文档并恢复绑定。
 

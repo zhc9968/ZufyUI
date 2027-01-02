@@ -242,6 +242,8 @@ namespace ZufyUI {
         ZSignal<std::wstring> Search;
         ZSignal<> Cleared;
         SearchBox() {
+            // Keep submit and clear inside the composite's assigned bounds.
+            SetFitToAvailable(true);
             SetHeight(36.0f);
             SetSpacing(6.0f);
             editor_->SetPlaceholder(L"搜索");
@@ -267,6 +269,8 @@ namespace ZufyUI {
                 desired.width = min(desired.width, available.width);
             return desired;
         }
+        void SetPlaceholder(const std::wstring& text) { editor_->SetPlaceholder(text); }
+        const std::wstring& GetPlaceholder() const { return editor_->GetPlaceholder(); }
         void SetQuery(const std::wstring& text) { editor_->SetEditText(text); }
         std::wstring GetQuery() const { return editor_->GetEditText(); }
         const std::vector<std::wstring>& History() const { return history_; }

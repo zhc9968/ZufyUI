@@ -16,6 +16,12 @@ WebView2 HWND；主库头文件、公共 API 与静态/动态库本身不依赖 
 
 ## whrct22（gitee）/ ZufyUI 社区分支
 
+### 开发版 · 声明式伴随层与工具
+
+感谢 **whrct22（gitee）** 维护并分享 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)。本次对照提交为 `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`，MIT 许可证，沿用 `Copyright (c) 2026 zhc9968`，许可全文见 [LICENSE](LICENSE)。
+
+官方版移植并手工适配了 `zufyui.ui.v1` 文档与模块、响应式布局、ViewModel 绑定、命令和热重载，参考社区设计器预览与编辑流程、检查工具及 MCP 工作流。SettingsStore 参考可注入后端、备份回退、迁移和布局快照的设计。适配范围限于可选伴随层与工具，未整包引入社区工程。控件实例、布局挂载、绘制及事件使用官方 C++ API。
+
 ### v2.2.0 模块化工程方向
 
 v2.2.0 将单体公共头按 `core / style / platform / drawing / controls / data / charts / services / professional / dsl` 六层拆分，并评估可选 C++20 named modules 的工程方向，参考自 **whrct22（gitee）** 维护的 ZufyUI 社区分支的模块化整理思路：
@@ -24,7 +30,7 @@ v2.2.0 将单体公共头按 `core / style / platform / drawing / controls / dat
 - Author: whrct22（gitee）
 - License: MIT
 
-官方版未复制社区源码，未引入其声明式 UI、StyleManager、ViewModel 或响应式路线；拆分、依赖归位、CMake 目标、多 TU 与 named modules 均基于官方聚合头源码重新审核实现。**感谢 whrct22（gitee）提供模块化工程思路与持续贡献。**
+v2.2.0 模块化整理时，官方版未复制社区源码，未引入其声明式 UI、StyleManager、ViewModel 或响应式路线；拆分、依赖归位、CMake 目标、多 TU 与 named modules 均基于官方聚合头源码重新审核实现。**感谢 whrct22（gitee）提供模块化工程思路与持续贡献。**
 
 ### v2.1.1 拖放所有权边界修复
 
@@ -36,7 +42,7 @@ v2.1.1 的 `IDataObject::SetData` 边界处理参考自 **whrct22（gitee）** �
 
 该修复确保在 `fRelease=TRUE` 且格式不支持、`tymed` 不匹配、句柄/缓冲区无效或锁定失败等错误路径仍通过 RAII 释放 `STGMEDIUM`。官方版手工整理为函数作用域 RAII 并新增边界回归断言，没有整包导入社区代码。**感谢 whrct22（gitee）的及时修复与贡献。**
 
-### v2.1.0 最近一次社区能力同步
+### v2.1.0 命令式能力同步
 
 本项目 v2.1.0 的八层指令式能力规划，以及 Flyout/RichToolTip、HitShape/InputLayers、DataGrid/ViewDataSource、表单/通用/专业控件、DrawSurface/VectorGeometry、SystemTray、PathPicker/FileDropZone 等功能的 API 形状、交互与实现思路，参考并手工适配自 **whrct22（gitee）** 维护的 ZufyUI 社区分支：
 
@@ -44,7 +50,7 @@ v2.1.1 的 `IDataObject::SetData` 边界处理参考自 **whrct22（gitee）** �
 - Author: whrct22（gitee）
 - License: MIT
 
-社区版中的声明式 UI、绑定、ViewModel、设计器、响应式布局和 Windows 旧版渲染回退没有合入官方主线；本项目也没有整包照搬社区代码，所有吸收内容均按官方指令式结构和主题 Provider 架构重新审核、拆分与实现。**感谢 whrct22（gitee）持续维护社区分支并向本项目提供思路与贡献。**
+v2.1.0 当时，社区版中的声明式 UI、绑定、ViewModel、设计器、响应式布局和 Windows 旧版渲染回退没有合入官方主线；本项目也没有整包照搬社区代码，所有吸收内容均按官方指令式结构和主题 Provider 架构重新审核、拆分与实现。**感谢 whrct22（gitee）持续维护社区分支并向本项目提供思路与贡献。**
 
 ### 历史弹窗行为适配
 

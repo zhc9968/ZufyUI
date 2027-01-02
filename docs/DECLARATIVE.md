@@ -202,9 +202,10 @@ if (!runtime.Watch(L"ui/main.json", 125))
 
 | API | 作用 |
 |---|---|
-| `Load(wstring_view)` / `Apply(wstring_view)` | 解析内存中的完整 `zufyui.ui.v1` 文档；`Apply` 是 `Load` 的别名。成功调用会先停止仍活动的文件 `Watch`，后续磁盘保存不会覆盖注入文档 |
+| `Load(wstring_view)` / `Apply(wstring_view)` | 解析内存中的完整 `zufyui.ui.v1` 文档；`Apply` 是 `Load` 的别名。调用时先停止文件 `Watch`，即使解析失败也不会继续轮询；安装成功后释放上次文件快照 |
 | `Runtime(Window&)` / `Runtime(Window&, LayoutHost&)` | 前者安装为窗口根布局；后者把声明式根直接挂入现有 `LayoutHost`（例如设计器中央预览或 Demo 舞台），共用同一 Window/DirectComposition 树，不创建嵌套窗口、子 HWND 或第二张合成表面 |
-| `LoadFile(path)` | 严格读取 UTF-8 JSON，展开本地 Modules，加载根树并记录源文件快照；若正在监视另一个入口则先释放旧 Watch |
+| `LoadFile(path)` | 严格读取 UTF-8 JSON，展开本地 Modules，加载根树并记录源文件快照；以绝对路径做词法规范化后比较入口。同一文件名的相对路径及含 `.` 的等价写法保留监听，切换入口先释放旧 Watch |
+| `EntryPath()` | 最近成功安装的文件绝对路径。首次加载前或成功安装内存文档后为空 |
 | `Watch(path, intervalMs = 125)` | 首次 `LoadFile` 后创建 UI 线程 Timer；空闲轮询先用时间戳/大小签名快速拒绝，定期及存在待处理变化时重算内容哈希，并把引用图片资产纳入同一快照 |
 | `StopWatching()` / `PollOnce()` | 停止轮询；`PollOnce` 也可在测试或宿主自定义消息循环中主动调用 |
 | `Model()` | 返回 `ViewModel`：`Text/Flag/Number/Tint` 可观察字段与命令表 |
@@ -302,7 +303,7 @@ auto token = RegisterComponent<MyGauge>(L"MyGauge")
 
 | 构建器 | 作用 |
 |---|---|
-| `Property<V>(key, setter, schema, getter, reset, validate)` | 声明一个由 JSON 校验并写入真实控件的属性。`V` 可为 `float/int/bool/std::wstring/Color/Thickness/std::vector<std::wstring>/std::vector<float>/ComponentJson`；`schema.kind` 支持 `number/integer/boolean/string/color/edges/stringList/numberList/edges/json/date/time/dateTime`。`validate` 可添加跨字段或枚举约束。 |
+| `Property<V>(key, setter, schema, getter, reset, validate)` | 声明一个由 JSON 校验并写入真实控件的属性。`V` 可为 `float/int/bool/std::wstring/Color/Thickness/std::vector<std::wstring>/std::vector<float>/ComponentJson`；`schema.kind` 支持 `number/integer/boolean/string/color/edges/stringList/numberList/json/date/time/dateTime`。`validate` 可添加跨字段或枚举约束。 |
 | `Event(key, ZSignal<Args...> T::*)` | 把公开信号接到当前 `ViewModel` 命令；事件参数自动写入 `EventContext`。也可用 `Bind(key, binder)` 适配非标准信号或自定义触发条件。 |
 | `Children(policy, attach, clear)` | 声明自定义容器如何附加/清空子节点。`ChildPolicy::Many` 为任意子节点，`OptionalOne/RequiredOne` 为单内容容器，`Leaf` 为叶控件。容器必须同时提供 `attach` 与 `clear`。 |
 | `Root()` | 标记派生自 `Layout` 的根容器；JSON 根节点只能使用带此标记的定义。 |
@@ -360,9 +361,9 @@ runtime.Action(L"gaugeChanged", [](const EventContext& e) {
 - 顶层 `tokens` 可以是对象或外部 JSON 文件；`tokenThemes/tokenTheme` 选择激活主题；`{"$token":"accent"}` 在标量位置展开，循环或缺失 token 直接报错。
 - `materials` 可以是对象或外部文件；节点 `material` 合并其 `props/motion/glass/effects`。`motion/glass/effects` 记录 `D_DEGRADED_VISUAL`。
 
-### 页面式参考 Demo
+### 声明式组件展厅
 
-`src/ZufyUIDeclarativeDemo/` 是按原命令式 Demo 的 30 页结构重建的声明式对照版，产物为 `build/declarative-demo/x64/Release/ZufyUIDeclarativeDemo.exe`。入口 `ui/main.zufyui.json` 描述品牌栏、30 项侧栏 ListView、PageHost 与状态栏；每个原页面对应 `ui/pages/NN_*.json` 一个独立模块，通过 `include` 展开并全部由 `Watch` 监控。
+[展厅](../src/ZufyUIDeclarativeDemo/README.md) 的入口为 `ui/main.zufyui.json`，主界面由侧栏搜索、分组导航、PageHost 与状态栏组成。默认导航含 10 个分组标题和 30 个可选页面。每页对应一个 `ui/pages/NN_*.json` 模块，通过 `include` 展开，由 `Watch` 监控。构建产物为 `build/declarative-demo/x64/Release/ZufyUIDeclarativeDemo.exe`。
 
 C++ 宿主只创建唯一主 `Window`、初始化 ViewModel 字段、注册 `Runtime::Action`、调用 `Watch` 与更新声明式状态栏。主页面可见控件树来自 JSON；声明式语法无法直接表达的官方能力由 C++ 宿主调用公开 API 后注入，包括富文本 Button `SetContent`、官方 `FileDialog` / `PathPicker` 配置、同步/异步列表表格树 Provider、自定义 `StyleProvider`、多窗口/托盘/任务栏、同进程 `HwndView` 和真实 WebView2 控制器。宿主注入不会把 JSON 或 ViewModel 放入渲染核心，也不会为设计器预览创建嵌套窗口。
 
@@ -400,7 +401,7 @@ C++ 宿主只创建唯一主 `Window`、初始化 ViewModel 字段、注册 `Run
 - 只在 UI 线程调用 `Runtime`、`Var::Set`、`ViewModel::Set`、`mount`、`Session::close` 和原生控件修改；层内没有跨线程队列。
 - 旧 C++ `Node`/`mount` 仍只处理属性更新与显式重建；键控结构更新、响应式布局、ViewModel 绑定和热重载属于 `Runtime` 入口，两条 API 不互相污染。
 - 运行时支持官方常用控件与社区 `zufyui.ui.v1` 的布局/输入/绑定子集；`Draw` 视觉图层、SVG/时间线、框效果、物理运动、光学玻璃没有在官方核心中复刻，按上述诊断降级或拒绝。
-- 继承自官方控件的命令式能力仍可通过 `Native<T>(id)` 使用；自定义节点类型/自定义绘制不进入本层适配器。
+- 继承自官方控件的命令式能力仍可通过 `Native<T>(id)` 使用；自定义控件需要通过 `RegisterComponent<T>` 显式注册，绘制仍由控件或其 Provider 负责。
 - `ConnectionGroup`、`Var`、`Observable` 与控件树均假定 UI 线程串行访问，不是线程安全容器。
 - `Runtime` 不接管窗口生命周期；`Watch` 需要有效 `HWND`，调用方应保证 `Runtime` 析构前窗口仍存活（或将 `Runtime` 声明为窗口所有者之后创建的成员）。
 - 伴生层只读取公开 API，不访问核心私有字段，不参与离屏缓存、命中、输入路由或设备资源重建。

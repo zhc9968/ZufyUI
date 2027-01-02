@@ -35,6 +35,10 @@ def layer(rel: Path) -> int:
         return 4
     if "/dsl/" in "/" + s:
         return 5
+    # Optional declarative companion layer: consumes public core/widgets only
+    # and is never included by the imperative modules above it.
+    if "/declarative/" in "/" + s:
+        return 6
     raise ValueError(f"unclassified module header: {s}")
 
 

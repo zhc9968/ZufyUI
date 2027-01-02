@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "synthetic": true,
+    "revision": "demo-42",
+    "dpi": 144
+  },
+  "zuf1_tree": "Window hwnd=0xAB\n  ColumnBox\t页面\tmain\t0,0 800x600\n    Label\t快速记录\ttitle\t0,0 300x40\n    Button\t保存\tsave\t0,48 96x36\n",
+  "zuf1_frame": "hwnd=0xAB frame=42 interval=16.67ms dt=16.67ms advance=0.12ms render=1.71ms cache=0.11ms compose=1.50ms present=0.20ms frameWall=2.03ms elems=3 vis=3 pending=0 anims=0\n",
+  "present_damage": {
+    "framesFull": 2,
+    "framesPartialAccepted": 40,
+    "dirtyRectsSubmitted": 80,
+    "rectsPx": [
+      [
+        0,
+        0,
+        451,
+        61
+      ],
+      [
+        0,
+        71,
+        145,
+        127
+      ]
+    ]
+  },
+  "paint_plan": [
+    {
+      "id": "title",
+      "order": 1
+    },
+    {
+      "id": "save",
+      "order": 2
+    }
+  ],
+  "cache": {
+    "entries": 1,
+    "bytes": 109440,
+    "visibleBytes": 109440,
+    "offscreenBytes": 0
+  }
+}

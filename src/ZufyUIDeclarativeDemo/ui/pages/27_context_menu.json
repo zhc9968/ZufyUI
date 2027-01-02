@@ -1,0 +1,469 @@
+{
+  "id": "p26_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p26_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p26_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner26",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p26_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p26_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p26_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "OVERLAY    /    26",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p26_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "右键菜单",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p26_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "打开不同排列的菜单，或右键点击下方的动态区域。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art26",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p26_sizing",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p26_sizingBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p26_sizingHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "排列与宽度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p26_sizes",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p26_b20",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "双列",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_b30",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "三列",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_b4",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 2,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "四列",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_b50",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "五列压缩",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p26_fit",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p26_bIconTop",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "图标在上",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_bContentFit",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "按内容适配",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_bExtreme",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 3,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "极限宽度",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_bEmpty",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 2,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "空行 / 单列",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p26_groups",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p26_groupsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p26_groupsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "子菜单与分组",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p26_mixed",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p26_bSubmenu",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "嵌套子菜单",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_bMixed",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 2,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "混合分组",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_bDivider",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 3,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "行内分隔",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_bAll",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 3,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "组合菜单",
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p26_info",
+                      "type": "Label",
+                      "bind": {
+                        "text": "actionNote"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p26_dynamic",
+              "type": "Label",
+              "props": {
+                "text": "动态菜单与长列表"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p26_stressCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p26_stressCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p26_stressRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p26_stressBtn",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "30 行压力菜单",
+                            "width": 132,
+                            "fontSize": 14
+                          },
+                          "command": "contextDemo"
+                        },
+                        {
+                          "id": "p26_dynamicInfo",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "在下方区域右键，比较每次生成的菜单。"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p26_dynamicCard",
+                      "type": "Card",
+                      "style": "card",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 72,
+                        "padding": 10,
+                        "radius": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p26_dynamicLabel",
+                          "type": "Label",
+                          "props": {
+                            "text": "右键打开动态菜单"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

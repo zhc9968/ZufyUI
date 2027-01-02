@@ -1,0 +1,30 @@
+{
+  "schema": "zufyui.decl.v1",
+  "root": {
+    "type": "Column",
+    "id": "main",
+    "props": {
+      "spacing": 8
+    },
+    "children": [
+      {
+        "type": "Label",
+        "id": "title",
+        "props": {
+          "text": "快速记录",
+          "width": 300,
+          "height": 40
+        }
+      },
+      {
+        "type": "Button",
+        "id": "save",
+        "props": {
+          "text": "保存",
+          "width": 96,
+          "height": 36
+        }
+      }
+    ]
+  }
+}

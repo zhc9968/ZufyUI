@@ -115,13 +115,14 @@
 
 **官方版删减/延后**：PropertyGrid、VirtualTreeGrid、Timeline、DiffViewer、CommandPalette、CommandBar 属于社区私有或高度组合策略，官方主线不提供；FileExplorer 改为 ZExplorer 风格独立扩展待办。官方还给 Markdown 行内代码、DiagramCanvas 文本边距/对齐、CodeEditor 当前行和选区颜色做了独立修正。
 
-###chapter: 官方版明确没有吸收的社区方向
+###chapter: 声明式伴随层与工具（开发版）
 
-这些方向不是“忘了抄”，而是与官方项目约束冲突或维护成本过高，明确不合并：
+感谢 **whrct22（gitee）** 维护的 [ZufyUI 社区分支](https://gitee.com/whrct22/ZufyUI)（MIT）。此次参考提交为 `21dfaf833366f95c8a86f5a3da127eeb2be49b2e`。上文记录各历史版本当时的取舍。
 
-- **声明式 JSON UI、文件监听热更新、设计器**：官方坚持纯指令式 C++；Provider 只改视觉，不解析 UI 树。
-- **ViewModel、Observable、属性绑定表达式**：信号槽已经覆盖需求，不引入 MVVM 抽象税。
-- **响应式布局整族**：本轮明确暂缓，避免在主线加入另一套布局范式。
+开发版移植并手工适配了 `zufyui.ui.v1`、模块与令牌、响应式布局、ViewModel 绑定、命令和热重载。设计器的编辑预览、MCP 检查流程和设置存储的备份迁移设计也参考了社区工作。官方版通过可选头文件和独立工具提供这些功能，没有整包引入社区工程。使用命令式核心的应用仍可只包含控件头文件。
+
+###chapter: 核心与工具的边界
+
 - **Win7/Win8/Win11 多渲染后端回退**：本轮明确暂缓；不把普通 Direct2D、软件 DC、GDI/DIB 三条路线混入当前现代合成主线。
 - **社区 `StyleManager` / Design scope**：官方保留唯一三层 `StyleProvider`，不并行维护两套样式系统。
 - **完整 IDE/MCP/代码生成工具链**：不作为运行库 API 合入。

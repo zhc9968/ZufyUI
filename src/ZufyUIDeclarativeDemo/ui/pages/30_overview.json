@@ -1,0 +1,538 @@
+{
+  "id": "p29_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p29_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p29_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner29",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p29_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p29_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p29_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "WORKSPACE    /    29",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p29_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "设备工作台",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p29_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "按连接状态筛选示例设备，翻页查看延迟与分组。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art29",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p29_devices",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p29_devicesBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p29_scope",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p29_fleet",
+                          "type": "Label",
+                          "props": {
+                            "text": "节点清单",
+                            "fontSize": 17,
+                            "fontWeight": 600,
+                            "fillWidth": true,
+                            "weightX": 1
+                          }
+                        },
+                        {
+                          "id": "p29_segment",
+                          "type": "SegmentedControl",
+                          "props": {
+                            "items": [
+                              "全部",
+                              "在线",
+                              "维护"
+                            ],
+                            "selectedIndex": 0
+                          },
+                          "events": {
+                            "selectionChanged": "overviewSegmentChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p29_dataGrid",
+                      "type": "DataGrid",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 144,
+                        "headers": [
+                          "设备编号",
+                          "区域",
+                          "状态",
+                          "延迟"
+                        ],
+                        "rows": [
+                          [
+                            "EDGE-101",
+                            "上海",
+                            "在线",
+                            "9 ms"
+                          ],
+                          [
+                            "EDGE-102",
+                            "杭州",
+                            "维护",
+                            "—"
+                          ],
+                          [
+                            "EDGE-103",
+                            "深圳",
+                            "在线",
+                            "15 ms"
+                          ]
+                        ]
+                      },
+                      "events": {
+                        "cellDoubleClicked": "overviewDataGridDoubleClick"
+                      }
+                    },
+                    {
+                      "id": "p29_pagination",
+                      "type": "Pagination",
+                      "props": {
+                        "pageCount": 4,
+                        "page": 1
+                      },
+                      "events": {
+                        "pageChanged": "overviewPageChanged"
+                      }
+                    },
+                    {
+                      "id": "p29_extStatus",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 12,
+                        "fontWeight": 600
+                      },
+                      "bind": {
+                        "text": "overviewExtStatus"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p29_access",
+              "type": "Label",
+              "props": {
+                "text": "运维工具"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p29_works",
+              "type": "TabView",
+              "props": {
+                "height": 380,
+                "fillWidth": true
+              },
+              "children": [
+                {
+                  "id": "p29_topology",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "连接拓扑",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p29_topologyContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p29_inspect",
+                          "type": "Label",
+                          "props": {
+                            "text": "拖动节点，或选择节点查看编号。",
+                            "fontSize": 13,
+                            "fontWeight": 400
+                          }
+                        },
+                        {
+                          "id": "p29_diagram",
+                          "type": "DiagramCanvas",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 176,
+                            "nodes": [
+                              {
+                                "title": "采集端",
+                                "x": 18,
+                                "y": 30
+                              },
+                              {
+                                "title": "边缘网关",
+                                "x": 188,
+                                "y": 84
+                              },
+                              {
+                                "title": "监控台",
+                                "x": 358,
+                                "y": 30
+                              }
+                            ],
+                            "links": [
+                              [
+                                0,
+                                1
+                              ],
+                              [
+                                1,
+                                2
+                              ]
+                            ]
+                          },
+                          "events": {
+                            "selectionChanged": "overviewDiagramSelection"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p29_notes",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "值班记录",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p29_notesContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p29_tagTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "记录标签 · 回车添加",
+                            "fontSize": 13,
+                            "fontWeight": 400
+                          }
+                        },
+                        {
+                          "id": "p29_tags",
+                          "type": "TagInput",
+                          "props": {
+                            "fillWidth": true,
+                            "placeholder": "输入标签后回车…",
+                            "items": [
+                              "边缘节点",
+                              "上海"
+                            ]
+                          },
+                          "events": {
+                            "tagsChanged": "overviewTagsChanged"
+                          }
+                        },
+                        {
+                          "id": "p29_quality",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p29_qualityTitle",
+                              "type": "Label",
+                              "props": {
+                                "text": "运行评分",
+                                "fontSize": 13,
+                                "fontWeight": 400
+                              }
+                            },
+                            {
+                              "id": "p29_rating",
+                              "type": "Rating",
+                              "props": {
+                                "value": 4
+                              },
+                              "events": {
+                                "valueChanged": "overviewRatingChanged"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p29_shortcuts",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p29_hotLabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "快捷键 · 需包含 Ctrl",
+                                "fontSize": 13,
+                                "fontWeight": 400
+                              }
+                            },
+                            {
+                              "id": "p29_shortcut",
+                              "type": "ShortcutRecorder",
+                              "props": {
+                                "chord": "Ctrl + Shift + R",
+                                "width": 220,
+                                "height": 34
+                              },
+                              "events": {
+                                "chordChanged": "overviewShortcutChanged",
+                                "rejected": "overviewShortcutRejected"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p29_dockTab",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "停靠面板",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p29_dockTabContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p28_dock",
+                          "type": "DockingManager",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 310
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p29_commands",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "功能区",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p29_commandsContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p28_ribbon",
+                          "type": "RibbonBar",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 144
+                          }
+                        },
+                        {
+                          "id": "p28_cmd",
+                          "type": "InfoBar",
+                          "props": {
+                            "message": "按连接状态筛选上方设备，或切换到相关演示。",
+                            "level": 0,
+                            "closable": false
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p29_events",
+              "type": "Label",
+              "props": {
+                "fontSize": 13
+              },
+              "bind": {
+                "text": "pageFeedback"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

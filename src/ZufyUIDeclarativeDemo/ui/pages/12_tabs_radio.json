@@ -1,0 +1,876 @@
+{
+  "id": "p11_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p11_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p11_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner11",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p11_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p11_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p11_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COMPOSE    /    11",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p11_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "页签与单选",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p11_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "切换十二个月的记录，再比较不同的单选布局。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art11",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p11_periods",
+              "type": "Label",
+              "props": {
+                "text": "年度项目进度"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "demoTabs",
+              "type": "TabView",
+              "props": {
+                "fillWidth": true,
+                "height": 189
+              },
+              "bind": {
+                "selectedIndex": "tabIndex"
+              },
+              "events": {
+                "selectionChanged": "tabSelected"
+              },
+              "children": [
+                {
+                  "id": "p11_t1",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "1 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t1Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "1 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t1Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.38,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t1Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "需求梳理    ·    已完成 38%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t2",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "2 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t2Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "2 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t2Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.46,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t2Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "交互原型    ·    已完成 46%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t3",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "3 月",
+                    "tabClosable": true,
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t3Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "3 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t3Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.53,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t3Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "布局规范    ·    已完成 53%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t4",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "4 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t4Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "4 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t4Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.65,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t4Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "视觉设计    ·    已完成 65%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t5",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "5 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t5Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "5 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t5Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.72,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t5Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "组件开发    ·    已完成 72%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t6",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "6 月",
+                    "tabClosable": true,
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t6Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "6 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t6Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.78,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t6Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "数据接入    ·    已完成 78%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t7",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "7 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t7Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "7 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t7Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.81,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t7Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "键盘导航    ·    已完成 81%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t8",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "8 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t8Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "8 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t8Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.86,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t8Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "性能调优    ·    已完成 86%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t9",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "9 月",
+                    "tabClosable": true,
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t9Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "9 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t9Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.89,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t9Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "体验优化    ·    已完成 89%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t10",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "10 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t10Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "10 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t10Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.91,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t10Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "无障碍适配    ·    已完成 91%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t11",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "11 月",
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t11Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "11 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t11Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.94,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t11Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "多屏验证    ·    已完成 94%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p11_t12",
+                  "type": "ColumnBox",
+                  "props": {
+                    "tabTitle": "12 月",
+                    "tabClosable": true,
+                    "fillWidth": true,
+                    "spacing": 10,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p11_t12Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "12 月    /    项目进度",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_t12Bar",
+                      "type": "ProgressBar",
+                      "props": {
+                        "value": 0.99,
+                        "height": 18,
+                        "fillWidth": true,
+                        "showText": true
+                      }
+                    },
+                    {
+                      "id": "p11_t12Foot",
+                      "type": "Label",
+                      "props": {
+                        "text": "发布准备    ·    已完成 99%",
+                        "fontSize": 14,
+                        "fontWeight": 400
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p11_radio",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p11_radioBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p11_radioHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "单选项的两种排列",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_radioRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 34,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p11_radioVCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 8
+                          },
+                          "children": [
+                            {
+                              "id": "p11_radioVHead",
+                              "type": "Label",
+                              "style": "caption",
+                              "props": {
+                                "text": "纵向 · 含禁用项"
+                              }
+                            },
+                            {
+                              "id": "p11_radioV",
+                              "type": "RadioGroup",
+                              "props": {
+                                "orientation": 0,
+                                "itemSpacing": 6,
+                                "items": [
+                                  "单选 A（默认选中）",
+                                  "单选 B",
+                                  "单选 C",
+                                  "单选 D（禁用）"
+                                ]
+                              },
+                              "bind": {
+                                "selectedIndex": "radioChoice"
+                              },
+                              "events": {
+                                "selectionChanged": "radioChoiceChanged"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p11_radioHCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 8
+                          },
+                          "children": [
+                            {
+                              "id": "p11_radioHHead",
+                              "type": "Label",
+                              "style": "caption",
+                              "props": {
+                                "text": "横向 · 紧凑排列"
+                              }
+                            },
+                            {
+                              "id": "p11_radioH",
+                              "type": "RadioGroup",
+                              "props": {
+                                "orientation": 1,
+                                "itemSpacing": 8,
+                                "items": [
+                                  "甲",
+                                  "乙",
+                                  "丙"
+                                ]
+                              },
+                              "bind": {
+                                "selectedIndex": "radioDensity"
+                              },
+                              "events": {
+                                "selectionChanged": "radioDensityChanged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p11_radioReadout",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 12,
+                        "fontWeight": 600
+                      },
+                      "bind": {
+                        "text": "radioReadout"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p11_segmentGroup",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p11_segmentGroupBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p11_segmentGroupHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "统计周期",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p11_segment",
+                      "type": "SegmentedControl",
+                      "props": {
+                        "items": [
+                          "日",
+                          "周",
+                          "月"
+                        ]
+                      },
+                      "bind": {
+                        "selectedIndex": "segmentPeriod"
+                      }
+                    },
+                    {
+                      "id": "p11_segmentReadout",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 12
+                      },
+                      "bind": {
+                        "text": "segmentReadout"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p11_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

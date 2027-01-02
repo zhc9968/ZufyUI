@@ -1,0 +1,477 @@
+{
+  "id": "p22_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p22_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p22_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner22",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p22_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p22_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p22_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "SYSTEM    /    22",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p22_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "原生窗口",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p22_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "观察网页与原生窗口在滚动、遮挡时的表现。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art22",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p22_web",
+              "type": "Label",
+              "props": {
+                "text": "WebView2"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p22_webCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p22_webCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p22_webStatus",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "nativeStatus"
+                      }
+                    },
+                    {
+                      "id": "p22_webRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p22_webLoad",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "加载",
+                            "width": 92,
+                            "fontSize": 14
+                          },
+                          "command": "nativeWebLoad"
+                        },
+                        {
+                          "id": "p22_webName",
+                          "type": "Label",
+                          "props": {
+                            "text": "WebView2 / HwndView"
+                          }
+                        },
+                        {
+                          "id": "p22_webNote",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "输入网址，点击加载。"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p22_embedded",
+              "type": "Label",
+              "props": {
+                "text": "原生窗口的可见性"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p22_hwndCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p22_hwndCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p22_aTitle",
+                      "type": "Label",
+                      "props": {
+                        "text": "两个并排的原生子窗口",
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p22_abRow",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 12,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p22_cardA",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "height": 96,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p22_cardALabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "A（左）"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p22_cardB",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "height": 96,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p22_cardBLabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "B（右，带 margin）"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p22_hwndScroll",
+                      "type": "ScrollViewer",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 168,
+                        "scrollHorizontal": false,
+                        "scrollVertical": true,
+                        "barWidth": 8,
+                        "barAutoShrink": false
+                      },
+                      "children": [
+                        {
+                          "id": "p22_hwndScrollCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 4
+                          },
+                          "children": [
+                            {
+                              "id": "p22_shTitle",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动下方容器，观察子窗口边缘的裁剪。"
+                              }
+                            },
+                            {
+                              "id": "p22_sh1",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     000  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh2",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     024  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh3",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     048  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh4",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     072  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh5",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     096  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh6",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     120  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh7",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     144  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh8",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     168  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh9",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     192  DIP",
+                                "height": 24
+                              }
+                            },
+                            {
+                              "id": "p22_sh10",
+                              "type": "Label",
+                              "props": {
+                                "text": "滚动标尺     216  DIP",
+                                "height": 24
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p22_outProc",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "跨进程窗口"
+                      }
+                    },
+                    {
+                      "id": "p22_visRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p22_hideAll",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "隐藏全部",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "nativeHideAll"
+                        },
+                        {
+                          "id": "p22_showAll",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "显示全部",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "nativeShowAll"
+                        },
+                        {
+                          "id": "p22_obscure",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "模拟遮挡",
+                            "width": 160,
+                            "fontSize": 14
+                          },
+                          "command": "nativeObscure"
+                        },
+                        {
+                          "id": "p22_unobscure",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "取消遮挡",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "nativeUnobscure"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p22_boundary",
+              "type": "InfoBar",
+              "props": {
+                "message": "隐藏与遮挡命令直接作用于宿主窗口。",
+                "level": 1,
+                "closable": false
+              }
+            },
+            {
+              "id": "p22_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

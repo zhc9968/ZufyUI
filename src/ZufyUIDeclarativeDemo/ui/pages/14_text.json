@@ -1,0 +1,933 @@
+{
+  "id": "p13_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p13_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p13_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner13",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p13_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p13_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p13_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COMPOSE    /    13",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p13_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "文本编辑",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p13_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "编辑代码、查找文本，或在长文档中快速定位。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art13",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p13_editor",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p13_editorBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p13_editorHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "代码编辑",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p13_file",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p13_fontCombo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 112,
+                            "items": [
+                              "Consolas",
+                              "Cascadia Code",
+                              "Segoe UI"
+                            ]
+                          },
+                          "events": {
+                            "selectionChanged": "textFontChanged"
+                          }
+                        },
+                        {
+                          "id": "p13_readonlyBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换只读",
+                            "width": 86,
+                            "fontSize": 14
+                          },
+                          "command": "textToggleReadOnly"
+                        },
+                        {
+                          "id": "p13_wrapBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "自动换行",
+                            "width": 86,
+                            "fontSize": 14
+                          },
+                          "command": "textToggleWrap"
+                        },
+                        {
+                          "id": "p13_linesBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "显示行号",
+                            "width": 86,
+                            "fontSize": 14
+                          },
+                          "command": "textToggleLines"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p13_codeEditor",
+                      "type": "TextEdit",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 250,
+                        "showLineNumbers": true,
+                        "showCurrentLine": true,
+                        "tabSize": 4,
+                        "fontFamily": "Consolas",
+                        "text": "// ZufyUI TextEdit 演示（点这里编辑）\n#include <vector>\n\nint main() {\n\tstd::vector<int> v{1, 2, 3};\n\tfor (auto x : v) {\n\t\tprintf(\"%d\\n\", x);\n\t}\n\treturn 0;\n}\n"
+                      }
+                    },
+                    {
+                      "id": "p13_find",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p13_appendBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "追加一行",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "textAppendLine"
+                        },
+                        {
+                          "id": "p13_findBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "查找 int",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "textFindInt"
+                        },
+                        {
+                          "id": "p13_jumpBtn",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "定位 5:3",
+                            "width": 124,
+                            "fontSize": 14
+                          },
+                          "command": "textJump"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p13_reply",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "pageFeedback"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p13_formats",
+              "type": "Label",
+              "props": {
+                "text": "文档与工具"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p13_work",
+              "type": "TabView",
+              "props": {
+                "height": 354,
+                "fillWidth": true
+              },
+              "children": [
+                {
+                  "id": "p13_read",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "只读文本",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p13_readContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p13_richCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p13_richCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 7
+                              },
+                              "children": [
+                                {
+                                  "id": "p13_richTitle",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "富文本标题",
+                                    "fontSize": 17,
+                                    "fontWeight": 600
+                                  }
+                                },
+                                {
+                                  "id": "p13_richRow",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 14,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p13_richFont",
+                                      "type": "Label",
+                                      "props": {
+                                        "text": "Segoe UI",
+                                        "fontSize": 14
+                                      }
+                                    },
+                                    {
+                                      "id": "p13_richNormal",
+                                      "type": "Label",
+                                      "props": {
+                                        "text": "普通"
+                                      }
+                                    },
+                                    {
+                                      "id": "p13_richRed",
+                                      "type": "Label",
+                                      "props": {
+                                        "text": "红色",
+                                        "foreground": {
+                                          "$token": "danger"
+                                        },
+                                        "fontWeight": 600
+                                      }
+                                    },
+                                    {
+                                      "id": "p13_richUnderline",
+                                      "type": "Label",
+                                      "props": {
+                                        "text": "下划线",
+                                        "fontSize": 14
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "p13_richReadonly",
+                                  "type": "TextEdit",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "height": 56,
+                                    "readOnly": true,
+                                    "showLineNumbers": false,
+                                    "text": "只读文本内容：选择、复制与滚动保持可用。"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p13_code",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "语法高亮",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p13_codeContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p13_proCodeCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p13_proCodeCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p13_proCodeTitle",
+                                  "type": "Label",
+                                  "style": "panelTitle",
+                                  "props": {
+                                    "text": "CodeEditor"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proCodeHint",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "text": "多行代码编辑：关键字、字符串、数字、注释分色，当前行与选区亮度独立。"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proCode",
+                                  "type": "CodeEditor",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "height": 170,
+                                    "showLineNumbers": true,
+                                    "fontFamily": "Consolas",
+                                    "text": "// CodeEditor：语法着色、当前行与选择态\nint run() {\n    const int value = 42;\n    return value;\n}"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proCodeStatus",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "text": "编辑器已创建 · 语法服务就绪 · 示例警告：配置项已回退"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p13_md",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "Markdown",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p13_mdContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p13_proMdCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p13_proMdCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p13_proMdTitle",
+                                  "type": "Label",
+                                  "style": "panelTitle",
+                                  "props": {
+                                    "text": "MarkdownView"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proMdHint",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "text": "只读 Markdown：标题、强调、链接、行内代码与围栏代码。"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proMd",
+                                  "type": "MarkdownView",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "height": 130,
+                                    "readOnly": true,
+                                    "text": "# MarkdownView\n\n- **粗体** 与 *斜体*\n- 行内代码与链接\n\n只读渲染由宿主控件提供。"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p13_proMdeCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p13_proMdeCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p13_proMdeTitle",
+                                  "type": "Label",
+                                  "style": "panelTitle",
+                                  "props": {
+                                    "text": "MarkdownEditor"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proMdeHint",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "text": "Markdown 编辑与预览切换；内容由调用方直接写入。"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proMde",
+                                  "type": "MarkdownEditor",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "height": 170,
+                                    "text": "# MarkdownEditor\n\n- 指令式 API\n- Provider\n- DrawSurface\n\n内容由调用方直接写入。"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p13_logs",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "日志与终端",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p13_logsContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p13_proLogCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p13_proLogCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p13_proLogTitle",
+                                  "type": "Label",
+                                  "style": "panelTitle",
+                                  "props": {
+                                    "text": "LogViewer"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proLogHint",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "text": "多行日志视图：级别着色、筛选、尾部跟随与保留数量均由调用方控制。"
+                                  }
+                                },
+                                {
+                                  "id": "p13_proLog",
+                                  "type": "LogViewer",
+                                  "props": {
+                                    "fillWidth": true,
+                                    "height": 136,
+                                    "text": "09:30:00 INFO  Runtime ready\n09:30:01 INFO  CodeEditor connected\n09:30:02 WARN  Sample warning\n09:30:03 INFO  Tests 16200 / failed 0"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p13_terminal",
+                          "type": "TerminalView",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 130,
+                            "readOnly": true,
+                            "fontFamily": "Consolas",
+                            "text": "$ zufyui --release\nbuild succeeded\ntests 16200 / failed 0"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p13_bytes",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "字节视图",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p13_bytesContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p28_hex",
+                          "type": "HexView",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 150,
+                            "bytes": [
+                              90,
+                              117,
+                              102,
+                              121,
+                              85,
+                              73,
+                              0,
+                              1,
+                              2,
+                              3,
+                              16,
+                              32,
+                              64,
+                              128,
+                              255,
+                              65,
+                              66,
+                              67,
+                              68,
+                              69,
+                              70,
+                              71,
+                              72
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p28_proJson",
+                          "type": "JsonViewer",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 74,
+                            "text": "{\"components\":86,\"pages\":30}"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p13_stressCardFold",
+              "type": "Expander",
+              "props": {
+                "title": "长文档 · 10 万行与布局缓存",
+                "expanded": false,
+                "fillWidth": true
+              },
+              "children": [
+                {
+                  "id": "p13_stressCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p13_stressCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 7
+                      },
+                      "children": [
+                        {
+                          "id": "p13_stressInfo",
+                          "type": "Label",
+                          "style": "caption",
+                          "bind": {
+                            "text": "textStressInfo"
+                          },
+                          "props": {
+                            "fontSize": 13
+                          }
+                        },
+                        {
+                          "id": "p13_longActions",
+                          "type": "GridLayout",
+                          "props": {
+                            "rows": 2,
+                            "columns": 4,
+                            "spacing": 9,
+                            "fillWidth": true
+                          },
+                          "children": [
+                            {
+                              "id": "p13_rebuild",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "重建 10 万行",
+                                "gridRow": 0,
+                                "gridColumn": 0,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressRebuild"
+                            },
+                            {
+                              "id": "p13_append100",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "追加 100 行",
+                                "gridRow": 0,
+                                "gridColumn": 1,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressAppend100"
+                            },
+                            {
+                              "id": "p13_top",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "跳到顶部",
+                                "gridRow": 0,
+                                "gridColumn": 2,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressTop"
+                            },
+                            {
+                              "id": "p13_bottom",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "跳到尾部",
+                                "gridRow": 0,
+                                "gridColumn": 3,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressBottom"
+                            },
+                            {
+                              "id": "p13_line50000",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "修改第 5 万行",
+                                "gridRow": 1,
+                                "gridColumn": 0,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressLine50000"
+                            },
+                            {
+                              "id": "p13_stressWrap",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "自动换行",
+                                "gridRow": 1,
+                                "gridColumn": 1,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressWrap"
+                            },
+                            {
+                              "id": "p13_refreshStats",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "刷新统计",
+                                "gridRow": 1,
+                                "gridColumn": 2,
+                                "fillWidth": true,
+                                "fontSize": 14
+                              },
+                              "command": "textStressRefresh"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p13_stressView",
+                          "type": "TextEdit",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 300,
+                            "showLineNumbers": true,
+                            "fontFamily": "Consolas",
+                            "text": "[line 0] virtual viewport stress payload\n[line 1] virtual viewport stress payload\n[line 2] virtual viewport stress payload\n[line 3] virtual viewport stress payload\n[line 4] virtual viewport stress payload\n[line 5] virtual viewport stress payload"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

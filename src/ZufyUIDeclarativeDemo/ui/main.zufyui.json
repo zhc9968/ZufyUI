@@ -1,0 +1,557 @@
+{
+  "schema": "zufyui.ui.v1",
+  "tokens": "tokens.json",
+  "styles": {
+    "pageTitle": {
+      "fontSize": 27,
+      "fontWeight": 600
+    },
+    "sectionTitle": {
+      "fontSize": 17,
+      "fontWeight": 600,
+      "margin": [
+        1,
+        6,
+        0,
+        0
+      ]
+    },
+    "panelTitle": {
+      "fontSize": 15,
+      "fontWeight": 600
+    },
+    "caption": {
+      "fontSize": 12
+    },
+    "button": {
+      "height": 34,
+      "radius": 6
+    },
+    "primaryButton": {
+      "height": 35,
+      "radius": 7,
+      "fontWeight": 600,
+      "foreground": "#FFFFFF",
+      "background": "#12645F",
+      "hoverBackground": "#167974",
+      "pressedBackground": "#114C49"
+    },
+    "secondaryButton": {
+      "height": 34,
+      "radius": 6
+    },
+    "compactButton": {
+      "height": 30,
+      "radius": 6
+    },
+    "card": {},
+    "heroButton": {
+      "height": 35,
+      "radius": 7,
+      "fontWeight": 600,
+      "foreground": "#0D3846",
+      "background": "#95F2DA",
+      "hoverBackground": "#C9FFED",
+      "pressedBackground": "#78D8C5"
+    },
+    "nightButton": {
+      "height": 35,
+      "radius": 7,
+      "fontWeight": 600,
+      "foreground": "#FFFFFF",
+      "background": "#2C526B",
+      "hoverBackground": "#416A83",
+      "pressedBackground": "#1F4058"
+    }
+  },
+  "window": {
+    "title": "ZufyUI   /   声明式组件展厅",
+    "width": 1120,
+    "height": 760,
+    "minWidth": 800,
+    "minHeight": 600,
+    "resizable": true,
+    "theme": "light",
+    "backdrop": "acrylic",
+    "background": "#80FFFFFF"
+  },
+  "root": {
+    "id": "appRoot",
+    "type": "ColumnBox",
+    "props": {
+      "fillWidth": true,
+      "fillHeight": true,
+      "spacing": 0
+    },
+    "children": [
+      {
+        "id": "appMenuBar",
+        "type": "MenuBar",
+        "props": {
+          "fillWidth": true,
+          "height": 30,
+          "items": [
+            "文件(F)",
+            "编辑(E)",
+            "视图(V)",
+            "主题(T)",
+            "工具(O)",
+            "帮助(H)"
+          ]
+        }
+      },
+      {
+        "id": "mainRow",
+        "type": "RowBox",
+        "props": {
+          "fillWidth": true,
+          "fillHeight": true,
+          "weightY": 1,
+          "spacing": 4
+        },
+        "children": [
+          {
+            "id": "sidebar",
+            "type": "ColumnBox",
+            "props": {
+              "width": 184,
+              "fillHeight": true,
+              "spacing": 9,
+              "margin": [
+                14,
+                14,
+                4,
+                10
+              ]
+            },
+            "children": [
+              {
+                "id": "brandRow",
+                "type": "RowBox",
+                "props": {
+                  "spacing": 10,
+                  "crossAlign": 1
+                },
+                "children": [
+                  {
+                    "id": "brandIcon",
+                    "type": "Label",
+                    "props": {
+                      "src": "assets/app-icon.png",
+                      "imageFit": true,
+                      "width": 28,
+                      "height": 28
+                    }
+                  },
+                  {
+                    "id": "brandTitle",
+                    "type": "Label",
+                    "props": {
+                      "text": "ZufyUI",
+                      "fontSize": 21,
+                      "fontWeight": 600
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "brandCaption",
+                "type": "Label",
+                "props": {
+                  "text": "声明式展厅    /    2.5.1",
+                  "fontSize": 12,
+                  "margin": [
+                    1,
+                    0,
+                    0,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "navSearchBox",
+                "type": "TextBox",
+                "props": {
+                  "fillWidth": true,
+                  "height": 34,
+                  "placeholder": "查找页面或控件"
+                },
+                "bind": {
+                  "text": "navQuery"
+                },
+                "events": {
+                  "textChanged": "navSearch",
+                  "returnPressed": "navSearch"
+                }
+              },
+              {
+                "id": "navCaption",
+                "type": "Label",
+                "props": {
+                  "fontSize": 12,
+                  "margin": [
+                    2,
+                    2,
+                    0,
+                    0
+                  ]
+                },
+                "bind": {
+                  "text": "navCount"
+                }
+              },
+              {
+                "id": "navList",
+                "type": "ListView",
+                "props": {
+                  "fillWidth": true,
+                  "fillHeight": true,
+                  "weightY": 1,
+                  "minHeight": 180,
+                  "buttonMode": true,
+                  "buttonSpacing": 2,
+                  "itemHeight": 34,
+                  "indicatorWidth": 3,
+                  "itemIcons": [
+                    0,
+                    59407,
+                    0,
+                    59643,
+                    59151,
+                    59561,
+                    0,
+                    59959,
+                    59402,
+                    59575,
+                    59571,
+                    0,
+                    60319,
+                    59559,
+                    59380,
+                    0,
+                    59569,
+                    59541,
+                    59557,
+                    0,
+                    59858,
+                    59865,
+                    60165,
+                    59574,
+                    0,
+                    59155,
+                    59280,
+                    59715,
+                    0,
+                    59384,
+                    59252,
+                    59551,
+                    0,
+                    60581,
+                    59559,
+                    59136,
+                    59271,
+                    0,
+                    59380,
+                    59663
+                  ],
+                  "itemDisabled": [
+                    1,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0
+                  ],
+                  "itemHeights": [
+                    28,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34,
+                    34,
+                    34,
+                    28,
+                    34,
+                    34
+                  ],
+                  "itemValues": [
+                    -1,
+                    0,
+                    -1,
+                    1,
+                    2,
+                    3,
+                    -1,
+                    4,
+                    5,
+                    6,
+                    7,
+                    -1,
+                    8,
+                    9,
+                    10,
+                    -1,
+                    11,
+                    12,
+                    13,
+                    -1,
+                    14,
+                    15,
+                    16,
+                    17,
+                    -1,
+                    18,
+                    19,
+                    20,
+                    -1,
+                    21,
+                    22,
+                    23,
+                    -1,
+                    24,
+                    25,
+                    26,
+                    27,
+                    -1,
+                    28,
+                    29
+                  ],
+                  "items": [
+                    "起点",
+                    "首页",
+                    "基础交互",
+                    "按钮与选择",
+                    "输入与滚动",
+                    "嵌套与联动",
+                    "数据视图",
+                    "列表视图",
+                    "表格视图",
+                    "树形视图",
+                    "树形多选",
+                    "视觉与窗口",
+                    "图像与图标",
+                    "多窗口",
+                    "窗口与材质",
+                    "文档与组合",
+                    "页签与单选",
+                    "进度与分割",
+                    "文本编辑",
+                    "图表与拖放",
+                    "条形图",
+                    "折线图",
+                    "饼图",
+                    "文件拖放",
+                    "设置与风格",
+                    "设置卡片",
+                    "主题与样式",
+                    "组合与绑定",
+                    "桌面集成",
+                    "环境适配",
+                    "原生窗口",
+                    "抽屉筛选",
+                    "布局与浮层",
+                    "布局实验室",
+                    "弹窗与浮层",
+                    "右键菜单",
+                    "日期与时间",
+                    "应用场景",
+                    "消息与引导",
+                    "设备工作台"
+                  ]
+                },
+                "bind": {
+                  "selectedIndex": "pageIndex"
+                }
+              }
+            ]
+          },
+          {
+            "id": "pageHost",
+            "type": "PageHost",
+            "props": {
+              "fillWidth": true,
+              "fillHeight": true,
+              "weightX": 1,
+              "transitionSeconds": 0.3
+            },
+            "bind": {
+              "selectedIndex": "pageIndex"
+            },
+            "children": [
+              {
+                "include": "pages/01_home.json"
+              },
+              {
+                "include": "pages/02_basics.json"
+              },
+              {
+                "include": "pages/03_input_scroll.json"
+              },
+              {
+                "include": "pages/04_nested_link.json"
+              },
+              {
+                "include": "pages/05_list_view.json"
+              },
+              {
+                "include": "pages/06_table_view.json"
+              },
+              {
+                "include": "pages/07_tree_view.json"
+              },
+              {
+                "include": "pages/08_tree_advanced.json"
+              },
+              {
+                "include": "pages/09_images.json"
+              },
+              {
+                "include": "pages/10_multi_window.json"
+              },
+              {
+                "include": "pages/11_window_props.json"
+              },
+              {
+                "include": "pages/12_tabs_radio.json"
+              },
+              {
+                "include": "pages/13_progress_split.json"
+              },
+              {
+                "include": "pages/14_text.json"
+              },
+              {
+                "include": "pages/15_bar_chart.json"
+              },
+              {
+                "include": "pages/16_line_chart.json"
+              },
+              {
+                "include": "pages/17_pie_chart.json"
+              },
+              {
+                "include": "pages/18_drag_drop.json"
+              },
+              {
+                "include": "pages/19_settings.json"
+              },
+              {
+                "include": "pages/20_theme.json"
+              },
+              {
+                "include": "pages/21_dsl.json"
+              },
+              {
+                "include": "pages/22_environment.json"
+              },
+              {
+                "include": "pages/23_native_hwnd.json"
+              },
+              {
+                "include": "pages/24_drawer.json"
+              },
+              {
+                "include": "pages/25_layout_lab.json"
+              },
+              {
+                "include": "pages/26_popups.json"
+              },
+              {
+                "include": "pages/27_context_menu.json"
+              },
+              {
+                "include": "pages/28_datetime.json"
+              },
+              {
+                "include": "pages/29_extended.json"
+              },
+              {
+                "include": "pages/30_overview.json"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "demoStatusBar",
+        "type": "StatusBar",
+        "props": {
+          "fillWidth": true,
+          "height": 28,
+          "items": [
+            "页面: 首页",
+            "主题: 浅色",
+            "背景: 亚克力",
+            "DPI -",
+            "渲染: -",
+            "活动"
+          ]
+        }
+      }
+    ]
+  }
+}

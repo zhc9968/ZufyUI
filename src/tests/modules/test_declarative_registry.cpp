@@ -5,6 +5,8 @@
 
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <atomic>
 #include <set>
 #include <thread>
@@ -673,7 +675,7 @@ static void test_randomized_runtime_properties_reload_and_actions() {
     for (int iteration = 0; iteration < 80; ++iteration) {
         const float value = static_cast<float>(rng() % 101u);
         slider->SetValue(value);
-        CHECK(Near(lastNumber, static_cast<double>(slider->GetValue()), 0.001));
+        CHECK(std::fabs(lastNumber - slider->GetValue()) <= 0.001);
         CHECK(lastCommand == L"randomSlide");
         button->AccessibilityInvoke();
         CHECK(lastCommand == L"randomClick");
@@ -757,6 +759,84 @@ static void test_declarative_view_columns() {
     CHECK(g && runtime.Native<DataGrid>(L"g") == g && g->GetStretchLastColumn());
 }
 
+static void test_declarative_reload_boundaries() {
+    Window window;
+    CHECK(window.Create(480, 320, L"reload-boundaries"));
+    zd::Runtime runtime(window);
+    const auto tableDoc = [](std::wstring props) {
+        return LR"({"schema":"zufyui.ui.v1","root":{"id":"root","type":"ColumnBox","children":[{"id":"v","type":"TableView","props":{)"
+            + props + L"}}]}}";
+    };
+    std::wstring tall = LR"("headers":["old"],"gridVisible":false,"headerVisible":false,"alternatingRows":true,"rows":[[0])";
+    for (int i = 1; i < 1024; ++i) tall += L",[1]";
+    CHECK(runtime.Load(tableDoc(tall + L"]")));
+    auto table = runtime.Native<TableView>(L"v");
+    CHECK(table && table->GetRowCount() == 1024 && !table->IsHeaderVisible() &&
+        !table->IsGridVisible() && table->GetAlternatingRowColors());
+    if (!table) return;
+
+    // Observe the live matrix during replacement. The previous row count must
+    // never be expanded to the new column count, even temporarily.
+    bool oversized = false;
+    table->SetFilter([&](int) {
+        oversized |= table->GetRowCount() > 1 && table->GetColumnCount() > 1;
+        return true;
+    });
+    std::wstring wide = LR"("rows":[[0)";
+    for (int i = 1; i < 512; ++i) wide += L",1";
+    CHECK(runtime.Apply(tableDoc(wide + L"]]")));
+    table->ClearFilter();
+    CHECK(!oversized && runtime.Native<TableView>(L"v") == table);
+    CHECK(table->GetColumnCount() == 512 && table->GetRowCount() == 1);
+    CHECK(table->GetHeaderLabel(0).empty() && table->GetItemText(0, 511) == L"1");
+    CHECK(table->IsHeaderVisible() && table->IsGridVisible() && !table->GetAlternatingRowColors());
+
+    table->SetFilter([raw = table.get()](int i) { return raw->GetItemText(i, 0) == L"show"; });
+    CHECK(table->VisibleCount() == 0);
+    table->BeginUpdate();
+    table->SetItem(0, 0, L"show");
+    table->EndUpdate();
+    CHECK(table->VisibleCount() == 1);
+    table->SetItem(0, 0, L"hide");
+    CHECK(table->VisibleCount() == 0);
+    table->ClearFilter();
+
+    table->SetAutoColumnWidth(true);
+    table->Arrange(Rect(0, 0, 480, 320));
+    const float narrow = table->GetColumnWidth(0);
+    table->SetHeaderLabel(0, L"Service response time in milliseconds");
+    CHECK(table->GetColumnWidth(0) > narrow);
+    table->SetHorizontalHeaderLabels({});
+    CHECK(Near(table->GetColumnWidth(0), narrow));
+
+    namespace fs = std::filesystem;
+    const auto cwd = fs::current_path();
+    const auto dir = cwd / L"temp" / (L"zufyui-reload-" + std::to_wstring(GetCurrentProcessId()));
+    fs::create_directories(dir);
+    const auto icon = cwd / L"src" / L"ZufyUIDeclarativeDemo" / L"ui" / L"assets" / L"app-icon.png";
+    fs::copy_file(icon, dir / L"icon.png", fs::copy_options::overwrite_existing);
+    std::ofstream(dir / L"entry.json") << R"({"schema":"zufyui.ui.v1","root":{"id":"root","type":"ColumnBox","children":[{"id":"icon","type":"Label","props":{"src":"icon.png"}}]}})";
+    {
+        struct RestoreCwd {
+            fs::path old;
+            ~RestoreCwd() { std::error_code ec; fs::current_path(old, ec); }
+        } restore{cwd};
+        fs::current_path(dir);
+        CHECK(runtime.Watch(L"entry.json"));
+        CHECK(runtime.EntryPath() == dir / L"entry.json");
+        auto label = runtime.Native<Label>(L"icon");
+        CHECK(label && label->GetImage() && !label->GetImage()->IsNull());
+        CHECK(runtime.LoadFile(dir / L"." / L"entry.json"));
+        CHECK(label && runtime.Native<Label>(L"icon") == label);
+        CHECK(runtime.IsWatching());
+        CHECK(runtime.Apply(tableDoc(LR"("rows":[[1]])")));
+        CHECK(!runtime.IsWatching() && runtime.EntryPath().empty());
+    }
+    fs::remove(dir / L"entry.json");
+    fs::remove(dir / L"icon.png");
+    fs::remove(dir);
+}
+
 static void declarative_registry() {
     test_registry_manifest_integrity();
     test_every_registered_type_through_json();
@@ -769,6 +849,7 @@ static void declarative_registry() {
 }
 
 static const ztest::TestSuite kSuites[] = {
+    { "declarative-reload-boundaries", &test_declarative_reload_boundaries },
     { "declarative-view-columns", &test_declarative_view_columns },
     { "declarative_registry", &declarative_registry },
 };
@@ -776,4 +857,3 @@ static const ztest::TestSuite kSuites[] = {
 int main(int argc, char** argv) {
     return ztest::RunSuites(argc, argv, kSuites, sizeof(kSuites) / sizeof(kSuites[0]), "declarative_registry");
 }
-

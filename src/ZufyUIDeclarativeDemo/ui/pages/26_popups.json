@@ -1,0 +1,565 @@
+{
+  "id": "p25_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p25_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p25_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner25",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p25_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p25_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p25_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "OVERLAY    /    25",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p25_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "弹窗与浮层",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p25_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "设置位置和关闭规则，打开弹窗并查看事件日志。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art25",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p25_options",
+              "type": "Label",
+              "props": {
+                "text": "位置与关闭策略"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p25_paramCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p25_paramCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p25_anchors",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p25_position",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 10,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p25_where",
+                              "type": "Label",
+                              "props": {
+                                "text": "初始位置",
+                                "fontSize": 13,
+                                "fontWeight": 400
+                              }
+                            },
+                            {
+                              "id": "p25_placementCombo",
+                              "type": "ComboBox",
+                              "props": {
+                                "items": [
+                                  "系统默认位置",
+                                  "居中于 owner",
+                                  "居中于屏幕"
+                                ],
+                                "fillWidth": true,
+                                "weightX": 1
+                              },
+                              "bind": {
+                                "selectedIndex": "popupPlacementIndex"
+                              },
+                              "events": {
+                                "selectionChanged": "popupPlacementChanged"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p25_bounds",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 10,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p25_limit",
+                              "type": "Label",
+                              "props": {
+                                "text": "移动边界",
+                                "fontSize": 13,
+                                "fontWeight": 400
+                              }
+                            },
+                            {
+                              "id": "p25_boundsCombo",
+                              "type": "ComboBox",
+                              "props": {
+                                "items": [
+                                  "无限制（可拖出边界）",
+                                  "限制在 owner 客户区",
+                                  "限制在当前显示器工作区"
+                                ],
+                                "fillWidth": true,
+                                "weightX": 1
+                              },
+                              "bind": {
+                                "selectedIndex": "popupBoundsIndex"
+                              },
+                              "events": {
+                                "selectionChanged": "popupBoundsChanged"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p25_movement",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p25_movable",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "允许拖动"
+                          },
+                          "bind": {
+                            "checked": "popupMovable"
+                          }
+                        },
+                        {
+                          "id": "p25_follow",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "跟随父窗"
+                          },
+                          "bind": {
+                            "checked": "popupFollow"
+                          }
+                        },
+                        {
+                          "id": "p25_escape",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "Esc 关闭"
+                          },
+                          "bind": {
+                            "checked": "popupCloseOnEscape"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p25_closing",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p25_closeEnabled",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "允许关闭"
+                          },
+                          "bind": {
+                            "checked": "popupCloseEnabled"
+                          }
+                        },
+                        {
+                          "id": "p25_intercept",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "拦截关闭请求"
+                          },
+                          "bind": {
+                            "checked": "popupIntercept"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p25_openCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p25_openCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p25_show",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p25_openTest",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "打开弹窗",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "width": 86
+                          },
+                          "command": "popupOpenTest"
+                        },
+                        {
+                          "id": "p25_requestClose",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "请求关闭",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "popupRequestClose"
+                        },
+                        {
+                          "id": "p25_forceClose",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "强制关闭",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "popupForceClose"
+                        },
+                        {
+                          "id": "p25_centerOwner",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "父窗居中",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "popupCenterOwner"
+                        },
+                        {
+                          "id": "p25_centerScreen",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "屏幕居中",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "popupCenterScreen"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p25_more",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p25_toggleFollow",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换跟随",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "popupToggleFollow"
+                        },
+                        {
+                          "id": "p25_toggleBounds",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换边界",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "popupToggleBounds"
+                        },
+                        {
+                          "id": "p25_toggleClose",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换关闭可用",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "popupToggleClose"
+                        },
+                        {
+                          "id": "p25_addFollow",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "添加跟随子窗",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "popupAddFollow"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p25_openNote",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "popupNote"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p25_history",
+              "type": "Label",
+              "props": {
+                "text": "窗口事件"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p25_logCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p25_logViewer",
+                  "type": "LogViewer",
+                  "props": {
+                    "fillWidth": true,
+                    "height": 112,
+                    "text": "等待第一个窗口事件…"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p25_popover",
+              "type": "Label",
+              "props": {
+                "text": "锚定浮层"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p25_inlineCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p25_inlineCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p25_inlineRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p25_inlineBtn",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "连接设置…",
+                            "width": 108,
+                            "fontSize": 14
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p25_inlineText",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "inlineConnectionStatus"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

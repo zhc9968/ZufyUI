@@ -231,6 +231,7 @@ namespace ZufyUI {
             if (updateDepth_ > 0 && --updateDepth_ == 0) {
                 childrenDirty_ = true;
                 lastChildrenSig_ = ~0ull;
+                InvalidateCellPool();
                 UpdateScrollInfo();
                 InvalidateLayout();
                 RequestRepaint();
@@ -317,12 +318,19 @@ namespace ZufyUI {
         void SetItem(int row, int col, std::shared_ptr<Label> label) {
             auto _rg = RenderGuard();
             if (row < 0 || row >= rowCount_ || col < 0 || col >= colCount_ || !label) return;
+            if (auto it = richCells_.find(CellKey(row, col)); it != richCells_.end() && it->second != label) {
+                childrenView_.clear();
+                it->second->SetParent(nullptr);
+            }
             richCells_[CellKey(row, col)] = label;                       // 富项格整格用它
             if (row < (int)cellText_.size() && col < (int)cellText_[row].size())
                 cellText_[row][(size_t)col] = label->GetText();
             PrepareCellLabel(label, col); label->SetParent(this);
-            childrenDirty_ = true; InvalidateCellPool();
+            childrenDirty_ = true;
             if (autoColumnWidth_) autoColumnDirty_ = true;
+            if (rowFilter_ || rowSortActive_) viewDirty_ = true;
+            if (updateDepth_ > 0) return;
+            InvalidateCellPool();
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         void SetItem(int row, int col, const std::wstring& text) {
@@ -330,10 +338,19 @@ namespace ZufyUI {
             if (row < 0 || row >= rowCount_ || col < 0 || col >= colCount_) return;
             if (row < (int)cellText_.size() && col < (int)cellText_[row].size())
                 cellText_[row][(size_t)col] = text;
-            richCells_.erase(CellKey(row, col));                          // 纯文本覆盖富项
+            if (auto it = richCells_.find(CellKey(row, col)); it != richCells_.end()) {
+                childrenView_.clear();
+                it->second->SetParent(nullptr);
+                richCells_.erase(it);
+            }
             virtualCellText_.erase(CellKey(row, col));
-            childrenDirty_ = true; InvalidateCellPool();
+            childrenDirty_ = true;
             if (autoColumnWidth_) autoColumnDirty_ = true;
+            // EndUpdate refreshes the view once after a matrix import. Rebuilding
+            // all row extents here for every cell makes a tall table quadratic.
+            if (rowFilter_ || rowSortActive_) viewDirty_ = true;
+            if (updateDepth_ > 0) return;
+            InvalidateCellPool();
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
         }
         using CellLabelProvider = std::function<void(int, int, Label&)>;
@@ -469,7 +486,6 @@ namespace ZufyUI {
             if (autoColumnWidth_) autoColumnDirty_ = true;
             if (cols != colCount_) SetColumnCount(cols);
             if (rows != rowCount_) SetRowCount(rows);
-            cellContentCache_.clear();
             childrenDirty_ = true; lastChildrenSig_ = ~0ull;
             UpdateScrollInfo(); InvalidateLayout(); RequestRepaint();
             return true;
@@ -528,6 +544,7 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             if (index < 0 || index >= rowCount_) return;
             cellText_.erase(cellText_.begin() + index);
+            childrenView_.clear(); childrenDirty_ = true;
             RemapRichRowRemove(index);
             rowCount_--;
             viewDirty_ = true;
@@ -561,6 +578,7 @@ namespace ZufyUI {
             headers_.erase(headers_.begin() + index);
             if (index < (int)columnWidths_.size()) columnWidths_.erase(columnWidths_.begin() + index);
             for (auto& row : cellText_) if (index < (int)row.size()) row.erase(row.begin() + index);
+            childrenView_.clear(); childrenDirty_ = true;
             RemapRichColRemove(index);
             colCount_--;
             OnColumnRemoved(index);
@@ -572,7 +590,10 @@ namespace ZufyUI {
             if (col < 0 || col >= colCount_) return;
             if ((int)headers_.size() != colCount_) headers_.resize(colCount_);
             headers_[col] = text;
-            if (autoColumnWidth_) UpdateScrollInfo();
+            if (autoColumnWidth_) {
+                autoColumnDirty_ = true;
+                UpdateScrollInfo();
+            }
             InvalidateLayout();
             RequestRepaint();
         }
@@ -644,6 +665,7 @@ namespace ZufyUI {
             auto _rg = RenderGuard();
             headers_ = labels;
             if (headers_.size() != colCount_) headers_.resize(colCount_);
+            autoColumnDirty_ = true;
             UpdateScrollInfo();
             InvalidateLayout();
             RequestRepaint();
@@ -667,6 +689,18 @@ namespace ZufyUI {
                 return autoColumnWidths_[(size_t)col];
             return columnWidths_[col];
         }
+        // Stretch changes the displayed width only. Dragging and GetColumnWidth
+        // always use the configured or measured width, even after a resize.
+        void SetStretchLastColumn(bool enable) {
+            auto _rg = RenderGuard();
+            if (stretchLastColumn_ == enable) return;
+            stretchLastColumn_ = enable;
+            childrenDirty_ = true;
+            UpdateScrollInfo();
+            InvalidateLayout();
+            RequestRepaint();
+        }
+        bool GetStretchLastColumn() const { return stretchLastColumn_; }
         void ClearColumnWidth(int col) {
             auto _rg = RenderGuard();
             if (col < 0 || col >= colCount_) return;
@@ -1097,6 +1131,9 @@ namespace ZufyUI {
         }
         void SetTextColor(Color color) { MarkUserColor();
             textColor_ = color.ToD2D();
+            // Visible pooled labels may keep the same cell key across theme changes.
+            childrenDirty_ = true;
+            InvalidateCellPool();
             for (auto& kv : richCells_) if (kv.second && cellTextColors_.find(kv.first) == cellTextColors_.end()) kv.second->SetTextColor(color);   // 单元格已显式设色 → 不覆盖
             textBrush_.Reset();
             if (!ThemeManager::IsApplying()) SetStyleValue(StyleTokens::TextColor, color);
@@ -1472,14 +1509,17 @@ namespace ZufyUI {
                 }
                 colX += colWidth;
             }
+            // Detaching a focused descendant can synchronously call back into the view.
+            std::vector<std::shared_ptr<UIElement>> evicted;
             for (auto it = cellContentCache_.begin(); it != cellContentCache_.end(); ) {
                 if (!visibleProviderCells.count(it->first)) {
-                    if (it->second) it->second->SetParent(nullptr);
+                    if (it->second) evicted.push_back(std::move(it->second));
                     it = cellContentCache_.erase(it);
                 } else {
                     ++it;
                 }
             }
+            for (auto& child : evicted) child->SetParent(nullptr);
             AppendEditFlyoutAnchor();
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
@@ -1775,7 +1815,7 @@ namespace ZufyUI {
                 float relX = LocalToContentX(x);
                 float colX = 0;
                 bool nearBoundary = false;
-                for (int col = 0; col < colCount_ - 1; ++col) {
+                for (int col = 0; col < lastVisibleColumn_; ++col) {
                     float colWidth = GetEffectiveColumnWidth(col);
                     if (colWidth <= 0.0f) { colX += colWidth; continue; }
                     float boundaryX = colX + colWidth;
@@ -1847,7 +1887,7 @@ namespace ZufyUI {
             if (headerVisible_ && y <= arrangedRect_.y + headerHeight_) {
                 float relX = LocalToContentX(x);
                 float colX = 0;
-                for (int col = 0; col < colCount_ - 1; ++col) {
+                for (int col = 0; col < lastVisibleColumn_; ++col) {
                     float colWidth = GetEffectiveColumnWidth(col);
                     if (colWidth <= 0.0f) { colX += colWidth; continue; }
                     float boundaryX = colX + colWidth;
@@ -2337,6 +2377,7 @@ namespace ZufyUI {
                 autoColumnRefreshCached_ = false;
             }
 
+            if (autoRowHeight_ || autoColumnWidth_) MeasureColumns();
             if (autoRowHeight_) {
                 const uint64_t signature = AutoRowLayoutSignature();
                 if (signature != autoRowMeasureSignature_) {
@@ -2442,7 +2483,7 @@ namespace ZufyUI {
             }
             SyncCheckedRowsWithSelection(previousRows);
         }
-        float GetEffectiveColumnWidth(int col) const {
+        float BaseColumnWidth(int col) const {
             if (col < 0 || col >= (int)columnWidths_.size()) return DefaultMinColumnWidth;
             if (hiddenColumns_.count(col)) return 0.0f;
             float w = GetColumnWidth(col);
@@ -2450,6 +2491,31 @@ namespace ZufyUI {
             if (col == 0) { w += indicatorWidth_; if (itemsCheckable_) w += 21.0f; }
             return w;
         }
+
+        // Keep hit testing, cell layout, edit anchors and painting on one metric.
+        // Scrollbars must be calculated from the unstretched width.
+        float MeasureColumns() {
+            lastVisibleColumn_ = -1;
+            float width = 0.0f;
+            for (int c = 0; c < colCount_; ++c) {
+                const float w = BaseColumnWidth(c);
+                if (w > 0.0f) {
+                    lastVisibleColumn_ = c;
+                    lastColumnLeft_ = width;
+                }
+                width += w;
+            }
+            return width;
+        }
+        float GetEffectiveColumnWidth(int col) const {
+            const float width = BaseColumnWidth(col);
+            if (!stretchLastColumn_ || col != lastVisibleColumn_ || width <= 0.0f) return width;
+            const float viewport = arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            return max(width, viewport - lastColumnLeft_);
+        }
+        bool stretchLastColumn_ = true;
+        int lastVisibleColumn_ = -1;
+        float lastColumnLeft_ = 0.0f;
 
         bool IsCellSelected(int row, int col) const { return cellSel_.count(CellKey(row, col)) > 0; }
 
@@ -2477,14 +2543,17 @@ namespace ZufyUI {
             return -1;
         }
         void DetachProviderCellContents() {
-            for (auto& kv : cellContentCache_) if (kv.second) kv.second->SetParent(nullptr);
-            cellContentCache_.clear();
+            childrenView_.clear();
+            childrenDirty_ = true;
+            decltype(cellContentCache_) detached;
+            detached.swap(cellContentCache_);
+            for (auto& kv : detached) if (kv.second) kv.second->SetParent(nullptr);
         }
         void DetachAllCellContents() {
-            for (auto& kv : cellContents_) if (kv.second) kv.second->SetParent(nullptr);
-            for (auto& kv : cellContentCache_) if (kv.second) kv.second->SetParent(nullptr);
-            cellContents_.clear();
-            cellContentCache_.clear();
+            decltype(cellContents_) detached;
+            detached.swap(cellContents_);
+            DetachProviderCellContents();
+            for (auto& kv : detached) if (kv.second) kv.second->SetParent(nullptr);
         }
         std::shared_ptr<UIElement> ResolveCellContent(int row, int col) {
             if (row < 0 || row >= rowCount_ || col < 0 || col >= colCount_) return nullptr;
@@ -2639,7 +2708,7 @@ namespace ZufyUI {
             float colX = 0;
             for (int col = 0; col < colCount_; ++col) {
                 float w = GetEffectiveColumnWidth(col);
-                if (!(colX + w < x0 || colX > x1)) hitCols.push_back(col);
+                if (w > 0.0f && !(colX + w < x0 || colX > x1)) hitCols.push_back(col);
                 colX += w;
             }
             if (selectionMode_ == SelectionMode::Row) {
@@ -2865,9 +2934,8 @@ namespace ZufyUI {
         void UpdateScrollInfo() {
             EnsureAutoMetrics();
             RebuildRowMetrics();
-            float totalContentWidth = 0;
-            for (int i = 0; i < colCount_; ++i) totalContentWidth += GetEffectiveColumnWidth(i);
-            float totalContentHeight = headerHeight_ + TotalRowsHeight();
+            const float totalContentWidth = MeasureColumns();
+            const float totalContentHeight = (headerVisible_ ? headerHeight_ : 0.0f) + TotalRowsHeight();
 
             float availWidth = arrangedRect_.width;
             float availHeight = arrangedRect_.height;
@@ -2898,13 +2966,16 @@ namespace ZufyUI {
         void ApplyEnsureVisibleTarget(int row, int col) {
             int vi = VisibleOfSource(row);
             if (vi < 0) return;
-            float rowTop = headerHeight_ + RowTop(vi);
-            float rowBottom = headerHeight_ + RowTop(vi + 1);
+            const float header = headerVisible_ ? headerHeight_ : 0.0f;
+            const float viewportWidth = arrangedRect_.width - (showVerticalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            const float viewportHeight = arrangedRect_.height - (showHorizontalScrollBar_ ? scrollBarWidth_ : 0.0f);
+            float rowTop = RowTop(vi);
+            float rowBottom = header + RowTop(vi + 1);
             if (rowTop < scrollOffsetY_) {
                 targetScrollOffsetY_ = rowTop;
             }
-            else if (rowBottom > scrollOffsetY_ + arrangedRect_.height) {
-                targetScrollOffsetY_ = rowBottom - arrangedRect_.height;
+            else if (rowBottom > scrollOffsetY_ + viewportHeight) {
+                targetScrollOffsetY_ = rowBottom - viewportHeight;
             }
             targetScrollOffsetY_ = clamp(targetScrollOffsetY_, 0.0f, maxScrollY_);
 
@@ -2914,8 +2985,8 @@ namespace ZufyUI {
             if (colX < scrollOffsetX_) {
                 targetScrollOffsetX_ = colX;
             }
-            else if (colX + colWidth > scrollOffsetX_ + arrangedRect_.width) {
-                targetScrollOffsetX_ = colX + colWidth - arrangedRect_.width;
+            else if (colX + colWidth > scrollOffsetX_ + viewportWidth) {
+                targetScrollOffsetX_ = colX + colWidth - viewportWidth;
             }
             targetScrollOffsetX_ = clamp(targetScrollOffsetX_, 0.0f, maxScrollX_);
         }

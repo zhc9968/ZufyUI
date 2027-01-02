@@ -1,0 +1,686 @@
+{
+  "id": "p09_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p09_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p09_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner9",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p09_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p09_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p09_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "DESKTOP    /    09",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p09_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "多窗口",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p09_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "比较独立窗口、子窗口和模态对话框。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art9",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_launchers",
+              "type": "Label",
+              "props": {
+                "text": "窗口与对话框"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p09_lifeCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p09_lifeCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p09_launch",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 3,
+                        "columns": 3,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p09_btnOwned",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "子窗口",
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true
+                          },
+                          "command": "createOwnedWindow"
+                        },
+                        {
+                          "id": "p09_btnModal",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "模态窗口",
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "openModalWindow"
+                        },
+                        {
+                          "id": "p09_btnMsg",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "消息框",
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "showPresetMessageBox"
+                        },
+                        {
+                          "id": "p09_btnInput",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "输入对话框",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "showInputMessageBox"
+                        },
+                        {
+                          "id": "p09_btnSwitches",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "开关面板",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "showSwitchesMessageBox"
+                        },
+                        {
+                          "id": "p09_btnDense",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "组合表单",
+                            "gridRow": 1,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "showDenseMessageBox"
+                        },
+                        {
+                          "id": "p09_btnMenu",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "弹出菜单",
+                            "gridRow": 2,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "showStandaloneMenu"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p09_lifeStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "windowLifecycleStatus"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            },
+            {
+              "id": "p09_minimizing",
+              "type": "Label",
+              "props": {
+                "text": "最小化策略"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p09_exp1",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "保留窗口",
+                "subtitle": "最小化时保留独立窗口",
+                "expanded": false
+              },
+              "children": [
+                {
+                  "id": "p09_exp1Col",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "margin": [
+                      4,
+                      6,
+                      4,
+                      4
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p09_exp1Text",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "新建独立窗口 / 动态窗口 / 子窗口 (owned)"
+                      }
+                    },
+                    {
+                      "id": "p09_exp1Btn",
+                      "type": "Button",
+                      "style": "compactButton",
+                      "props": {
+                        "text": "新建独立窗口",
+                        "width": 120,
+                        "fontSize": 14
+                      },
+                      "command": "createIndependentWindow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_exp2",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "隐藏子窗口",
+                "subtitle": "最小化时隐藏，按需重新显示",
+                "expanded": false
+              },
+              "children": [
+                {
+                  "id": "p09_exp2Col",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "margin": [
+                      4,
+                      6,
+                      4,
+                      4
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p09_exp2Text",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "动态窗口 · 子窗口 (owned) · 显示并置顶所有子窗口"
+                      }
+                    },
+                    {
+                      "id": "p09_exp2Btn",
+                      "type": "Button",
+                      "style": "compactButton",
+                      "props": {
+                        "text": "显示并置顶所有子窗口",
+                        "width": 170,
+                        "fontSize": 14
+                      },
+                      "command": "showOwnedWindows"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_exp3",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "禁用最小化",
+                "subtitle": "保持模态任务可见",
+                "expanded": false
+              },
+              "children": [
+                {
+                  "id": "p09_exp3Col",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "margin": [
+                      4,
+                      6,
+                      4,
+                      4
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p09_exp3Text",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "动态窗口 · 子窗口 (owned) · 模态窗口"
+                      }
+                    },
+                    {
+                      "id": "p09_exp3Btn",
+                      "type": "Button",
+                      "style": "compactButton",
+                      "props": {
+                        "text": "模态窗口",
+                        "width": 100,
+                        "fontSize": 14
+                      },
+                      "command": "openModalWindow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_exp4",
+              "type": "Expander",
+              "props": {
+                "fillWidth": true,
+                "title": "应用子窗口策略",
+                "subtitle": "选择策略并同步给现有子窗口",
+                "expanded": false
+              },
+              "children": [
+                {
+                  "id": "p09_exp4Col",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "margin": [
+                      4,
+                      6,
+                      4,
+                      4
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p09_exp4Text",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "选择 owned 子窗口的最小化方案"
+                      }
+                    },
+                    {
+                      "id": "p09_exp4Btn",
+                      "type": "Button",
+                      "style": "compactButton",
+                      "props": {
+                        "text": "关闭",
+                        "width": 76,
+                        "fontSize": 14
+                      },
+                      "command": "closeOwnedWindows"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_trayTools",
+              "type": "Label",
+              "props": {
+                "text": "托盘与任务栏"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p09_shellCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p09_shellCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p09_tray",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p09_trayAdd",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "创建托盘",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "trayCreate"
+                        },
+                        {
+                          "id": "p09_trayTip",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "显示气泡",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "trayBalloon"
+                        },
+                        {
+                          "id": "p09_trayRemove",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "移除托盘",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "trayRemove"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p09_task",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p09_taskNormal",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "任务栏正常",
+                            "width": 104,
+                            "fontSize": 14
+                          },
+                          "command": "taskbarNormal"
+                        },
+                        {
+                          "id": "p09_taskError",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "任务栏错误",
+                            "width": 104,
+                            "fontSize": 14
+                          },
+                          "command": "taskbarError"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p09_shellNote",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "shellStatus"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p09_privacyTools",
+              "type": "Label",
+              "props": {
+                "text": "截屏保护与全屏"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p09_privacyCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p09_privacyCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p09_privacy",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p09_priv1",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "排除截图",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "privacyExclude"
+                        },
+                        {
+                          "id": "p09_priv2",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "阻止截屏",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "privacyMonitor"
+                        },
+                        {
+                          "id": "p09_priv3",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重置隐私",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "privacyReset"
+                        },
+                        {
+                          "id": "p09_priv4",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "全屏 · F11",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "width": 118,
+                            "fontSize": 14
+                          },
+                          "command": "toggleFullscreen"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p09_privacyHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "privacyStatus"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -13,7 +13,9 @@
 | `src/include/ZufyUI/data/`、`charts/` | DataEditing、ViewCore、ListView、TableView、TreeView、DataGrid 与 Charts | 是 |
 | `src/include/ZufyUI/services/`、`professional/`、`dsl/` | 窗口工具/标题栏/对话框、专业控件与指令式 DSL | 是 |
 | `src/include/ZufyUI/modules/` | 可选 C++20 named modules（`ZufyUI.Core/Widgets/Data/Professional.ixx`）与 `ModuleData.h` 头单元聚合器；默认 header-only 构建不依赖它 | 是 |
-| `src/demo/` | Gallery Demo 的 `ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
+| `src/include/ZufyUI/declarative/` | 可选的类型化节点、JSON 运行时、组件注册与绑定 | 是 |
+| `src/ZufyUIDeclarativeDemo/` | 当前展厅的 C++ 宿主、JSON 页面与资源 | 是 |
+| `src/demo/` | 已归档的命令式 Demo（仅维护），含 `ZufyUI.cpp`、`pch.h/cpp`、`resource.h`、`ZufyUI.rc`、`ZufyUI.ico`、`small.ico` | 是 |
 | `src/tests/` | 测试公共设施 `test_pch.h/cpp`、`test_harness.h`，以及 CMake/命名模块冒烟源 | 是 |
 | `src/tests/modules/` | 按模块拆分的 16 个完整自测源：core-layout、async、controls、style-safety、signals、flyout、input-controls、data-editing、professional、debugger-inspection、declarative、declarative-registry、declarative-runtime、designer 与 settings-store 等 | 是 |
 | `src/tests/multi_tu/` | 五个独立编译单元（core/controls/data/professional/main），只包含各自最小模块头后链接，验证 ODR、内联状态与依赖闭合 | 是 |

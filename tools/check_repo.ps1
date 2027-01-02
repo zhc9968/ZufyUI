@@ -42,6 +42,7 @@ try {
         'src\demo\ZufyUI.cpp', 'src\demo\ZufyUI.rc', 'src\tests\test_pch.h',
         'src\tests\test_pch.cpp', 'src\tests\test_harness.h',
         'src\tests\modules\test_core_layout.cpp',
+        'src\ZufyUIDeclarativeDemo\ZufyUIDeclarativeDemo.vcxproj',
         'src\ZufyUI.slnx', 'src\ZufyUI.vcxproj', 'tools\build.ps1',
         'docs\site\index.html', 'docs\site.json'
     )
@@ -54,7 +55,7 @@ try {
     if ($testModules.Count -lt 2) { throw 'Tests must stay split across multiple module source files' }
     $buildDir = Join-Path $root 'build'
     if (Test-Path -LiteralPath $buildDir) {
-        $allowedBuild = @('cmake', 'demo', 'debugger', 'obj', 'tests')
+        $allowedBuild = @('cmake', 'declarative-demo', 'demo', 'debugger', 'designer', 'obj', 'tests')
         $unexpectedBuild = @(Get-ChildItem -LiteralPath $buildDir -Force |
             Where-Object { $_.Name -notin $allowedBuild })
         if ($unexpectedBuild.Count -gt 0) {

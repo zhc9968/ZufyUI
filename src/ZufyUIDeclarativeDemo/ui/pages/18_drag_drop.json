@@ -1,0 +1,475 @@
+{
+  "id": "p17_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p17_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p17_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner17",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p17_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p17_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p17_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "DRAG    /    17",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p17_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "文件拖放",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p17_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "拖入一张图片，再把预览拖到其他应用。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art17",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p17_drop",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p17_dropBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p17_dropHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "接收文件与文字",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p17_targetRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 12,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p17_dropZone",
+                          "type": "FileDropZone",
+                          "props": {
+                            "width": 210,
+                            "height": 126,
+                            "text": "拖入文件或图片",
+                            "extensions": [
+                              ".png",
+                              ".jpg",
+                              ".jpeg",
+                              ".bmp",
+                              ".gif",
+                              ".ico",
+                              ".webp"
+                            ]
+                          },
+                          "events": {
+                            "clicked": "dropDemo"
+                          }
+                        },
+                        {
+                          "id": "p17_textTargetCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "weightX": 1,
+                            "fillWidth": true,
+                            "spacing": 6
+                          },
+                          "children": [
+                            {
+                              "id": "p17_textTargetLabel",
+                              "type": "Label",
+                              "props": {
+                                "text": "将文字拖到光标处"
+                              }
+                            },
+                            {
+                              "id": "p17_textTarget",
+                              "type": "TextEdit",
+                              "props": {
+                                "fillWidth": false,
+                                "height": 98,
+                                "placeholder": "文本拖放目标…",
+                                "width": 220
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p17_resultStatus",
+                      "type": "Label",
+                      "bind": {
+                        "text": "actionNote"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    },
+                    {
+                      "id": "p17_imagePreview",
+                      "type": "Label",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 165,
+                        "imageFit": true,
+                        "src": "assets/zufyui-demo.png"
+                      }
+                    },
+                    {
+                      "id": "p17_resultHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "拖入图片会替换上方预览。按住预览可再次拖出。"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p17_out",
+              "type": "Label",
+              "props": {
+                "text": "从这里拖出"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p17_sourceRow",
+              "type": "RowBox",
+              "props": {
+                "spacing": 12,
+                "crossAlign": 0
+              },
+              "children": [
+                {
+                  "id": "p17_sourceTextCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "weightX": 1,
+                    "fillWidth": true,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p17_sourceTextCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 6
+                      },
+                      "children": [
+                        {
+                          "id": "p17_sourceTextTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "拖出文字",
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p17_sourceTextHint",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "拖到文本编辑器中"
+                          }
+                        },
+                        {
+                          "id": "p17_sourceTextBtn",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "拖动这段文字",
+                            "width": 144,
+                            "fontSize": 14
+                          },
+                          "command": "dragTextSourceClick"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p17_sourceFileCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "weightX": 1,
+                    "fillWidth": true,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p17_sourceFileCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 6
+                      },
+                      "children": [
+                        {
+                          "id": "p17_sourceFileTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "拖出文件",
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p17_sourceFileHint",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "拖到资源管理器中"
+                          }
+                        },
+                        {
+                          "id": "p17_sourceFileBtn",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "文件拖出源",
+                            "width": 132,
+                            "fontSize": 14
+                          },
+                          "command": "dragFileSourceClick"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p17_location",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p17_locationBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p17_locationHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "路径与加载状态",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_breadcrumb",
+                      "type": "Breadcrumb",
+                      "props": {
+                        "editable": true
+                      }
+                    },
+                    {
+                      "id": "p28_skeleton",
+                      "type": "Skeleton",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 18,
+                        "text": ""
+                      }
+                    },
+                    {
+                      "id": "p28_fb2Status",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "breadcrumbStatus"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p28_files1",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 14,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p28_files1Col",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p28_files1Title",
+                      "type": "Label",
+                      "props": {
+                        "text": "选择文件 / 文件区",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p28_pathPicker",
+                      "type": "PathPicker",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 42,
+                        "title": "选择文件（右侧按钮打开 Shell 文件选择）",
+                        "mode": "openFile"
+                      }
+                    },
+                    {
+                      "id": "p28_dropZone",
+                      "type": "FileDropZone",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 48,
+                        "text": "点击或拖入文件"
+                      },
+                      "events": {
+                        "clicked": "dropDemo"
+                      }
+                    },
+                    {
+                      "id": "p28_files1Status",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "filesStatus"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

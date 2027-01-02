@@ -1,0 +1,553 @@
+{
+  "id": "p08_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p08_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p08_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner8",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p08_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p08_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p08_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "DESKTOP    /    08",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p08_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "图像与图标",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p08_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "滚轮缩放、拖动平移，再比较图标的尺寸与颜色。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art8",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p08_inspect",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p08_inspectBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p08_inspectHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "图片查看器",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p08_viewer",
+                      "type": "ImageViewer",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 264,
+                        "src": "assets/zufyui-demo.png",
+                        "zoom": 1.0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p08_transforms",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p08_transformsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p08_transformsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "原图、旋转与镜像",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p08_imgRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 14,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p08_imgOrigCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 5
+                          },
+                          "children": [
+                            {
+                              "id": "p08_imgOrigCap",
+                              "type": "Label",
+                              "props": {
+                                "text": "原图（放大）"
+                              }
+                            },
+                            {
+                              "id": "p08_imgOrig",
+                              "type": "Label",
+                              "props": {
+                                "width": 48,
+                                "height": 48,
+                                "radius": 6,
+                                "iconSize": 48
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p08_imgRotCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 5
+                          },
+                          "children": [
+                            {
+                              "id": "p08_imgRotCap",
+                              "type": "Label",
+                              "props": {
+                                "text": "旋转 45°"
+                              }
+                            },
+                            {
+                              "id": "p08_imgRot",
+                              "type": "Label",
+                              "props": {
+                                "width": 48,
+                                "height": 48,
+                                "radius": 6,
+                                "iconSize": 48
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p08_imgMirrorCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 5
+                          },
+                          "children": [
+                            {
+                              "id": "p08_imgMirrorCap",
+                              "type": "Label",
+                              "props": {
+                                "text": "水平镜像"
+                              }
+                            },
+                            {
+                              "id": "p08_imgMirror",
+                              "type": "Label",
+                              "props": {
+                                "width": 48,
+                                "height": 48,
+                                "radius": 6,
+                                "iconSize": 48
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p08_glyphs",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p08_glyphsBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p08_glyphsHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "系统图标",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p08_iconRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p08_fiHome",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59407,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_fiEdit",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59151,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_fiFolder",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59575,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_fiSettings",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59155,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_fiFavorite",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59188,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_fiCalendar",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59271,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p08_fiNote",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "图标继承当前主题；下方齿轮依次为 14、20、28、40 DIP。"
+                      }
+                    },
+                    {
+                      "id": "p08_sizeRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 16,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p08_size16",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59188,
+                            "iconSize": 16,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_size24",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59188,
+                            "iconSize": 24,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_size32",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59188,
+                            "iconSize": 32,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        },
+                        {
+                          "id": "p08_size48",
+                          "type": "FontIcon",
+                          "props": {
+                            "icon": 59188,
+                            "iconSize": 48,
+                            "iconColor": {
+                              "$token": "accent"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p08_withText",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p08_itMail",
+                          "type": "Label",
+                          "props": {
+                            "text": "邮件",
+                            "icon": 59157,
+                            "iconSize": 16
+                          }
+                        },
+                        {
+                          "id": "p08_itSuccess",
+                          "type": "Label",
+                          "props": {
+                            "text": "成功",
+                            "icon": 59696,
+                            "iconSize": 16
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p08_toolbar",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p08_itNew",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "新建",
+                            "icon": 59152,
+                            "iconSize": 16,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "imageActionNew"
+                        },
+                        {
+                          "id": "p08_itRefresh",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "刷新",
+                            "icon": 59180,
+                            "iconSize": 16,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "imageActionRefresh"
+                        },
+                        {
+                          "id": "p08_itDelete",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "删除",
+                            "icon": 59213,
+                            "iconSize": 16,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "imageActionDelete"
+                        },
+                        {
+                          "id": "p08_itClose",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "关闭",
+                            "icon": 59579,
+                            "iconSize": 16,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "imageActionClose"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p08_feedback",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "pageFeedback"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

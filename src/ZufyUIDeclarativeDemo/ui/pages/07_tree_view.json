@@ -1,0 +1,844 @@
+{
+  "id": "p06_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p06_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p06_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner6",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p06_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p06_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p06_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COLLECTION    /    06",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p06_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "树形视图",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p06_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "展开分支、搜索节点，试试加载失败后的重试。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art6",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p06_browse",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p06_browseBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p06_browseHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "节点浏览",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p06_find",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p06_expand",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "展开全部",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "treeBasicExpandAll"
+                        },
+                        {
+                          "id": "p06_collapse",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "折叠全部",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "treeBasicCollapseAll"
+                        },
+                        {
+                          "id": "p06_search",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "搜索插画",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "treeBasicSearch"
+                        },
+                        {
+                          "id": "p06_clear",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "清除过滤",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "treeBasicClearFilter"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "treeBasic",
+                      "type": "TreeView",
+                      "props": {
+                        "height": 245,
+                        "itemHeight": 28,
+                        "indicatorWidth": 4,
+                        "gridVisible": true,
+                        "headerVisible": true,
+                        "headers": [
+                          "名称",
+                          "类型"
+                        ],
+                        "nodes": [
+                          {
+                            "columns": [
+                              "项目文件",
+                              "文件夹"
+                            ],
+                            "expanded": true,
+                            "children": [
+                              {
+                                "columns": [
+                                  "使用说明.md",
+                                  "文件"
+                                ]
+                              },
+                              {
+                                "columns": [
+                                  "插画素材",
+                                  "文件夹"
+                                ],
+                                "expanded": true,
+                                "children": [
+                                  {
+                                    "columns": [
+                                      "海港插画.svg",
+                                      "文件"
+                                    ]
+                                  },
+                                  {
+                                    "columns": [
+                                      "首页封面.png",
+                                      "文件"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "columns": [
+                              "发布记录",
+                              "文件夹"
+                            ],
+                            "expanded": true,
+                            "children": [
+                              {
+                                "columns": [
+                                  "更新日志.md",
+                                  "文件"
+                                ]
+                              }
+                            ]
+                          }
+                        ],
+                        "fillWidth": true
+                      },
+                      "events": {
+                        "expandChanged": "treeEvent"
+                      }
+                    },
+                    {
+                      "id": "p06_richActions",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p06_rich",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "富节点",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "treeRichNodes"
+                        },
+                        {
+                          "id": "p06_async",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "异步富节点",
+                            "width": 104,
+                            "fontSize": 14
+                          },
+                          "command": "treeAsyncNodes"
+                        },
+                        {
+                          "id": "p06_info",
+                          "type": "Label",
+                          "bind": {
+                            "text": "actionNote"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p06_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            },
+            {
+              "id": "p06_content",
+              "type": "Label",
+              "props": {
+                "text": "控件作为节点内容"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p06_controlCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p06_controlCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6
+                  },
+                  "children": [
+                    {
+                      "id": "p06_controlHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "treeControlStatus"
+                      }
+                    },
+                    {
+                      "id": "p06_controlTree",
+                      "type": "TreeView",
+                      "props": {
+                        "height": 218,
+                        "headers": [
+                          "配置项",
+                          "启用策略"
+                        ],
+                        "gridVisible": true,
+                        "headerVisible": true,
+                        "nodes": [
+                          {
+                            "columns": [
+                              "自动备份",
+                              ""
+                            ]
+                          },
+                          {
+                            "columns": [
+                              "增量同步",
+                              ""
+                            ]
+                          },
+                          {
+                            "columns": [
+                              "离线缓存",
+                              ""
+                            ]
+                          },
+                          {
+                            "columns": [
+                              "更新提醒",
+                              ""
+                            ]
+                          },
+                          {
+                            "columns": [
+                              "版本记录",
+                              ""
+                            ]
+                          },
+                          {
+                            "columns": [
+                              "崩溃报告",
+                              ""
+                            ]
+                          }
+                        ],
+                        "fillWidth": true
+                      }
+                    },
+                    {
+                      "id": "p06_sizing",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p06_ctrlFixed",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "固定 36 px",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "treeControlFixed"
+                        },
+                        {
+                          "id": "p06_ctrlOverride",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "节点尺寸",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "treeControlOverride"
+                        },
+                        {
+                          "id": "p06_ctrlAuto",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "自动尺寸",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "treeControlAuto"
+                        },
+                        {
+                          "id": "p06_ctrlPadding",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换留白",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "treeControlPadding"
+                        },
+                        {
+                          "id": "p06_ctrlRecalc",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重新测量",
+                            "fillWidth": false,
+                            "weightX": 0,
+                            "fontSize": 14,
+                            "width": 86
+                          },
+                          "command": "treeControlRecalc"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p06_loading",
+              "type": "Label",
+              "props": {
+                "text": "远程节点与加载状态"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p06_trials",
+              "type": "TabView",
+              "props": {
+                "height": 405,
+                "fillWidth": true
+              },
+              "children": [
+                {
+                  "id": "p06_remote",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "按需加载",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p06_remoteContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p06_lazyCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p06_lazyCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p06_lazyHint",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "text": "首次请求模拟断网。点击重试，再展开远程目录。"
+                                  }
+                                },
+                                {
+                                  "id": "p06_lazyTree",
+                                  "type": "TreeView",
+                                  "props": {
+                                    "height": 136,
+                                    "headers": [
+                                      "名称"
+                                    ],
+                                    "headerVisible": false,
+                                    "gridVisible": false,
+                                    "nodes": [
+                                      {
+                                        "columns": [
+                                          "远程目录"
+                                        ]
+                                      }
+                                    ],
+                                    "fillWidth": true
+                                  }
+                                },
+                                {
+                                  "id": "p06_lazyRow",
+                                  "type": "ColumnBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p06_lazyRetry",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "重试远程节点",
+                                        "width": 116,
+                                        "fontSize": 14
+                                      },
+                                      "command": "treeLazyRetry"
+                                    },
+                                    {
+                                      "id": "p06_lazyStatus",
+                                      "type": "Label",
+                                      "style": "caption",
+                                      "props": {
+                                        "fontSize": 13
+                                      },
+                                      "bind": {
+                                        "text": "treeLazyStatus"
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p06_retry",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "标签重试",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p06_retryContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p06_labelCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p06_labelCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p06_labelHint",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "fontSize": 13
+                                  },
+                                  "bind": {
+                                    "text": "treeLabelStatus"
+                                  }
+                                },
+                                {
+                                  "id": "p06_labelTree",
+                                  "type": "TreeView",
+                                  "props": {
+                                    "height": 108,
+                                    "headers": [
+                                      "名称"
+                                    ],
+                                    "headerVisible": false,
+                                    "gridVisible": false,
+                                    "nodes": [
+                                      {
+                                        "columns": [
+                                          "节点标签待加载"
+                                        ]
+                                      }
+                                    ],
+                                    "fillWidth": true
+                                  }
+                                },
+                                {
+                                  "id": "p06_labelBtn",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "text": "重试节点标签",
+                                    "width": 112,
+                                    "fontSize": 14
+                                  },
+                                  "command": "treeLabelRetry"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p06_stress",
+                  "type": "ScrollViewer",
+                  "props": {
+                    "tabTitle": "快速滚动",
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "scrollHorizontal": false,
+                    "scrollVertical": true
+                  },
+                  "children": [
+                    {
+                      "id": "p06_stressContent",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 12,
+                        "fillWidth": true,
+                        "margin": [
+                          12,
+                          12,
+                          14,
+                          18
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p06_stressCard",
+                          "type": "Card",
+                          "style": "card",
+                          "props": {
+                            "fillWidth": true,
+                            "padding": 12,
+                            "radius": 10
+                          },
+                          "children": [
+                            {
+                              "id": "p06_stressCol",
+                              "type": "ColumnBox",
+                              "props": {
+                                "fillWidth": true,
+                                "spacing": 6
+                              },
+                              "children": [
+                                {
+                                  "id": "p06_stressStatus",
+                                  "type": "Label",
+                                  "style": "caption",
+                                  "props": {
+                                    "fontSize": 13
+                                  },
+                                  "bind": {
+                                    "text": "treeStressStatus"
+                                  }
+                                },
+                                {
+                                  "id": "p06_stressTree",
+                                  "type": "TreeView",
+                                  "props": {
+                                    "height": 260,
+                                    "headers": [
+                                      "Stress Node"
+                                    ],
+                                    "gridVisible": true,
+                                    "headerVisible": true,
+                                    "fillWidth": true
+                                  }
+                                },
+                                {
+                                  "id": "p06_stressRow",
+                                  "type": "RowBox",
+                                  "props": {
+                                    "spacing": 8,
+                                    "crossAlign": 1
+                                  },
+                                  "children": [
+                                    {
+                                      "id": "p06_stressSync",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "同步惰性压力",
+                                        "width": 116,
+                                        "fontSize": 14
+                                      },
+                                      "command": "treeStressSync"
+                                    },
+                                    {
+                                      "id": "p06_stressAsync",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "异步惰性压力",
+                                        "width": 116,
+                                        "fontSize": 14
+                                      },
+                                      "command": "treeStressAsync"
+                                    },
+                                    {
+                                      "id": "p06_stressStop",
+                                      "type": "Button",
+                                      "style": "compactButton",
+                                      "props": {
+                                        "text": "停止压力",
+                                        "width": 96,
+                                        "fontSize": 14
+                                      },
+                                      "command": "treeStressStop"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

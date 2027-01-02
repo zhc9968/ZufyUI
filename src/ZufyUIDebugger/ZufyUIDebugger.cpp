@@ -6,6 +6,7 @@
 //   * 操作全部放在窗口“右键菜单”里；结果用分列的 TreeView 展示；可保存到文件。
 // ============================================================================
 #include "pch.h"
+#include "InspectorProtocol.h"
 #include <wincodec.h>                 // WIC：把截图编码成 PNG
 #include <set>
 #include <map>
@@ -16,13 +17,17 @@ static std::shared_ptr<TextEdit> MakeLogEdit(const std::wstring& init = L"");   
 static void SetEditPreserveScroll(const std::shared_ptr<TextEdit>& e, const std::wstring& s);   // 刷新文本但保留滚动位置
 
 // ---------------------------------------------------------------------------
+static constexpr ULONG_PTR kInspectorReplyMagic = 0x5A554631;   // 'ZUF1'
 static std::wstring g_reply;
+static bool g_replyReceived = false;
 static LRESULT CALLBACK SinkProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_COPYDATA) {
         auto* cds = reinterpret_cast<COPYDATASTRUCT*>(l);
-        if (cds && cds->lpData && cds->cbData >= sizeof(wchar_t)) {
+        if (cds && cds->dwData == kInspectorReplyMagic && cds->lpData &&
+            cds->cbData >= sizeof(wchar_t) && (cds->cbData % sizeof(wchar_t)) == 0) {
             g_reply.assign((const wchar_t*)cds->lpData, cds->cbData / sizeof(wchar_t));
             while (!g_reply.empty() && g_reply.back() == L'\0') g_reply.pop_back();
+            g_replyReceived = true;
         }
         return TRUE;
     }
@@ -38,18 +43,70 @@ static HWND MakeSink() {
     }
     return CreateWindowExW(0, L"ZufyUIDebugSink", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
 }
-static std::wstring SendDebugCmd(HWND target, int code, const std::wstring& arg = L"") {
-    if (!target || !IsWindow(target)) return L"[无效目标窗口]";
+struct DebugReply {
+    bool received = false;
+    bool timedOut = false;
+    DWORD error = ERROR_SUCCESS;
+    std::wstring text;
+    std::wstring errorText;
+};
+
+static DebugReply SendDebugCmdDetailed(HWND target, int code, const std::wstring& arg = L"") {
+    DebugReply reply;
+    if (!target || !IsWindow(target)) {
+        reply.error = ERROR_INVALID_WINDOW_HANDLE;
+        reply.errorText = L"[无效目标窗口]";
+        return reply;
+    }
     if (!g_sink) g_sink = MakeSink();
+    if (!g_sink) {
+        reply.error = GetLastError();
+        reply.errorText = L"[无法创建回复窗口]";
+        return reply;
+    }
     COPYDATASTRUCT cds = {};
     cds.dwData = (ULONG_PTR)code;
     cds.cbData = (DWORD)((arg.size() + 1) * sizeof(wchar_t));
     cds.lpData = (PVOID)arg.c_str();
     g_reply.clear();
+    g_replyReceived = false;
     DWORD_PTR res = 0;
+    SetLastError(ERROR_SUCCESS);
     // 带超时且不加 SMTO_BLOCK：目标忙/挂起时不会卡死调试器；等待期间仍能处理目标回发的 WM_COPYDATA 与本线程定时器
-    SendMessageTimeoutW(target, WM_COPYDATA, (WPARAM)g_sink, (LPARAM)&cds, SMTO_ABORTIFHUNG, 100, &res);
-    return g_reply.empty() ? L"[无回复：目标忙或未 SetDebugEnabled(true)]" : g_reply;
+    const LRESULT delivered = SendMessageTimeoutW(target, WM_COPYDATA, (WPARAM)g_sink, (LPARAM)&cds,
+        SMTO_ABORTIFHUNG, 150, &res);
+    reply.error = delivered ? ERROR_SUCCESS : GetLastError();
+    if (!delivered) {
+        reply.timedOut = reply.error == ERROR_TIMEOUT;
+        reply.errorText = reply.timedOut ? L"超时：目标 UI 线程未在 150ms 内响应"
+                                         : L"发送失败：目标窗口拒绝消息或已失效";
+        return reply;
+    }
+    if (!g_replyReceived) {
+        reply.errorText = L"无回复：目标未启用调试通道、版本过旧或未处理该命令";
+        return reply;
+    }
+    reply.received = true;
+    reply.text = std::move(g_reply);
+    return reply;
+}
+
+static std::wstring SendDebugCmd(HWND target, int code, const std::wstring& arg = L"") {
+    DebugReply reply = SendDebugCmdDetailed(target, code, arg);
+    if (!reply.received) return reply.errorText;
+    return reply.text;
+}
+
+using InspectionReply = ZufyUIDebuggerProtocol::InspectionReply;
+
+static InspectionReply SendInspectionCmd(HWND target, int code, const std::wstring& arg = L"") {
+    DebugReply raw = SendDebugCmdDetailed(target, code, arg);
+    if (!raw.received) {
+        InspectionReply out;
+        out.error = raw.errorText;
+        return out;
+    }
+    return ZufyUIDebuggerProtocol::ParseInspectionReply(std::move(raw.text));
 }
 
 // ---------------------------------------------------------------------------
@@ -336,6 +393,9 @@ static std::vector<Target> CollectTargets(bool zufyOnly) {
     EnumWindows([](HWND h, LPARAM lp) -> BOOL {
         auto* p = reinterpret_cast<S*>(lp);
         if (!IsWindowVisible(h)) return TRUE;
+        DWORD pid = 0;
+        GetWindowThreadProcessId(h, &pid);
+        if (pid == GetCurrentProcessId()) return TRUE;   // 调试器自身不是检查目标
         wchar_t t[256] = {}; GetWindowTextW(h, t, 256); if (!t[0]) return TRUE;
         wchar_t c[64] = {}; GetClassNameW(h, c, 64);
         if (p->zufyOnly && wcscmp(c, kZufyClass) != 0) return TRUE;
@@ -805,6 +865,15 @@ static std::wstring BuildSnapshotText(HWND target) {
     t += L"\n===== 帧统计 (cmd 3) =====\n" + SendDebugCmd(target, 3);
     t += L"\n===== 元素树 (cmd 4) =====\n" + SendDebugCmd(target, 4);
     t += L"\n===== 最近错误 (cmd 13) =====\n" + SendDebugCmd(target, 13);
+    static const wchar_t* inspectTitles[] = {
+        L"只读总览 (cmd 24)", L"最后帧损伤 / PaintPlan (cmd 25)", L"缓存诊断 (cmd 26)",
+        L"主题诊断 (cmd 27)", L"Overlay / Tooltip / Focus (cmd 28)", L"进程窗口清单 (cmd 29)"
+    };
+    for (int i = 0; i < 6; ++i) {
+        InspectionReply r = SendInspectionCmd(target, 24 + i);
+        if (!r.ok) continue;
+        t += L"\n===== "; t += inspectTitles[i]; t += L" =====\n"; t += r.text;
+    }
     return t;
 }
 static std::wstring SaveSnapshot(HWND target) {
@@ -1206,10 +1275,171 @@ struct DebugTreeWindow : Window {
     }
 };
 
+// ---------------------------------------------------------------------------
+// vNext：只读“呈现 / 诊断”主页。状态卡固定在导航上方，详细域按需刷新。
+struct InspectionDashboard {
+    static constexpr int kPageCount = 6;
+    static constexpr int kCommands[kPageCount] = { 24, 25, 26, 27, 28, 29 };
+
+    std::shared_ptr<Label> connectionValue, presentValue, frameValue, cacheValue;
+    std::shared_ptr<TabView> sections;
+    std::shared_ptr<TextEdit> pages[kPageCount];
+    std::wstring lastText[kPageCount];
+    std::wstring lastCardKey;
+
+    static std::wstring Field(const InspectionReply& r, const wchar_t* key, const wchar_t* fallback = L"-") {
+        auto it = r.fields.find(key);
+        return it == r.fields.end() ? std::wstring(fallback) : it->second;
+    }
+    static unsigned long long Number(const InspectionReply& r, const wchar_t* key) {
+        const std::wstring s = Field(r, key, L"0");
+        wchar_t* end = nullptr;
+        const unsigned long long v = _wcstoui64(s.c_str(), &end, 10);
+        return (end && end != s.c_str()) ? v : 0;
+    }
+    static double Decimal(const InspectionReply& r, const wchar_t* key) {
+        const std::wstring s = Field(r, key, L"0");
+        wchar_t* end = nullptr;
+        const double v = wcstod(s.c_str(), &end);
+        return (end && end != s.c_str() && std::isfinite(v)) ? v : 0.0;
+    }
+
+    static std::shared_ptr<Card> MakeCard(const std::wstring& title, std::shared_ptr<Label>& valueOut) {
+        auto card = std::make_shared<Card>();
+        card->SetPadding(12.0f);
+        card->SetHeight(92.0f);
+        card->SetHorizontalStretchWeight(1.0f);
+        auto col = std::make_shared<ColumnBox>();
+        col->SetSpacing(5.0f);
+        auto titleLabel = std::make_shared<Label>(title);
+        titleLabel->SetFontSize(12.0f);
+        titleLabel->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        titleLabel->SetTextColor(Color::FromArgb(255, 84, 96, 112));
+        auto value = std::make_shared<Label>();
+        value->SetFontSize(14.0f);
+        value->SetTextOverflow(Label::TextOverflow::Wrap);
+        value->SetAlignment(Label::HAlign::Left, Label::VAlign::Top);
+        value->SetTextColor(Color::FromArgb(255, 24, 34, 48));
+        col->AddChild(titleLabel); col->AddChild(value);
+        card->SetContent(col);
+        valueOut = value;
+        return card;
+    }
+
+    std::shared_ptr<UIElement> BuildCards() {
+        auto row = std::make_shared<RowBox>();
+        row->SetSpacing(10.0f);
+        row->SetHeight(92.0f);
+        row->AddChild(MakeCard(L"连接 / 目标", connectionValue));
+        row->AddChild(MakeCard(L"PresentDamage 策略", presentValue));
+        row->AddChild(MakeCard(L"帧与提交成本", frameValue));
+        row->AddChild(MakeCard(L"缓存 / 交互", cacheValue));
+        connectionValue->SetText(L"等待选择 ZufyUI 目标");
+        presentValue->SetText(L"启用目标调试通道后读取策略与结果");
+        frameValue->SetText(L"墙钟间隔、动画步长与阶段耗时分开显示");
+        cacheValue->SetText(L"元素位图、样式缓存、焦点与 Tooltip");
+        return row;
+    }
+
+    std::shared_ptr<UIElement> BuildPage() {
+        sections = std::make_shared<TabView>();
+        sections->SetFillWidth(true);
+        sections->SetVerticalStretchWeight(1.0f);
+        static const wchar_t* names[kPageCount] = {
+            L"总览", L"损伤 / PaintPlan", L"缓存", L"主题", L"Overlay / Tooltip / Focus", L"进程窗口"
+        };
+        for (int i = 0; i < kPageCount; ++i) {
+            pages[i] = MakeLogEdit(i == 0 ? L"正在读取只读诊断…" : L"切换到本页后读取最后帧快照…");
+            pages[i]->SetWrapMode(TextEdit::WrapMode::NoWrap);
+            sections->AddTab(names[i], pages[i]);
+        }
+        return sections;
+    }
+
+    void SetPage(int index, const std::wstring& text) {
+        if (index < 0 || index >= kPageCount || !pages[index]) return;
+        if (lastText[index] == text) return;
+        lastText[index] = text;
+        SetEditPreserveScroll(pages[index], text);
+    }
+
+    void RefreshCards(HWND target) {
+        if (!connectionValue) return;
+        if (!target) {
+            if (lastCardKey != L"<none>") {
+                lastCardKey = L"<none>";
+                connectionValue->SetText(L"未选择目标窗口。请先刷新并选择 ZufyUI 窗口。");
+                presentValue->SetText(L"-"); frameValue->SetText(L"-"); cacheValue->SetText(L"-");
+                SetPage(0, L"等待选择目标窗口。\r\n\r\n调试目标需调用 ZufyUI::SetDebugEnabled(true)。");
+            }
+            return;
+        }
+        InspectionReply r = SendInspectionCmd(target, 24);
+        if (!r.ok) {
+            const std::wstring key = L"!" + r.error;
+            if (lastCardKey != key) {
+                lastCardKey = key;
+                connectionValue->SetText(L"未连接\r\n" + r.error);
+                presentValue->SetText(L"不可用"); frameValue->SetText(L"不可用"); cacheValue->SetText(L"不可用");
+                SetPage(0, L"[诊断通道不可用]\r\n" + r.error + L"\r\n\r\n请确认目标已调用 SetDebugEnabled(true)，且版本支持 cmd 24+。");
+            }
+            return;
+        }
+        const std::wstring pid = Field(r, L"window.pid");
+        const std::wstring wid = Field(r, L"window.id");
+        const std::wstring hwnd = Field(r, L"window.hwnd");
+        wchar_t hb[128]{}; swprintf(hb, 128, L"0x%llX", _wcstoui64(hwnd.c_str(), nullptr, 10));
+        const std::wstring presentMode = Field(r, L"present.policy.mode");
+        const std::wstring presentSource = Field(r, L"present.policy.source");
+        const unsigned long long maxRects = Number(r, L"present.policy.maxDirtyRects");
+        const unsigned long long partialFrames = Number(r, L"present.framesPartialAccepted");
+        const unsigned long long fullFrames = Number(r, L"present.framesFull");
+        const unsigned long long skipped = Number(r, L"present.framesSkippedNoDamage");
+        const double interval = Decimal(r, L"frame.clockIntervalMs");
+        const double advance = Decimal(r, L"frame.advanceMs");
+        const double commit = Decimal(r, L"frame.uiCommitMs");
+        const double presentWait = Decimal(r, L"frame.presentWaitMs");
+        const double wall = Decimal(r, L"frame.wallMs");
+        const double cacheBytes = (double)Number(r, L"cache.bytes") / 1024.0;
+        const unsigned long long cacheEntries = Number(r, L"cache.entries");
+        const std::wstring focus = Field(r, L"interaction.focus");
+        const std::wstring tip = Field(r, L"interaction.tooltip");
+        const std::wstring key = r.text;
+        if (lastCardKey == key) { SetPage(0, r.text); return; }
+        lastCardKey = key;
+        connectionValue->SetText(L"已连接 · PID " + pid + L" · Window #" + wid + L" · " + hb +
+            L"\r\n主题 " + Field(r, L"window.theme") + L" · DPI " + Field(r, L"window.dpi") +
+            L" · 进程窗口 " + Field(r, L"process.windowCount"));
+        wchar_t pb[220]{};
+        swprintf(pb, 220, L"%s（%s）· 上限 %llu\r\n部分 %llu / 全帧 %llu / 跳过 %llu",
+            presentMode.c_str(), presentSource.c_str(), maxRects, partialFrames, fullFrames, skipped);
+        presentValue->SetText(pb);
+        wchar_t fb[240]{};
+        swprintf(fb, 240, L"间隔 %.2f ms · advance %.2f ms\r\nUI commit %.2f ms · Present %.2f / wall %.2f ms",
+            interval, advance, commit, presentWait, wall);
+        frameValue->SetText(fb);
+        wchar_t cb[220]{};
+        swprintf(cb, 220, L"位图 %.1f KB / %llu 项 · 样式缓存 %s\r\n焦点 %s · Tooltip %s",
+            cacheBytes, cacheEntries, Field(r, L"styleCache.entries").c_str(),
+            (focus == L"none" ? L"无" : L"有"), (tip == L"none" ? L"无" : L"有"));
+        cacheValue->SetText(cb);
+        SetPage(0, r.text);
+    }
+
+    void RefreshSection(HWND target, int index) {
+        if (index < 0 || index >= kPageCount) return;
+        if (index == 0) { RefreshCards(target); return; }
+        if (!target) { SetPage(index, L"未选择目标窗口。"); return; }
+        InspectionReply r = SendInspectionCmd(target, kCommands[index]);
+        SetPage(index, r.ok ? r.text : L"[只读诊断失败]\r\n" + r.error);
+    }
+};
+constexpr int InspectionDashboard::kCommands[InspectionDashboard::kPageCount];
+
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     Window win;
-    if (!win.Create(1100, 740, L"ZufyUI Debugger")) return 1;
-    win.SetMinSize(860, 540);
+    if (!win.Create(1240, 820, L"ZufyUI Debugger · vNext")) return 1;
+    win.SetMinSize(960, 620);
     win.SetBackdrop(Backdrop::None, 0x00000000);
     win.SetBackgroundColor(Color::FromArgb(255, 243, 243, 243));
     win.SetAccessibilityEnabled(true);
@@ -1252,7 +1482,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     hscroll->SetContent(hrow);
     root->AddChild(hscroll);
 
+    // ===== vNext：固定首屏状态卡 + 只读诊断详细页 =====
+    auto dashboard = std::make_shared<InspectionDashboard>();
+    root->AddChild(dashboard->BuildCards());
     auto tabs = std::make_shared<TabView>(); tabs->SetVerticalStretchWeight(1.0f); root->AddChild(tabs);
+    tabs->AddTab(L"呈现 / 诊断", dashboard->BuildPage());
 
     // ===== Tab：快照列表 =====
     auto listPage = std::make_shared<ColumnBox>(); listPage->SetSpacing(8); listPage->SetMargin(Thickness(6, 6, 6, 6));
@@ -1495,7 +1729,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     smenu->AddItem(L"刷新列表", [bSnapRefresh]() { bSnapRefresh->Clicked.Fire(); });
     smenu->AddItem(L"独立窗口", [bSnapWin]() { bSnapWin->Clicked.Fire(); });
 
+    auto imenu = std::make_shared<Menu>();
+    imenu->AddItem(L"刷新状态卡与当前诊断", [target, dashboard]() {
+        HWND t = target();
+        dashboard->RefreshCards(t);
+        const int sub = dashboard->sections ? dashboard->sections->GetSelectedIndex() : 0;
+        if (sub != 0) dashboard->RefreshSection(t, sub);
+        });
+
     auto pageMenus = std::make_shared<std::vector<std::shared_ptr<Menu>>>();
+    pageMenus->push_back(imenu);   // 呈现 / 诊断
     pageMenus->push_back(smenu);   // 快照列表
     pageMenus->push_back(smenu);   // 浏览快照
     pageMenus->push_back(dmenu);   // Zufy 调试
@@ -1504,20 +1747,32 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     pageMenus->push_back(dmenu);   // 重绘
     pageMenus->push_back(dmenu);   // 布局
     pageMenus->push_back(dmenu);   // 缓存
-    win.SetContextMenu(smenu);
-    auto refreshActive = [tabs, target, live, perfView, errView, topViews, fillTop]() {
-        int idx = tabs->GetSelectedIndex(); HWND t = target(); if (!t) return;
-        if (idx == 2) { live->target = t; live->Refresh(); }
-        else if (idx == 3 && perfView) perfView->Refresh(t);
-        else if (idx == 4 && errView) SetEditPreserveScroll(errView, FormatErrors(t));
-        else if (idx == 5) fillTop(0);
-        else if (idx == 6) fillTop(1);
-        else if (idx == 7) fillTop(2);
+    win.SetContextMenu(imenu);
+    auto refreshActive = [tabs, target, live, perfView, errView, topViews, fillTop, dashboard]() {
+        int idx = tabs->GetSelectedIndex(); HWND t = target();
+        // 状态卡常驻首屏：只发一个按目标窗口限定的只读总览命令。
+        dashboard->RefreshCards(t);
+        if (!t) return;
+        if (idx == 0) {
+            const int sub = dashboard->sections ? dashboard->sections->GetSelectedIndex() : 0;
+            if (sub != 0) dashboard->RefreshSection(t, sub);
+        }
+        else if (idx == 3) { live->target = t; live->Refresh(); }
+        else if (idx == 4 && perfView) perfView->Refresh(t);
+        else if (idx == 5 && errView) SetEditPreserveScroll(errView, FormatErrors(t));
+        else if (idx == 6) fillTop(0);
+        else if (idx == 7) fillTop(1);
+        else if (idx == 8) fillTop(2);
         };
     tabs->SelectionChanged.connect([&win, pageMenus, refreshActive](int idx) {
         if (idx >= 0 && idx < (int)pageMenus->size() && (*pageMenus)[idx]) win.SetContextMenu((*pageMenus)[idx]);
         refreshActive();
         });
+    if (dashboard->sections) {
+        dashboard->sections->SelectionChanged.connect([target, dashboard](int idx) {
+            dashboard->RefreshSection(target(), idx);
+            });
+    }
 
     // 双击 Zufy 调试树 → 详情
     live->tree->Connect(live->tree->ItemDoubleClicked, [openDetail](std::shared_ptr<TreeNode> n) { (void)n; if (n) openDetail(); });
@@ -1547,6 +1802,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         else { lastPick.clear(); status->SetText(L"拾取：该点无控件"); }
         });
 
+    refreshActive();
     win.Show();
     win.Run();
     return 0;

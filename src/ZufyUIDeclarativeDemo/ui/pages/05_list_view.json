@@ -1,0 +1,729 @@
+{
+  "id": "p04_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p04_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p04_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner4",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p04_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p04_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p04_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COLLECTION    /    04",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p04_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "列表视图",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p04_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "双击或按 F2 编辑，切到虚拟模式浏览 20 万项。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art4",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p04_browse",
+              "type": "RowBox",
+              "props": {
+                "fillWidth": true,
+                "spacing": 10,
+                "crossAlign": 1
+              },
+              "children": [
+                {
+                  "id": "demoList",
+                  "type": "ListView",
+                  "props": {
+                    "height": 250,
+                    "itemHeight": 26,
+                    "indicatorWidth": 4,
+                    "checkable": true,
+                    "alternatingRows": true,
+                    "emptyText": "列表内容不能为空",
+                    "items": [
+                      "项目草稿",
+                      "设计规范",
+                      "只读归档",
+                      "待处理的意见",
+                      "原型链接",
+                      "导出设置",
+                      "版本 7 · 交付包",
+                      "项目成员",
+                      "图标与插画",
+                      "许可协议",
+                      "历史记录",
+                      "预览资源"
+                    ],
+                    "fillWidth": true,
+                    "weightX": 1
+                  },
+                  "bind": {
+                    "selectedIndex": "listIndex"
+                  },
+                  "events": {
+                    "selectionChanged": "listSelectionChanged"
+                  }
+                },
+                {
+                  "id": "p04_dataActions",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true,
+                    "width": 218
+                  },
+                  "children": [
+                    {
+                      "id": "p04_dataCard",
+                      "type": "Card",
+                      "style": "card",
+                      "props": {
+                        "fillWidth": true,
+                        "padding": 12,
+                        "radius": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p04_dataCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 7
+                          },
+                          "children": [
+                            {
+                              "id": "p04_dataTitle",
+                              "type": "Label",
+                              "style": "panelTitle",
+                              "props": {
+                                "text": "数据操作"
+                              }
+                            },
+                            {
+                              "id": "p04_dataGrid",
+                              "type": "GridLayout",
+                              "props": {
+                                "fillWidth": true,
+                                "rows": 2,
+                                "columns": 2,
+                                "spacing": 7
+                              },
+                              "children": [
+                                {
+                                  "id": "p04_add",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "gridRow": 0,
+                                    "gridColumn": 0,
+                                    "fillWidth": true,
+                                    "text": "添加一项",
+                                    "fontSize": 14
+                                  },
+                                  "command": "listAdd"
+                                },
+                                {
+                                  "id": "p04_batch",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "gridRow": 0,
+                                    "gridColumn": 1,
+                                    "fillWidth": true,
+                                    "text": "批量 +50",
+                                    "fontSize": 14
+                                  },
+                                  "command": "listBatch"
+                                },
+                                {
+                                  "id": "p04_rich",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "gridRow": 1,
+                                    "gridColumn": 0,
+                                    "fillWidth": true,
+                                    "text": "富文本行",
+                                    "fontSize": 14
+                                  },
+                                  "command": "listRichMode"
+                                },
+                                {
+                                  "id": "p04_clear",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "gridRow": 1,
+                                    "gridColumn": 1,
+                                    "fillWidth": true,
+                                    "text": "清空列表",
+                                    "fontSize": 14
+                                  },
+                                  "command": "listClear"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p04_scaleCard",
+                      "type": "Card",
+                      "style": "card",
+                      "props": {
+                        "fillWidth": true,
+                        "padding": 12,
+                        "radius": 10
+                      },
+                      "children": [
+                        {
+                          "id": "p04_scaleCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 7
+                          },
+                          "children": [
+                            {
+                              "id": "p04_scaleTitle",
+                              "type": "Label",
+                              "style": "panelTitle",
+                              "props": {
+                                "text": "虚拟列表"
+                              }
+                            },
+                            {
+                              "id": "p04_virtual",
+                              "type": "Button",
+                              "style": "primaryButton",
+                              "props": {
+                                "fillWidth": true,
+                                "text": "载入 20 万项"
+                              },
+                              "command": "listVirtual200k"
+                            },
+                            {
+                              "id": "p04_virtualRich",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "fillWidth": true,
+                                "text": "虚拟富 Label",
+                                "fontSize": 14
+                              },
+                              "command": "listVirtualRich"
+                            },
+                            {
+                              "id": "p04_asyncRich",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "fillWidth": true,
+                                "text": "异步富 Label",
+                                "fontSize": 14
+                              },
+                              "command": "listAsyncRich"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p04_listInfo",
+              "type": "Label",
+              "bind": {
+                "text": "listReadout"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            },
+            {
+              "id": "p04_sorting",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p04_sortingBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p04_sortingHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "筛选与选择",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p04_sorts",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 2,
+                        "columns": 3,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p04_sort",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "排序",
+                            "fontSize": 14
+                          },
+                          "command": "listSort"
+                        },
+                        {
+                          "id": "p04_sortText",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "按文本排序",
+                            "fontSize": 14
+                          },
+                          "command": "listSortText"
+                        },
+                        {
+                          "id": "p04_filter7",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "筛选含 7",
+                            "fontSize": 14
+                          },
+                          "command": "listFilter7"
+                        },
+                        {
+                          "id": "p04_hideEven",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "text": "隐藏偶数行",
+                            "fontSize": 14
+                          },
+                          "command": "listHideEven"
+                        },
+                        {
+                          "id": "p04_noSelect",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "text": "无选择模式",
+                            "fontSize": 14
+                          },
+                          "command": "listNoSelect"
+                        },
+                        {
+                          "id": "p04_resetView",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "gridRow": 1,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "text": "重置视图",
+                            "fontSize": 14
+                          },
+                          "command": "listResetView"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p04_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            },
+            {
+              "id": "p04_custom",
+              "type": "Label",
+              "props": {
+                "text": "可变行高"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p04_heightCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p04_heightCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p04_autoList",
+                      "type": "ListView",
+                      "props": {
+                        "height": 208,
+                        "itemHeight": 34,
+                        "fillWidth": true
+                      }
+                    },
+                    {
+                      "id": "p04_metrics",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 3,
+                        "columns": 3,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p04_heightAuto",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "自动行高",
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightAuto"
+                        },
+                        {
+                          "id": "p04_heightFixed",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "固定 42 px",
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightFixed"
+                        },
+                        {
+                          "id": "p04_heightGrow",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "首行手动 58 px",
+                            "gridRow": 0,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightGrow"
+                        },
+                        {
+                          "id": "p04_heightClear",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "清除覆盖",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightClear"
+                        },
+                        {
+                          "id": "p04_heightRecalc",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重新测量",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightRecalc"
+                        },
+                        {
+                          "id": "p04_heightOverride",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "第 2 行 = 78 px",
+                            "gridRow": 1,
+                            "gridColumn": 2,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightOverride"
+                        },
+                        {
+                          "id": "p04_heightPadding",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "切换留白 2 / 8 px",
+                            "gridRow": 2,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "listHeightPadding"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p04_heightStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "listHeightStatus"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p04_fail",
+              "type": "Label",
+              "props": {
+                "text": "加载失败与重试"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p04_asyncCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p04_asyncCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p04_asyncHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "首次加载会模拟断网。点击恢复加载，再重试。"
+                      }
+                    },
+                    {
+                      "id": "p04_asyncList",
+                      "type": "ListView",
+                      "props": {
+                        "height": 104,
+                        "itemHeight": 30,
+                        "fillWidth": true
+                      }
+                    },
+                    {
+                      "id": "p04_retryActions",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p04_triggerFail",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "触发加载失败",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "listAsyncFail"
+                        },
+                        {
+                          "id": "p04_restoreLoad",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "恢复加载",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "listAsyncRestore"
+                        },
+                        {
+                          "id": "p04_retry",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "重试",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "listAsyncRetry"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p04_asyncStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "listAsyncStatus"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -39,7 +39,7 @@
   - `ZufyUIDsl.h`: optional **fluent construction DSL** (purely additive; changes no existing control).
 - All are **header-only**; `#pragma comment(lib, ...)` auto-links `d2d1 / dwrite / dwmapi / imm32 / winmm`.
 - CMake targets are `ZufyUI::Core / Platform / Drawing / Controls / Data / Charts / Services / Professional / Dsl / All`; `Drawing` holds only low-level images/vectors while `Draw.h` belongs to `Controls` because of its dependencies. Optional C++20 named modules export `ZufyUI.Core / Widgets / Data / Professional` and are enabled through `tools/build_modules.ps1`, without changing the default header-only build.
-- **Source encoding**: `.h` / `.cpp` files containing non-ASCII (e.g. Chinese) must be saved as **UTF-8 with BOM** (otherwise MSVC decodes them with the local code page and reports `C2143/C2259/C2888/C4819`); `.md` / `.tex` are saved as **UTF-8 without BOM**. For a BOM-free / ASCII-only copy, use `tools/export_ascii.py` (output `temp/ascii`, not committed; see the README's "ASCII-only export").
+- **Source encoding**: `.h` / `.cpp` files containing non-ASCII (e.g. Chinese) must be saved as **UTF-8 with BOM** (otherwise MSVC decodes them with the local code page and reports `C2143/C2259/C2888/C4819`); `.md` / `.tex` are saved as **UTF-8 without BOM**. For a BOM-free / ASCII-only copy, use `tools/export_ascii.py` (output `temp/ascii`, not committed).
 
 ###chapter: Units
 
@@ -60,23 +60,27 @@ Declarative UI, settings storage, the designer and AI/MCP are optional companion
 #include "ZufyUIDeclarative.h"
 namespace zd = ZufyUI::decl;
 
-zd::Var<float> volume{0.5f};
-auto panel = zd::Column("root")
-    .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
-zd::Session session = zd::mount(window, panel, zd::ActionMap{});
+zd::Session attachVolume(ZufyUI::Window& window, zd::Var<float> volume) {
+    auto panel = zd::Column("root")
+        .add(zd::Slider("volume").bindNumber(volume, zd::BindingMode::TwoWay));
+    return zd::mount(window, panel);
+}
 
-zd::Runtime runtime(window);
-bool Load(std::wstring_view source);  bool Apply(std::wstring_view source);
-bool LoadFile(const std::filesystem::path& path);  bool Watch(const std::filesystem::path&, int intervalMs = 125);
-ViewModel& Model();  void Action(std::wstring name, std::function<void(const EventContext&)>);
-template<class T> std::shared_ptr<T> Native(const std::wstring& id) const;
+zd::RegistrationToken registerCaption() {
+    return zd::RegisterComponent<ZufyUI::Label>(L"AppCaption")
+        .Group(L"app").Commit();
+}
 
-template<class T> ComponentBuilder<T> RegisterComponent(std::wstring name, std::function<std::shared_ptr<T>()> factory = {});
-// ComponentBuilder: Group / Root / Children / Property / Event / Bind / Hydrate / Lifecycle / Commit
+bool watchPanel(zd::Runtime& runtime, const std::filesystem::path& path) {
+    runtime.Action(L"save", [](const zd::EventContext& e) {
+        OutputDebugStringW(e.id.c_str());
+    });
+    return runtime.Watch(path, 125);
+}
 ```
 
 - The typed layer consists of `Reactive.h / Node.h / Validation.h / Mount.h / Json.h / Export.h`. `zd::mount` lowers to official controls through public setters, child APIs and signals only; destroying `Session` releases reactive connections while leaving the native controls in the window.
-- `zd::Runtime` implements the `zufyui.ui.v1` JSON runtime in the independent header-only companion layer: keyed reuse, bindings, commands/events, Responsive layout, module expansion, resources and watched hot reload. `ComponentRegistry::Default()` contains builtins and third-party registrations; `RegisterComponent<T>()` returns an RAII `RegistrationToken`, and `Commit(RegistrationMode::ScopedOverride)` installs a scoped override.
+- `zd::Runtime` implements the `zufyui.ui.v1` JSON runtime in the independent header-only companion layer: keyed reuse, bindings, commands/events, Responsive layout, module expansion, resources and watched hot reload. `ComponentRegistry::Default()` contains builtins and third-party registrations; `RegisterComponent<T>()` returns a builder. Keep its `Commit()` result, an RAII `RegistrationToken`, alive for the registration lifetime. Scoped overrides apply only to third-party definitions. Create a named variable such as `zd::Var<float> volume("volume", 0.5f)` and keep the returned session alive for the binding.
 - Custom `PropertyAdapter` entries of kind `boolean / number / integer / string` can be used by JSON `bind` (model to control). `Event` / `Bind` route public signals into `EventContext`, `Hydrate` handles composite JSON and `Lifecycle` mount/unmount hooks run only on attach/detach.
 - Hot reload applies only changed `window` fields; `Load` and a cross-entry `LoadFile` stop the old `Watch`. Changed asset bytes are reapplied to reused `Label` / `ImageViewer` controls. Pure builtin trees get a detached shadow preflight; commit-phase exceptions rebuild the last good document and restore bindings.
 

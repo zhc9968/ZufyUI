@@ -1,0 +1,1034 @@
+{
+  "id": "p02_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p02_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p02_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner2",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p02_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p02_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p02_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "INPUT    /    02",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p02_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "输入与滚动",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p02_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "输入文字，试试数字步进、密码显隐和输入过滤。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art2",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p02_entry",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p02_entryBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p02_entryHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "即时输入",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p02_textRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p02_textBox",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "placeholder": "输入文本...",
+                            "clearButton": true,
+                            "fillWidth": true,
+                            "weightX": 1
+                          },
+                          "bind": {
+                            "text": "inputDraft"
+                          }
+                        },
+                        {
+                          "id": "p02_textEcho",
+                          "type": "Label",
+                          "bind": {
+                            "text": "inputReadout"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_numberRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p02_numberLabel",
+                          "type": "Label",
+                          "props": {
+                            "text": "数量   ·   每次调整 100",
+                            "width": 160
+                          }
+                        },
+                        {
+                          "id": "p02_numberBox",
+                          "type": "NumberBox",
+                          "range": [
+                            -1000000,
+                            1000000
+                          ],
+                          "props": {
+                            "width": 220,
+                            "step": 100,
+                            "decimals": 0,
+                            "spinButtons": true
+                          },
+                          "bind": {
+                            "value": "numberValue"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_passwordRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p02_passwordLabel",
+                          "type": "Label",
+                          "props": {
+                            "text": "密码",
+                            "width": 160
+                          }
+                        },
+                        {
+                          "id": "p02_passwordBox",
+                          "type": "TextBox",
+                          "props": {
+                            "width": 220,
+                            "height": 34,
+                            "password": true,
+                            "placeholder": "密码"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p02_extra",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p02_extraBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p02_extraHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "输入约束与清除",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p02_edits",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 3,
+                        "columns": 2,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p02_advFilter",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "placeholder": "仅数字",
+                            "clearButton": true,
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true
+                          },
+                          "events": {
+                            "returnPressed": "advanceInputSubmitted",
+                            "textChanged": "advanceInputChanged"
+                          }
+                        },
+                        {
+                          "id": "p02_advEnter",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "输入行为",
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "advanceInputSubmitted"
+                        },
+                        {
+                          "id": "p02_advReadonly",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "readOnly": true,
+                            "text": "只读内容",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true
+                          }
+                        },
+                        {
+                          "id": "p02_advPassword",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "password": true,
+                            "text": "密码(可显)",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true
+                          }
+                        },
+                        {
+                          "id": "p02_advColorPlaceholder",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "placeholder": "彩色占位",
+                            "gridRow": 2,
+                            "gridColumn": 0,
+                            "fillWidth": true
+                          }
+                        },
+                        {
+                          "id": "p02_advClear",
+                          "type": "TextBox",
+                          "props": {
+                            "height": 34,
+                            "placeholder": "点击右侧 × 清空",
+                            "clearButton": true,
+                            "gridRow": 2,
+                            "gridColumn": 1,
+                            "fillWidth": true
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_advStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "bind": {
+                        "text": "actionNote"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p02_keyboard",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p02_keyboardBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p02_keyboardHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "键盘与补全",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p02_fields",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p28_hotkey",
+                          "type": "HotKeyBox",
+                          "props": {
+                            "chord": "Ctrl + Shift + P",
+                            "width": 168,
+                            "height": 34
+                          },
+                          "events": {
+                            "chordChanged": "extendedHotkeyChanged"
+                          }
+                        },
+                        {
+                          "id": "p28_autoComplete",
+                          "type": "AutoCompleteBox",
+                          "props": {
+                            "items": [
+                              "Alpha",
+                              "Beta",
+                              "Gamma",
+                              "Delta"
+                            ],
+                            "placeholder": "输入以筛选候选，回车提交…",
+                            "width": 196,
+                            "height": 34,
+                            "maxVisibleItems": 6
+                          },
+                          "events": {
+                            "submitted": "extendedAutoCompleteSubmitted"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_reply",
+                      "type": "Label",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "pageFeedback"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p02_file",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p02_fileBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p02_fileHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "系统选择器",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p02_openFile",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p02_openFiles",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "打开文件(多选)",
+                            "width": 132,
+                            "fontSize": 14
+                          },
+                          "command": "openFilesDialog"
+                        },
+                        {
+                          "id": "p02_openFilesStatus",
+                          "type": "Label",
+                          "bind": {
+                            "text": "openFilesStatus"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_folder",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p02_openFolder",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "选文件夹(多选)",
+                            "width": 132,
+                            "fontSize": 14
+                          },
+                          "command": "openFolderDialog"
+                        },
+                        {
+                          "id": "p02_openFolderStatus",
+                          "type": "Label",
+                          "bind": {
+                            "text": "openFolderStatus"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_save",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p02_saveAs",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "另存为",
+                            "width": 104,
+                            "fontSize": 14
+                          },
+                          "command": "saveAsDialog"
+                        },
+                        {
+                          "id": "p02_saveAsStatus",
+                          "type": "Label",
+                          "bind": {
+                            "text": "saveAsStatus"
+                          },
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          }
+                        },
+                        {
+                          "id": "p02_colorPicker",
+                          "type": "ColorPicker",
+                          "props": {
+                            "width": 220,
+                            "color": {
+                              "$token": "accent"
+                            }
+                          },
+                          "events": {
+                            "colorChanged": "colorPicked"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_dialogRow3",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 8,
+                        "crossAlign": 0
+                      },
+                      "children": [
+                        {
+                          "id": "p02_pathPicker",
+                          "type": "PathPicker",
+                          "props": {
+                            "title": "选择文件（右侧按钮打开 Shell 文件选择）",
+                            "mode": "openFile",
+                            "fillWidth": true
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p02_scrolling",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p02_scrollingBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p02_scrollingHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "嵌套滚动 · 30 个页面名称",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p02_scrollBox",
+                      "type": "ScrollViewer",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 188,
+                        "barWidth": 8,
+                        "barAutoShrink": false,
+                        "scrollHorizontal": false,
+                        "scrollVertical": true
+                      },
+                      "children": [
+                        {
+                          "id": "p02_scrollCol",
+                          "type": "ColumnBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 4
+                          },
+                          "children": [
+                            {
+                              "id": "p02_s01",
+                              "type": "Label",
+                              "props": {
+                                "text": "01     首页",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s02",
+                              "type": "Label",
+                              "props": {
+                                "text": "02     按钮与选择",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s03",
+                              "type": "Label",
+                              "props": {
+                                "text": "03     输入与滚动",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s04",
+                              "type": "Label",
+                              "props": {
+                                "text": "04     嵌套与联动",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s05",
+                              "type": "Label",
+                              "props": {
+                                "text": "05     列表视图",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s06",
+                              "type": "Label",
+                              "props": {
+                                "text": "06     表格视图",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s07",
+                              "type": "Label",
+                              "props": {
+                                "text": "07     树形视图",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s08",
+                              "type": "Label",
+                              "props": {
+                                "text": "08     树形多选",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s09",
+                              "type": "Label",
+                              "props": {
+                                "text": "09     图像与图标",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s10",
+                              "type": "Label",
+                              "props": {
+                                "text": "10     多窗口",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s11",
+                              "type": "Label",
+                              "props": {
+                                "text": "11     窗口与材质",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s12",
+                              "type": "Label",
+                              "props": {
+                                "text": "12     页签与单选",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s13",
+                              "type": "Label",
+                              "props": {
+                                "text": "13     进度与分割",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s14",
+                              "type": "Label",
+                              "props": {
+                                "text": "14     文本编辑",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s15",
+                              "type": "Label",
+                              "props": {
+                                "text": "15     条形图",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s16",
+                              "type": "Label",
+                              "props": {
+                                "text": "16     折线图",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s17",
+                              "type": "Label",
+                              "props": {
+                                "text": "17     饼图",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s18",
+                              "type": "Label",
+                              "props": {
+                                "text": "18     文件拖放",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s19",
+                              "type": "Label",
+                              "props": {
+                                "text": "19     设置卡片",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s20",
+                              "type": "Label",
+                              "props": {
+                                "text": "20     主题与样式",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s21",
+                              "type": "Label",
+                              "props": {
+                                "text": "21     组合与绑定",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s22",
+                              "type": "Label",
+                              "props": {
+                                "text": "22     环境适配",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s23",
+                              "type": "Label",
+                              "props": {
+                                "text": "23     原生窗口",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s24",
+                              "type": "Label",
+                              "props": {
+                                "text": "24     抽屉筛选",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s25",
+                              "type": "Label",
+                              "props": {
+                                "text": "25     布局实验室",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s26",
+                              "type": "Label",
+                              "props": {
+                                "text": "26     弹窗与浮层",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s27",
+                              "type": "Label",
+                              "props": {
+                                "text": "27     右键菜单",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s28",
+                              "type": "Label",
+                              "props": {
+                                "text": "28     日期与时间",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s29",
+                              "type": "Label",
+                              "props": {
+                                "text": "29     消息与引导",
+                                "height": 26
+                              }
+                            },
+                            {
+                              "id": "p02_s30",
+                              "type": "Label",
+                              "props": {
+                                "text": "30     设备工作台",
+                                "height": 26
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p29_scrollbar",
+                      "type": "ScrollBar",
+                      "props": {
+                        "width": 180,
+                        "height": 18
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p02_debug",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p02_debugBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p02_debugHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "调试与无障碍",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p02_debugActions",
+                      "type": "GridLayout",
+                      "props": {
+                        "rows": 2,
+                        "columns": 2,
+                        "spacing": 9,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p02_debugToggle",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "开/关调试通道",
+                            "gridRow": 0,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "toggleDebugChannel"
+                        },
+                        {
+                          "id": "p02_exportTree",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "导出元素树",
+                            "gridRow": 0,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "exportElementTree"
+                        },
+                        {
+                          "id": "p02_exportFrames",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "导出帧统计",
+                            "gridRow": 1,
+                            "gridColumn": 0,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "exportFrameStats"
+                        },
+                        {
+                          "id": "p02_focusFilter",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "聚焦过滤输入框",
+                            "gridRow": 1,
+                            "gridColumn": 1,
+                            "fillWidth": true,
+                            "fontSize": 14
+                          },
+                          "command": "focusFilterBox"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p02_debugStatus",
+                      "type": "Label",
+                      "bind": {
+                        "text": "debugStatus"
+                      },
+                      "props": {
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

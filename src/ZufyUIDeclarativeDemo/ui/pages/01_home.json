@@ -1,0 +1,820 @@
+{
+  "id": "p00_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p00_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p00_body",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner0",
+              "type": "Card",
+              "props": {
+                "padding": 16,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p00_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p00_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p00_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "WINDOWS    /    DECLARATIVE UI",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p00_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "ZufyUI 组件展厅",
+                            "fontSize": 30,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p00_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "选一个场景，亲手试试它的交互。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        },
+                        {
+                          "id": "p00_cta",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "margin": [
+                              0,
+                              7,
+                              0,
+                              0
+                            ]
+                          },
+                          "children": [
+                            {
+                              "id": "p00_tour",
+                              "type": "Button",
+                              "props": {
+                                "text": "设备工作台",
+                                "width": 132,
+                                "icon": 59663,
+                                "iconSize": 15
+                              },
+                              "style": "heroButton",
+                              "command": "go_overview"
+                            },
+                            {
+                              "id": "p00_night",
+                              "type": "Button",
+                              "props": {
+                                "text": "切换主题",
+                                "width": 99,
+                                "icon": 59144,
+                                "iconSize": 14
+                              },
+                              "style": "nightButton",
+                              "command": "toggleTheme"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art0",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 248,
+                        "height": 148
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p00_jump",
+              "type": "RowBox",
+              "props": {
+                "fillWidth": true,
+                "spacing": 10,
+                "crossAlign": 1,
+                "margin": [
+                  0,
+                  3,
+                  0,
+                  1
+                ]
+              },
+              "children": [
+                {
+                  "id": "p00_recentText",
+                  "type": "Label",
+                  "props": {
+                    "fontSize": 13,
+                    "fontWeight": 600,
+                    "width": 86
+                  },
+                  "bind": {
+                    "text": "recentTitle"
+                  }
+                },
+                {
+                  "id": "p00_jump0",
+                  "type": "Button",
+                  "props": {
+                    "weightX": 1,
+                    "fillWidth": true,
+                    "fontSize": 14
+                  },
+                  "bind": {
+                    "text": "recent0"
+                  },
+                  "command": "visit0",
+                  "style": "compactButton"
+                },
+                {
+                  "id": "p00_jump1",
+                  "type": "Button",
+                  "props": {
+                    "weightX": 1,
+                    "fillWidth": true,
+                    "fontSize": 14
+                  },
+                  "bind": {
+                    "text": "recent1"
+                  },
+                  "command": "visit1",
+                  "style": "compactButton"
+                },
+                {
+                  "id": "p00_jump2",
+                  "type": "Button",
+                  "props": {
+                    "weightX": 1,
+                    "fillWidth": true,
+                    "fontSize": 14
+                  },
+                  "bind": {
+                    "text": "recent2"
+                  },
+                  "command": "visit2",
+                  "style": "compactButton"
+                }
+              ]
+            },
+            {
+              "id": "p00_start",
+              "type": "Label",
+              "props": {
+                "text": "按场景探索"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p00_routesOne",
+              "type": "RowBox",
+              "props": {
+                "fillWidth": true,
+                "spacing": 10,
+                "crossAlign": 1
+              },
+              "children": [
+                {
+                  "id": "p00_scene0",
+                  "type": "Card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 13,
+                    "radius": 11,
+                    "weightX": 1,
+                    "clickEnabled": true,
+                    "tooltip": "试试点击按钮和切换开关，再比较下拉按钮的行为。"
+                  },
+                  "children": [
+                    {
+                      "id": "p00_scene0Content",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p00_scene0Line",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "justify": 3
+                          },
+                          "children": [
+                            {
+                              "id": "p00_scene0Glyph",
+                              "type": "FontIcon",
+                              "props": {
+                                "icon": 59643,
+                                "iconSize": 24,
+                                "foreground": "#168276",
+                                "width": 28,
+                                "height": 28
+                              }
+                            },
+                            {
+                              "id": "p00_scene0Arrow",
+                              "type": "Label",
+                              "props": {
+                                "icon": 59244,
+                                "iconSize": 12,
+                                "width": 16,
+                                "height": 24
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_scene0Title",
+                          "type": "Label",
+                          "props": {
+                            "text": "制作交互表单",
+                            "fontSize": 16,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_scene0Details",
+                          "type": "Label",
+                          "props": {
+                            "text": "按钮、开关与选项",
+                            "fontSize": 12,
+                            "fontWeight": 400
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "style": "card",
+                  "events": {
+                    "clicked": "go_basics"
+                  }
+                },
+                {
+                  "id": "p00_scene1",
+                  "type": "Card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 13,
+                    "radius": 11,
+                    "weightX": 1,
+                    "clickEnabled": true,
+                    "tooltip": "双击或按 F2 编辑，切到虚拟模式浏览 20 万项。"
+                  },
+                  "children": [
+                    {
+                      "id": "p00_scene1Content",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p00_scene1Line",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "justify": 3
+                          },
+                          "children": [
+                            {
+                              "id": "p00_scene1Glyph",
+                              "type": "FontIcon",
+                              "props": {
+                                "icon": 59645,
+                                "iconSize": 24,
+                                "foreground": "#4379C3",
+                                "width": 28,
+                                "height": 28
+                              }
+                            },
+                            {
+                              "id": "p00_scene1Arrow",
+                              "type": "Label",
+                              "props": {
+                                "icon": 59244,
+                                "iconSize": 12,
+                                "width": 16,
+                                "height": 24
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_scene1Title",
+                          "type": "Label",
+                          "props": {
+                            "text": "浏览大数据",
+                            "fontSize": 16,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_scene1Details",
+                          "type": "Label",
+                          "props": {
+                            "text": "虚拟列表与异步加载",
+                            "fontSize": 12,
+                            "fontWeight": 400
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "style": "card",
+                  "events": {
+                    "clicked": "go_lists"
+                  }
+                },
+                {
+                  "id": "p00_scene2",
+                  "type": "Card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 13,
+                    "radius": 11,
+                    "weightX": 1,
+                    "clickEnabled": true,
+                    "tooltip": "沿曲线移动鼠标，查看每月的会话与达标情况。"
+                  },
+                  "children": [
+                    {
+                      "id": "p00_scene2Content",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p00_scene2Line",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "justify": 3
+                          },
+                          "children": [
+                            {
+                              "id": "p00_scene2Glyph",
+                              "type": "FontIcon",
+                              "props": {
+                                "icon": 59865,
+                                "iconSize": 24,
+                                "foreground": "#805DC1",
+                                "width": 28,
+                                "height": 28
+                              }
+                            },
+                            {
+                              "id": "p00_scene2Arrow",
+                              "type": "Label",
+                              "props": {
+                                "icon": 59244,
+                                "iconSize": 12,
+                                "width": 16,
+                                "height": 24
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_scene2Title",
+                          "type": "Label",
+                          "props": {
+                            "text": "查看数据趋势",
+                            "fontSize": 16,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_scene2Details",
+                          "type": "Label",
+                          "props": {
+                            "text": "平滑曲线与悬停读数",
+                            "fontSize": 12,
+                            "fontWeight": 400
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "style": "card",
+                  "events": {
+                    "clicked": "go_line"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p00_routesTwo",
+              "type": "RowBox",
+              "props": {
+                "fillWidth": true,
+                "spacing": 10,
+                "crossAlign": 1
+              },
+              "children": [
+                {
+                  "id": "p00_scene3",
+                  "type": "Card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 13,
+                    "radius": 11,
+                    "weightX": 1,
+                    "clickEnabled": true,
+                    "tooltip": "调整窗口宽度，比较对齐、跨格和嵌套布局。"
+                  },
+                  "children": [
+                    {
+                      "id": "p00_scene3Content",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p00_scene3Line",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "justify": 3
+                          },
+                          "children": [
+                            {
+                              "id": "p00_scene3Glyph",
+                              "type": "FontIcon",
+                              "props": {
+                                "icon": 60581,
+                                "iconSize": 24,
+                                "foreground": "#377ABC",
+                                "width": 28,
+                                "height": 28
+                              }
+                            },
+                            {
+                              "id": "p00_scene3Arrow",
+                              "type": "Label",
+                              "props": {
+                                "icon": 59244,
+                                "iconSize": 12,
+                                "width": 16,
+                                "height": 24
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_scene3Title",
+                          "type": "Label",
+                          "props": {
+                            "text": "搭建工作区",
+                            "fontSize": 16,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_scene3Details",
+                          "type": "Label",
+                          "props": {
+                            "text": "对齐、跨格与嵌套",
+                            "fontSize": 12,
+                            "fontWeight": 400
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "style": "card",
+                  "events": {
+                    "clicked": "go_layout_lab"
+                  }
+                },
+                {
+                  "id": "p00_scene4",
+                  "type": "Card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 13,
+                    "radius": 11,
+                    "weightX": 1,
+                    "clickEnabled": true,
+                    "tooltip": "切换材质，拖动滑块调整亚克力的质感。"
+                  },
+                  "children": [
+                    {
+                      "id": "p00_scene4Content",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p00_scene4Line",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "justify": 3
+                          },
+                          "children": [
+                            {
+                              "id": "p00_scene4Glyph",
+                              "type": "FontIcon",
+                              "props": {
+                                "icon": 59380,
+                                "iconSize": 24,
+                                "foreground": "#AD6035",
+                                "width": 28,
+                                "height": 28
+                              }
+                            },
+                            {
+                              "id": "p00_scene4Arrow",
+                              "type": "Label",
+                              "props": {
+                                "icon": 59244,
+                                "iconSize": 12,
+                                "width": 16,
+                                "height": 24
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_scene4Title",
+                          "type": "Label",
+                          "props": {
+                            "text": "调整窗口质感",
+                            "fontSize": 16,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_scene4Details",
+                          "type": "Label",
+                          "props": {
+                            "text": "云母与亚克力参数",
+                            "fontSize": 12,
+                            "fontWeight": 400
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "style": "card",
+                  "events": {
+                    "clicked": "go_window_props"
+                  }
+                },
+                {
+                  "id": "p00_scene5",
+                  "type": "Card",
+                  "props": {
+                    "fillWidth": true,
+                    "padding": 13,
+                    "radius": 11,
+                    "weightX": 1,
+                    "clickEnabled": true,
+                    "tooltip": "发送通知，试试步骤引导、空状态和悬停提示。"
+                  },
+                  "children": [
+                    {
+                      "id": "p00_scene5Content",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 5,
+                        "fillWidth": true
+                      },
+                      "children": [
+                        {
+                          "id": "p00_scene5Line",
+                          "type": "RowBox",
+                          "props": {
+                            "fillWidth": true,
+                            "spacing": 10,
+                            "crossAlign": 1,
+                            "justify": 3
+                          },
+                          "children": [
+                            {
+                              "id": "p00_scene5Glyph",
+                              "type": "FontIcon",
+                              "props": {
+                                "icon": 59634,
+                                "iconSize": 24,
+                                "foreground": "#13857B",
+                                "width": 28,
+                                "height": 28
+                              }
+                            },
+                            {
+                              "id": "p00_scene5Arrow",
+                              "type": "Label",
+                              "props": {
+                                "icon": 59244,
+                                "iconSize": 12,
+                                "width": 16,
+                                "height": 24
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p00_scene5Title",
+                          "type": "Label",
+                          "props": {
+                            "text": "引导新用户",
+                            "fontSize": 16,
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p00_scene5Details",
+                          "type": "Label",
+                          "props": {
+                            "text": "消息、步骤与提示",
+                            "fontSize": 12,
+                            "fontWeight": 400
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "style": "card",
+                  "events": {
+                    "clicked": "go_extended"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p00_starter",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p00_starterBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p00_starterHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "第一个声明式页面",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p00_starterHint",
+                      "type": "Label",
+                      "props": {
+                        "text": "复制为 main.zufyui.json，用声明式 Demo 打开，编辑文字并保存即可看到变化。",
+                        "fontSize": 13,
+                        "fontWeight": 400
+                      }
+                    },
+                    {
+                      "id": "p00_codeText",
+                      "type": "TextEdit",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 172,
+                        "readOnly": true,
+                        "showLineNumbers": false,
+                        "wrapMode": 0,
+                        "fontFamily": "Consolas",
+                        "fontSize": 13,
+                        "text": "{\n  \"schema\": \"zufyui.ui.v1\",\n  \"root\": {\n    \"type\": \"ColumnBox\", \"id\": \"main\",\n    \"children\": [\n      { \"type\": \"Label\", \"id\": \"hello\", \"props\": { \"text\": \"你好，ZufyUI\" } }\n    ]\n  }\n}"
+                      }
+                    },
+                    {
+                      "id": "p00_copy",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p00_copyCode",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "复制示例",
+                            "width": 96,
+                            "fontSize": 14
+                          },
+                          "command": "copyCode"
+                        },
+                        {
+                          "id": "p00_copyStatus",
+                          "type": "Label",
+                          "style": "caption",
+                          "bind": {
+                            "text": "copyCodeStatus"
+                          },
+                          "props": {
+                            "fontSize": 13
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

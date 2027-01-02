@@ -790,7 +790,9 @@ namespace ZufyUI {
             menuDefaults.values[StyleTokens::BackgroundFill] =
                 StyleFill::Solid(th.Get(ThemeRole::Surface));
             menuDefaults.values[StyleTokens::BorderColor] = th.Get(ThemeRole::Border);
-            menuDefaults.values[StyleTokens::BorderWidth] = 1.0f;
+            // Popup/context menus use elevation and surface contrast without a
+            // hard outline. A StyleProvider may still opt into a border.
+            menuDefaults.values[StyleTokens::BorderWidth] = 0.0f;
             menuDefaults.values[StyleTokens::CornerRadius] = StyleCorners(cornerRadiusDip_);
             menuDefaults.values[StyleTokens::TextColor] = th.Get(ThemeRole::Text);
             menuDefaults.values[StyleTokens::TextColorSecondary] =
@@ -810,7 +812,7 @@ namespace ZufyUI {
                 menuStyle.GetFloat(StyleTokens::Opacity, 1.0f));
             StrokeStyleBorder(rt, menuBounds, menuCorners,
                 menuStyle.GetColor(StyleTokens::BorderColor, th.Get(ThemeRole::Border)),
-                menuStyle.GetFloat(StyleTokens::BorderWidth, 1.0f),
+                menuStyle.GetFloat(StyleTokens::BorderWidth, 0.0f),
                 menuStyle.GetFloat(StyleTokens::Opacity, 1.0f));
             float y = (float)paddingDip_;
             for (int i = 0; i < (int)menu_->items.size(); ++i) {

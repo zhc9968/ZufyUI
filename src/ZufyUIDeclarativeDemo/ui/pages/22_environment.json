@@ -1,0 +1,548 @@
+{
+  "id": "p21_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p21_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p21_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner21",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p21_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p21_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p21_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "SYSTEM    /    21",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p21_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "环境适配",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p21_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "轮换主题与背景组合，检查不同尺寸的布局。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art21",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p21_matrix",
+              "type": "Label",
+              "props": {
+                "text": "主题与背景组合"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p21_themeCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p21_themeCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p21_cycle",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p21_prev",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "上一组",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "envPrev"
+                        },
+                        {
+                          "id": "p21_next",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "下一组（循环）",
+                            "width": 124
+                          },
+                          "command": "envNext"
+                        },
+                        {
+                          "id": "p21_current",
+                          "type": "Label",
+                          "props": {
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 13
+                          },
+                          "bind": {
+                            "text": "envComboLabel"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p21_links",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p21_goTheme",
+                          "type": "Button",
+                          "props": {
+                            "text": "配色与样式",
+                            "fontSize": 14
+                          },
+                          "style": "button",
+                          "command": "go_theme"
+                        },
+                        {
+                          "id": "p21_goGlass",
+                          "type": "Button",
+                          "props": {
+                            "text": "材质参数",
+                            "fontSize": 14
+                          },
+                          "style": "button",
+                          "command": "go_window_props"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p21_size",
+              "type": "Label",
+              "props": {
+                "text": "显示比例与窗口大小"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p21_dpiCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p21_dpiCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p21_dpiHint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "（点「查询」读取当前 DPI / 客户区尺寸）"
+                      }
+                    },
+                    {
+                      "id": "p21_dpiRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p21_query",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "查询",
+                            "width": 80,
+                            "fontSize": 14
+                          },
+                          "command": "queryDpi"
+                        },
+                        {
+                          "id": "p21_size800",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "800 × 600",
+                            "width": 132,
+                            "fontSize": 14
+                          },
+                          "command": "resize800"
+                        },
+                        {
+                          "id": "p21_size1024",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "1024 × 768",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "resize1024"
+                        },
+                        {
+                          "id": "p21_size1280",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "1280 × 720",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "resize1280"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p21_dpiStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "DPI 与客户区尺寸会写入底部状态栏。"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p21_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            },
+            {
+              "id": "p21_nest",
+              "type": "Label",
+              "props": {
+                "text": "嵌套布局"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p21_nestedRow",
+              "type": "GridLayout",
+              "props": {
+                "fillWidth": true,
+                "rows": 1,
+                "columns": 2,
+                "spacing": 10
+              },
+              "children": [
+                {
+                  "id": "p21_nestedCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 0,
+                    "fillWidth": true,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p21_nestedCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 6
+                      },
+                      "children": [
+                        {
+                          "id": "p21_nestedTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "页中页 1：再套一层 PageHost",
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p21_nestedHost",
+                          "type": "PageHost",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 104
+                          },
+                          "children": [
+                            {
+                              "id": "p21_nestedPage1",
+                              "type": "Page",
+                              "props": {
+                                "fillWidth": true,
+                                "fillHeight": true,
+                                "padding": 8
+                              },
+                              "children": [
+                                {
+                                  "id": "p21_nestedPage1Btn",
+                                  "type": "Button",
+                                  "style": "compactButton",
+                                  "props": {
+                                    "text": "页中页里的按钮",
+                                    "width": 128,
+                                    "fontSize": 14
+                                  },
+                                  "command": "envNestedButton"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p21_nestedCheck",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "页中页"
+                          },
+                          "bind": {
+                            "checked": "envNestedCheck"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p21_listCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "gridRow": 0,
+                    "gridColumn": 1,
+                    "fillWidth": true,
+                    "padding": 12,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p21_listCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 6
+                      },
+                      "children": [
+                        {
+                          "id": "p21_listTitle",
+                          "type": "Label",
+                          "props": {
+                            "text": "卡片套列表",
+                            "fontWeight": 600
+                          }
+                        },
+                        {
+                          "id": "p21_cardList",
+                          "type": "ListView",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 120,
+                            "itemHeight": 28,
+                            "items": [
+                              "卡片里的列表",
+                              "嵌套甲",
+                              "嵌套乙",
+                              "嵌套丙"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p21_expander",
+                          "type": "Expander",
+                          "props": {
+                            "fillWidth": true,
+                            "title": "Expander → ListView",
+                            "expanded": true
+                          },
+                          "children": [
+                            {
+                              "id": "p21_expList",
+                              "type": "ListView",
+                              "props": {
+                                "fillWidth": true,
+                                "height": 78,
+                                "itemHeight": 26,
+                                "items": [
+                                  "嵌套甲",
+                                  "嵌套乙",
+                                  "嵌套丙"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p21_edge",
+              "type": "Label",
+              "props": {
+                "text": "空数据与提示"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "p21_edgeCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p21_edgeCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 7
+                  },
+                  "children": [
+                    {
+                      "id": "p21_edgeEmpty",
+                      "type": "ListView",
+                      "props": {
+                        "width": 220,
+                        "height": 72,
+                        "items": [],
+                        "emptyText": "当前没有项目"
+                      }
+                    },
+                    {
+                      "id": "p21_edgeInfo",
+                      "type": "InfoBar",
+                      "props": {
+                        "message": "没有匹配的项目时，列表会显示下方的空状态。",
+                        "level": 1,
+                        "closable": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

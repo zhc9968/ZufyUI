@@ -61,8 +61,8 @@ stdio，UTF-8，按 LF 分隔的 JSON-RPC 2.0 对象。单请求至多 1 MiB，�
 
 ## 设计稿范围
 
-- 默认 design.json 使用官方工作区的 zufyui.decl.v1，根为 Column 或 Row，叶为 Label 或 Button。兼容社区 zufyui.ui.v1 的对应 ColumnBox、RowBox 子集。每个节点 type、id 必填，props、children 可选，支持 width、height，容器 spacing，叶 text。ID 唯一。拒绝未支持的 action、binding、include 和扩展属性。两者均可导出 Windows C++ 的 InstallDesign 函数，调用方提供 Window 并使用 /utf-8。
-- 原生 zufyui.designer.v1 使用 nextId、根 Column、平铺属性，支持 Column、Row、Card、Label、Button、TextBox、CheckBox、Toggle、Progress。参见 native.py 的 DEFAULTS 和 RANGES。预检补丁会直接修改同名平铺属性。JSON 输出使用 ASCII Unicode 转义以适配 DesignerSerialization.h。原生稿的 C++ 导出请走 DesignerCodegen.h，服务返回 unsupported 以避免丢字段。
+- 默认 design.json 使用官方工作区的 zufyui.decl.v1，根为 Column 或 Row，叶为 Label 或 Button。当前设计器使用 zufyui.ui.v1，实验服务支持其中的 ColumnBox、RowBox、Label 和 Button 子集。每个节点 type、id 必填，props、children 可选，支持 width、height，容器 spacing，叶 text。ID 唯一。拒绝未支持的 action、binding、include 和扩展属性。两者均可导出 Windows C++ 的 InstallDesign 函数，调用方提供 Window 并使用 /utf-8。
+- 旧版实验格式 `zufyui.designer.v1` 使用 nextId、根 Column 和平铺属性。兼容读写时保留 ASCII 转义，C++ 导出会返回 `unsupported`。当前设计器使用 UTF-8 的 `zufyui.ui.v1`，请勿把这两种格式混用。
 - 实验上限为 128 KiB、512 节点、24 层子节点、每段文本 2048 字符。子集校验不替代官方校验。更大文件或未知字段必须在源工具处理，不能靠预检绕过。提交会重新序列化 JSON，撤销按字节还原。
 
 ## 写入与恢复
@@ -71,11 +71,12 @@ stdio，UTF-8，按 LF 分隔的 JSON-RPC 2.0 对象。单请求至多 1 MiB，�
 2. design_read 取原始 SHA-256。调用 dry_run，例如 `{"expected":"<当前哈希>","id":"save","props":{"text":"保存副本"}}`。首次创建用 design_write，expected 为 missing。检查 document、added、removed、changed、before 和 after。列表只描述局部节点差异，核对完整候选才能发现顶层元数据或格式变化。
 3. 客户端必须另行向用户展示并确认操作。apply 参数为 `{"token":"<候选令牌>","confirm":"<after>"}`。令牌绑定当前进程、原哈希和固定候选，保留最近 16 份，300 秒过期，使用后重新预检。哈希防止误提交，不证明有人审批。建议客户端对 apply 和 undo 强制人工授权。
 4. 成功后保存 receipt 与 sha256。undo 参数为 `{"receipt":"<收据>","confirm":"<sha256>"}`，可跨重启。文件已改变则停止。收据含原稿明文的 Base64 编码，按敏感文件保管。回执只证明磁盘提交，不能推断应用已加载或成功显示。
-5. 同目录临时文件写入并 fsync，合作进程使用系统锁，替换前重新核对版本。外部编辑器不遵守锁时仍有竞态。禁止并行手改、替换目录或恢复旧收据。崩溃后查 RECOVERY.md。
+5. 同目录临时文件写入并 fsync，合作进程使用系统锁，替换前重新核对版本。外部编辑器不遵守锁时仍有竞态。禁止并行手改、替换目录或恢复旧收据。异常停止后先备份目录，再用 design_read 核对文件与收据中的版本。若当前内容与收据不符，请勿强制覆盖。
 
 ## 集成
 
-一起迁移 zufyui_mcp.py、common.py、inspector.py、native.py、design.py、workspace.py 和两个样例到独立工具目录。把样例输入换成官方 --snapshot 或固定只读进程。不要把 Python 加进生产 UI 构建。file_bridge.py 为进程适配示例，test_lab.py 为标准库测试，check_native.py 为可选的 MSVC 互操作验证，迁移后调整其中的 SOURCE。可在当前目录的 x64 Developer PowerShell 运行 `py -3 -B check_native.py`，需要工作区内的 vNext 头文件。该脚本只在本目录临时编译探针，不构建正式项目。
+开发工具独立运行。默认样例可替换为 `--snapshot` 输入或明确指定的只读进程。进程适配示例见 `file_bridge.py`。
+
+从当前目录的 x64 Developer PowerShell 运行 `py -3 -B check_native.py`。脚本在临时目录编译探针，用当前 C++ 设计器保存简化的 `zufyui.ui.v1` 文档，再由 Python 预检、提交间距修改，最后用设计器读回并检查间距与中文文本。它也会检查类型化节点 JSON 与导出的 C++ 语法。该测试仅覆盖上述子集。
 
 对接参考 [MCP 生命周期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)、[工具协议](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)、[VS Code 配置](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)、[Claude Desktop 本地服务](https://modelcontextprotocol.io/docs/develop/connect-local-servers)。
-

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "zufyui-lab": {
+      "command": "py",
+      "args": [
+        "-3",
+        "-B",
+        "C:/project/ZufyUI/src/ai/mcp/zufyui_mcp.py"
+      ]
+    }
+  }
+}

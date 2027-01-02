@@ -1,0 +1,567 @@
+{
+  "id": "p12_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p12_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p12_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner12",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p12_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p12_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p12_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "COMPOSE    /    12",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p12_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "进度与分割",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p12_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "拖动分隔条靠近边缘，松开试试自动折叠。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art12",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p12_progress",
+              "type": "Card",
+              "props": {
+                "fillWidth": true,
+                "padding": 16,
+                "radius": 11
+              },
+              "children": [
+                {
+                  "id": "p12_progressBody",
+                  "type": "ColumnBox",
+                  "props": {
+                    "spacing": 10,
+                    "fillWidth": true
+                  },
+                  "children": [
+                    {
+                      "id": "p12_progressHeading",
+                      "type": "Label",
+                      "props": {
+                        "text": "进度状态",
+                        "fontSize": 16,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p12_samples",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p12_ringFixedExample",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 10,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "crossAlign": 1,
+                            "height": 96
+                          },
+                          "children": [
+                            {
+                              "id": "p12_ringFixed",
+                              "type": "ProgressRing",
+                              "props": {
+                                "width": 64,
+                                "height": 64,
+                                "value": 0.65
+                              }
+                            },
+                            {
+                              "id": "p12_ringFixedCaption",
+                              "type": "Label",
+                              "props": {
+                                "text": "确定进度",
+                                "fontSize": 12,
+                                "fontWeight": 400
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p12_ringCustomExample",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 10,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "crossAlign": 1,
+                            "height": 96
+                          },
+                          "children": [
+                            {
+                              "id": "p12_ringCustom",
+                              "type": "ProgressRing",
+                              "props": {
+                                "width": 64,
+                                "height": 64,
+                                "value": 0.42,
+                                "accent": {
+                                  "$token": "purple"
+                                }
+                              }
+                            },
+                            {
+                              "id": "p12_ringCustomCaption",
+                              "type": "Label",
+                              "props": {
+                                "text": "自定义色",
+                                "fontSize": 12,
+                                "fontWeight": 400
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p12_ringIndeterminateExample",
+                          "type": "ColumnBox",
+                          "props": {
+                            "spacing": 10,
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "crossAlign": 1,
+                            "height": 96
+                          },
+                          "children": [
+                            {
+                              "id": "p12_ringIndeterminate",
+                              "type": "ProgressRing",
+                              "props": {
+                                "width": 64,
+                                "height": 64,
+                                "indeterminate": true,
+                                "accent": {
+                                  "$token": "teal"
+                                }
+                              }
+                            },
+                            {
+                              "id": "p12_ringIndeterminateCaption",
+                              "type": "Label",
+                              "props": {
+                                "text": "等待响应",
+                                "fontSize": 12,
+                                "fontWeight": 400
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "style": "card"
+            },
+            {
+              "id": "p12_panes",
+              "type": "Label",
+              "props": {
+                "text": "双栏视图"
+              },
+              "style": "sectionTitle"
+            },
+            {
+              "id": "demoSplit",
+              "type": "SplitView",
+              "props": {
+                "fillWidth": true,
+                "height": 300,
+                "orientation": 0,
+                "splitRatio": 0.5,
+                "splitterWidth": 7
+              },
+              "events": {
+                "splitChanged": "splitChanged"
+              },
+              "children": [
+                {
+                  "id": "p12_leftCard",
+                  "type": "Card",
+                  "style": "card",
+                  "props": {
+                    "padding": 10,
+                    "radius": 10
+                  },
+                  "children": [
+                    {
+                      "id": "p12_leftCol",
+                      "type": "ColumnBox",
+                      "props": {
+                        "fillWidth": true,
+                        "fillHeight": true,
+                        "spacing": 8
+                      },
+                      "children": [
+                        {
+                          "id": "p12_leftNav",
+                          "type": "RowBox",
+                          "props": {
+                            "spacing": 6,
+                            "crossAlign": 1
+                          },
+                          "children": [
+                            {
+                              "id": "p12_nav1",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "摘要",
+                                "width": 88,
+                                "fontSize": 14
+                              },
+                              "command": "splitPage0"
+                            },
+                            {
+                              "id": "p12_nav2",
+                              "type": "Button",
+                              "style": "compactButton",
+                              "props": {
+                                "text": "详情",
+                                "width": 88,
+                                "fontSize": 14
+                              },
+                              "command": "splitPage1"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "p12_innerHost",
+                          "type": "PageHost",
+                          "props": {
+                            "fillWidth": true,
+                            "height": 210
+                          },
+                          "bind": {
+                            "selectedIndex": "splitPageIndex"
+                          },
+                          "children": [
+                            {
+                              "id": "p12_innerPage0",
+                              "type": "Page",
+                              "props": {
+                                "fillWidth": true,
+                                "fillHeight": true,
+                                "padding": 10
+                              },
+                              "children": [
+                                {
+                                  "id": "p12_inner0Label",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "摘要"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "p12_innerPage1",
+                              "type": "Page",
+                              "props": {
+                                "fillWidth": true,
+                                "fillHeight": true,
+                                "padding": 10
+                              },
+                              "children": [
+                                {
+                                  "id": "p12_inner1Label",
+                                  "type": "Label",
+                                  "props": {
+                                    "text": "详情"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "p12_rightList",
+                  "type": "ListView",
+                  "props": {
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "buttonMode": true,
+                    "buttonSpacing": 3,
+                    "itemHeight": 30,
+                    "items": [
+                      "列表项 1",
+                      "列表项 2",
+                      "列表项 3",
+                      "列表项 4",
+                      "列表项 5",
+                      "列表项 6",
+                      "列表项 7",
+                      "列表项 8",
+                      "列表项 9",
+                      "列表项 10",
+                      "列表项 11",
+                      "列表项 12"
+                    ]
+                  },
+                  "bind": {
+                    "selectedIndex": "splitListIndex"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p12_collapseCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p12_collapseCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p12_behavior",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p12_collapseEnable",
+                          "type": "CheckBox",
+                          "props": {
+                            "label": "折叠功能"
+                          },
+                          "bind": {
+                            "checked": "splitCollapseEnabled"
+                          },
+                          "events": {
+                            "toggled": "splitCollapseToggled"
+                          }
+                        },
+                        {
+                          "id": "p12_thresholdLabel",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "阈值"
+                          }
+                        },
+                        {
+                          "id": "p12_threshold",
+                          "type": "NumberBox",
+                          "range": [
+                            4,
+                            120
+                          ],
+                          "props": {
+                            "width": 100,
+                            "step": 1,
+                            "decimals": 0
+                          },
+                          "events": {
+                            "valueChanged": "splitThresholdChanged"
+                          },
+                          "bind": {
+                            "value": "splitThreshold"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p12_splitActions",
+                      "type": "RowBox",
+                      "props": {
+                        "fillWidth": true,
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p12_collapseLeft",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "折叠左栏",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "splitCollapseLeft"
+                        },
+                        {
+                          "id": "p12_collapseRight",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "折叠右栏",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "splitCollapseRight"
+                        },
+                        {
+                          "id": "p12_expand",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "展开",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "splitExpand"
+                        },
+                        {
+                          "id": "p12_restore",
+                          "type": "Button",
+                          "style": "compactButton",
+                          "props": {
+                            "text": "恢复 50%",
+                            "fillWidth": true,
+                            "weightX": 1,
+                            "fontSize": 14
+                          },
+                          "command": "splitReset"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p12_collapseStatus",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "splitViewStatus"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p12_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

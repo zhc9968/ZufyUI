@@ -1,0 +1,516 @@
+{
+  "id": "p23_page",
+  "type": "Page",
+  "props": {
+    "fillWidth": true,
+    "fillHeight": true,
+    "padding": 0
+  },
+  "children": [
+    {
+      "id": "p23_scroll",
+      "type": "ScrollViewer",
+      "props": {
+        "fillWidth": true,
+        "fillHeight": true,
+        "scrollHorizontal": true,
+        "scrollVertical": true
+      },
+      "children": [
+        {
+          "id": "p23_col",
+          "type": "ColumnBox",
+          "props": {
+            "fillWidth": true,
+            "spacing": 14,
+            "margin": [
+              12,
+              10,
+              13,
+              18
+            ]
+          },
+          "children": [
+            {
+              "id": "banner23",
+              "type": "Card",
+              "props": {
+                "padding": 15,
+                "background": "#143957",
+                "fillWidth": true,
+                "radius": 14
+              },
+              "children": [
+                {
+                  "id": "p23_mast",
+                  "type": "RowBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 6,
+                    "crossAlign": 1
+                  },
+                  "children": [
+                    {
+                      "id": "p23_headings",
+                      "type": "ColumnBox",
+                      "props": {
+                        "spacing": 2,
+                        "fillWidth": true,
+                        "weightX": 1,
+                        "margin": [
+                          6,
+                          0,
+                          0,
+                          0
+                        ]
+                      },
+                      "children": [
+                        {
+                          "id": "p23_eyebrow",
+                          "type": "Label",
+                          "props": {
+                            "text": "SYSTEM    /    23",
+                            "fontSize": 11,
+                            "fontWeight": 600,
+                            "foreground": "#90E8D9"
+                          }
+                        },
+                        {
+                          "id": "p23_heading",
+                          "type": "Label",
+                          "props": {
+                            "text": "抽屉筛选",
+                            "fontSize": 24,
+                            "fontWeight": 600,
+                            "foreground": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "id": "p23_guide",
+                          "type": "Label",
+                          "props": {
+                            "text": "打开筛选面板，比较覆盖、推开和常驻模式。",
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "foreground": "#D2E6F3"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "art23",
+                      "type": "DrawSurface",
+                      "props": {
+                        "width": 138,
+                        "height": 66
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p23_ctrlCard",
+              "type": "Card",
+              "style": "card",
+              "props": {
+                "fillWidth": true,
+                "padding": 12,
+                "radius": 10
+              },
+              "children": [
+                {
+                  "id": "p23_ctrlCol",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "spacing": 8
+                  },
+                  "children": [
+                    {
+                      "id": "p23_state",
+                      "type": "Label",
+                      "props": {
+                        "fontWeight": 600,
+                        "fontSize": 13
+                      },
+                      "bind": {
+                        "text": "drawerState"
+                      }
+                    },
+                    {
+                      "id": "p23_ctrlRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p23_sideCombo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 138,
+                            "items": [
+                              "左侧",
+                              "右侧",
+                              "上侧",
+                              "下侧"
+                            ]
+                          },
+                          "bind": {
+                            "selectedIndex": "drawerSide"
+                          },
+                          "events": {
+                            "selectionChanged": "drawerSideChanged"
+                          }
+                        },
+                        {
+                          "id": "p23_modeCombo",
+                          "type": "ComboBox",
+                          "props": {
+                            "width": 140,
+                            "items": [
+                              "Overlay",
+                              "Push",
+                              "Permanent"
+                            ]
+                          },
+                          "bind": {
+                            "selectedIndex": "drawerModeIndex"
+                          },
+                          "events": {
+                            "selectionChanged": "drawerModeChanged"
+                          }
+                        },
+                        {
+                          "id": "p23_open",
+                          "type": "Button",
+                          "style": "primaryButton",
+                          "props": {
+                            "text": "切换抽屉",
+                            "width": 88
+                          },
+                          "command": "toggleDrawer"
+                        },
+                        {
+                          "id": "p23_close",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "关闭",
+                            "width": 88,
+                            "fontSize": 14
+                          },
+                          "command": "closeDrawer"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p23_hint",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "覆盖模式下，点击面板外或按 Esc 返回。"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mainDrawer",
+              "type": "Drawer",
+              "props": {
+                "fillWidth": true,
+                "height": 440,
+                "side": 1,
+                "drawerMode": 0,
+                "panelSize": 288,
+                "modal": false
+              },
+              "bind": {
+                "open": "drawerOpen"
+              },
+              "events": {
+                "openChanged": "drawerEvent",
+                "opened": "drawerEvent",
+                "closed": "drawerEvent"
+              },
+              "children": [
+                {
+                  "id": "p23_content",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "spacing": 8,
+                    "margin": [
+                      14,
+                      12,
+                      14,
+                      12
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p23_contentDesc",
+                      "type": "Label",
+                      "props": {
+                        "text": "设备上报与异常趋势",
+                        "fontWeight": 600,
+                        "fontSize": 16
+                      }
+                    },
+                    {
+                      "id": "p23_contentRow",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 10,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p23_contentToggle",
+                          "type": "ToggleSwitch",
+                          "props": {
+                            "label": "显示数据点"
+                          },
+                          "bind": {
+                            "checked": "drawerMarkers"
+                          },
+                          "events": {
+                            "toggled": "drawerMarkersChanged"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p23_line",
+                      "type": "LineChart",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 156,
+                        "animate": true,
+                        "smooth": true,
+                        "areaFill": true,
+                        "showMarkers": true,
+                        "showLegend": true,
+                        "categories": [
+                          "一月",
+                          "二月",
+                          "三月",
+                          "四月",
+                          "五月",
+                          "六月"
+                        ],
+                        "series": [
+                          {
+                            "name": "设备上报",
+                            "values": [
+                              120,
+                              160,
+                              150,
+                              190,
+                              230,
+                              210
+                            ]
+                          },
+                          {
+                            "name": "异常记录",
+                            "values": [
+                              40,
+                              60,
+                              52,
+                              78,
+                              92,
+                              88
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "p23_contentRow2",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p23_search",
+                          "type": "SearchBox",
+                          "props": {
+                            "width": 286,
+                            "placeholder": "输入名称或编号"
+                          },
+                          "events": {
+                            "search": "drawerFilterChanged",
+                            "cleared": "drawerFilterChanged"
+                          }
+                        },
+                        {
+                          "id": "p23_resultCount",
+                          "type": "Label",
+                          "style": "caption",
+                          "props": {
+                            "text": "共 7 项"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "p23_deviceList",
+                      "type": "ListView",
+                      "props": {
+                        "fillWidth": true,
+                        "height": 118,
+                        "itemHeight": 28,
+                        "items": [
+                          "摄像头 A-01",
+                          "摄像头 B-07",
+                          "网关 C-12",
+                          "高温告警",
+                          "离线告警",
+                          "用户 张工",
+                          "用户 李工"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "p23_panel",
+                  "type": "ColumnBox",
+                  "props": {
+                    "fillWidth": true,
+                    "fillHeight": true,
+                    "spacing": 8,
+                    "margin": [
+                      16,
+                      14,
+                      16,
+                      16
+                    ]
+                  },
+                  "children": [
+                    {
+                      "id": "p23_panelTitle",
+                      "type": "Label",
+                      "props": {
+                        "text": "筛选面板",
+                        "fontSize": 17,
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "id": "p23_panelNote",
+                      "type": "Label",
+                      "style": "caption",
+                      "props": {
+                        "text": "选择要显示的类型，列表会同步更新。"
+                      }
+                    },
+                    {
+                      "id": "p23_panelDevice",
+                      "type": "CheckBox",
+                      "props": {
+                        "label": "设备"
+                      },
+                      "bind": {
+                        "checked": "drawerDevice"
+                      },
+                      "events": {
+                        "toggled": "drawerFilterChanged"
+                      }
+                    },
+                    {
+                      "id": "p23_panelAlarm",
+                      "type": "CheckBox",
+                      "props": {
+                        "label": "告警"
+                      },
+                      "bind": {
+                        "checked": "drawerAlarm"
+                      },
+                      "events": {
+                        "toggled": "drawerFilterChanged"
+                      }
+                    },
+                    {
+                      "id": "p23_panelUser",
+                      "type": "CheckBox",
+                      "props": {
+                        "label": "用户"
+                      },
+                      "bind": {
+                        "checked": "drawerUser"
+                      },
+                      "events": {
+                        "toggled": "drawerFilterChanged"
+                      }
+                    },
+                    {
+                      "id": "p23_activeOnly",
+                      "type": "CheckBox",
+                      "props": {
+                        "label": "只看活跃项"
+                      },
+                      "events": {
+                        "toggled": "drawerFilterChanged"
+                      }
+                    },
+                    {
+                      "id": "p23_panelButtons",
+                      "type": "RowBox",
+                      "props": {
+                        "spacing": 8,
+                        "crossAlign": 1
+                      },
+                      "children": [
+                        {
+                          "id": "p23_panelApply",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "重置筛选",
+                            "width": 136,
+                            "fontSize": 14
+                          },
+                          "command": "drawerReset"
+                        },
+                        {
+                          "id": "p23_panelClose",
+                          "type": "Button",
+                          "style": "button",
+                          "props": {
+                            "text": "完成",
+                            "width": 100,
+                            "fontSize": 14
+                          },
+                          "command": "closeDrawer"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "p23_feedback",
+              "type": "Label",
+              "style": "caption",
+              "bind": {
+                "text": "pageFeedback"
+              },
+              "props": {
+                "fontSize": 13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

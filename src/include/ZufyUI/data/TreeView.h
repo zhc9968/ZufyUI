@@ -302,6 +302,8 @@ namespace ZufyUI {
             CancelEditForModelChange();
             count = max(1, count);
             columnCount_ = count;
+            childrenView_.clear();
+            childrenDirty_ = true;
             ++columnLayoutVersion_;
             asyncNodeLabelCache_.clear();
             if (asyncNodeLabelFlow_) asyncNodeLabelFlow_.Cancel();
@@ -657,7 +659,15 @@ namespace ZufyUI {
         }
         // 内容总宽 < 视口宽时，把多余宽度补给最后一列（默认开）。
         // 关掉后列宽严格按 SetColumnWidth / 默认 40 计算，内容会按列宽省略成 "...".
-        void SetStretchLastColumn(bool enable) { stretchLastColumn_ = enable; InvalidateLayout(); RequestRepaint(); }
+        void SetStretchLastColumn(bool enable) {
+            auto _rg = RenderGuard();
+            if (stretchLastColumn_ == enable) return;
+            stretchLastColumn_ = enable;
+            ++columnLayoutVersion_;
+            UpdateScrollInfo();
+            InvalidateLayout();
+            RequestRepaint();
+        }
         bool GetStretchLastColumn() const { return stretchLastColumn_; }
 
         // ---------- 节点操作 ----------
@@ -1535,19 +1545,23 @@ namespace ZufyUI {
             return { nullptr, -1 };
         }
         void DetachProviderNodeContents() {
-            for (auto& n : nodeContentCache_)
+            childrenView_.clear();
+            childrenDirty_ = true;
+            decltype(nodeContentCache_) detached;
+            detached.swap(nodeContentCache_);
+            for (auto& n : detached)
                 for (auto& c : n.second) if (c.second) c.second->SetParent(nullptr);
-            nodeContentCache_.clear();
         }
         void DetachAllNodeContents() {
-            for (auto& n : nodeContents_)
+            decltype(nodeContents_) detached;
+            detached.swap(nodeContents_);
+            DetachProviderNodeContents();
+            for (auto& n : detached)
                 for (auto& c : n.second) if (c.second) c.second->SetParent(nullptr);
-            for (auto& n : nodeContentCache_)
-                for (auto& c : n.second) if (c.second) c.second->SetParent(nullptr);
-            nodeContents_.clear();
-            nodeContentCache_.clear();
         }
         void DetachSubtreeNodeContents(TreeNode* node) {
+            childrenView_.clear();
+            childrenDirty_ = true;
             if (!node) return;
             for (auto& child : node->children) DetachSubtreeNodeContents(child.get());
             auto detachRow = [this](TreeNode* key) {
@@ -1808,16 +1822,22 @@ namespace ZufyUI {
                 }
                 colX += colWidth;
             }
+            // Provider content may own interactive descendants whose detach path
+            // notifies the window. Collect evicted controls first and detach them
+            // only after the cache itself is consistent again; mutating the parent
+            // chain in the middle of an unordered_map erase loop can invalidate the
+            // traversal when a descendant is currently focused or hovered.
+            std::vector<std::shared_ptr<UIElement>> evictedContents;
             for (auto it = nodeContentCache_.begin(); it != nodeContentCache_.end(); ) {
                 auto visible = visibleProviderNodes.find(it->first);
                 if (visible == visibleProviderNodes.end()) {
-                    for (auto& c : it->second) if (c.second) c.second->SetParent(nullptr);
+                    for (auto& c : it->second) if (c.second) evictedContents.push_back(c.second);
                     it = nodeContentCache_.erase(it);
                     continue;
                 }
                 for (auto cit = it->second.begin(); cit != it->second.end(); ) {
                     if (!visible->second.count(cit->first)) {
-                        if (cit->second) cit->second->SetParent(nullptr);
+                        if (cit->second) evictedContents.push_back(cit->second);
                         cit = it->second.erase(cit);
                     } else {
                         ++cit;
@@ -1826,6 +1846,7 @@ namespace ZufyUI {
                 if (it->second.empty()) it = nodeContentCache_.erase(it);
                 else ++it;
             }
+            for (auto& content : evictedContents) if (content) content->SetParent(nullptr);
             AppendEditFlyoutAnchor();
         }
         const std::vector<UIElement*>& GetChildren() const override { return childrenView_; }
@@ -3641,6 +3662,8 @@ namespace ZufyUI {
                 viewportHeight = availHeight - scrollBarWidth_;
             }
 
+            if (showVerticalScrollBar_ != needV || showHorizontalScrollBar_ != needH)
+                childrenDirty_ = true;
             showVerticalScrollBar_ = needV;
             showHorizontalScrollBar_ = needH;
 

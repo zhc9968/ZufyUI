@@ -669,6 +669,63 @@ namespace ZufyUI {
         }
     }
 
+    namespace detail {
+        // Read-only diagnostics copied from the frame that was just planned. These
+        // records never feed back into PaintPlan, damage planning or Present.
+        struct InspectionPaintOp {
+            uint64_t elementId = 0;
+            uint64_t generation = 0;
+            uint64_t revision = 0;
+            D2D1::Matrix3x2F transform = D2D1::Matrix3x2F::Identity();
+            D2D1_RECT_F localBounds{};
+            D2D1_RECT_F worldBounds{};
+            D2D1_RECT_F effectiveClip{};
+            bool hasClip = false;
+        };
+        struct LastFrameInspection {
+            bool valid = false;
+            uint64_t renderSerial = 0;
+            unsigned long long advanceFrame = 0;
+            int outcome = 0;                 // 1 skipped, 2 partial accepted, 3 full accepted, 4 retry, 5 failed
+            long long presentHr = 0;
+            int policyMode = 0;
+            int policySource = 0;            // 0 default, 1 window override
+            uint32_t policyMaxDirtyRects = 0;
+            uint32_t fallbackFinalCount = 0;
+            int recentDamageDiagCount = 0;
+            float policyFullAreaRatio = 0.0f;
+            bool policyAcrylicPartial = false;
+            bool hasBaseline = false;
+            bool usedPartial = false;
+            bool presented = false;
+            bool skippedNoDamage = false;
+            bool fullRequired = false;
+            bool fullRedrawRequested = false;
+            bool fullRedrawInFlight = false;
+            bool themeChanged = false;
+            bool customRenderContent = false;
+            bool overlayRequiresFull = false;
+            bool previousOverlayRequiresFull = false;
+            bool overlayHasSubscribers = false;
+            bool overlayHasDamage = false;
+            uint64_t clientPixels = 0;
+            uint64_t predictedDamagePixels = 0;
+            std::vector<D2D1_RECT_F> trackedDiffDip;
+            std::vector<D2D1_RECT_F> externalDip;
+            std::vector<D2D1_RECT_F> hintOrPendingDip;
+            std::vector<D2D1_RECT_F> focusCurrentDip;
+            std::vector<D2D1_RECT_F> tooltipCurrentDip;
+            std::vector<D2D1_RECT_F> overlayCurrentDip;
+            std::vector<D2D1_RECT_F> overlayPreviousDip;
+            std::vector<D2D1_RECT_F> damageSeedsDip;
+            std::vector<RECT> rawPhysicalRects;
+            std::vector<RECT> plannedPhysicalRects;
+            std::vector<RECT> composePhysicalRects;
+            uint64_t beforeDirtyRectsPredicted = 0;
+            uint64_t beforePixelsComposed = 0;
+        };
+    }
+
     // ---------- 窗口 ----------
     class Window : public ConnectionOwner, public std::enable_shared_from_this<Window> {
     public:
@@ -1127,6 +1184,9 @@ namespace ZufyUI {
         UIElement* GetPressedElement() const { return pressedElement_; }
         void FocusElement(UIElement* e) { SetFocusElement(e, false); }   // 供无障碍 SetFocus
         const detail::FrameStats& DebugStats() const { return debugStats_; }   // 调试：当前帧统计
+        // vNext read-only inspection (WM_COPYDATA cmd 24..30). Never schedules a
+        // frame, assigns AutomationIds, changes policies or mutates debug counters.
+        std::wstring QueryInspection(int command, const std::wstring& arg = std::wstring()) const;
         UIElement* HitTestElementDIP(float x, float y) { return HitTestElement(x, y); }   // 供无障碍按点命中（DIP）
         void ForgetAccessibleElement(UIElement* e);   // 定义在 core/WindowAccessibility.inl：元素析构时清 provider 缓存
         bool IsInputBlocked() const { return inputBlocked_; }
@@ -4421,7 +4481,19 @@ namespace ZufyUI {
             const double _t0 = _dbg ? detail::NowMs() : 0.0;
             const PresentDamagePolicy damagePolicy = GetPresentDamagePolicy();
             PresentDamageStats frameDamageStats = presentDamageStats_;
+            detail::LastFrameInspection inspection;
+            if (_dbg) {
+                inspection.policyMode = (int)damagePolicy.mode;
+                inspection.policySource = presentDamagePolicyOverride_.has_value() ? 1 : 0;
+                inspection.policyMaxDirtyRects = damagePolicy.maxDirtyRects;
+                inspection.policyFullAreaRatio = damagePolicy.fullRepaintAreaRatio;
+                inspection.policyAcrylicPartial = damagePolicy.allowAcrylicContentPartial;
+                inspection.beforeDirtyRectsPredicted = frameDamageStats.dirtyRectsPredicted;
+                inspection.beforePixelsComposed = frameDamageStats.pixelsComposed;
+            }
             ++frameDamageStats.framesScheduled;
+            const bool inspectionFullRequested = _dbg &&
+                (fullRedrawRequested_.load(std::memory_order_acquire) || fullRedrawInFlight_);
             if (fullRedrawRequested_.exchange(false, std::memory_order_acq_rel))
                 fullRedrawInFlight_ = true;
             RECT clientRc{};
@@ -4444,6 +4516,7 @@ namespace ZufyUI {
                 if (elem && elem->GetWindow() == this && elem->IsVisible())
                     repaintSnapshot.push_back(elem);
             ++renderFrameSerial_;
+            if (_dbg) inspection.renderSerial = renderFrameSerial_;
             cacheFrameTick_ = GetTickCount64();
             currentPaintOps_.clear();
             CollectPaintPlanPrepass();
@@ -4460,7 +4533,10 @@ namespace ZufyUI {
                     !std::isfinite(r.right) || !std::isfinite(r.bottom)) return;
                 damageSeeds.push_back(r);
             };
-            for (const D2D1_RECT_F& r : ComputeTrackedDamageRects()) includeDamageRect(r);
+            const std::vector<D2D1_RECT_F> trackedDamageRects = ComputeTrackedDamageRects();
+            if (_dbg) inspection.trackedDiffDip = trackedDamageRects;
+            for (const D2D1_RECT_F& r : trackedDamageRects) includeDamageRect(r);
+            if (_dbg) inspection.externalDip = pendingExternalDamage_;
             for (const D2D1_RECT_F& r : pendingExternalDamage_) includeDamageRect(r);
             pendingExternalDamage_.clear();
             // PendingRepaint is only a dirty *hint*. The actual damage bounds
@@ -4482,6 +4558,7 @@ namespace ZufyUI {
                     for (const D2D1_RECT_F& localHint : hint->second) {
                         b = TransformPaintRect(localHint, op.transform);
                         if (op.hasClip) b = IntersectPaintRects(b, op.effectiveClip);
+                        if (_dbg) inspection.hintOrPendingDip.push_back(b);
                         includeDamageRect(b);
                     }
                 }
@@ -4489,6 +4566,7 @@ namespace ZufyUI {
                     b = op.hasClip
                         ? IntersectPaintRects(op.worldBounds, op.effectiveClip)
                         : op.worldBounds;
+                    if (_dbg) inspection.hintOrPendingDip.push_back(b);
                     includeDamageRect(b);
                 }
             }
@@ -4524,6 +4602,7 @@ namespace ZufyUI {
             }
             lastFocusDamageDip_ = currentFocusDamage;
             lastFocusDamageValid_ = currentFocusDamageValid;
+            if (_dbg && currentFocusDamageValid) inspection.focusCurrentDip.push_back(currentFocusDamage);
 
             // Tooltip is drawn after overlays, but its geometry is deterministic.
             // Add old ∪ new so fade-out/shrink never leaves stale pixels and no
@@ -4551,6 +4630,7 @@ namespace ZufyUI {
             lastTooltipDamageDip_ = currentTooltipDamage;
             lastTooltipDamageValid_ = currentTooltipDamageValid;
             tooltipRepaintPending_ = false;
+            if (_dbg && currentTooltipDamageValid) inspection.tooltipCurrentDip.push_back(currentTooltipDamage);
 
             // Range-aware overlays are measured before Compose. A callback that
             // declares nothing (or a legacy two-argument subscriber) keeps the
@@ -4558,6 +4638,15 @@ namespace ZufyUI {
             // so a shrinking/vanishing overlay is erased correctly.
             const OverlaySignal::DamagePlan overlayPlan =
                 UIZSignals::DrawOverlay.CollectDamage(this);
+            if (_dbg) {
+                inspection.previousOverlayRequiresFull = lastOverlayRequiresFull_;
+                inspection.overlayPreviousDip = lastOverlayDamageDip_;
+                inspection.overlayHasSubscribers = overlayPlan.hasSubscribers;
+                inspection.overlayHasDamage = overlayPlan.hasDamage;
+                inspection.overlayRequiresFull = overlayPlan.hasSubscribers && overlayPlan.requiresFullWindow;
+                for (const Rect& r : overlayPlan.damageRects)
+                    inspection.overlayCurrentDip.push_back(r.ToD2D());
+            }
             const bool overlayCurrentUnknown = overlayPlan.hasSubscribers &&
                 overlayPlan.requiresFullWindow;
             // An unknown (legacy/undeclared) painter may have written anywhere.
@@ -4600,6 +4689,10 @@ namespace ZufyUI {
                 if (px.right > px.left && px.bottom > px.top) rawDamagePixels.push_back(px);
             }
             const uint32_t dirtyRectLimit = max(1u, damagePolicy.maxDirtyRects);
+            if (_dbg) {
+                inspection.damageSeedsDip = damageSeeds;
+                inspection.rawPhysicalRects = rawDamagePixels;
+            }
             const std::vector<RECT> realDamageRects = detail::PlanPhysicalDirtyRects(
                 std::move(rawDamagePixels), max(0L, clientRc.right), max(0L, clientRc.bottom),
                 dirtyRectLimit);
@@ -4607,6 +4700,7 @@ namespace ZufyUI {
             uint64_t predictedDamagePixels = 0;
             for (const RECT& r : realDamageRects)
                 predictedDamagePixels += detail::PhysicalDirtyRectArea(r);
+            if (_dbg) inspection.plannedPhysicalRects = realDamageRects;
             if (hasPredictedRect) {
                 frameDamageStats.dirtyRectsPredicted += realDamageRects.size();
             }
@@ -4688,6 +4782,24 @@ namespace ZufyUI {
                     pendingRepaint_.clear();
                 }
                 pendingLocalDamage_.clear();
+                if (_dbg) {
+                    inspection.valid = true;
+                    inspection.outcome = 1;
+                    inspection.presentHr = (long long)S_OK;
+                    inspection.advanceFrame = debugStats_.frame;
+                    inspection.hasBaseline = hasPresentedBaseline_;
+                    inspection.skippedNoDamage = true;
+                    inspection.fullRequired = fullRequired;
+                    inspection.fullRedrawRequested = inspectionFullRequested;
+                    inspection.fullRedrawInFlight = fullRedrawInFlight_;
+                    inspection.themeChanged = lastFrameThemeChanged_;
+                    inspection.customRenderContent = customRenderContentRequiresFull_;
+                    inspection.overlayRequiresFull = overlayRequiresFull;
+                    inspection.clientPixels = clientPixels;
+                    inspection.predictedDamagePixels = predictedDamagePixels;
+                    inspection.fallbackFinalCount = (uint32_t)composeDamageRects.size();
+                    lastFrameInspection_ = std::move(inspection);
+                }
                 return S_OK;
             }
             if (lastFrameThemeChanged_) ++frameDamageStats.fallbackTheme;
@@ -4892,6 +5004,26 @@ namespace ZufyUI {
             if (presented && fullRedrawInFlight_)
                 fullRedrawInFlight_ = false;
             presentDamageStats_ = frameDamageStats;
+            if (_dbg) {
+                inspection.valid = true;
+                inspection.outcome = presented ? (usePartial ? 2 : 3) : (presentRetry_ ? 4 : 5);
+                inspection.presentHr = (long long)hr;
+                inspection.advanceFrame = debugStats_.frame;
+                inspection.hasBaseline = hasPresentedBaseline_;
+                inspection.usedPartial = usePartial;
+                inspection.presented = presented;
+                inspection.fullRequired = fullRequired;
+                inspection.fullRedrawRequested = inspectionFullRequested;
+                inspection.fullRedrawInFlight = fullRedrawInFlight_;
+                inspection.themeChanged = lastFrameThemeChanged_;
+                inspection.customRenderContent = customRenderContentRequiresFull_;
+                inspection.overlayRequiresFull = overlayRequiresFull;
+                inspection.clientPixels = clientPixels;
+                inspection.predictedDamagePixels = predictedDamagePixels;
+                inspection.composePhysicalRects = composeDamageRects;
+                inspection.fallbackFinalCount = (uint32_t)composeDamageRects.size();
+                lastFrameInspection_ = std::move(inspection);
+            }
             return hr;
         }
         void ApplyPresentTransactionTransition(
@@ -6375,6 +6507,7 @@ namespace ZufyUI {
         bool customRenderContentRequiresFull_ = false;
         bool lastFrameThemeChanged_ = true;
         RenderCacheStats renderCacheStats_{};
+        detail::LastFrameInspection lastFrameInspection_{};
         uint64_t renderFrameSerial_ = 0;
         unsigned long long cacheFrameTick_ = 0;
         int wallpaperVirtX_ = 0, wallpaperVirtY_ = 0, wallpaperVirtW_ = 0, wallpaperVirtH_ = 0;

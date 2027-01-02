@@ -595,6 +595,9 @@ namespace ZufyUI {
     //   命令：1 Ping / 2 ListWindows / 3 GetFrameStats / 4 GetElementTree /
     //         5 ForceRepaint / 6 SetElementText("automationId\ttext") /
     //         7 InvokeElement(id) / 8 FocusElement(id)
+    //         ... 1..23 为兼容命令；24 vNext 只读总览 / 25 最后帧损伤与 PaintPlan /
+    //         26 缓存 / 27 主题 / 28 Overlay+Tooltip+Focus / 29 进程窗口清单。
+    //         24..29 仅作用于接收消息的 Window，返回 "OK\nkey=value..." 或 "ERR code\n"。
     //   回复：向 wParam 发 WM_COPYDATA，dwData=0x5A554631('ZUF1')，lpData=UTF-16 文本。
     // ============================================================================
     namespace detail {
@@ -867,6 +870,16 @@ namespace ZufyUI {
                 break;
             }
             case 23: reply = ThemeManager::Dump(); break;   // GetTheme：主题名 + 各 Role 的 AARRGGBB
+            case 24: case 25: case 26: case 27: case 28: case 29: {
+                // vNext inspection is strictly scoped to the Window that received
+                // the request. It never enumerates or mutates sibling windows.
+                const Window* target = nullptr;
+                for (Window* w : AppCore::Instance().Windows())
+                    if (w && w->GetHwnd() == hwnd) { target = w; break; }
+                reply = target ? target->QueryInspection((int)cmd, arg)
+                               : L"ERR window_not_found\n";
+                break;
+            }
             default: reply = L"ERR unknown cmd\n"; break;
             }
 
@@ -875,11 +888,362 @@ namespace ZufyUI {
                 out.dwData = 0x5A554631;   // 'ZUF1'
                 out.cbData = (DWORD)((reply.size() + 1) * sizeof(wchar_t));
                 out.lpData = (PVOID)reply.c_str();
-                SendMessageW(replyTo, WM_COPYDATA, (WPARAM)hwnd, (LPARAM)&out);
+                DWORD_PTR replyResult = 0;
+                // A diagnostic reply must never pin the target UI thread if the
+                // inspector stops pumping messages while it is being torn down.
+                SendMessageTimeoutW(replyTo, WM_COPYDATA, (WPARAM)hwnd, (LPARAM)&out,
+                    SMTO_ABORTIFHUNG, 250, &replyResult);
             }
             (void)hwnd;
             return 0;
         }
     } // namespace detail
+
+    inline std::wstring Window::QueryInspection(int command, const std::wstring& arg) const {
+        std::wstring out = L"OK\n";
+        auto clean = [](std::wstring s, bool recordField) {
+            for (wchar_t& ch : s) {
+                if (ch == L'\r' || ch == L'\n' || ch == L'\t' || (recordField && ch == L'|')) ch = L' ';
+            }
+            if (s.size() > 120) { s.resize(117); s += L"..."; }
+            return s;
+        };
+        auto keyText = [](const auto& key) -> std::wstring {
+            using K = std::decay_t<decltype(key)>;
+            if constexpr (std::is_same_v<K, const char*> || std::is_same_v<K, char*>) {
+                std::wstring w;
+                for (const char* p = key; p && *p; ++p) w.push_back((wchar_t)(unsigned char)*p);
+                return w;
+            }
+            else return std::wstring(key);
+        };
+        auto add = [&](const auto& key, const std::wstring& value) {
+            out += keyText(key); out += L'='; out += clean(value, false); out += L'\n';
+        };
+        auto addU = [&](const auto& key, unsigned long long value) {
+            add(key, std::to_wstring(value));
+        };
+        auto addI = [&](const auto& key, long long value) {
+            add(key, std::to_wstring(value));
+        };
+        auto addD = [&](const auto& key, double value, int precision = 3) {
+            wchar_t b[64]{};
+            if (precision == 4) swprintf(b, 64, L"%.4f", value);
+            else swprintf(b, 64, L"%.3f", value);
+            add(key, b);
+        };
+        auto addB = [&](const auto& key, bool value) { add(key, value ? L"1" : L"0"); };
+        auto d2Text = [](const D2D1_RECT_F& r) {
+            wchar_t b[128]{};
+            swprintf(b, 128, L"%.2f,%.2f,%.2f,%.2f", r.left, r.top, r.right, r.bottom);
+            return std::wstring(b);
+        };
+        auto pxText = [](const RECT& r) {
+            return std::to_wstring(r.left) + L"," + std::to_wstring(r.top) + L"," +
+                std::to_wstring(r.right) + L"," + std::to_wstring(r.bottom);
+        };
+        auto addD2List = [&](const std::wstring& prefix, const std::vector<D2D1_RECT_F>& rects) {
+            addU((prefix + L".count").c_str(), rects.size());
+            for (size_t i = 0; i < rects.size(); ++i)
+                add(prefix + L"." + std::to_wstring(i), d2Text(rects[i]));
+        };
+        auto addPxList = [&](const std::wstring& prefix, const std::vector<RECT>& rects) {
+            addU((prefix + L".count").c_str(), rects.size());
+            uint64_t area = 0;
+            for (size_t i = 0; i < rects.size(); ++i) {
+                area += detail::PhysicalDirtyRectArea(rects[i]);
+                add(prefix + L"." + std::to_wstring(i), pxText(rects[i]));
+            }
+            addU((prefix + L".areaPx").c_str(), area);
+        };
+        auto elemText = [&](const UIElement* e) {
+            if (!e) return std::wstring(L"none");
+            return std::wstring(L"#") + std::to_wstring(e->GetElementId()) + L":" +
+                clean(detail::TypeNameOf(const_cast<UIElement*>(e)), true) + L":" +
+                clean(e->GetAccessibleName(), true);
+        };
+        auto backdropName = [](Backdrop b) {
+            return b == Backdrop::Acrylic ? L"Acrylic" : (b == Backdrop::Mica ? L"Mica" : L"None");
+        };
+        const PresentDamagePolicy policy = GetPresentDamagePolicy();
+        const wchar_t* modeName = policy.mode == PresentDamageMode::PartialWhenSafe ? L"PartialWhenSafe" :
+            (policy.mode == PresentDamageMode::SkipUnchanged ? L"SkipUnchanged" :
+             (policy.mode == PresentDamageMode::TrackOnly ? L"TrackOnly" : L"FullFrame"));
+        auto appendWindowIdentity = [&]() {
+            add("schema", L"zufyui-inspection/1");
+            addU("command", (unsigned)command);
+            addU("window.id", (unsigned long long)(unsigned)id_);
+            addU("window.hwnd", (unsigned long long)(uintptr_t)hwnd_);
+            addU("window.pid", (unsigned long long)GetCurrentProcessId());
+            addU("window.dpi", (unsigned long long)dpi_);
+            addD("window.scale", (double)dpi_ / 96.0);
+            add("window.backdrop", backdropName(backdrop_));
+            add("window.theme", GetTheme().name);
+            addB("window.theme.usesApp", IsUsingAppTheme());
+        };
+        auto appendFrame = [&]() {
+            const detail::FrameStats& s = debugStats_;
+            addU("frame.number", s.frame);
+            addD("frame.clockIntervalMs", s.frameIntervalMs);
+            addD("frame.animationDeltaMs", s.deltaTimeMs);
+            addD("frame.advanceMs", s.advanceMs);
+            addD("frame.cacheMs", s.cacheMs);
+            addD("frame.composeMs", s.composeMs);
+            addD("frame.presentWaitMs", s.presentMs);
+            addD("frame.uiCommitMs", s.renderMs);
+            addD("frame.wallMs", s.frameMs);
+            addI("frame.elements", s.elementCount);
+            addI("frame.visibleElements", s.visibleCount);
+            addI("frame.pendingRepaintHints", s.pendingRepaint);
+            addI("frame.activeAnimations", s.activeAnims);
+        };
+        auto appendPresent = [&]() {
+            const PresentDamageStats& s = presentDamageStats_;
+            add("present.policy.mode", modeName);
+            add("present.policy.source", presentDamagePolicyOverride_.has_value() ? L"window" : L"default");
+            addU("present.policy.maxDirtyRects", policy.maxDirtyRects);
+            addD("present.policy.fullAreaRatio", policy.fullRepaintAreaRatio, 2);
+            addB("present.policy.allowAcrylicPartial", policy.allowAcrylicContentPartial);
+            addU("present.framesScheduled", s.framesScheduled);
+            addU("present.framesSkippedNoDamage", s.framesSkippedNoDamage);
+            addU("present.framesFull", s.framesFull);
+            addU("present.framesPartialAccepted", s.framesPartialAccepted);
+            addU("present.fullFallbacks", s.fullFallbacks);
+            addU("present.dirtyRectsPredicted", s.dirtyRectsPredicted);
+            addU("present.dirtyRectsSubmitted", s.dirtyRectsSubmitted);
+            addU("present.pixelsComposed", s.pixelsComposed);
+            addU("present.pixelsDeclaredDirty", s.pixelsDeclaredDirty);
+            addU("present.presentRetries", s.presentRetries);
+            addU("present.fallbackLayout", s.fallbackLayout);
+            addU("present.fallbackTheme", s.fallbackTheme);
+            addU("present.fallbackAnimation", s.fallbackAnimation);
+            addU("present.fallbackFullRequest", s.fallbackFullRequest);
+            addU("present.fallbackRetry", s.fallbackRetry);
+            addU("present.fallbackFocus", s.fallbackFocus);
+            addU("present.fallbackMode", s.fallbackMode);
+            addU("present.fallbackAreaRatio", s.fallbackAreaRatio);
+            addU("present.fallbackCustomRender", s.fallbackCustomRender);
+            addU("present.fallbackNoDamage", s.fallbackNoDamage);
+            addU("present.fallbackOverlay", s.fallbackOverlay);
+        };
+
+        if (command == 24) {
+            appendWindowIdentity();
+            wchar_t title[256]{}, cls[128]{};
+            if (hwnd_) { GetWindowTextW(hwnd_, title, 256); GetClassNameW(hwnd_, cls, 128); }
+            add("window.title", title); add("window.class", cls);
+            size_t windowCount = 0;
+            for (Window* w : detail::AppCore::Instance().Windows()) if (w) ++windowCount;
+            addU("process.windowCount", windowCount);
+            addU("process.debugEnabled", detail::DebugEnabled() ? 1 : 0);
+            appendFrame(); appendPresent();
+            const RenderCacheStats cs = GetRenderCacheStats();
+            addU("cache.bytes", cs.bytes); addU("cache.entries", cs.entries);
+            addU("cache.visibleBytes", cs.visibleBytes); addU("cache.offscreenBytes", cs.offscreenBytes);
+            addU("styleCache.entries", GetStyleCacheSize()); addU("styleCache.capacity", GetStyleCacheCapacity());
+            add("interaction.focus", elemText(focusedElement_));
+            addB("interaction.focusRing", showFocusRing_ && focusedElement_ != nullptr);
+            add("interaction.tooltip", elemText(tooltipTarget_));
+            addD("interaction.tooltipProgress", tooltipProgress_, 3);
+            addU("overlay.subscribers", UIZSignals::DrawOverlay.size());
+            addB("trace.valid", lastFrameInspection_.valid);
+            return out;
+        }
+
+        if (command == 25) {
+            appendWindowIdentity(); appendFrame(); appendPresent();
+            const detail::LastFrameInspection& t = lastFrameInspection_;
+            addB("trace.valid", t.valid);
+            if (!t.valid) { add("trace.state", L"no_debug_frame_recorded"); return out; }
+            static const wchar_t* outcomes[] = { L"none", L"skippedNoDamage", L"partialAccepted", L"fullAccepted", L"retryPending", L"failed" };
+            const int outcome = (t.outcome >= 1 && t.outcome <= 5) ? t.outcome : 0;
+            add("trace.outcome", outcomes[outcome]);
+            addU("trace.renderSerial", t.renderSerial);
+            addU("trace.advanceFrame", t.advanceFrame);
+            { wchar_t b[32]{}; swprintf(b, 32, L"0x%08X", (unsigned long)t.presentHr); add("trace.hresult", b); }
+            addU("trace.policy.source", (unsigned)t.policySource);
+            addU("trace.policy.maxDirtyRects", t.policyMaxDirtyRects);
+            addD("trace.policy.fullAreaRatio", t.policyFullAreaRatio, 2);
+            addB("trace.policy.allowAcrylicPartial", t.policyAcrylicPartial);
+            addB("trace.baseline", t.hasBaseline);
+            addB("trace.usedPartial", t.usedPartial);
+            addB("trace.presented", t.presented);
+            addB("trace.skippedNoDamage", t.skippedNoDamage);
+            addB("trace.fullRequired", t.fullRequired);
+            addB("trace.fullRedrawRequested", t.fullRedrawRequested);
+            addB("trace.themeChanged", t.themeChanged);
+            addB("trace.customRenderContent", t.customRenderContent);
+            addB("trace.overlayRequiresFull", t.overlayRequiresFull);
+            addU("trace.clientPixels", t.clientPixels);
+            addU("trace.predictedDamagePixels", t.predictedDamagePixels);
+            addD("trace.predictedAreaRatio", t.clientPixels ? (double)t.predictedDamagePixels / (double)t.clientPixels : 0.0, 4);
+            addD2List(L"damage.trackedDiffDip", t.trackedDiffDip);
+            addD2List(L"damage.externalDip", t.externalDip);
+            addD2List(L"damage.hintOrPendingDip", t.hintOrPendingDip);
+            addD2List(L"damage.focusCurrentDip", t.focusCurrentDip);
+            addD2List(L"damage.tooltipCurrentDip", t.tooltipCurrentDip);
+            addD2List(L"damage.overlayCurrentDip", t.overlayCurrentDip);
+            addD2List(L"damage.overlayPreviousDip", t.overlayPreviousDip);
+            addD2List(L"damage.seedsDip", t.damageSeedsDip);
+            addPxList(L"damage.rawPhysical", t.rawPhysicalRects);
+            addPxList(L"damage.plannedPhysical", t.plannedPhysicalRects);
+            addPxList(L"damage.composePhysical", t.composePhysicalRects);
+            addU("damage.statsBefore.dirtyRectsPredicted", t.beforeDirtyRectsPredicted);
+            addU("damage.statsBefore.pixelsComposed", t.beforePixelsComposed);
+            addB("damage.statsBefore.debugOverlay", detail::g_debugHighlight.load(std::memory_order_relaxed) != nullptr);
+
+            std::unordered_map<uint64_t, std::pair<std::wstring, std::wstring>> meta;
+            std::function<void(UIElement*)> collect = [&](UIElement* e) {
+                if (!e) return;
+                meta.emplace(e->GetElementId(), std::make_pair(
+                    clean(detail::TypeNameOf(e), true), clean(e->GetAccessibleName(), true)));
+                for (UIElement* c : e->GetChildren()) collect(c);
+            };
+            collect(rootElement_.get()); collect(customTitleBar_.get()); collect(menuBar_.get()); collect(statusBar_.get());
+            addU("paint.ops", previousPaintOps_.size());
+            const size_t limit = 512;
+            const size_t count = min(limit, previousPaintOps_.size());
+            for (size_t i = 0; i < count; ++i) {
+                const PaintOpMeta& op = previousPaintOps_[i];
+                auto mi = meta.find(op.elementId);
+                std::wstring line = std::to_wstring(i) + L"|" + std::to_wstring(op.elementId) + L"|" +
+                    std::to_wstring(op.generation) + L"|" + std::to_wstring(op.revision) + L"|" +
+                    (op.hasClip ? L"1|" : L"0|") + d2Text(op.localBounds) + L"|" + d2Text(op.worldBounds) + L"|" + d2Text(op.effectiveClip) + L"|";
+                if (mi != meta.end()) line += mi->second.first + L"|" + mi->second.second;
+                add(L"paint.op." + std::to_wstring(i), line);
+            }
+            addB("paint.ops.truncated", previousPaintOps_.size() > count);
+            return out;
+        }
+
+        if (command == 26) {
+            appendWindowIdentity();
+            const RenderCachePolicy cp = GetRenderCachePolicy();
+            const RenderCacheStats cs = GetRenderCacheStats();
+            addB("cache.policy.enabled", cp.enabled);
+            addU("cache.policy.byteBudget", cp.byteBudget);
+            addU("cache.policy.offscreenGraceMs", cp.offscreenGraceMs);
+            addB("cache.policy.overridden", IsRenderCachePolicyOverridden());
+            addU("cache.bytes", cs.bytes); addU("cache.visibleBytes", cs.visibleBytes); addU("cache.offscreenBytes", cs.offscreenBytes);
+            addU("cache.peakBytes", cs.peakBytes); addU("cache.evictedBytes", cs.evictedBytes);
+            addU("cache.entries", cs.entries); addU("cache.visibleEntries", cs.visibleEntries); addU("cache.offscreenEntries", cs.offscreenEntries);
+            addU("cache.evictionPasses", cs.evictions); addU("cache.bypasses", cs.bypasses);
+            addU("styleCache.entries", GetStyleCacheSize()); addU("styleCache.capacity", GetStyleCacheCapacity());
+            const BackdropCacheStats bs = GetBackdropCacheStats();
+            addU("backdrop.mica.builds", bs.micaBuilds); addU("backdrop.mica.reuses", bs.micaReuses); addU("backdrop.mica.invalidations", bs.micaInvalidations);
+            addU("cache.frameSerial", renderFrameSerial_);
+            size_t eligible = 0, allocated = 0, valid = 0, shown = 0;
+            std::function<void(UIElement*)> visit = [&](UIElement* e) {
+                if (!e) return;
+                if (e->UseCache()) ++eligible;
+                if (e->cacheBitmap_) {
+                    ++allocated; if (e->cacheValid_) ++valid;
+                    if (shown < 512) {
+                        const D2D1_SIZE_U px = e->cacheBitmap_->GetPixelSize();
+                        const uint64_t bytes = (uint64_t)px.width * (uint64_t)px.height * 4ull;
+                        const bool visible = e->cacheLastVisibleFrame_ == renderFrameSerial_;
+                        std::wstring line = std::to_wstring(e->GetElementId()) + L"|" + std::to_wstring(bytes) + L"|" +
+                            (e->cacheValid_ ? L"1|" : L"0|") + (visible ? L"visible|" : L"offscreen|") +
+                            std::to_wstring(px.width) + L"x" + std::to_wstring(px.height) + L"|" + std::to_wstring(e->cacheLastVisibleFrame_) + L"|" +
+                            clean(detail::TypeNameOf(e), true) + L"|" + clean(e->GetAccessibleName(), true);
+                        add(L"cache.element." + std::to_wstring(shown), line);
+                    }
+                    ++shown;
+                }
+                for (UIElement* c : e->GetChildren()) visit(c);
+            };
+            visit(rootElement_.get()); visit(customTitleBar_.get()); visit(menuBar_.get()); visit(statusBar_.get());
+            addU("cache.elements.eligible", eligible); addU("cache.elements.allocated", allocated);
+            addU("cache.elements.valid", valid); addU("cache.elements.listed", min(shown, (size_t)512));
+            addB("cache.elements.truncated", shown > 512);
+            return out;
+        }
+
+        if (command == 27) {
+            appendWindowIdentity();
+            const Theme& et = GetTheme();
+            const Theme& at = ThemeManager::AppTheme();
+            add("theme.effective.name", et.name);
+            addB("theme.effective.dark", et.isDark);
+            addD("theme.effective.cornerRadius", et.cornerRadius, 2);
+            addD("theme.effective.surfaceOpacity", et.surfaceOpacity, 2);
+            add("theme.app.name", at.name);
+            addB("theme.app.dark", at.isDark);
+            addB("theme.effective.matchesApp", IsUsingAppTheme());
+            add("theme.tooltip.source", L"ThemeManager::AppTheme");
+            add("theme.tooltip.name", at.name);
+            addB("theme.followSystem", ThemeManager::IsFollowingSystem());
+            addB("theme.forcedSystem", ThemeManager::IsForceEnabled());
+            static const wchar_t* names[] = { L"Text",L"TextSecondary",L"TextDisabled",L"TextOnAccent",L"Surface",L"SurfaceAlt",L"SurfaceRaised",L"Backdrop",L"Overlay",L"Control",L"ControlHover",L"ControlPressed",L"ControlDisabled",L"Accent",L"AccentHover",L"AccentPressed",L"Border",L"Divider",L"FocusRing",L"Selection",L"ScrollTrack",L"ScrollThumb",L"ScrollThumbHover",L"Danger",L"Warning",L"Success",L"Info",L"Shadow" };
+            auto hex = [](Color c) {
+                auto q = [](float v) { int x = (int)(v * 255.0f + 0.5f); return (unsigned)(x < 0 ? 0 : (x > 255 ? 255 : x)); };
+                wchar_t b[16]{}; swprintf(b, 16, L"%08X", (q(c.a) << 24) | (q(c.r) << 16) | (q(c.g) << 8) | q(c.b));
+                return std::wstring(b);
+            };
+            for (int i = 0; i < (int)ThemeRole::Count && i < (int)(sizeof(names) / sizeof(names[0])); ++i)
+                add(std::wstring(L"theme.effective.role.") + names[i], hex(et.Get((ThemeRole)i)));
+            for (int i = 0; i < (int)ThemeRole::Count && i < (int)(sizeof(names) / sizeof(names[0])); ++i)
+                add(std::wstring(L"theme.app.role.") + names[i], hex(at.Get((ThemeRole)i)));
+            return out;
+        }
+
+        if (command == 28) {
+            appendWindowIdentity();
+            const detail::LastFrameInspection& t = lastFrameInspection_;
+            addB("interaction.traceValid", t.valid);
+            add("focus.element", elemText(focusedElement_));
+            addB("focus.ringVisible", showFocusRing_ && focusedElement_ != nullptr);
+            addB("focus.dirty", focusDirty_);
+            addB("focus.focusable", focusedElement_ && focusedElement_->IsFocusable());
+            addB("focus.textInput", focusedElement_ && focusedElement_->IsTextInput());
+            addB("focus.damageValid", lastFocusDamageValid_);
+            add("focus.damageDip", lastFocusDamageValid_ ? d2Text(lastFocusDamageDip_) : L"none");
+            add("interaction.hovered", elemText(currentHovered_));
+            add("interaction.pressed", elemText(pressedElement_));
+            add("interaction.capture", elemText(mouseCaptureElement_));
+            add("tooltip.target", elemText(tooltipTarget_));
+            addD("tooltip.progress", tooltipProgress_, 3);
+            addB("tooltip.repaintPending", tooltipRepaintPending_);
+            add("tooltip.anchorDip", tooltipTarget_ ? (std::to_wstring(tooltipAnchorPt_.x) + L"," + std::to_wstring(tooltipAnchorPt_.y)) : L"none");
+            addB("tooltip.damageValid", lastTooltipDamageValid_);
+            add("tooltip.damageDip", lastTooltipDamageValid_ ? d2Text(lastTooltipDamageDip_) : L"none");
+            add("tooltip.themeSource", L"ThemeManager::AppTheme");
+            addU("overlay.subscribersNow", UIZSignals::DrawOverlay.size());
+            addB("overlay.lastValid", t.valid);
+            if (t.valid) {
+                addB("overlay.hasSubscribers", t.overlayHasSubscribers);
+                addB("overlay.hasDamage", t.overlayHasDamage);
+                addB("overlay.requiresFull", t.overlayRequiresFull);
+                addB("overlay.previousRequiresFull", t.previousOverlayRequiresFull);
+                addD2List(L"overlay.currentDip", t.overlayCurrentDip);
+                addD2List(L"overlay.previousDip", t.overlayPreviousDip);
+            }
+            add("overlay.attribution", L"aggregate-only");
+            return out;
+        }
+
+        if (command == 29) {
+            add("schema", L"zufyui-inspection/1"); addU("command", 29);
+            size_t i = 0;
+            for (Window* w : detail::AppCore::Instance().Windows()) {
+                if (!w) continue;
+                const HWND h = w->GetHwnd();
+                DWORD cloaked = 0;
+                if (h && FAILED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked)))) cloaked = 0;
+                wchar_t title[256]{}, cls[128]{};
+                if (h) { GetWindowTextW(h, title, 256); GetClassNameW(h, cls, 128); }
+                std::wstring line = std::to_wstring(w->GetId()) + L"|" + std::to_wstring((unsigned long long)(uintptr_t)h) + L"|" +
+                    (w->GetOwner() ? std::to_wstring(w->GetOwner()->GetId()) : std::wstring(L"0")) + L"|" +
+                    (h && IsWindowVisible(h) ? L"1|" : L"0|") + (h && IsIconic(h) ? L"1|" : L"0|") + (cloaked ? L"1|" : L"0|") +
+                    std::to_wstring(h ? GetDpiForWindow(h) : 0) + L"|" + clean(w->GetTheme().name, true) + L"|" + clean(title, true) + L"|" + clean(cls, true);
+                add(L"window.entry." + std::to_wstring(i++), line);
+            }
+            addU("window.count", i);
+            return out;
+        }
+
+        (void)arg;
+        return L"ERR unknown_inspection_command\n";
+    }
 
 } // namespace ZufyUI
